@@ -1,0 +1,378 @@
+{
+  "version": 1,
+  "comentario": "Configuração dos emuladores do LPPS3. A ordem de cada sistema é a prioridade. Placeholders: {rom.path}, {rom.uri}, {core.path}, {package}. Modos da ROM: DataUri, ExtraUri, ExtraPath.",
+  "systems": [
+    {
+      "system": "NES",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "fceumm",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "nostalgia-nes",
+          "name": "Nostalgia.NES",
+          "packageName": "com.nostalgiaemulators.nesfull",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "SNES",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "snes9x",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "snes9x-ex",
+          "name": "Snes9x EX+",
+          "packageName": "com.explusalpha.Snes9xPlus",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "GB",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "mgba",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "pizzaboy-gba",
+          "name": "Pizza Boy GBA",
+          "packageName": "it.dbtecno.pizzaboygba",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "GBC",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "mgba",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "pizzaboy-gba",
+          "name": "Pizza Boy GBA",
+          "packageName": "it.dbtecno.pizzaboygba",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "GBA",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "mgba",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "pizzaboy-gba",
+          "name": "Pizza Boy GBA",
+          "packageName": "it.dbtecno.pizzaboygba",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "MegaDrive",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "genesis_plus_gx",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "md-emu",
+          "name": "MD.emu",
+          "packageName": "com.explusalpha.MdEmu",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "MasterSystem",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "genesis_plus_gx",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        },
+        {
+          "id": "md-emu",
+          "name": "MD.emu",
+          "packageName": "com.explusalpha.MdEmu",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        }
+      ]
+    },
+    {
+      "system": "N64",
+      "emulators": [
+        {
+          "id": "mupen64plus-fz",
+          "name": "Mupen64Plus FZ",
+          "packageName": "org.mupen64plusae.v3.fzurita",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          },
+          "activity": "paulscode.android.mupen64plusae.SplashActivity"
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "mupen64plus_next_gles3",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "NDS",
+      "emulators": [
+        {
+          "id": "melonds",
+          "name": "melonDS",
+          "packageName": "me.magnum.melonds",
+          "activity": "me.magnum.melonds.ui.emulator.EmulatorActivity",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "ExtraUri",
+            "extra": "uri"
+          }
+        },
+        {
+          "id": "drastic",
+          "name": "DraStic",
+          "packageName": "com.dsemu.drastic",
+          "activity": "com.dsemu.drastic.DraSticActivity",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "GAMEPATH"
+          }
+        }
+      ]
+    },
+    {
+      "system": "PS1",
+      "emulators": [
+        {
+          "id": "duckstation",
+          "name": "DuckStation",
+          "packageName": "com.github.stenzek.duckstation",
+          "activity": "com.github.stenzek.duckstation.EmulationActivity",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraUri",
+            "extra": "bootPath"
+          },
+          "installUrl": "https://www.duckstation.org/android/"
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "swanstation",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "PSP",
+      "emulators": [
+        {
+          "id": "ppsspp",
+          "name": "PPSSPP",
+          "packageName": "org.ppsspp.ppsspp",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          },
+          "activity": "org.ppsspp.ppsspp.PpssppActivity"
+        },
+        {
+          "id": "ppsspp-gold",
+          "name": "PPSSPP Gold",
+          "packageName": "org.ppsspp.ppssppgold",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          },
+          "activity": "org.ppsspp.ppsspp.PpssppActivity"
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "ppsspp",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    }
+  ]
+}
