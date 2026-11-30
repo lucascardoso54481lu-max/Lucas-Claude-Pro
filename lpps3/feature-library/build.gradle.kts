@@ -6,3 +6,7 @@ plugins {
 android {
     namespace = "com.lucas.lpps3.feature.library"
 }
+
+dependencies {
+    testImplementation(libs.junit)
+}
