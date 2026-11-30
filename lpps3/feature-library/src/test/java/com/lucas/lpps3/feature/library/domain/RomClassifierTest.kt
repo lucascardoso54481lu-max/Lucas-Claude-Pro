@@ -31,4 +31,32 @@ class RomClassifierTest {
         assertEquals(GameSystem.SNES, GameSystem.byAlias("Super_Nintendo"))
         assertEquals(null, GameSystem.byAlias("Minhas Roms"))
     }
+
+    @Test fun newUniqueExtensions() {
+        assertEquals(GameSystem.GameGear, RomClassifier.classify(null, "x.gg"))
+        assertEquals(GameSystem.SG1000, RomClassifier.classify(null, "x.sg"))
+        assertEquals(GameSystem.Sega32X, RomClassifier.classify(null, "x.32x"))
+        assertEquals(GameSystem.Dreamcast, RomClassifier.classify(null, "x.gdi"))
+        assertEquals(GameSystem.Dreamcast, RomClassifier.classify(null, "x.cdi"))
+        assertEquals(GameSystem.N3DS, RomClassifier.classify(null, "x.3ds"))
+    }
+
+    @Test fun discFormatsNeedFolder() {
+        assertEquals(GameSystem.Saturn, RomClassifier.classify("Saturn", "x.cue"))
+        assertEquals(GameSystem.Dreamcast, RomClassifier.classify("Dreamcast", "x.chd"))
+        assertEquals(GameSystem.SegaCD, RomClassifier.classify("SegaCD", "x.chd"))
+        assertEquals(GameSystem.PS1, RomClassifier.classify(null, "x.chd"))
+    }
+
+    @Test fun ciaIgnored() = assertNull(RomClassifier.classify("3DS", "instalador.cia"))
+
+    @Test fun newAliases() {
+        assertEquals(GameSystem.GameGear, GameSystem.byAlias("Game Gear"))
+        assertEquals(GameSystem.SegaCD, GameSystem.byAlias("Mega-CD"))
+        assertEquals(GameSystem.Sega32X, GameSystem.byAlias("32x"))
+        assertEquals(GameSystem.Saturn, GameSystem.byAlias("Sega Saturn"))
+        assertEquals(GameSystem.Dreamcast, GameSystem.byAlias("dc"))
+        assertEquals(GameSystem.N3DS, GameSystem.byAlias("3ds"))
+        assertEquals(GameSystem.SG1000, GameSystem.byAlias("SG-1000"))
+    }
 }

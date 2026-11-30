@@ -24,6 +24,13 @@ enum class GameSystem(
     NDS("NDS", "Nintendo DS", "Nintendo - Nintendo DS", setOf("nds"), setOf("nds")),
     PS1("PS1", "PlayStation", "Sony - PlayStation", setOf("cue", "chd", "m3u"), setOf("cue", "chd", "m3u", "pbp", "bin")),
     PSP("PSP", "PSP", "Sony - PlayStation Portable", setOf("cso"), setOf("iso", "cso", "pbp")),
+    SG1000("SG1000", "SG-1000", "Sega - SG-1000", setOf("sg"), setOf("sg", "bin")),
+    GameGear("GameGear", "Game Gear", "Sega - Game Gear", setOf("gg"), setOf("gg")),
+    SegaCD("SegaCD", "Sega CD", "Sega - Mega-CD - Sega CD", emptySet(), setOf("cue", "chd", "iso", "bin", "m3u")),
+    Sega32X("32X", "Sega 32X", "Sega - 32X", setOf("32x"), setOf("32x", "bin")),
+    Saturn("Saturn", "Sega Saturn", "Sega - Saturn", emptySet(), setOf("cue", "chd", "iso", "bin", "ccd", "m3u")),
+    Dreamcast("Dreamcast", "Dreamcast", "Sega - Dreamcast", setOf("gdi", "cdi"), setOf("gdi", "cdi", "chd", "m3u")),
+    N3DS("3DS", "Nintendo 3DS", "Nintendo - Nintendo 3DS", setOf("3ds", "cci", "cxi"), setOf("3ds", "cci", "cxi", "app", "3dsx")),
     ;
 
     companion object {
@@ -45,6 +52,13 @@ enum class GameSystem(
             NDS to listOf("nds", "ds", "nintendods"),
             PS1 to listOf("ps1", "psx", "ps", "playstation", "playstation1", "psone"),
             PSP to listOf("psp", "playstationportable"),
+            SG1000 to listOf("sg1000", "sg", "segasg1000"),
+            GameGear to listOf("gamegear", "gg", "segagamegear"),
+            SegaCD to listOf("segacd", "megacd", "scd"),
+            Sega32X to listOf("32x", "sega32x"),
+            Saturn to listOf("saturn", "segasaturn", "ss"),
+            Dreamcast to listOf("dreamcast", "dc", "segadreamcast"),
+            N3DS to listOf("3ds", "n3ds", "nintendo3ds"),
         ).flatMap { (system, names) -> names.map { it to system } }.toMap()
 
         /** Sistema pelo nome de uma pasta (ex.: "psx", "Game Boy Advance", "Super_Nintendo"). */
