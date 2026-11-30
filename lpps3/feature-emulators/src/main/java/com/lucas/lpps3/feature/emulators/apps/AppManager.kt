@@ -77,7 +77,10 @@ class AppManager(
             set(id, if (problem.contains("Android mais novo")) AppState.Incompatible else AppState.Error(problem))
             return@withContext problem
         }
-        installer.install(file)
+        runCatching { installer.install(file) }.onFailure {
+            set(id, AppState.Error("O instalador do Android recusou: ${it.message}"))
+            return@withContext "Não consegui abrir o instalador do Android."
+        }
         set(id, AppState.Available(rel.tag, rel.size))
         null
     }

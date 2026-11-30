@@ -15,4 +15,21 @@ class PlayerInput {
     }
 
     fun clear() = held.clear()
+
+    /** Botões apertados agora (para soltá-los no núcleo quando o menu abre). */
+    fun held(): Set<Int> = held.toSet()
+
+    companion object {
+        /**
+         * O LibretroDroid espera A↔B e X↔Y trocados em relação ao KeyEvent do Android
+         * (é o que o onKeyDown dele faz); sem isso o botão de baixo vira o da direita.
+         */
+        fun forCore(keyCode: Int): Int = when (keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
+            KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
+            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+            else -> keyCode
+        }
+    }
 }

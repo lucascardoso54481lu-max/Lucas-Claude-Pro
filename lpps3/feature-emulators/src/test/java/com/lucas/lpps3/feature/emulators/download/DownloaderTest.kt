@@ -42,6 +42,10 @@ class DownloaderTest {
                         }
                         lastRange = range
                         val from = range?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
+                        if (from >= content.size) {
+                            out.write("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                            return@use
+                        }
                         val head = if (from > 0) {
                             "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes $from-${content.size - 1}/${content.size}\r\n"
                         } else {
@@ -100,4 +104,14 @@ class DownloaderTest {
 
     @Test fun plainHttpRefusedByDefault() =
         assertTrue(Downloader().download("$base/file", tmp.root.resolve("f.bin"), {}, { false }).isFailure)
+
+    // Revisão etapa 8, importante 6: .part maior que o arquivo novo (versão trocada) → apaga e baixa de novo.
+    @Test fun rangeNotSatisfiableRestartsClean() {
+        val dest = tmp.root.resolve("g.bin")
+        dest.resolveSibling("g.bin.part").writeBytes(ByteArray(content.size + 10))
+        val first = Downloader(allowPlainHttp = true).download("$base/file", dest, {}, { false })
+        val result = if (first.isSuccess) first else Downloader(allowPlainHttp = true).download("$base/file", dest, {}, { false })
+        assertTrue(result.isSuccess)
+        assertArrayEquals(content, dest.readBytes())
+    }
 }

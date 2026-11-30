@@ -63,6 +63,9 @@ class PlayerActivity : ComponentActivity() {
     private var menuOpen by mutableStateOf(false)
     private var menuIndex by mutableIntStateOf(0)
     private var l2Down = false
+
+    /** Só depois do primeiro frame o núcleo carregou o jogo e o salvamento: antes disso não se grava SRAM. */
+    @Volatile private var emulationStarted = false
     private var r2Down = false
 
     private val gameUri by lazy { intent.getStringExtra(EXTRA_URI)!! }
@@ -107,6 +110,9 @@ class PlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             view.getGLRetroErrors().collect { code -> fail(errorText(code)) }
         }
+        lifecycleScope.launch {
+            view.getGLRetroEvents().collect { if (it is GLRetroView.GLRetroEvents.FrameRendered) emulationStarted = true }
+        }
         val menu = ComposeView(this).apply { setContent { MenuOverlay() } }
         setContentView(
             FrameLayout(this).apply {
@@ -143,7 +149,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun virtual(name: String, uri: Uri): VirtualFile {
         val pfd = contentResolver.openFileDescriptor(uri, "r") ?: error("Não consegui abrir $name.")
-        return VirtualFile(name, pfd)
+        return VirtualFile(GameFiles.virtualPath(name), pfd)
     }
 
     /** Arquivos da mesma pasta (nome em minúsculas → uri), lidos pelo SAF. */
@@ -162,20 +168,31 @@ class PlayerActivity : ComponentActivity() {
     private fun extractZip(uri: Uri): String {
         val root = File(cacheDir, "roms").apply { mkdirs() }
         val dir = File(root, gameKey)
-        dir.listFiles()?.firstOrNull { it.isFile }?.let { dir.setLastModified(System.currentTimeMillis()); return it.absolutePath }
-        dir.mkdirs()
-        var main: File? = null
+        val marker = File(dir, MAIN_MARKER)
+        // Já extraído antes (e terminou): usa o arquivo principal gravado no marcador.
+        marker.takeIf { it.exists() }?.readText()?.let { File(dir, it) }?.takeIf { it.exists() }?.let {
+            dir.setLastModified(System.currentTimeMillis())
+            return it.absolutePath
+        }
+        // Extrai numa pasta temporária e só troca no fim: extração pela metade nunca é usada.
+        val tmp = File(root, "$gameKey.tmp").apply { deleteRecursively(); mkdirs() }
+        val sizes = mutableListOf<Pair<String, Long>>()
         contentResolver.openInputStream(uri)?.use { input ->
             ZipInputStream(input.buffered()).use { zip ->
                 generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
-                    val out = File(dir, entry.name.substringAfterLast('/'))
+                    val name = entry.name.substringAfterLast('/')
+                    val out = File(tmp, name)
                     out.outputStream().use { zip.copyTo(it) }
-                    if (main == null || out.length() > main!!.length()) main = out
+                    sizes += name to out.length()
                 }
             }
         }
-        root.listFiles()?.sortedByDescending { it.lastModified() }?.drop(3)?.forEach { it.deleteRecursively() }
-        return main?.absolutePath ?: error("O .zip está vazio.")
+        val main = GameFiles.mainEntry(sizes) ?: error("O .zip está vazio.")
+        File(tmp, MAIN_MARKER).writeText(main)
+        dir.deleteRecursively()
+        if (!tmp.renameTo(dir)) error("Não consegui preparar o jogo.")
+        root.listFiles()?.filter { !it.name.endsWith(".tmp") }?.sortedByDescending { it.lastModified() }?.drop(3)?.forEach { it.deleteRecursively() }
+        return File(dir, main).absolutePath
     }
 
     // ---- Controle ----------------------------------------------------------------------------
@@ -197,7 +214,7 @@ class PlayerActivity : ComponentActivity() {
             return true
         }
         if (code == KeyEvent.KEYCODE_BACK) return true
-        view.sendKeyEvent(event.action, code, 0)
+        view.sendKeyEvent(event.action, PlayerInput.forCore(code), 0)
         return true
     }
 
@@ -220,15 +237,26 @@ class PlayerActivity : ComponentActivity() {
     private val menuItems = listOf("Continuar", "Salvar estado", "Carregar estado", "Reiniciar", "Sair do jogo")
 
     private fun openMenu() {
+        val view = retroView
+        // Solta no núcleo os botões que estavam apertados (ex.: Select+Start), para não ficarem presos.
+        input.held().forEach { view?.sendKeyEvent(KeyEvent.ACTION_UP, PlayerInput.forCore(it), 0) }
         input.clear()
         menuIndex = 0
         menuOpen = true
-        retroView?.onPause()
+        view?.audioEnabled = false
+        view?.onPause()
     }
 
     private fun closeMenu() {
         menuOpen = false
+        retroView?.audioEnabled = true
         retroView?.onResume()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // O ciclo de vida do LibretroDroid retoma o jogo; com o menu aberto, ele tem que continuar pausado.
+        if (menuOpen) retroView?.let { it.audioEnabled = false; it.onPause() }
     }
 
     private fun onMenuKey(code: Int) {
@@ -300,6 +328,8 @@ class PlayerActivity : ComponentActivity() {
 
     private fun saveSram() {
         val view = retroView ?: return
+        // Antes do primeiro frame o núcleo ainda não carregou o jogo (nem o salvamento): gravar agora apagaria o save.
+        if (!emulationStarted) return
         runCatching { view.serializeSRAM() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { saveFile.writeBytes(it) }
     }
 
@@ -331,6 +361,7 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_CORE = "core"
         private const val EXTRA_SYSTEM = "system"
         private const val TRIGGER = 0.5f
+        private const val MAIN_MARKER = ".lpps3-main"
 
         fun intent(context: Context, gameUri: String, fileName: String, system: String, coreId: String): Intent =
             Intent(context, PlayerActivity::class.java)

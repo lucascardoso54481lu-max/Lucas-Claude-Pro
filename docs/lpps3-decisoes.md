@@ -82,3 +82,21 @@ Registro das decisões que tomei durante a construção (com o custo se estivere
 - brief boot/time-color flash on cold start before settings load.
 - small commit() writes on main thread.
 - export "wt" mode unsupported by some cloud providers.
+
+## Etapa 8 (motor embutido e central)
+
+### Decisões
+- Task 5: Ruling: games reach the core via SAF file descriptors (VirtualFile), not real paths — Android 11 scoped storage blocks reading ROMs by path without all-files access; .cue/.gdi/.m3u bring sibling files by name; .zip extracted once to cache (last 3 kept); .7z unsupported with message — cost: 7z sets must be converted.
+- Task 5: Ruling: pause = GLSurfaceView onPause/onResume while the menu is open; one save-state slot per game — cost: pause may not stop audio on some cores.
+- Task 5: Ruling: added EngineChoice (pure, 7 tests) — embedded core preferred when installed; overrides stored as "core:<id>"; no core and no app → message pointing to the manager instead of opening Play Store.
+- Task 6: Ruling: app catalog = GitHub API for Azahar/melonDS/Flycast (package names read from their official build files); RetroArch/PPSSPP/DuckStation open the official page (no API); Mupen64Plus FZ/Yaba Sanshiro 2 open Play Store — cost: those can't be downloaded inside the launcher (Android/Play rule).
+- Task 6: Ruling: APK check = SHA-256 from GitHub (when published) + package name + same signing cert as installed app on update + minSdk → Incompatible; install via PackageInstaller with user confirmation; emulators.json gains N3DS (Azahar EmulationActivity, verified manifest), Dreamcast (Flycast MainActivity), Saturn/SG-1000/Game Gear/Sega CD/32X via RetroArch cores.
+- Task 6: Ruling: ksp.incremental=false — KSP intermittently failed to resolve classes from a module changed in the same build.
+- Task 7: Ruling: Manager opens from Configurações (first item) as its own controller-navigable screen; BIOS rows import a user-picked file into files/system (never downloaded); sizes from server HEAD; existing 'Emuladores' setting kept — cost: none.
+
+### Ajustes menores pendentes
+- signature check passes when a cert set is empty.
+- redirect target host not re-checked.
+- PFDs may leak if activity destroyed during prep.
+- saveSram blocks main thread on GL latch (ANR risk on very long load).
+- zip containing cue/bin loads the largest .bin (CD audio lost).

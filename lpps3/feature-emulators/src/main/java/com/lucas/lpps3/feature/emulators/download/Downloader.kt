@@ -18,22 +18,45 @@ class DownloadCancelled : IOException("Download cancelado")
  */
 class Downloader(private val allowPlainHttp: Boolean = false) {
 
-    fun download(url: String, dest: File, onProgress: (Progress) -> Unit, isCancelled: () -> Boolean): Result<File> = runCatching {
+    fun download(url: String, dest: File, onProgress: (Progress) -> Unit, isCancelled: () -> Boolean): Result<File> {
+        val first = attempt(url, dest, onProgress, isCancelled)
+        // Servidor recusou a retomada (arquivo mudou de versão): o .part foi apagado; baixa do zero uma vez.
+        if (first.exceptionOrNull() is RestartNeeded) return attempt(url, dest, onProgress, isCancelled)
+        return first
+    }
+
+    private class RestartNeeded : IOException("Recomeçando o download.")
+
+    private fun attempt(url: String, dest: File, onProgress: (Progress) -> Unit, isCancelled: () -> Boolean): Result<File> = runCatching {
         if (!allowPlainHttp) require(url.startsWith("https://")) { "Só downloads seguros (https)." }
         dest.parentFile?.mkdirs()
         val part = File(dest.parentFile, dest.name + ".part")
+        val meta = File(dest.parentFile, dest.name + ".part.meta")
         var have = if (part.exists()) part.length() else 0L
+        val validator = meta.takeIf { it.exists() && have > 0 }?.readText()?.ifEmpty { null }
 
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "LPPS3")
-            if (have > 0) setRequestProperty("Range", "bytes=$have-")
+            if (have > 0) {
+                setRequestProperty("Range", "bytes=$have-")
+                // If-Range: se o arquivo mudou no servidor, ele manda o arquivo inteiro (200) em vez do pedaço.
+                validator?.let { setRequestProperty("If-Range", it) }
+            }
         }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("O servidor respondeu $code.")
+            if (code !in 200..299) {
+                if (have > 0 && code in 400..499) {
+                    part.delete()
+                    meta.delete()
+                    throw RestartNeeded()
+                }
+                throw IOException("O servidor respondeu $code.")
+            }
+            (conn.getHeaderField("ETag") ?: conn.getHeaderField("Last-Modified"))?.let { if (code == 200) meta.writeText(it) }
             if (code == HttpURLConnection.HTTP_OK && have > 0) {
                 // Servidor ignorou o Range: começa do zero.
                 have = 0
@@ -66,6 +89,7 @@ class Downloader(private val allowPlainHttp: Boolean = false) {
             }
             if (dest.exists()) dest.delete()
             if (!part.renameTo(dest)) throw IOException("Não consegui salvar o arquivo.")
+            meta.delete()
             dest
         } finally {
             conn.disconnect()

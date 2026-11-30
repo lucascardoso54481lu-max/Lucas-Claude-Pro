@@ -18,6 +18,19 @@ sealed interface FilePlan {
 
 object GameFiles {
 
+    /**
+     * Todos os arquivos do jogo ficam na mesma pasta virtual absoluta: os núcleos procuram as faixas
+     * relativas ao .cue/.gdi/.m3u, e o VFS do LibretroDroid compara o caminho exato.
+     */
+    fun virtualPath(name: String) = "/lpps3/$name"
+
+    private val romExtensions: Set<String> = com.lucas.lpps3.feature.library.domain.GameSystem.entries
+        .flatMap { it.folderExtensions + it.uniqueExtensions }.toSet()
+
+    /** Arquivo principal dentro do .zip: o maior arquivo com extensão de jogo; sem nenhum, o maior. */
+    fun mainEntry(entries: List<Pair<String, Long>>): String? =
+        (entries.filter { ext(it.first) in romExtensions }.ifEmpty { entries }).maxByOrNull { it.second }?.first
+
     /** [textOf] lê arquivos de texto da mesma pasta pelo nome (.cue, .m3u, .gdi). */
     fun plan(fileName: String, textOf: (String) -> String?): FilePlan = when (ext(fileName)) {
         "zip" -> FilePlan.ExtractZip
