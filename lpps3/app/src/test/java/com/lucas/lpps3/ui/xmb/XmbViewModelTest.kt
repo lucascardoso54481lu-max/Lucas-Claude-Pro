@@ -1,6 +1,9 @@
 package com.lucas.lpps3.ui.xmb
 
 import com.lucas.lpps3.core.input.InputBus
+import com.lucas.lpps3.core.input.model.LauncherAction
+import com.lucas.lpps3.core.ui.sound.UiSound
+import com.lucas.lpps3.core.ui.sound.UiSoundSink
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -43,5 +46,22 @@ class XmbViewModelTest {
             listOf(CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
             SampleData.categories().map { it.id },
         )
+    }
+
+    private class Sounds : UiSoundSink {
+        val played = mutableListOf<UiSound>()
+        override fun play(sound: UiSound) { played += sound }
+    }
+
+    @Test fun sounds_matchActions() {
+        val sounds = Sounds()
+        val vm = XmbViewModel(InputBus(), sounds)
+        vm.onAction(LauncherAction.Down)      // Move
+        vm.onAction(LauncherAction.Right)     // Category
+        vm.onAction(LauncherAction.Confirm)   // Confirm
+        vm.onAction(LauncherAction.Left)      // Category
+        vm.onAction(LauncherAction.Back)      // Back (volta ao primeiro item)
+        vm.onAction(LauncherAction.Back)      // nada: já está no primeiro
+        assertEquals(listOf(UiSound.Move, UiSound.Category, UiSound.Confirm, UiSound.Category, UiSound.Back), sounds.played)
     }
 }
