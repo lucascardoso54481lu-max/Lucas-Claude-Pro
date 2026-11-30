@@ -1,0 +1,35 @@
+package com.lucas.lpps3.feature.settings
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class SettingsStoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun TestScope.store() = PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("s.preferences_pb").also { it.delete() } }
+
+    @Test fun defaults() = runTest(UnconfinedTestDispatcher()) {
+        assertEquals(Settings(), SettingsStore(store()).settings.first())
+    }
+
+    @Test fun updatePersists() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        SettingsStore(ds).update { it.copy(color = BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true) }
+        assertEquals(Settings(BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true), SettingsStore(ds).settings.first())
+    }
+
+    @Test fun unknownColorFallsBackToAuto() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        ds.edit { it[stringPreferencesKey("color")] = "Arcoiris" }
+        assertEquals(BackgroundColor.Auto, SettingsStore(ds).settings.first().color)
+    }
+}
