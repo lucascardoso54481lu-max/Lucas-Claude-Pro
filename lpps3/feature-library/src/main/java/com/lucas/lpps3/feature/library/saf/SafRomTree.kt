@@ -56,6 +56,16 @@ class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTr
 
     override fun realPath(entry: TreeEntry): String? = RealPath.fromTreeDocumentId(entry.id)
 
+    override fun zipEntryNames(uri: String, max: Int): List<String> = try {
+        resolver.openInputStream(Uri.parse(uri))?.use { input ->
+            java.util.zip.ZipInputStream(input.buffered()).use { zip ->
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()
+            }
+        }.orEmpty()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
     private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
         val buffer = ByteArray(max)
         var read = 0

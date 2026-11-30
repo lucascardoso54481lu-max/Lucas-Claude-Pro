@@ -32,5 +32,23 @@ enum class GameSystem(
         val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
 
         fun byFolder(name: String?): GameSystem? = name?.let { n -> entries.firstOrNull { it.folder.equals(n, ignoreCase = true) } }
+
+        private val aliases: Map<String, GameSystem> = mapOf(
+            NES to listOf("nes", "famicom", "fc", "nintendo", "nintendoentertainmentsystem"),
+            SNES to listOf("snes", "sfc", "superfamicom", "supernintendo", "supernes"),
+            GB to listOf("gb", "gameboy"),
+            GBC to listOf("gbc", "gameboycolor", "gameboycolour"),
+            GBA to listOf("gba", "gameboyadvance"),
+            MegaDrive to listOf("megadrive", "md", "genesis", "segagenesis", "segamegadrive"),
+            MasterSystem to listOf("mastersystem", "sms", "segamastersystem"),
+            N64 to listOf("n64", "nintendo64"),
+            NDS to listOf("nds", "ds", "nintendods"),
+            PS1 to listOf("ps1", "psx", "ps", "playstation", "playstation1", "psone"),
+            PSP to listOf("psp", "playstationportable"),
+        ).flatMap { (system, names) -> names.map { it to system } }.toMap()
+
+        /** Sistema pelo nome de uma pasta (ex.: "psx", "Game Boy Advance", "Super_Nintendo"). */
+        fun byAlias(folderName: String): GameSystem? =
+            aliases[folderName.lowercase().filter { it.isLetterOrDigit() }]
     }
 }

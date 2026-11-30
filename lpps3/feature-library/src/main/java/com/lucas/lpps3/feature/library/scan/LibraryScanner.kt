@@ -7,19 +7,23 @@ import com.lucas.lpps3.feature.library.domain.RomClassifier
 import com.lucas.lpps3.feature.library.domain.RomFile
 import com.lucas.lpps3.feature.library.domain.TitleCleaner
 
-data class ScanReport(val added: Int, val updated: Int, val removed: Int, val unchanged: Int)
+data class ScanReport(val added: Int, val updated: Int, val removed: Int, val unchanged: Int, val ignored: Int = 0)
 
 /**
- * Percorre a pasta LPPS3 e sincroniza o banco: só grava o que é novo ou mudou
- * (mesmo uri, tamanho e data = inalterado) e apaga o que sumiu.
+ * Percorre a pasta escolhida (todas as subpastas) e sincroniza o banco: só grava o que é novo
+ * ou mudou (mesmo uri, tamanho e data = inalterado) e apaga o que sumiu.
+ *
+ * O sistema de cada arquivo vem da pasta mais próxima com nome de sistema (LPPS3/PS1, psx, snes…);
+ * sem isso, de uma extensão única (.gba, .sfc, .chd…) ou do que tem dentro do .zip.
  */
 class LibraryScanner(private val store: GameStore) {
 
-    private class Found(val entry: TreeEntry, val file: RomFile)
+    private class Found(val entry: TreeEntry, val file: RomFile, val system: GameSystem)
 
     suspend fun scan(tree: RomTree, rootId: String): ScanReport {
         val found = mutableListOf<Found>()
-        walk(tree, rootId, topFolder = null, depth = 0, out = found)
+        val ignored = IntArray(1)
+        walk(tree, rootId, folderSystem = null, depth = 0, out = found, ignored = ignored)
 
         // Arquivos citados por .m3u (discos) e por .cue (faixas .bin) não aparecem sozinhos.
         val m3u = found.filter { it.file.fileName.endsWith(".m3u", ignoreCase = true) }
@@ -47,24 +51,36 @@ class LibraryScanner(private val store: GameStore) {
             updated = updated.size,
             removed = removed.size,
             unchanged = scanned.size - added.size - updated.size,
+            ignored = ignored[0],
         )
     }
 
-    private fun walk(tree: RomTree, dirId: String, topFolder: String?, depth: Int, out: MutableList<Found>) {
+    private fun walk(tree: RomTree, dirId: String, folderSystem: GameSystem?, depth: Int, out: MutableList<Found>, ignored: IntArray) {
         for (entry in tree.children(dirId)) {
             if (entry.name.startsWith(".")) continue
             if (entry.isDirectory) {
-                if (depth < MAX_DEPTH) walk(tree, entry.id, topFolder ?: entry.name, depth + 1, out)
+                if (depth >= MAX_DEPTH || entry.name.lowercase() in SKIPPED_FOLDERS) continue
+                if (entry.name.equals(GameSystem.BIOS_FOLDER, ignoreCase = true)) continue
+                walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, out, ignored)
                 continue
             }
-            // A pasta de primeiro nível (ex.: PS1) decide o sistema, mesmo dentro de subpastas.
-            if (RomClassifier.classify(topFolder, entry.name) == null) continue
-            out += Found(entry, RomFile(entry.uri, topFolder, entry.name, entry.size, entry.lastModified))
+            val system = RomClassifier.classify(folderSystem?.folder, entry.name)
+                ?: zipSystem(tree, entry).takeIf { folderSystem == null }
+            if (system == null) {
+                ignored[0]++
+                continue
+            }
+            out += Found(entry, RomFile(entry.uri, system.folder, entry.name, entry.size, entry.lastModified), system)
         }
     }
 
-    private fun Found.toEntity(tree: RomTree): GameEntity? {
-        val system: GameSystem = RomClassifier.classify(file.parentFolder, file.fileName) ?: return null
+    /** .zip fora de pasta de sistema: olha o arquivo de dentro (ex.: Jogo.gba → GBA). */
+    private fun zipSystem(tree: RomTree, entry: TreeEntry): GameSystem? {
+        if (!entry.name.endsWith(".zip", ignoreCase = true)) return null
+        return tree.zipEntryNames(entry.uri).firstNotNullOfOrNull { RomClassifier.classify(null, it) }
+    }
+
+    private fun Found.toEntity(tree: RomTree): GameEntity {
         val title = TitleCleaner.display(file.fileName)
         return GameEntity(
             uri = file.uri,
@@ -79,6 +95,9 @@ class LibraryScanner(private val store: GameStore) {
     }
 
     private companion object {
-        const val MAX_DEPTH = 3
+        const val MAX_DEPTH = 6
+
+        /** Pastas do sistema que não têm ROMs (e algumas o Android 11 nem deixa ler). */
+        val SKIPPED_FOLDERS = setOf("android", "dcim", "pictures", "movies", "music", "notifications", "ringtones", "alarms", "podcasts", "screenshots")
     }
 }

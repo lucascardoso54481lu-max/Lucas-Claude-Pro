@@ -14,6 +14,8 @@ class LibraryScannerTest {
         val dirs = mutableMapOf<String, MutableList<TreeEntry>>()
         val texts = mutableMapOf<String, String>()
         val failing = mutableSetOf<String>()
+        val zipEntries = mutableMapOf<String, List<String>>()
+        override fun zipEntryNames(uri: String, max: Int): List<String> = zipEntries[uri].orEmpty()
         override fun children(directoryId: String): List<TreeEntry> {
             if (directoryId in failing) throw TreeReadException(directoryId, RuntimeException("cartão removido"))
             return dirs[directoryId].orEmpty()
@@ -162,5 +164,49 @@ class LibraryScannerTest {
             "FILE \"Jogo (USA) (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\nFILE \"Jogo (USA) (Track 2).bin\" BINARY\n"
         scanner.scan(tree, "root")
         assertEquals(listOf("Jogo (USA).cue"), store.games.values.map { it.fileName })
+    }
+
+    // Ler toda a pasta escolhida, não só LPPS3/<Sistema>.
+    @Test fun romsAnywhereByExtension() = runTest {
+        val mine = tree.dir("root", "Minhas Roms")
+        tree.file(mine, "Jogo.gba")
+        tree.file("root", "Outro.sfc")
+        scanner.scan(tree, "root")
+        assertEquals(setOf("Jogo.gba", "Outro.sfc"), store.games.values.map { it.fileName }.toSet())
+    }
+
+    @Test fun aliasFoldersDecideAmbiguousFiles() = runTest {
+        val roms = tree.dir("root", "Roms")
+        val psx = tree.dir(roms, "psx")
+        tree.file(psx, "Corrida.bin")
+        val snes = tree.dir(roms, "Super Nintendo")
+        tree.file(snes, "Aventura.zip")
+        scanner.scan(tree, "root")
+        val bySystem = store.games.values.associate { it.fileName to it.system.name }
+        assertEquals(mapOf("Corrida.bin" to "PS1", "Aventura.zip" to "SNES"), bySystem)
+    }
+
+    @Test fun zipOutsideSystemFolderUsesInnerFile() = runTest {
+        tree.file("root", "Pacote.zip")
+        tree.zipEntries["uri:root/Pacote.zip"] = listOf("Jogo (USA).gba")
+        scanner.scan(tree, "root")
+        assertEquals("GBA", store.games.values.single().system.name)
+    }
+
+    @Test fun skipsAndroidFolder() = runTest {
+        val android = tree.dir("root", "Android")
+        tree.file(android, "x.gba")
+        tree.failing += android
+        val report = scanner.scan(tree, "root")
+        assertEquals(0, report.added)
+    }
+
+    @Test fun reportsIgnoredFiles() = runTest {
+        tree.file("root", "foto.jpg")
+        tree.file("root", "misterio.zip")
+        tree.file("root", "Jogo.nds")
+        val report = scanner.scan(tree, "root")
+        assertEquals(1, report.added)
+        assertEquals(2, report.ignored)
     }
 }

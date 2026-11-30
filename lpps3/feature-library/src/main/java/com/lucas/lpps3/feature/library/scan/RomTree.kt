@@ -20,6 +20,9 @@ interface RomTree {
     fun readText(uri: String, maxBytes: Int = 64_000): String?
     /** Caminho real (/storage/...) do arquivo, quando der para saber. */
     fun realPath(entry: TreeEntry): String?
+
+    /** Nomes dos primeiros arquivos dentro de um .zip (para saber o sistema). */
+    fun zipEntryNames(uri: String, max: Int = 5): List<String>
 }
 
 /** O que o scanner precisa do banco. */

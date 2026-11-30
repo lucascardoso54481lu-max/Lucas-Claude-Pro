@@ -2,6 +2,7 @@ package com.lucas.lpps3.feature.library
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import com.lucas.lpps3.feature.library.data.GameDao
 import com.lucas.lpps3.feature.library.data.GameEntity
 import com.lucas.lpps3.feature.library.saf.RomFolderStore
@@ -63,8 +64,9 @@ class LibraryRepository(
         scanLock.withLock {
             val uri = folderStore.rootUri.first() ?: return@withLock null
             if (!folderStore.hasPermission(uri)) return@withLock null
-            val lpps3Id = folderStore.ensureFolders(uri) ?: return@withLock null
-            scanner.scan(SafRomTree(context, uri), lpps3Id)
+            // Cria LPPS3/<Sistema> (organização opcional) e lê a pasta escolhida inteira.
+            folderStore.ensureFolders(uri)
+            scanner.scan(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri))
         }
     }
 

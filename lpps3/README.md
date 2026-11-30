@@ -19,8 +19,8 @@ Design: [`docs/superpowers/specs/2026-11-30-lpps3-design.md`](../docs/superpower
 
 ## Configurar no Mi 9T Pro
 
-1. **Configurações → Pasta de ROMs**: escolha uma pasta na **memória interna** (o RetroArch precisa do caminho real). A launcher cria `LPPS3/NES`, `SNES`, `GB`, `GBC`, `GBA`, `MegaDrive`, `MasterSystem`, `N64`, `NDS`, `PS1`, `PSP` e `BIOS`.
-2. Copie suas ROMs para essas pastas. Para economizar espaço use `.chd` (PS1) e `.cso` (PSP).
+1. **Configurações → Pasta de ROMs**: escolha a pasta onde estão suas ROMs, na **memória interna** (o RetroArch precisa do caminho real). A launcher lê essa pasta inteira, com todas as subpastas.
+2. O sistema de cada ROM é reconhecido pelo nome da pasta (`psx`, `ps1`, `snes`, `gba`, `megadrive`, `LPPS3/PS1`…), pela extensão única (`.gba`, `.sfc`, `.nes`, `.chd`, `.cso`…) ou pelo que tem dentro do `.zip`. Arquivos que podem ser de vários sistemas (`.bin`, `.iso`, `.7z`) precisam estar numa pasta com nome de sistema. Para economizar espaço use `.chd` (PS1) e `.cso` (PSP).
 3. **Configurações → Procurar jogos agora**.
 4. **Configurações → Assistente da MIUI**: libere bateria, inicialização automática, janelas em segundo plano, sobreposição e Não Perturbe.
 5. **RetroArch** (versão do site, `com.retroarch.aarch64`): dê "acesso a todos os arquivos" e baixe os cores em Atualizador Online → Baixar Núcleos: `fceumm`, `snes9x`, `mgba`, `genesis_plus_gx`, `mupen64plus_next_gles3`, `swanstation`, `ppsspp`, `melonds`.

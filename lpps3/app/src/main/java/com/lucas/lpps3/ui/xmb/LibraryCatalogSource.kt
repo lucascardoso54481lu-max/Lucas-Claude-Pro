@@ -109,8 +109,11 @@ class LibraryCatalogSource @Inject constructor(
 
     private fun message(report: com.lucas.lpps3.feature.library.scan.ScanReport?): String = when {
         report == null -> READ_ERROR
+        report.added + report.updated + report.unchanged == 0 ->
+            "Nenhum jogo encontrado na pasta. ${report.ignored} arquivos não reconhecidos. Veja os formatos aceitos no README."
         report.added == 0 && report.removed == 0 && report.updated == 0 -> "Nenhuma mudança. ${report.unchanged} jogos."
-        else -> "${report.added} novos, ${report.removed} removidos, ${report.unchanged + report.updated} mantidos."
+        else -> "${report.added} novos, ${report.removed} removidos, ${report.unchanged + report.updated} mantidos." +
+            if (report.ignored > 0) " ${report.ignored} arquivos não reconhecidos." else ""
     }
 
     private companion object {
