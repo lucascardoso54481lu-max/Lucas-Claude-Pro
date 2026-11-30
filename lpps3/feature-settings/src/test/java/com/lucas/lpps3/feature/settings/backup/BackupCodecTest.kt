@@ -26,4 +26,14 @@ class BackupCodecTest {
         val current = listOf(CurrentGame("u", "GBA", "Jogo (USA).sfc"), CurrentGame("v", "SNES", "Outro.sfc"))
         assertTrue(BackupCodec.matchGames(listOf(game), current).isEmpty())
     }
+
+    // Revisão da etapa 6, item 1: JSON qualquer (ou o emulators.json) não é backup.
+    @Test fun rejectsEmptyObject() = assertTrue(BackupCodec.decode("{}").isFailure)
+
+    @Test fun rejectsEmulatorsJson() =
+        assertTrue(BackupCodec.decode("""{"version":1,"systems":[{"system":"NES","emulators":[]}]}""").isFailure)
+
+    // Revisão da etapa 6, item 2: mensagem em português, sem texto técnico.
+    @Test fun garbageGivesFriendlyMessage() =
+        assertEquals("Este arquivo não é um backup do LPPS3.", BackupCodec.decode("isto não é json").exceptionOrNull()?.message)
 }

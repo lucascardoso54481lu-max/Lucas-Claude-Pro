@@ -64,9 +64,10 @@ class GameLauncher(
         spec.grantUris.forEach { uri ->
             runCatching { activity.grantUriPermission(spec.packageName, Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
-        gameMode?.enter()
         return try {
             activity.startActivity(IntentFactory.build(spec))
+            // Só depois que o emulador abriu: se falhar, o Não Perturbe não fica ligado.
+            gameMode?.enter()
             LaunchOutcome.Started(listOfNotNull(loaded.warning, note).joinToString("\n").ifEmpty { null })
         } catch (e: ActivityNotFoundException) {
             session.finish()

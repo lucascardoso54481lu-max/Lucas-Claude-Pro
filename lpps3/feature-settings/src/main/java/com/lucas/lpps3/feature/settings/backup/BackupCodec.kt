@@ -2,6 +2,9 @@ package com.lucas.lpps3.feature.settings.backup
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** Dados do usuário de um jogo. A chave é (sistema, nome do arquivo), não o link da pasta. */
 @Serializable
@@ -41,12 +44,20 @@ object BackupCodec {
 
     fun encode(backup: Backup): String = json.encodeToString(Backup.serializer(), backup)
 
-    fun decode(text: String): Result<Backup> = runCatching {
-        val backup = json.decodeFromString(Backup.serializer(), text)
-        require(backup.format == Backup.FORMAT) { "Este arquivo não é um backup do LPPS3." }
-        require(backup.version <= Backup.VERSION) { "Backup de uma versão mais nova do LPPS3." }
-        backup
+    fun decode(text: String): Result<Backup> {
+        val element = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+            ?: return Result.failure(IllegalArgumentException(NOT_A_BACKUP))
+        // O campo "format" precisa estar no arquivo: um JSON qualquer não é backup.
+        if ((element["format"] as? JsonPrimitive)?.contentOrNull != Backup.FORMAT) {
+            return Result.failure(IllegalArgumentException(NOT_A_BACKUP))
+        }
+        val backup = runCatching { json.decodeFromJsonElement(Backup.serializer(), element) }
+            .getOrElse { return Result.failure(IllegalArgumentException(NOT_A_BACKUP)) }
+        if (backup.version > Backup.VERSION) return Result.failure(IllegalArgumentException("Backup de uma versão mais nova do LPPS3."))
+        return Result.success(backup)
     }
+
+    private const val NOT_A_BACKUP = "Este arquivo não é um backup do LPPS3."
 
     /** uri do jogo atual → dados salvos, casando por sistema e nome do arquivo. */
     fun matchGames(saved: List<GameUserData>, current: List<CurrentGame>): Map<String, GameUserData> {

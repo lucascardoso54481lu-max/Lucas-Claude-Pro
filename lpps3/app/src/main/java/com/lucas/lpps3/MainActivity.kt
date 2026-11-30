@@ -1,6 +1,7 @@
 package com.lucas.lpps3
 
 import android.media.AudioManager
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -125,6 +126,8 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    // Falso positivo conhecido do lint ao sobrescrever dispatchKeyEvent da ComponentActivity.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!event.isFromGamepad()) return super.dispatchKeyEvent(event)
         val isDown = event.action == KeyEvent.ACTION_DOWN
