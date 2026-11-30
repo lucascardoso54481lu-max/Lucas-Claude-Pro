@@ -1,37 +1,104 @@
 package com.lucas.lpps3
 
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.lucas.lpps3.core.input.AxisSnapshot
+import com.lucas.lpps3.core.input.GamepadManager
+import com.lucas.lpps3.core.input.InputBus
+import com.lucas.lpps3.core.input.InputRouter
+import com.lucas.lpps3.core.input.RawInputLog
+import com.lucas.lpps3.core.input.RawKey
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
+import com.lucas.lpps3.ui.ControllerToast
+import com.lucas.lpps3.ui.Lpps3Navigation
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlin.math.max
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var router: InputRouter
+    @Inject lateinit var bus: InputBus
+    @Inject lateinit var gamepadManager: GamepadManager
+    @Inject lateinit var rawInputLog: RawInputLog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
         setContent {
+            // Repetição de direção ao segurar: um "tick" por frame.
+            LaunchedEffect(Unit) {
+                while (true) {
+                    withFrameMillis { }
+                    router.onTick()?.let(bus::emit)
+                }
+            }
             Lpps3Theme {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Lpps3Colors.Background),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("LPPS3", color = Lpps3Colors.TextPrimary)
+                Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
+                    Lpps3Navigation()
+                    ControllerToast(gamepadManager)
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        gamepadManager.start()
+    }
+
+    override fun onStop() {
+        gamepadManager.stop()
+        super.onStop()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!event.isFromGamepad()) return super.dispatchKeyEvent(event)
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        val result = router.onKey(event.deviceId, event.keyCode, isDown, event.repeatCount)
+        rawInputLog.recordKey(
+            RawKey(
+                deviceName = event.device?.name ?: "?",
+                keyCode = event.keyCode,
+                keyName = KeyEvent.keyCodeToString(event.keyCode),
+                isDown = isDown,
+                mapped = result.action,
+            ),
+        )
+        result.action?.let(bus::emit)
+        return if (result.consumed) true else super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.action != MotionEvent.ACTION_MOVE) {
+            return super.dispatchGenericMotionEvent(event)
+        }
+        val snapshot = AxisSnapshot(
+            x = event.getAxisValue(MotionEvent.AXIS_X),
+            y = event.getAxisValue(MotionEvent.AXIS_Y),
+            hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X),
+            hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+            leftTrigger = max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+            rightTrigger = max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
+        )
+        rawInputLog.recordAxes(snapshot)
+        router.onMotion(event.deviceId, snapshot).action?.let(bus::emit)
+        return true
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -39,6 +106,11 @@ class MainActivity : ComponentActivity() {
         // A MIUI às vezes mostra as barras de novo ao voltar de outro app.
         if (hasFocus) enterImmersiveMode()
     }
+
+    private fun KeyEvent.isFromGamepad(): Boolean =
+        isFromSource(InputDevice.SOURCE_GAMEPAD) ||
+            isFromSource(InputDevice.SOURCE_JOYSTICK) ||
+            (isFromSource(InputDevice.SOURCE_DPAD) && device?.isVirtual == false)
 
     private fun enterImmersiveMode() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
