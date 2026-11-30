@@ -1,0 +1,69 @@
+package com.lucas.lpps3.feature.library.saf
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import com.lucas.lpps3.feature.library.scan.RomTree
+import com.lucas.lpps3.feature.library.scan.TreeEntry
+
+/** [RomTree] sobre uma pasta escolhida pelo usuário (SAF). Uma consulta por pasta: rápido. */
+class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTree {
+
+    private val resolver get() = context.contentResolver
+
+    override fun children(directoryId: String): List<TreeEntry> {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, directoryId)
+        val projection = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
+        )
+        val out = mutableListOf<TreeEntry>()
+        try {
+            resolver.query(childrenUri, projection, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getString(0) ?: continue
+                    val name = c.getString(1) ?: continue
+                    out += TreeEntry(
+                        id = id,
+                        uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString(),
+                        name = name,
+                        isDirectory = c.getString(2) == Document.MIME_TYPE_DIR,
+                        size = if (c.isNull(3)) 0 else c.getLong(3),
+                        lastModified = if (c.isNull(4)) 0 else c.getLong(4),
+                    )
+                }
+            }
+        } catch (e: SecurityException) {
+            // Permissão perdida: o repositório avisa o usuário.
+        } catch (e: IllegalArgumentException) {
+            // Pasta apagada.
+        }
+        return out
+    }
+
+    override fun readText(uri: String, maxBytes: Int): String? = try {
+        resolver.openInputStream(Uri.parse(uri))?.use { input ->
+            val bytes = input.readNBytesCompat(maxBytes)
+            String(bytes, Charsets.UTF_8)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    override fun realPath(entry: TreeEntry): String? = RealPath.fromTreeDocumentId(entry.id)
+
+    private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+        val buffer = ByteArray(max)
+        var read = 0
+        while (read < max) {
+            val n = read(buffer, read, max - read)
+            if (n < 0) break
+            read += n
+        }
+        return buffer.copyOf(read)
+    }
+}
