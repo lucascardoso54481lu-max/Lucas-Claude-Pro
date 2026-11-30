@@ -33,4 +33,18 @@ class XmbCatalogTest {
         listOf(CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
         XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).map { it.id },
     )
+
+    @Test fun settingsHasEmulatorsEntry() {
+        val cats = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))
+        assertTrue(cats.first { it.id == CategoryId.Settings }.items.any { it.id == XmbCatalog.SETTINGS_EMULATORS })
+    }
+
+    @Test fun settingsListsEmulatorsPerSystem() {
+        val items = XmbCatalog.emulatorSystems(
+            listOf(SystemEmulatorInfo("PS1", "PlayStation", "DuckStation"), SystemEmulatorInfo("NDS", "Nintendo DS", null)),
+        )
+        assertEquals(listOf("emu-PS1", "emu-NDS"), items.map { it.id })
+        assertEquals("DuckStation", items[0].subtitle)
+        assertEquals("Nenhum emulador instalado", items[1].subtitle)
+    }
 }

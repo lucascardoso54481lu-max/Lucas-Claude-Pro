@@ -14,6 +14,11 @@ data class CatalogGame(
     val sortTitle: String = title.lowercase(),
 )
 
+/** Emulador atual de um sistema (para a lista em Configurações). */
+data class SystemEmulatorInfo(val systemId: String, val systemName: String, val currentName: String?)
+
+data class EmulatorChoices(val options: List<EmulatorOption>, val current: String?)
+
 data class CatalogInput(
     val games: List<CatalogGame>,
     val favorites: List<CatalogGame>,
@@ -25,6 +30,8 @@ data class CatalogInput(
 object XmbCatalog {
     const val SETTINGS_ROM_FOLDER = "settings-rom-folder"
     const val SETTINGS_RESCAN = "settings-rescan"
+    const val SETTINGS_EMULATORS = "settings-emulators"
+    const val EMULATOR_PREFIX = "emu-"
     const val SETTINGS_CONTROLLER_TEST = "settings-controller-test"
     const val SETTINGS_REMAP = "settings-remap"
     const val EXIT_CONSOLE = "exit-console"
@@ -56,6 +63,15 @@ object XmbCatalog {
         )
     }
 
+    fun emulatorSystems(infos: List<SystemEmulatorInfo>): List<XmbItem> = infos.map {
+        XmbItem(
+            id = EMULATOR_PREFIX + it.systemId,
+            title = it.systemName,
+            subtitle = it.currentName ?: "Nenhum emulador instalado",
+            kind = ItemKind.Setting,
+        )
+    }
+
     fun gameItem(game: CatalogGame) = XmbItem(
         id = game.uri,
         title = game.title,
@@ -78,6 +94,7 @@ object XmbCatalog {
             kind = ItemKind.Setting,
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta LPPS3 de novo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_EMULATORS, "Emuladores", "Escolha o emulador de cada sistema", kind = ItemKind.Setting),
         XmbItem(SETTINGS_CONTROLLER_TEST, "Testar controle", "Veja o que cada botão manda", kind = ItemKind.Setting),
         XmbItem(SETTINGS_REMAP, "Remapear botões", "Escolha o botão de cada ação", kind = ItemKind.Setting),
     )

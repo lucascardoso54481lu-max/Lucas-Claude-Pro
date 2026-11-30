@@ -13,6 +13,10 @@ interface XmbCatalogSource {
     suspend fun rescan(): String
     /** Confere de novo o acesso à pasta (ao voltar para o app). */
     fun refresh()
+
+    suspend fun emulatorSummary(): List<SystemEmulatorInfo>
+    suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices
+    suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?)
 }
 
 /** Fonte de exemplo, sem banco (testes e pré-visualização). */
@@ -23,4 +27,7 @@ object SampleCatalogSource : XmbCatalogSource {
     override suspend fun setRomFolder(treeUri: String) = ""
     override suspend fun rescan() = ""
     override fun refresh() = Unit
+    override suspend fun emulatorSummary() = emptyList<SystemEmulatorInfo>()
+    override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
+    override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
 }

@@ -106,6 +106,9 @@ class XmbViewModelTest {
             override suspend fun setRomFolder(treeUri: String) = ""
             override suspend fun rescan() = ""
             override fun refresh() = Unit
+            override suspend fun emulatorSummary() = emptyList<SystemEmulatorInfo>()
+            override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
+            override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
         }
         val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, source)
         val requests = mutableListOf<XmbRequest>()

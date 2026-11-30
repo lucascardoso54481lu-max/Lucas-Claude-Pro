@@ -1,7 +1,11 @@
 package com.lucas.lpps3.ui.xmb
 
 import android.net.Uri
+import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
+import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
+import com.lucas.lpps3.feature.emulators.select.Resolution
 import com.lucas.lpps3.feature.library.FolderState
+import com.lucas.lpps3.feature.library.domain.GameSystem
 import com.lucas.lpps3.feature.library.LibraryRepository
 import com.lucas.lpps3.feature.library.covers.CoverUrls
 import com.lucas.lpps3.feature.library.data.GameEntity
@@ -10,7 +14,10 @@ import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 /** A biblioteca real (Room + SAF) no formato da tela em cruz. */
-class LibraryCatalogSource @Inject constructor(private val repository: LibraryRepository) : XmbCatalogSource {
+class LibraryCatalogSource @Inject constructor(
+    private val repository: LibraryRepository,
+    private val emulators: EmulatorRepository,
+) : XmbCatalogSource {
 
     override val input: Flow<CatalogInput> = combine(
         repository.games,
@@ -40,6 +47,28 @@ class LibraryCatalogSource @Inject constructor(private val repository: LibraryRe
     override suspend fun rescan(): String = runCatching { message(repository.rescan()) }.getOrElse { READ_ERROR }
 
     override fun refresh() = repository.refreshFolderState()
+
+    override suspend fun emulatorSummary(): List<SystemEmulatorInfo> {
+        val config = emulators.load().config
+        val installed = emulators.installedPackages(config)
+        return GameSystem.entries.map { system ->
+            val resolution = EmulatorResolver.resolve(config.forSystem(system.name), null, emulators.systemOverride(system.name), installed)
+            SystemEmulatorInfo(system.name, system.displayName, (resolution as? Resolution.Use)?.emulator?.name)
+        }
+    }
+
+    override suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices {
+        val config = emulators.load().config
+        val installed = emulators.installedPackages(config)
+        val options = config.forSystem(systemId).map { EmulatorOption(it.id, it.name, it.packageName in installed) }
+        val current = if (gameId != null) repository.byUri(gameId)?.emulatorOverride else emulators.systemOverride(systemId)
+        return EmulatorChoices(options, current)
+    }
+
+    override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = when (target) {
+        is EmulatorTarget.Game -> repository.setEmulatorOverride(target.gameId, emulatorId)
+        is EmulatorTarget.System -> emulators.setSystemOverride(target.systemId, emulatorId)
+    }
 
     private fun message(report: com.lucas.lpps3.feature.library.scan.ScanReport?): String = when {
         report == null -> READ_ERROR

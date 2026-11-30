@@ -33,15 +33,16 @@ fun OverlayHost(overlay: Overlay?, onTapEntry: (Int) -> Unit, onDismiss: () -> U
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
     ) {
         when (overlay) {
-            is Overlay.Options -> OptionsPanel(overlay, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.Options -> SidePanel(overlay.item.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.EmulatorPicker -> SidePanel("Emulador", overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.Letters -> LettersBar(overlay, onTapEntry, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
 
-/** Menu do jogo, à direita, como um painel lateral. */
+/** Menu à direita, como um painel lateral. */
 @Composable
-private fun OptionsPanel(options: Overlay.Options, onTapEntry: (Int) -> Unit, modifier: Modifier) {
+private fun SidePanel(title: String, labels: List<String>, focusedIndex: Int, onTapEntry: (Int) -> Unit, modifier: Modifier) {
     Column(
         modifier
             .width(320.dp)
@@ -50,11 +51,11 @@ private fun OptionsPanel(options: Overlay.Options, onTapEntry: (Int) -> Unit, mo
             .padding(horizontal = 28.dp, vertical = 40.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Text(options.item.title, color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 2)
-        options.entries.forEachIndexed { index, entry ->
-            val focused = index == options.focused
+        Text(title, color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 2)
+        labels.forEachIndexed { index, label ->
+            val focused = index == focusedIndex
             Text(
-                entry.label,
+                label,
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = if (focused) FontWeight.Medium else FontWeight.Light,

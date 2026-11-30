@@ -107,6 +107,10 @@ class XmbViewModel @Inject constructor(
                 _overlay.value = overlay.copy(focused = index)
                 onAction(LauncherAction.Confirm)
             }
+            is Overlay.EmulatorPicker -> {
+                _overlay.value = overlay.copy(focused = index)
+                onAction(LauncherAction.Confirm)
+            }
             null -> Unit
         }
     }
@@ -141,10 +145,12 @@ class XmbViewModel @Inject constructor(
             )
             is XmbEffect.Activate -> {
                 sounds.play(UiSound.Confirm)
-                if (effect.item.kind == ItemKind.System) {
-                    drillInto(effect.item)
-                } else {
-                    _requests.tryEmit(XmbRequest.Activate(effect.category, effect.item))
+                when {
+                    effect.item.kind == ItemKind.System -> drillInto(effect.item)
+                    effect.item.id == XmbCatalog.SETTINGS_EMULATORS -> openEmulatorSystems()
+                    effect.item.id.startsWith(XmbCatalog.EMULATOR_PREFIX) ->
+                        openEmulatorPicker(EmulatorTarget.System(effect.item.id.removePrefix(XmbCatalog.EMULATOR_PREFIX)))
+                    else -> _requests.tryEmit(XmbRequest.Activate(effect.category, effect.item))
                 }
             }
             is XmbEffect.Options -> {
@@ -154,7 +160,7 @@ class XmbViewModel @Inject constructor(
             XmbEffect.Search -> {
                 if (_state.value.visibleItems.isEmpty()) return
                 sounds.play(UiSound.Confirm)
-                val initial = _state.value.focusedItem?.let { initialOf(it.title) } ?: 'A'
+                val initial = _state.value.focusedItem?.let { initialOf(it.sortKey ?: it.title) } ?: 'A'
                 _overlay.value = Overlay.Letters(focused = Overlay.Letters.LETTERS.indexOf(initial).coerceAtLeast(0))
             }
         }
@@ -168,16 +174,49 @@ class XmbViewModel @Inject constructor(
                 when (result.option) {
                     OptionId.ToggleFavorite -> viewModelScope.launch { source.toggleFavorite(result.item.id) }
                     OptionId.ChooseCover -> _requests.tryEmit(XmbRequest.PickCover(result.item))
+                    OptionId.ChooseEmulator -> {
+                        val systemId = lastInput?.games?.firstOrNull { it.uri == result.item.id }?.systemId
+                        if (systemId != null) openEmulatorPicker(EmulatorTarget.Game(result.item.id, systemId))
+                    }
+                }
+            }
+            is OverlayResult.EmulatorChosen -> {
+                sounds.play(UiSound.Confirm)
+                viewModelScope.launch {
+                    source.setEmulator(result.target, result.emulatorId)
+                    _requests.tryEmit(XmbRequest.Message("Emulador salvo."))
+                    if (result.target is EmulatorTarget.System && _state.value.subList?.parentItemId == XmbCatalog.SETTINGS_EMULATORS) {
+                        openEmulatorSystems()
+                    }
                 }
             }
             is OverlayResult.Letter -> {
                 sounds.play(UiSound.Confirm)
                 _state.value = _state.value.jumpToLetter(result.letter).state
             }
-            null -> sounds.play(if (step.overlay == null) UiSound.Back else UiSound.Move).also {
-                if (action == LauncherAction.Confirm) Unit
+            null -> if (action != LauncherAction.Confirm) {
+                sounds.play(if (step.overlay == null) UiSound.Back else UiSound.Move)
             }
         }
+    }
+
+    private fun openEmulatorSystems() = viewModelScope.launch {
+        val items = XmbCatalog.emulatorSystems(source.emulatorSummary())
+        val keepFocus = _state.value.subList?.takeIf { it.parentItemId == XmbCatalog.SETTINGS_EMULATORS }?.focused ?: 0
+        _state.value = _state.value.drillDown(SubList(XmbCatalog.SETTINGS_EMULATORS, "Emuladores", items, keepFocus.coerceAtMost((items.size - 1).coerceAtLeast(0))))
+    }
+
+    private fun openEmulatorPicker(target: EmulatorTarget) = viewModelScope.launch {
+        val systemId = when (target) {
+            is EmulatorTarget.Game -> target.systemId
+            is EmulatorTarget.System -> target.systemId
+        }
+        val choices = source.emulatorChoices(systemId, (target as? EmulatorTarget.Game)?.gameId)
+        if (choices.options.none { it.installed }) {
+            _requests.tryEmit(XmbRequest.Message("Nenhum emulador deste sistema está instalado."))
+            return@launch
+        }
+        _overlay.value = Overlay.emulatorPicker(target, choices.options, choices.current)
     }
 
     private fun drillInto(system: XmbItem) {
@@ -199,6 +238,7 @@ class XmbViewModel @Inject constructor(
             c.id to (current.itemIndex[c.id] ?: 0).coerceIn(0, (c.items.size - 1).coerceAtLeast(0))
         }
         val sub = current.subList?.let { s ->
+            if (!s.parentItemId.startsWith(XmbCatalog.SYSTEM_PREFIX)) return@let s
             val systemId = s.parentItemId.removePrefix(XmbCatalog.SYSTEM_PREFIX)
             val items = input.games.filter { it.systemId == systemId }.map(XmbCatalog::gameItem)
             if (items.isEmpty()) null else s.copy(items = items, focused = s.focused.coerceAtMost(items.size - 1))
