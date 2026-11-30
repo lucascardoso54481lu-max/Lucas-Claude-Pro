@@ -19,20 +19,20 @@ class XmbViewModelTest {
 
     @Test fun tapFocusedItem_activates() = runTest {
         val vm = vm()
-        val effects = mutableListOf<XmbEffect>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.toList(effects) }
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
         val first = vm.state.value.focusedItem!!
         vm.onTapItem(0)
-        assertEquals(listOf<XmbEffect>(XmbEffect.Activate(CategoryId.Games, first)), effects)
+        assertEquals(listOf<XmbRequest>(XmbRequest.Activate(CategoryId.Games, first)), requests)
     }
 
     @Test fun tapOtherItem_onlyFocuses() = runTest {
         val vm = vm()
-        val effects = mutableListOf<XmbEffect>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.toList(effects) }
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
         vm.onTapItem(3)
         assertEquals(3, vm.state.value.focusedIndex)
-        assertTrue(effects.none { it is XmbEffect.Activate })
+        assertTrue(requests.isEmpty())
     }
 
     @Test fun tapCategory_selects() {
@@ -63,5 +63,36 @@ class XmbViewModelTest {
         vm.onAction(LauncherAction.Back)      // Back (volta ao primeiro item)
         vm.onAction(LauncherAction.Back)      // nada: já está no primeiro
         assertEquals(listOf(UiSound.Move, UiSound.Category, UiSound.Confirm, UiSound.Category, UiSound.Back), sounds.played)
+    }
+
+    @Test fun confirmOnSystem_drillsIntoItsGames() {
+        val vm = vm()
+        vm.onAction(LauncherAction.Right) // Sistemas
+        val system = vm.state.value.focusedItem!!
+        vm.onAction(LauncherAction.Confirm)
+        val sub = vm.state.value.subList!!
+        assertEquals(system.id, sub.parentItemId)
+        assertTrue(sub.items.isNotEmpty())
+        assertTrue(sub.items.all { it.subtitle == system.title })
+    }
+
+    @Test fun optionsOnGame_opensOverlay_backCloses() {
+        val vm = vm()
+        vm.onAction(LauncherAction.Options)
+        assertTrue(vm.overlay.value is Overlay.Options)
+        vm.onAction(LauncherAction.Down) // dentro do menu: não move a lista
+        assertEquals(0, vm.state.value.focusedIndex)
+        vm.onAction(LauncherAction.Back)
+        assertEquals(null, vm.overlay.value)
+    }
+
+    @Test fun searchOverlay_jumpsToLetter() {
+        val vm = vm()
+        vm.onAction(LauncherAction.Search)
+        val letters = vm.overlay.value as Overlay.Letters
+        repeat(Overlay.Letters.LETTERS.indexOf('M') - letters.focused) { vm.onAction(LauncherAction.Right) }
+        vm.onAction(LauncherAction.Confirm)
+        assertEquals(null, vm.overlay.value)
+        assertEquals('M', initialOf(vm.state.value.focusedItem!!.title))
     }
 }

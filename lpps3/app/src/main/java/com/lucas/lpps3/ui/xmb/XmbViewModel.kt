@@ -1,6 +1,7 @@
 package com.lucas.lpps3.ui.xmb
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.lucas.lpps3.core.input.InputBus
 import com.lucas.lpps3.core.input.model.LauncherAction
 import com.lucas.lpps3.core.ui.sound.UiSound
@@ -12,52 +13,69 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** Pedidos da tela em cruz que a navegação resolve (abrir telas, seletores, mensagens). */
+sealed interface XmbRequest {
+    data class Activate(val category: CategoryId, val item: XmbItem) : XmbRequest
+    data class PickCover(val item: XmbItem) : XmbRequest
+    data class Message(val text: String) : XmbRequest
+}
 
 @HiltViewModel
 class XmbViewModel @Inject constructor(
     private val bus: InputBus,
     private val sounds: UiSoundSink,
+    private val source: XmbCatalogSource,
 ) : ViewModel() {
 
-    /** Construtor dos testes, sem som. */
-    constructor(bus: InputBus) : this(bus, UiSoundSink { })
+    /** Construtor dos testes: sem som, com dados de exemplo já carregados. */
+    constructor(bus: InputBus) : this(bus, UiSoundSink { }, SampleCatalogSource) {
+        applyInput(SampleData.input())
+    }
 
-    private val _state = MutableStateFlow(XmbState(SampleData.categories()))
+    constructor(bus: InputBus, sounds: UiSoundSink) : this(bus, sounds, SampleCatalogSource) {
+        applyInput(SampleData.input())
+    }
+
+    private var lastInput: CatalogInput? = null
+
+    private val _state = MutableStateFlow(XmbState(XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))))
     val state: StateFlow<XmbState> = _state.asStateFlow()
 
-    private val _effects = MutableSharedFlow<XmbEffect>(extraBufferCapacity = 8)
-    val effects: SharedFlow<XmbEffect> = _effects.asSharedFlow()
+    private val _overlay = MutableStateFlow<Overlay?>(null)
+    val overlay: StateFlow<Overlay?> = _overlay.asStateFlow()
+
+    private val _requests = MutableSharedFlow<XmbRequest>(extraBufferCapacity = 8)
+    val requests: SharedFlow<XmbRequest> = _requests.asSharedFlow()
 
     /** Só recebe o controle enquanto a tela em cruz está visível (chamado num LaunchedEffect). */
     suspend fun collectInput() {
         bus.actions.collect(::onAction)
     }
 
-    fun onAction(action: LauncherAction) {
-        val result = _state.value.reduce(action)
-        _state.value = result.state
-        result.effect?.let { emit(it, isBack = action == LauncherAction.Back) }
+    /** Acompanha a biblioteca enquanto a tela está visível. */
+    suspend fun collectLibrary() {
+        source.input.collect(::applyInput)
     }
 
-    private fun emit(effect: XmbEffect, isBack: Boolean = false) {
-        sounds.play(
-            when {
-                effect is XmbEffect.Activate -> UiSound.Confirm
-                isBack -> UiSound.Back
-                effect == XmbEffect.Moved(MoveKind.Category) -> UiSound.Category
-                else -> UiSound.Move
-            },
-        )
-        _effects.tryEmit(effect)
+    fun onAction(action: LauncherAction) {
+        _overlay.value?.let { overlay ->
+            handleOverlay(overlay.reduce(action), action)
+            return
+        }
+        val result = _state.value.reduce(action)
+        _state.value = result.state
+        result.effect?.let { handleEffect(it, isBack = action == LauncherAction.Back) }
     }
 
     fun onTapCategory(index: Int) {
-        val current = _state.value
+        val current = _state.value.drillUp()
         val next = current.selectCategory(index)
-        if (next.categoryIndex != current.categoryIndex) {
+        if (next.categoryIndex != _state.value.categoryIndex || _state.value.subList != null) {
             _state.value = next
-            emit(XmbEffect.Moved(MoveKind.Category))
+            sounds.play(UiSound.Category)
         }
     }
 
@@ -71,7 +89,112 @@ class XmbViewModel @Inject constructor(
         val next = current.focusItem(index)
         if (next.focusedIndex != current.focusedIndex) {
             _state.value = next
-            emit(XmbEffect.Moved(MoveKind.Item))
+            sounds.play(UiSound.Move)
         }
+    }
+
+    fun onTapOverlayEntry(index: Int) {
+        when (val overlay = _overlay.value) {
+            is Overlay.Options -> {
+                _overlay.value = overlay.copy(focused = index)
+                onAction(LauncherAction.Confirm)
+            }
+            is Overlay.Letters -> {
+                _overlay.value = overlay.copy(focused = index)
+                onAction(LauncherAction.Confirm)
+            }
+            null -> Unit
+        }
+    }
+
+    fun closeOverlay() {
+        if (_overlay.value != null) {
+            _overlay.value = null
+            sounds.play(UiSound.Back)
+        }
+    }
+
+    fun setCover(item: XmbItem, coverUri: String) = viewModelScope.launch { source.setCover(item.id, coverUri) }
+
+    fun setRomFolder(treeUri: String) = viewModelScope.launch {
+        _requests.tryEmit(XmbRequest.Message("Lendo a pasta…"))
+        _requests.tryEmit(XmbRequest.Message(source.setRomFolder(treeUri)))
+    }
+
+    fun rescan() = viewModelScope.launch {
+        _requests.tryEmit(XmbRequest.Message("Procurando jogos…"))
+        _requests.tryEmit(XmbRequest.Message(source.rescan()))
+    }
+
+    private fun handleEffect(effect: XmbEffect, isBack: Boolean) {
+        when (effect) {
+            is XmbEffect.Moved -> sounds.play(
+                when {
+                    isBack -> UiSound.Back
+                    effect.kind == MoveKind.Category -> UiSound.Category
+                    else -> UiSound.Move
+                },
+            )
+            is XmbEffect.Activate -> {
+                sounds.play(UiSound.Confirm)
+                if (effect.item.kind == ItemKind.System) {
+                    drillInto(effect.item)
+                } else {
+                    _requests.tryEmit(XmbRequest.Activate(effect.category, effect.item))
+                }
+            }
+            is XmbEffect.Options -> {
+                sounds.play(UiSound.Confirm)
+                _overlay.value = Overlay.optionsFor(effect.item)
+            }
+            XmbEffect.Search -> {
+                if (_state.value.visibleItems.isEmpty()) return
+                sounds.play(UiSound.Confirm)
+                val initial = _state.value.focusedItem?.let { initialOf(it.title) } ?: 'A'
+                _overlay.value = Overlay.Letters(focused = Overlay.Letters.LETTERS.indexOf(initial).coerceAtLeast(0))
+            }
+        }
+    }
+
+    private fun handleOverlay(step: OverlayStep, action: LauncherAction) {
+        _overlay.value = step.overlay
+        when (val result = step.result) {
+            is OverlayResult.Chosen -> {
+                sounds.play(UiSound.Confirm)
+                when (result.option) {
+                    OptionId.ToggleFavorite -> viewModelScope.launch { source.toggleFavorite(result.item.id) }
+                    OptionId.ChooseCover -> _requests.tryEmit(XmbRequest.PickCover(result.item))
+                }
+            }
+            is OverlayResult.Letter -> {
+                sounds.play(UiSound.Confirm)
+                _state.value = _state.value.jumpToLetter(result.letter).state
+            }
+            null -> sounds.play(if (step.overlay == null) UiSound.Back else UiSound.Move).also {
+                if (action == LauncherAction.Confirm) Unit
+            }
+        }
+    }
+
+    private fun drillInto(system: XmbItem) {
+        val systemId = system.id.removePrefix(XmbCatalog.SYSTEM_PREFIX)
+        val games = lastInput?.games.orEmpty().filter { it.systemId == systemId }.map(XmbCatalog::gameItem)
+        _state.value = _state.value.drillDown(SubList(system.id, system.title, games))
+    }
+
+    private fun applyInput(input: CatalogInput) {
+        lastInput = input
+        val current = _state.value
+        val categories = XmbCatalog.build(input)
+        // Mantém categoria e foco; ajusta índices que passaram do fim.
+        val clamped = categories.associate { c ->
+            c.id to (current.itemIndex[c.id] ?: 0).coerceIn(0, (c.items.size - 1).coerceAtLeast(0))
+        }
+        val sub = current.subList?.let { s ->
+            val systemId = s.parentItemId.removePrefix(XmbCatalog.SYSTEM_PREFIX)
+            val items = input.games.filter { it.systemId == systemId }.map(XmbCatalog::gameItem)
+            if (items.isEmpty()) null else s.copy(items = items, focused = s.focused.coerceAtMost(items.size - 1))
+        }
+        _state.value = current.copy(categories = categories, itemIndex = clamped, subList = sub)
     }
 }

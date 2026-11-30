@@ -59,6 +59,7 @@ private const val VISIBLE_BELOW = 8
 @Composable
 fun ItemList(
     category: XmbCategory,
+    listKey: String,
     focused: Int,
     startX: Dp,
     anchorY: Dp,
@@ -78,7 +79,7 @@ fun ItemList(
     }
 
     // Um Animatable por categoria: ao trocar de categoria, começa já no item focado (sem rolar).
-    key(category.id) {
+    key(listKey) {
         val position = remember { Animatable(focused.toFloat()) }
         LaunchedEffect(focused) {
             position.animateTo(focused.toFloat(), spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow * 2))

@@ -1,45 +1,90 @@
 package com.lucas.lpps3.ui
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lucas.lpps3.ui.boot.BootScreen
 import com.lucas.lpps3.ui.controllertest.ControllerTestScreen
 import com.lucas.lpps3.ui.remap.RemapScreen
-import com.lucas.lpps3.ui.xmb.SampleData
-import com.lucas.lpps3.ui.xmb.XmbEffect
+import com.lucas.lpps3.ui.xmb.ItemKind
+import com.lucas.lpps3.ui.xmb.XmbCatalog
+import com.lucas.lpps3.ui.xmb.XmbItem
+import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
+import com.lucas.lpps3.ui.xmb.XmbViewModel
 
 private enum class Screen { Boot, Xmb, ControllerTest, Remap }
 
-/** Boot → tela em cruz; Configurações abre o teste e o remapeamento do controle. */
+/** Boot → tela em cruz; Configurações abre pasta de ROMs, teste e remapeamento do controle. */
 @Composable
-fun Lpps3Navigation(onExitConsole: () -> Unit, viewModel: NavViewModel = hiltViewModel()) {
+fun Lpps3Navigation(
+    onExitConsole: () -> Unit,
+    onLaunchGame: (XmbItem) -> Unit,
+    viewModel: NavViewModel = hiltViewModel(),
+    xmbViewModel: XmbViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Boot) }
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
+    var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
 
-    fun openRemap(descriptor: String?) {
-        val d = descriptor ?: viewModel.gamepads.value.firstOrNull()?.descriptor ?: return
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let { xmbViewModel.setRomFolder(it.toString()) }
+    }
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val item = coverTarget
+        if (uri != null && item != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            xmbViewModel.setCover(item, uri.toString())
+        }
+        coverTarget = null
+    }
+
+    fun openRemap() {
+        val d = viewModel.gamepads.value.firstOrNull()?.descriptor
+        if (d == null) {
+            toast("Conecte um controle para remapear os botões.")
+            return
+        }
         remapDescriptor = d
         screen = Screen.Remap
     }
 
     when (screen) {
         Screen.Boot -> BootScreen(actions = viewModel.actions, onDone = { screen = Screen.Xmb })
-        Screen.Xmb -> XmbScreen(onEffect = { effect ->
-            if (effect is XmbEffect.Activate) {
-                when (effect.item.id) {
-                    SampleData.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
-                    SampleData.SETTINGS_REMAP -> openRemap(null)
-                    SampleData.EXIT_CONSOLE -> onExitConsole()
+        Screen.Xmb -> XmbScreen(
+            viewModel = xmbViewModel,
+            onRequest = { request ->
+                when (request) {
+                    is XmbRequest.Message -> toast(request.text)
+                    is XmbRequest.PickCover -> {
+                        coverTarget = request.item
+                        pickCover.launch(arrayOf("image/*"))
+                    }
+                    is XmbRequest.Activate -> when {
+                        request.item.kind == ItemKind.Game -> onLaunchGame(request.item)
+                        request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
+                        request.item.id == XmbCatalog.SETTINGS_RESCAN -> xmbViewModel.rescan()
+                        request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
+                        request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
+                        request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
+                    }
                 }
-            }
-        })
+            },
+        )
         Screen.ControllerTest -> ControllerTestScreen(
-            onOpenRemap = { openRemap(it) },
+            onOpenRemap = { remapDescriptor = it; screen = Screen.Remap },
             onBack = { screen = Screen.Xmb },
         )
         Screen.Remap -> {

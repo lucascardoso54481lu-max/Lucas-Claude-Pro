@@ -19,13 +19,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 /** Tela principal: categorias na horizontal, itens na vertical. */
 @Composable
 fun XmbScreen(
-    onEffect: (XmbEffect) -> Unit,
+    onRequest: (XmbRequest) -> Unit,
     viewModel: XmbViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val overlay by viewModel.overlay.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) { viewModel.collectInput() }
-    LaunchedEffect(viewModel) { viewModel.effects.collect(onEffect) }
+    LaunchedEffect(viewModel) { viewModel.collectLibrary() }
+    LaunchedEffect(viewModel) { viewModel.requests.collect(onRequest) }
 
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())
@@ -50,8 +52,10 @@ fun XmbScreen(
             )
 
             if (category != null) {
+                val shown = state.subList?.let { sub -> category.copy(title = sub.title, items = sub.items) } ?: category
                 ItemList(
-                    category = category,
+                    category = shown,
+                    listKey = state.subList?.parentItemId ?: category.id.name,
                     focused = state.focusedIndex,
                     startX = anchorX - ItemIconHalf,
                     anchorY = anchorY,
@@ -61,5 +65,7 @@ fun XmbScreen(
                 )
             }
         }
+    
+        OverlayHost(overlay, onTapEntry = viewModel::onTapOverlayEntry, onDismiss = viewModel::closeOverlay)
     }
 }

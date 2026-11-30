@@ -65,7 +65,13 @@ class MainActivity : ComponentActivity() {
             Lpps3Theme {
                 Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
                     WaveBackground(rememberTimeOfDayColor())
-                    Lpps3Navigation(onExitConsole = { ExitConsole.exit(this@MainActivity) })
+                    Lpps3Navigation(
+                        onExitConsole = { ExitConsole.exit(this@MainActivity) },
+                        // Abrir jogos no emulador chega na etapa 5.
+                        onLaunchGame = {
+                            android.widget.Toast.makeText(this@MainActivity, "Abrir jogos chega na próxima etapa.", android.widget.Toast.LENGTH_SHORT).show()
+                        },
+                    )
                     ControllerToast(gamepadManager)
                 }
             }

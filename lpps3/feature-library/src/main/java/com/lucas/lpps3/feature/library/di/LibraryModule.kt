@@ -2,8 +2,12 @@ package com.lucas.lpps3.feature.library.di
 
 import android.content.Context
 import androidx.room.Room
+import com.lucas.lpps3.feature.library.DaoGameStore
+import com.lucas.lpps3.feature.library.LibraryRepository
 import com.lucas.lpps3.feature.library.data.GameDao
 import com.lucas.lpps3.feature.library.data.LibraryDatabase
+import com.lucas.lpps3.feature.library.saf.RomFolderStore
+import com.lucas.lpps3.feature.library.scan.LibraryScanner
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,4 +25,14 @@ object LibraryModule {
 
     @Provides
     fun provideGameDao(db: LibraryDatabase): GameDao = db.games()
+
+    @Provides @Singleton
+    fun provideRomFolderStore(@ApplicationContext context: Context): RomFolderStore = RomFolderStore(context)
+
+    @Provides @Singleton
+    fun provideLibraryRepository(
+        @ApplicationContext context: Context,
+        dao: GameDao,
+        folderStore: RomFolderStore,
+    ): LibraryRepository = LibraryRepository(context, dao, folderStore, LibraryScanner(DaoGameStore(dao)))
 }

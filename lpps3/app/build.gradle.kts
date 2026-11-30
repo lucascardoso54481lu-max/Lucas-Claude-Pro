@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.coil.compose)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.hilt.work)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
