@@ -1,0 +1,31 @@
+package com.lucas.lpps3.core.ui.background
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+
+/** Cor do fundo conforme a hora do dia. Paleta própria do LPPS3. */
+object WaveColors {
+    private class Band(val startHour: Int, val color: Color)
+
+    private val bands = listOf(
+        Band(0, Color(0xFF0B1A3A)),  // madrugada
+        Band(6, Color(0xFF0F6E8C)),  // manhã
+        Band(11, Color(0xFF1E4FA8)), // dia
+        Band(17, Color(0xFF8C4A12)), // tarde
+        Band(20, Color(0xFF3A1A6E)), // noite
+    )
+
+    private const val TRANSITION_MIN = 60
+
+    fun forTime(hour: Int, minute: Int): Color {
+        val t = (hour.coerceIn(0, 23)) * 60 + minute.coerceIn(0, 59)
+        val index = bands.indexOfLast { it.startHour * 60 <= t }
+        val current = bands[index]
+        val next = bands[(index + 1) % bands.size]
+        val nextStart = if (next.startHour == 0) 24 * 60 else next.startHour * 60
+        val transitionStart = nextStart - TRANSITION_MIN
+        if (t < transitionStart) return current.color
+        val fraction = (t - transitionStart).toFloat() / TRANSITION_MIN
+        return lerp(current.color, next.color, fraction)
+    }
+}
