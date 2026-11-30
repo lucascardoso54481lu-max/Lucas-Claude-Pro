@@ -1,6 +1,6 @@
 # LPPS3 — Design
 
-Data: 2026-11-30 · Status: rascunho para aprovação
+Data: 2026-11-30 · Status: aguardando aprovação
 
 ## 1. Intenção
 
@@ -71,6 +71,11 @@ A stack e a ordem de construção já foram decididas pelo usuário, então só 
 - Ordem: arquitetura + controles → UI → emuladores (biblioteca e configurações entram onde forem necessárias).
 - Perguntar antes de mudar o escopo.
 
+- **Modo Home e outros apps:** não há categoria de apps. Quando o LPPS3 é a tela inicial, **"Sair" desliga o modo console e abre a launcher da MIUI** (`com.miui.home`; se não existir, o seletor de tela inicial do Android).
+- **Aparelho:** Android 11 (MIUI 12).
+- **Controle:** por agora só um **BSP-D3**, que aparece no Android como "Wireless Controller" (nome usado pelos clones de DualShock 4). Outros controles da lista continuam suportados, mas só o BSP-D3 será testado à mão.
+- **Tamanho da biblioteca:** indefinido. O design tem que aguentar de dezenas a milhares de jogos.
+
 **Do Claude (o usuário pode corrigir):**
 - O LPPS3 substitui o esqueleto antigo `launcher-game-mi9tpro/`, que é removido. O projeto fica em `lpps3/`.
 - Trabalho na branch `lpps3`; a `main` só recebe o que o usuário aprovar.
@@ -111,6 +116,7 @@ Cada módulo de feature segue: `data` (repositórios, fontes), `domain` (modelos
 - **Família do controle** (Xbox / PlayStation / Nintendo-like / genérico) detectada por vendorId/productId e nome. Define os ícones de botões na tela e a troca A/B no layout Nintendo.
 - **Remapeamento:** tela que pede "aperte o botão para Confirmar" etc. Perfil salvo por `descriptor` do dispositivo no DataStore.
 - **Toque** continua funcionando quando não há controle.
+- **BSP-D3 primeiro.** Clones de DualShock 4 costumam mandar códigos de botão trocados (ex.: gatilhos como botões, Select/Start em códigos fora do padrão). Por isso a etapa 2 entrega uma **tela de teste de controle** que mostra o código cru de cada botão e eixo. Com ela, o mapeamento padrão do "Wireless Controller" é ajustado ao BSP-D3 real, e o remapeamento cobre o resto. O nome "Wireless Controller" ou o vendorId da Sony definem ícones no estilo PlayStation.
 
 ### 8.3 Interface
 
@@ -130,6 +136,7 @@ Cada módulo de feature segue: `data` (repositórios, fontes), `domain` (modelos
 - Escolha por sistema e por jogo (por jogo sobrepõe).
 - **RetroArch:** `ROM` (caminho), `LIBRETRO` (caminho do core), `CONFIGFILE`. **PPSSPP, DuckStation, melonDS etc.:** `ACTION_VIEW` com URI do SAF + `FLAG_GRANT_READ_URI_PERMISSION`.
 - Antes de abrir: salvar o jogo focado, soltar cache, modo imersivo. Ao voltar (`onResume`), restaurar o foco.
+- **RetroArch no Android 11:** a versão do site (`com.retroarch.aarch64`) com "acesso a todos os arquivos" lê a ROM pelo caminho real, e vira a recomendação. A versão da Play Store (`com.retroarch`) pode não ler pastas fora da dela. O `emulators.json` traz as duas. Se o RetroArch não tiver acesso, a launcher avisa e mostra como liberar, em vez de abrir o emulador sem o jogo. Os caminhos de core mudam conforme o pacote e ficam no JSON.
 
 ### 8.5 Biblioteca
 
@@ -139,6 +146,7 @@ Cada módulo de feature segue: `data` (repositórios, fontes), `domain` (modelos
 - Capas: libretro thumbnails por nome (`Named_Boxarts`), cache em disco via Coil; capa manual escolhida pelo usuário.
 - Favoritos, recentes, tempo jogado (medido entre abrir o emulador e voltar), busca e filtros.
 - Reescaneamento periódico e manual com WorkManager.
+- **Escala (biblioteca de tamanho indefinido):** Room com índices em sistema, nome normalizado, favorito e último acesso; listas via Paging 3 + `LazyColumn`; scanner em lotes, incremental (só arquivos novos ou alterados, por caminho + tamanho + data); "Jogos" agrupa por sistema e tem letra rápida (pular por inicial); capas baixadas sob demanda, no máximo 4 em paralelo.
 
 ### 8.6 Configurações
 
