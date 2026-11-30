@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lucas.lpps3.ui.status.ButtonHints
 import com.lucas.lpps3.ui.status.StatusBar
+import com.lucas.lpps3.ui.status.StatusViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun XmbScreen(
     onRequest: (XmbRequest) -> Unit,
     viewModel: XmbViewModel = hiltViewModel(),
+    statusViewModel: StatusViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
@@ -37,8 +39,8 @@ fun XmbScreen(
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())
 
-        StatusBar()
-        ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd))
+        StatusBar(viewModel = statusViewModel)
+        ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd), viewModel = statusViewModel)
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Linha de categorias a ~30% da altura; o item focado logo abaixo dela.

@@ -1,0 +1,10 @@
+# Perfil de inicialização do LPPS3: compila antes as classes usadas ao abrir.
+HSPLcom/lucas/lpps3/**->**(**)**
+Lcom/lucas/lpps3/**;
+HSPLcom/lucas/lpps3/core/**->**(**)**
+Lcom/lucas/lpps3/core/**;
+HSPLcom/lucas/lpps3/feature/**->**(**)**
+Lcom/lucas/lpps3/feature/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**

@@ -47,23 +47,24 @@ fun WaveBackground(color: Color, modifier: Modifier = Modifier) {
         }
     } else {
         val path = remember { Path() }
-        Modifier.drawBehind { drawCanvasWaves(path, animatedColor, time.floatValue) }
+        // Gradiente e traço criados uma vez por cor, não a cada frame.
+        val gradient = remember(animatedColor) { Brush.verticalGradient(listOf(animatedColor, lerpDark(animatedColor))) }
+        val stroke = remember { Stroke(width = 2.5f) }
+        Modifier.drawBehind { drawCanvasWaves(path, gradient, stroke, time.floatValue) }
     }
 
     Box(modifier.fillMaxSize().then(drawModifier))
 }
 
 private const val STEP_PX = 8f
+private val LineColor = Color.White.copy(alpha = 0.30f)
+private val FillColor = Color.White.copy(alpha = 0.035f)
 
 /** Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro). */
-private fun DrawScope.drawCanvasWaves(path: Path, color: Color, t: Float) {
+private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, stroke: Stroke, t: Float) {
     val w = size.width
     val h = size.height
-    drawRect(
-        Brush.verticalGradient(
-            listOf(color.copy(alpha = 1f), lerpDark(color)),
-        ),
-    )
+    drawRect(gradient)
     for (i in 0 until 3) {
         val base = 0.52f + 0.09f * i
         val freq1 = 4f + i * 1.7f
@@ -76,11 +77,11 @@ private fun DrawScope.drawCanvasWaves(path: Path, color: Color, t: Float) {
             path.lineTo(x, h * waveY(x / w, base, freq1, speed, phase, t, i))
             x += STEP_PX
         }
-        drawPath(path, Color.White.copy(alpha = 0.30f), style = Stroke(width = 2.5f))
+        drawPath(path, LineColor, style = stroke)
         path.lineTo(w, h)
         path.lineTo(0f, h)
         path.close()
-        drawPath(path, Color.White.copy(alpha = 0.035f))
+        drawPath(path, FillColor)
     }
 }
 

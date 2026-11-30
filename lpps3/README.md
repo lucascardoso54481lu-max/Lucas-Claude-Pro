@@ -1,49 +1,67 @@
 # LPPS3
 
-Launcher em modo console para o Xiaomi Mi 9T Pro (Android 11 / MIUI 12), feita para jogar só com controle.
+Launcher em **modo console** para o Xiaomi Mi 9T Pro (Android 11, MIUI 12). Feita para jogar só com controle: organiza suas ROMs e abre cada jogo no emulador certo.
 
-Design completo: [`docs/superpowers/specs/2026-11-30-lpps3-design.md`](../docs/superpowers/specs/2026-11-30-lpps3-design.md)
+Design: [`docs/superpowers/specs/2026-11-30-lpps3-design.md`](../docs/superpowers/specs/2026-11-30-lpps3-design.md)
 
-## O que já funciona (etapas 1 e 2)
+## O que tem
 
-- App em tela cheia, que pode ser aberto como app comum ou escolhido como tela inicial.
-- Detecção de controles Bluetooth e USB em tempo real, com aviso na tela ao conectar e desconectar.
-- Leitura de botões, D-pad, analógico (com zona morta) e gatilhos.
-- Repetição ao segurar uma direção, sem movimento duplo.
-- **Tela de teste do controle:** mostra o código de cada botão e o valor de cada eixo.
-- **Remapeamento:** aperte **Start** na tela de teste. O perfil fica salvo para aquele controle.
+- Tela em cruz própria: categorias na horizontal (Jogos, Sistemas, Favoritos, Recentes, Configurações, Sair) e itens na vertical, com fundo em ondas animado e cor pela hora do dia.
+- Navegação 100% por controle (Bluetooth ou USB), com aviso ao conectar ou desconectar, ícones de botão no estilo do controle, tela de teste e remapeamento. Toque também funciona.
+- Biblioteca: pastas `LPPS3/<Sistema>`, escaneamento automático, capas do libretro, favoritos, recentes, tempo jogado, salto por letra (Select).
+- Emuladores: RetroArch, DuckStation, PPSSPP, melonDS, Mupen64Plus FZ e alternativas, configurados em `LPPS3/emulators.json` (editável). Escolha por sistema e por jogo.
+- Configurações: cor, sons, tela de abertura, zona morta, modo jogo (Não Perturbe), tela inicial padrão, assistente da MIUI, backup e restauração.
 
-A interface no estilo de barra em cruz, a biblioteca de jogos e os emuladores chegam nas próximas etapas.
+## Instalar
 
-## Baixar o APK
+1. Instale o APK (`LPPS3-0.7.0.apk`) e permita fontes desconhecidas quando a MIUI pedir.
+2. Abra o **LPPS3**.
 
-1. Abra a aba **Actions** do repositório no GitHub.
-2. Abra a execução mais recente de **Build LPPS3** na branch `lpps3`.
-3. Baixe o artefato **LPPS3-debug** (um `.zip` com o `.apk` dentro).
+## Configurar no Mi 9T Pro
 
-Todos os APKs usam a mesma chave, então cada versão nova instala por cima da anterior sem apagar nada.
+1. **Configurações → Pasta de ROMs**: escolha uma pasta na **memória interna** (o RetroArch precisa do caminho real). A launcher cria `LPPS3/NES`, `SNES`, `GB`, `GBC`, `GBA`, `MegaDrive`, `MasterSystem`, `N64`, `NDS`, `PS1`, `PSP` e `BIOS`.
+2. Copie suas ROMs para essas pastas. Para economizar espaço use `.chd` (PS1) e `.cso` (PSP).
+3. **Configurações → Procurar jogos agora**.
+4. **Configurações → Assistente da MIUI**: libere bateria, inicialização automática, janelas em segundo plano, sobreposição e Não Perturbe.
+5. **RetroArch** (versão do site, `com.retroarch.aarch64`): dê "acesso a todos os arquivos" e baixe os cores em Atualizador Online → Baixar Núcleos: `fceumm`, `snes9x`, `mgba`, `genesis_plus_gx`, `mupen64plus_next_gles3`, `swanstation`, `ppsspp`, `melonds`.
+6. (Opcional) **Configurações → Tela inicial padrão** para usar o LPPS3 como tela inicial. "Sair do modo console" volta para a launcher da MIUI.
 
-## Instalar no Mi 9T Pro
+## Controles
 
-1. Copie o `.apk` para o celular e abra.
-2. Permita instalar de fontes desconhecidas quando a MIUI pedir.
-3. Abra o **LPPS3**.
+| Ação | Botão |
+|---|---|
+| Navegar | D-pad ou analógico |
+| Abrir | ✕ / A |
+| Voltar | ◯ / B |
+| Opções do jogo (favoritar, emulador, capa) | Start |
+| Pular por letra | Select |
+| Trocar de categoria | L1 / R1 |
 
-## Testar o controle (BSP-D3)
+## Lista de testes no aparelho
 
-1. Conecte o controle por Bluetooth. Deve aparecer "Controle conectado: Wireless Controller".
-2. Na tela de teste, aperte **cada botão**, um de cada vez, e anote o que aparece em "Último botão" (nome e número).
-3. Mexa os dois analógicos e aperte L2 e R2. Veja quais barras se mexem.
-4. Desconecte o controle. Deve aparecer "Controle desconectado".
-5. Confira se o volume do celular continua funcionando.
+- [ ] Abrir o app: boot curto e tela em cruz sem travar.
+- [ ] Navegar por todas as categorias **sem tocar na tela**.
+- [ ] Conectar e desconectar o BSP-D3 por Bluetooth: aparece o aviso.
+- [ ] Controle por USB-C (OTG): aparece o aviso e navega.
+- [ ] Tela de teste do controle: cada botão aparece com o nome certo; remapear se algum vier trocado.
+- [ ] Volume do celular continua funcionando com a launcher aberta.
+- [ ] Escolher a pasta de ROMs e procurar jogos: os jogos aparecem nas categorias certas, com capa.
+- [ ] Abrir um jogo de cada sistema: NES, SNES, GB, GBC, GBA, Mega Drive, Master System, N64, NDS, PS1 (`.chd` e `.cue`), PSP.
+- [ ] Sair do emulador: volta para a launcher **no mesmo jogo**; o jogo aparece em Recentes.
+- [ ] Favoritar pelo Start; trocar o emulador de um jogo; escolher capa manual.
+- [ ] Configurações: mudar cor, desligar sons e tela de abertura; fechar e abrir o app (continua igual).
+- [ ] Assistente da MIUI: cada passo abre a tela certa.
+- [ ] Modo jogo ligado: Não Perturbe liga ao jogar e desliga ao voltar.
+- [ ] Fazer backup e restaurar.
+- [ ] Usar como tela inicial padrão e "Sair do modo console".
 
-Com essas anotações, o mapa padrão do BSP-D3 é ajustado na próxima atualização.
+Se algo falhar, anote o sistema, o emulador e o que aconteceu.
 
 ## Compilar
 
 ```bash
 cd lpps3
-./gradlew assembleDebug testDebugUnitTest
+./gradlew assembleDebug assembleRelease testDebugUnitTest lintDebug
 ```
 
-Precisa do JDK 17 e do Android SDK (plataforma 35). O APK sai em `app/build/outputs/apk/debug/app-debug.apk`.
+Precisa do JDK 17 e do Android SDK (plataforma 35). APKs em `app/build/outputs/apk/`.

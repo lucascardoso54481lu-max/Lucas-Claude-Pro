@@ -1,1 +1,2 @@
-# Regras extras do R8 entram aqui quando forem necessárias.
+# O banco e as configurações guardam o nome dos enums (ex.: GameSystem, BackgroundColor).
+-keepclassmembers enum com.lucas.lpps3.** { *; }
