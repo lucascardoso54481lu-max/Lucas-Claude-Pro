@@ -1,7 +1,6 @@
 package com.lucas.lpps3.ui.controllertest
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.lucas.lpps3.core.input.AxisSnapshot
 import com.lucas.lpps3.core.input.GamepadManager
 import com.lucas.lpps3.core.input.InputBus
@@ -15,14 +14,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class ControllerTestViewModel @Inject constructor(
     manager: GamepadManager,
     rawInputLog: RawInputLog,
-    bus: InputBus,
+    private val bus: InputBus,
 ) : ViewModel() {
 
     val gamepads: StateFlow<List<GamepadInfo>> = manager.gamepads
@@ -40,14 +38,18 @@ class ControllerTestViewModel @Inject constructor(
     private val _lastAction = MutableStateFlow<LauncherAction?>(null)
     val lastAction: StateFlow<LauncherAction?> = _lastAction.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            bus.actions.collect {
-                _lastAction.value = it
-                _actionCount.value += 1
-                if (it == LauncherAction.Options) {
-                    gamepads.value.firstOrNull()?.let { pad -> _remapRequests.tryEmit(pad.descriptor) }
-                }
+    private val _backRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val backRequests: SharedFlow<Unit> = _backRequests
+
+    /** Só recebe o controle enquanto a tela está visível (chamado num LaunchedEffect). */
+    suspend fun collectInput() {
+        bus.actions.collect {
+            _lastAction.value = it
+            _actionCount.value += 1
+            when (it) {
+                LauncherAction.Options -> gamepads.value.firstOrNull()?.let { pad -> _remapRequests.tryEmit(pad.descriptor) }
+                LauncherAction.Back -> _backRequests.tryEmit(Unit)
+                else -> Unit
             }
         }
     }

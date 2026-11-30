@@ -27,6 +27,8 @@ import com.lucas.lpps3.core.ui.background.WaveBackground
 import com.lucas.lpps3.core.ui.background.rememberTimeOfDayColor
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
+import com.lucas.lpps3.system.ExitConsole
+import com.lucas.lpps3.system.applyHighestRefreshRate
 import com.lucas.lpps3.ui.ControllerToast
 import com.lucas.lpps3.ui.Lpps3Navigation
 import dagger.hilt.android.AndroidEntryPoint
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
+        applyHighestRefreshRate()
         // Como tela inicial, o "voltar" nunca fecha a launcher: vira a ação Voltar.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = bus.emit(LauncherAction.Back)
@@ -59,7 +62,7 @@ class MainActivity : ComponentActivity() {
             Lpps3Theme {
                 Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
                     WaveBackground(rememberTimeOfDayColor())
-                    Lpps3Navigation()
+                    Lpps3Navigation(onExitConsole = { ExitConsole.exit(this@MainActivity) })
                     ControllerToast(gamepadManager)
                 }
             }

@@ -35,9 +35,12 @@ import kotlin.math.abs
 @Composable
 fun ControllerTestScreen(
     onOpenRemap: (descriptor: String) -> Unit,
+    onBack: () -> Unit,
     viewModel: ControllerTestViewModel = hiltViewModel(),
 ) {
+    LaunchedEffect(viewModel) { viewModel.collectInput() }
     LaunchedEffect(viewModel) { viewModel.remapRequests.collect(onOpenRemap) }
+    LaunchedEffect(viewModel) { viewModel.backRequests.collect { onBack() } }
     val gamepads by viewModel.gamepads.collectAsStateWithLifecycle()
     val lastKey by viewModel.lastKey.collectAsStateWithLifecycle()
     val axes by viewModel.axes.collectAsStateWithLifecycle()
@@ -52,6 +55,7 @@ fun ControllerTestScreen(
             Title(stringResource(R.string.test_title))
             Label(stringResource(R.string.test_help))
             Label(stringResource(R.string.test_start_to_remap))
+            Label(stringResource(R.string.test_back_to_exit))
             Spacer(Modifier.height(8.dp))
             if (gamepads.isEmpty()) {
                 Label(stringResource(R.string.test_no_controller))
