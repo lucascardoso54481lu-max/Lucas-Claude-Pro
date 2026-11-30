@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Baixar capas do libretro. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Android 11+: enxergar a launcher da MIUI e as telas iniciais para "Sair do modo console". -->
     <queries>
         <package android:name="com.miui.home" />
