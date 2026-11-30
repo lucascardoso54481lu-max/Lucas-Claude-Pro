@@ -29,3 +29,21 @@ object WaveColors {
         return lerp(current.color, next.color, fraction)
     }
 }
+
+/** Cor do fundo que acompanha o relógio (confere a cada 30 s). */
+@androidx.compose.runtime.Composable
+fun rememberTimeOfDayColor(): Color {
+    val color = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(currentColor()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            color.value = currentColor()
+        }
+    }
+    return color.value
+}
+
+private fun currentColor(): Color {
+    val now = java.util.Calendar.getInstance()
+    return WaveColors.forTime(now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE))
+}

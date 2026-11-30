@@ -23,6 +23,8 @@ import com.lucas.lpps3.core.input.InputRouter
 import com.lucas.lpps3.core.input.RawInputLog
 import com.lucas.lpps3.core.input.RawKey
 import com.lucas.lpps3.core.input.model.LauncherAction
+import com.lucas.lpps3.core.ui.background.WaveBackground
+import com.lucas.lpps3.core.ui.background.rememberTimeOfDayColor
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
 import com.lucas.lpps3.ui.ControllerToast
@@ -56,6 +58,7 @@ class MainActivity : ComponentActivity() {
             }
             Lpps3Theme {
                 Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
+                    WaveBackground(rememberTimeOfDayColor())
                     Lpps3Navigation()
                     ControllerToast(gamepadManager)
                 }

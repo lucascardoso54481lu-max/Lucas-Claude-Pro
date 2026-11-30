@@ -1,0 +1,54 @@
+package com.lucas.lpps3.ui.xmb
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/** Tela principal: categorias na horizontal, itens na vertical. */
+@Composable
+fun XmbScreen(
+    onEffect: (XmbEffect) -> Unit,
+    viewModel: XmbViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) { viewModel.collectInput() }
+    LaunchedEffect(viewModel) { viewModel.effects.collect(onEffect) }
+
+    Box(Modifier.fillMaxSize()) {
+        FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())
+
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val anchorX = maxWidth * 0.22f
+            val barTop = maxHeight * 0.20f
+            val listTop = barTop + maxHeight * 0.20f
+            val category = state.currentCategory
+
+            CategoryBar(
+                categories = state.categories,
+                selected = state.categoryIndex,
+                anchorX = anchorX,
+                onTap = viewModel::onTapCategory,
+                modifier = Modifier.fillMaxWidth().offset(y = barTop),
+            )
+
+            if (category != null) {
+                ItemList(
+                    category = category,
+                    focused = state.focusedIndex,
+                    startX = anchorX - ItemIconHalf,
+                    onTap = viewModel::onTapItem,
+                    modifier = Modifier.offset(y = listTop),
+                )
+            }
+        }
+    }
+}
