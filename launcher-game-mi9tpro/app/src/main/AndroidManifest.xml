@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- A tela do launcher ainda vai ser criada. -->
-    <application android:label="Launcher Game MI 9 TPRO" />
-</manifest>

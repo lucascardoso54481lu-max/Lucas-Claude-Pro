@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LauncherGameMi9TPro"
-include(":app")
+rootProject.name = "LPPS3"
+include(":app", ":core-ui", ":core-input", ":feature-library", ":feature-emulators", ":feature-settings")
