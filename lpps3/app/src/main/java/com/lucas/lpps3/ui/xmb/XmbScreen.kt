@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.lucas.lpps3.ui.status.ButtonHints
 import com.lucas.lpps3.ui.status.StatusBar
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,9 +34,11 @@ fun XmbScreen(
         ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd))
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Linha de categorias a ~30% da altura; o item focado logo abaixo dela.
             val anchorX = maxWidth * 0.22f
-            val barTop = maxHeight * 0.20f
-            val listTop = barTop + maxHeight * 0.20f
+            val barTop = maxHeight * 0.30f
+            val barHeight = 86.dp
+            val anchorY = barTop + barHeight
             val category = state.currentCategory
 
             CategoryBar(
@@ -51,8 +54,10 @@ fun XmbScreen(
                     category = category,
                     focused = state.focusedIndex,
                     startX = anchorX - ItemIconHalf,
+                    anchorY = anchorY,
+                    gapAbove = barHeight + 12.dp,
+                    maxTextWidth = maxWidth * 0.45f,
                     onTap = viewModel::onTapItem,
-                    modifier = Modifier.offset(y = listTop),
                 )
             }
         }

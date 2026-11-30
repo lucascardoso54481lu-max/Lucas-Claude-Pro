@@ -12,7 +12,10 @@ fun interface UiSoundSink {
     fun play(sound: UiSound)
 }
 
-/** Sons curtos de navegação com SoundPool (baixa latência). */
+/**
+ * Sons curtos de navegação com SoundPool (baixa latência).
+ * USAGE_GAME vai pelo volume de mídia: toca no modo silencioso da MIUI e obedece às teclas de volume.
+ */
 class SoundPlayer(context: Context) : UiSoundSink {
 
     @Volatile var enabled: Boolean = true
@@ -21,7 +24,7 @@ class SoundPlayer(context: Context) : UiSoundSink {
         .setMaxStreams(4)
         .setAudioAttributes(
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build(),
         )

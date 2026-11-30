@@ -1,7 +1,10 @@
 package com.lucas.lpps3.ui.xmb
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,17 +15,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -40,17 +44,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
-private val ItemHeight = 72.dp
+internal val ItemHeight = 72.dp
 
 /** Metade do ícone do item: alinha o centro do ícone com o centro da categoria. */
 internal val ItemIconHalf = 26.dp
 
-/** Lista vertical da categoria. O item focado fica sempre logo abaixo da linha de categorias. */
+private const val VISIBLE_ABOVE = 5
+private const val VISIBLE_BELOW = 8
+
+/**
+ * Lista vertical da categoria. Posições por [ItemLayout]; a rolagem é um único Animatable
+ * por categoria (a velocidade continua ao segurar, sem "pulsar"), lido só na fase de layout.
+ */
 @Composable
 fun ItemList(
     category: XmbCategory,
     focused: Int,
     startX: Dp,
+    anchorY: Dp,
+    gapAbove: Dp,
+    maxTextWidth: Dp,
     onTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -59,60 +72,80 @@ fun ItemList(
             emptyText(category.id),
             color = Color.White.copy(alpha = 0.7f),
             fontSize = 16.sp,
-            modifier = modifier.padding(start = startX, top = 8.dp),
+            modifier = modifier.offset(x = startX, y = anchorY + 8.dp).widthIn(max = maxTextWidth),
         )
         return
     }
 
-    val listState = rememberLazyListState()
-    LaunchedEffect(category.id, focused) {
-        listState.animateScrollToItem(focused)
-    }
+    // Um Animatable por categoria: ao trocar de categoria, começa já no item focado (sem rolar).
+    key(category.id) {
+        val position = remember { Animatable(focused.toFloat()) }
+        LaunchedEffect(focused) {
+            position.animateTo(focused.toFloat(), spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow * 2))
+        }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        userScrollEnabled = false,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = startX, bottom = 400.dp),
-    ) {
-        itemsIndexed(category.items, key = { _, item -> item.id }) { index, item ->
-            ItemRow(item, isFocused = index == focused, onTap = { onTap(index) })
+        Box(modifier.fillMaxSize()) {
+            for (index in ItemLayout.visibleRange(focused, category.items.size, VISIBLE_ABOVE, VISIBLE_BELOW)) {
+                val item = category.items[index]
+                key(item.id) {
+                    ItemRow(
+                        item = item,
+                        isFocused = index == focused,
+                        position = position.asState(),
+                        index = index,
+                        startX = startX,
+                        anchorY = anchorY,
+                        gapAbove = gapAbove,
+                        maxTextWidth = maxTextWidth,
+                        onTap = { onTap(index) },
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: XmbItem, isFocused: Boolean, onTap: () -> Unit) {
+private fun ItemRow(
+    item: XmbItem,
+    isFocused: Boolean,
+    position: State<Float>,
+    index: Int,
+    startX: Dp,
+    anchorY: Dp,
+    gapAbove: Dp,
+    maxTextWidth: Dp,
+    onTap: () -> Unit,
+) {
     val focus = animateFloatAsState(if (isFocused) 1f else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing), label = "itemFocus")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .offset(x = startX, y = anchorY)
             .height(ItemHeight)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)
             .graphicsLayer {
+                translationY = ItemLayout.offset(index, position.value, ItemHeight.toPx(), gapAbove.toPx())
                 val f = focus.value
                 scaleX = 1f + 0.15f * f
                 scaleY = scaleX
                 alpha = 0.55f + 0.45f * f
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                // Escala a partir do centro do ícone: ele continua alinhado com a categoria.
+                transformOrigin = TransformOrigin(ItemIconHalf.toPx() / size.width.coerceAtLeast(1f), 0.5f)
             }
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)
             .drawBehind {
-                // Brilho suave atrás do item focado.
                 val f = focus.value
                 if (f > 0.01f) {
+                    val c = Offset(ItemIconHalf.toPx(), size.height / 2)
                     drawCircle(
-                        Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.22f * f), Color.Transparent),
-                            center = Offset(size.height / 2, size.height / 2),
-                            radius = size.height * 1.1f,
-                        ),
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.22f * f), Color.Transparent), center = c, radius = size.height * 1.1f),
                         radius = size.height * 1.1f,
-                        center = Offset(size.height / 2, size.height / 2),
+                        center = c,
                     )
                 }
             },
     ) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(ItemIconHalf * 2).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
             if (item.coverUri != null) {
                 AsyncImage(model = item.coverUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
@@ -120,7 +153,7 @@ private fun ItemRow(item: XmbItem, isFocused: Boolean, onTap: () -> Unit) {
             }
         }
         Spacer(Modifier.width(18.dp))
-        Column(verticalArrangement = Arrangement.Center) {
+        Column(verticalArrangement = Arrangement.Center, modifier = Modifier.widthIn(max = maxTextWidth)) {
             Text(
                 item.title,
                 color = Color.White,

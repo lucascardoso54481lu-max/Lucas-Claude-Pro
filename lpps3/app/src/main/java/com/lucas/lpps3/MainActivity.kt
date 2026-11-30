@@ -1,5 +1,6 @@
 package com.lucas.lpps3
 
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -47,6 +48,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
         applyHighestRefreshRate()
+        // As teclas de volume ajustam o volume de mídia (o mesmo dos sons da launcher).
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // Como tela inicial, o "voltar" nunca fecha a launcher: vira a ação Voltar.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = bus.emit(LauncherAction.Back)
