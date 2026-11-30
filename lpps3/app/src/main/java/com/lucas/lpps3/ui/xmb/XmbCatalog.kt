@@ -19,11 +19,22 @@ data class SystemEmulatorInfo(val systemId: String, val systemName: String, val 
 
 data class EmulatorChoices(val options: List<EmulatorOption>, val current: String?)
 
+/** Valores atuais das configurações, para os subtítulos. */
+data class SettingsSummary(
+    val colorKey: String = "Auto",
+    val colorLabel: String = "Automática",
+    val sounds: Boolean = true,
+    val bootScreen: Boolean = true,
+    val deadzonePercent: Int = 25,
+    val gameModeDnd: Boolean = false,
+)
+
 data class CatalogInput(
     val games: List<CatalogGame>,
     val favorites: List<CatalogGame>,
     val recent: List<CatalogGame>,
     val folder: FolderStatus,
+    val settings: SettingsSummary = SettingsSummary(),
 )
 
 /** Monta as categorias da tela em cruz a partir da biblioteca. */
@@ -32,6 +43,15 @@ object XmbCatalog {
     const val SETTINGS_RESCAN = "settings-rescan"
     const val SETTINGS_EMULATORS = "settings-emulators"
     const val EMULATOR_PREFIX = "emu-"
+    const val SETTINGS_COLOR = "settings-color"
+    const val SETTINGS_SOUNDS = "settings-sounds"
+    const val SETTINGS_BOOT = "settings-boot"
+    const val SETTINGS_DND = "settings-dnd"
+    const val SETTINGS_DEADZONE = "settings-deadzone"
+    const val SETTINGS_HOME = "settings-home"
+    const val SETTINGS_MIUI = "settings-miui"
+    const val SETTINGS_BACKUP = "settings-backup"
+    const val SETTINGS_RESTORE = "settings-restore"
     const val SETTINGS_CONTROLLER_TEST = "settings-controller-test"
     const val SETTINGS_REMAP = "settings-remap"
     const val EXIT_CONSOLE = "exit-console"
@@ -54,7 +74,7 @@ object XmbCatalog {
             XmbCategory(CategoryId.Systems, "Sistemas", systems),
             XmbCategory(CategoryId.Favorites, "Favoritos", input.favorites.map(::gameItem)),
             XmbCategory(CategoryId.Recent, "Recentes", input.recent.map(::gameItem)),
-            XmbCategory(CategoryId.Settings, "Configurações", settings(input.folder)),
+            XmbCategory(CategoryId.Settings, "Configurações", settings(input.folder, input.settings)),
             XmbCategory(
                 CategoryId.Exit,
                 "Sair",
@@ -82,7 +102,13 @@ object XmbCatalog {
         sortKey = game.sortTitle,
     )
 
-    private fun settings(folder: FolderStatus) = listOf(
+    private fun onOff(on: Boolean, female: Boolean = false, plural: Boolean = false) = when {
+        plural -> if (on) "Ligados" else "Desligados"
+        female -> if (on) "Ligada" else "Desligada"
+        else -> if (on) "Ligado" else "Desligado"
+    }
+
+    private fun settings(folder: FolderStatus, s: SettingsSummary) = listOf(
         XmbItem(
             SETTINGS_ROM_FOLDER,
             "Pasta de ROMs",
@@ -95,7 +121,24 @@ object XmbCatalog {
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta LPPS3 de novo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_EMULATORS, "Emuladores", "Escolha o emulador de cada sistema", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_BOOT, "Tela de abertura", onOff(s.bootScreen, female = true), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_DND, "Modo jogo: Não Perturbe", onOff(s.gameModeDnd), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}%", kind = ItemKind.Setting),
         XmbItem(SETTINGS_CONTROLLER_TEST, "Testar controle", "Veja o que cada botão manda", kind = ItemKind.Setting),
         XmbItem(SETTINGS_REMAP, "Remapear botões", "Escolha o botão de cada ação", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_HOME, "Tela inicial padrão", "Usar ou deixar de usar o LPPS3 como tela inicial", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_MIUI, "Assistente da MIUI", "Permissões para a launcher funcionar bem", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_BACKUP, "Fazer backup", "Salva favoritos, tempo jogado e configurações", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_RESTORE, "Restaurar backup", "Volta um backup salvo", kind = ItemKind.Setting),
     )
+
+    /** Opções de cada configuração que abre um seletor. */
+    val colorChoices = listOf(
+        ChoiceEntry("Auto", "Automática (pela hora)"), ChoiceEntry("Blue", "Azul"), ChoiceEntry("Teal", "Verde-água"),
+        ChoiceEntry("Purple", "Roxo"), ChoiceEntry("Amber", "Âmbar"), ChoiceEntry("Green", "Verde"), ChoiceEntry("Red", "Vermelho"),
+    )
+    val onOffChoices = listOf(ChoiceEntry("on", "Ligar"), ChoiceEntry("off", "Desligar"))
+    val deadzoneChoices = listOf(10, 15, 20, 25, 30, 40).map { ChoiceEntry(it.toString(), "$it%") }
 }

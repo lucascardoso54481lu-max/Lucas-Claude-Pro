@@ -61,4 +61,15 @@ class OverlayTest {
         )
         assertEquals(2, picker.focused)
     }
+
+    @Test fun choiceNavigatesAndReturnsValue() {
+        val c = Overlay.choice("sounds", "Sons", listOf(ChoiceEntry("on", "Ligados"), ChoiceEntry("off", "Desligados")), current = "on")
+        assertEquals(0, c.focused)
+        val r = c.reduce(LauncherAction.Down).overlay!!.reduce(LauncherAction.Confirm)
+        assertEquals(OverlayResult.ChoiceMade("sounds", "off"), r.result)
+        assertNull(r.overlay)
+    }
+
+    @Test fun choiceFocusesCurrent() =
+        assertEquals(1, Overlay.choice("k", "T", listOf(ChoiceEntry("a", "A"), ChoiceEntry("b", "B")), current = "b").focused)
 }

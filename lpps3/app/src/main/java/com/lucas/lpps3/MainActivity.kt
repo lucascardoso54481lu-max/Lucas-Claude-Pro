@@ -26,7 +26,12 @@ import com.lucas.lpps3.core.input.InputRouter
 import com.lucas.lpps3.core.input.RawInputLog
 import com.lucas.lpps3.core.input.RawKey
 import com.lucas.lpps3.core.input.model.LauncherAction
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.lucas.lpps3.core.ui.background.WaveBackground
+import com.lucas.lpps3.core.ui.background.WaveColors
+import com.lucas.lpps3.core.ui.sound.SoundPlayer
+import com.lucas.lpps3.feature.settings.SettingsStore
 import com.lucas.lpps3.core.ui.background.rememberTimeOfDayColor
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
@@ -48,6 +53,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var gamepadManager: GamepadManager
     @Inject lateinit var rawInputLog: RawInputLog
     @Inject lateinit var gameLauncher: GameLauncher
+    @Inject lateinit var settingsStore: SettingsStore
+    @Inject lateinit var soundPlayer: SoundPlayer
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,11 +74,16 @@ class MainActivity : ComponentActivity() {
                     router.onTick()?.let(bus::emit)
                 }
             }
+            val settings by settingsStore.settings.collectAsState(initial = null)
+            LaunchedEffect(settings?.sounds) { settings?.let { soundPlayer.enabled = it.sounds } }
+            val timeColor = rememberTimeOfDayColor()
+            val background = settings?.color?.let { WaveColors.fixed(it.name) } ?: timeColor
             Lpps3Theme {
                 Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
-                    WaveBackground(rememberTimeOfDayColor())
+                    WaveBackground(background)
                     Lpps3Navigation(
                         onExitConsole = { ExitConsole.exit(this@MainActivity) },
+                        skipBoot = settings?.bootScreen == false,
                         onLaunchGame = { item -> launchGame(item.id) },
                     )
                     ControllerToast(gamepadManager)

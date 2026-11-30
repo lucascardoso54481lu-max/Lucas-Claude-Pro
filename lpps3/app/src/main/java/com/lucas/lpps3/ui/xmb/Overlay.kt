@@ -12,6 +12,9 @@ sealed interface EmulatorTarget {
 
 data class EmulatorOption(val id: String, val name: String, val installed: Boolean)
 
+/** Uma opção de um seletor genérico de configuração. */
+data class ChoiceEntry(val value: String, val label: String)
+
 /** Uma linha do seletor; [emulatorId] null = "Padrão do sistema". */
 data class PickerEntry(val emulatorId: String?, val label: String)
 
@@ -21,6 +24,7 @@ sealed interface OverlayResult {
     data class Chosen(val item: XmbItem, val option: OptionId) : OverlayResult
     data class Letter(val letter: Char) : OverlayResult
     data class EmulatorChosen(val target: EmulatorTarget, val emulatorId: String?) : OverlayResult
+    data class ChoiceMade(val key: String, val value: String) : OverlayResult
 }
 
 data class OverlayStep(val overlay: Overlay?, val result: OverlayResult? = null)
@@ -49,6 +53,16 @@ sealed interface Overlay {
         }
     }
 
+    data class Choice(val key: String, val title: String, val entries: List<ChoiceEntry>, val focused: Int = 0) : Overlay {
+        override fun reduce(action: LauncherAction): OverlayStep = when (action) {
+            LauncherAction.Up -> OverlayStep(copy(focused = (focused - 1).coerceAtLeast(0)))
+            LauncherAction.Down -> OverlayStep(copy(focused = (focused + 1).coerceAtMost(entries.size - 1)))
+            LauncherAction.Confirm -> OverlayStep(null, OverlayResult.ChoiceMade(key, entries[focused].value))
+            LauncherAction.Back, LauncherAction.Options -> OverlayStep(null)
+            else -> OverlayStep(this)
+        }
+    }
+
     data class Letters(val focused: Int = 0) : Overlay {
         override fun reduce(action: LauncherAction): OverlayStep = when (action) {
             LauncherAction.Left, LauncherAction.Up -> OverlayStep(copy(focused = (focused - 1).coerceAtLeast(0)))
@@ -72,6 +86,9 @@ sealed interface Overlay {
                 OptionEntry(OptionId.ChooseCover, "Escolher capa"),
             ),
         )
+
+        fun choice(key: String, title: String, entries: List<ChoiceEntry>, current: String?): Choice =
+            Choice(key, title, entries, entries.indexOfFirst { it.value == current }.coerceAtLeast(0))
 
         /** "Padrão do sistema" + emuladores instalados; o foco começa no escolhido hoje. */
         fun emulatorPicker(target: EmulatorTarget, choices: List<EmulatorOption>, current: String?): EmulatorPicker {

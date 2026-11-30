@@ -111,6 +111,10 @@ class XmbViewModel @Inject constructor(
                 _overlay.value = overlay.copy(focused = index)
                 onAction(LauncherAction.Confirm)
             }
+            is Overlay.Choice -> {
+                _overlay.value = overlay.copy(focused = index)
+                onAction(LauncherAction.Confirm)
+            }
             null -> Unit
         }
     }
@@ -148,6 +152,7 @@ class XmbViewModel @Inject constructor(
                 when {
                     effect.item.kind == ItemKind.System -> drillInto(effect.item)
                     effect.item.id == XmbCatalog.SETTINGS_EMULATORS -> openEmulatorSystems()
+                    effect.item.id in CHOICE_SETTINGS -> openChoice(effect.item)
                     effect.item.id.startsWith(XmbCatalog.EMULATOR_PREFIX) ->
                         openEmulatorPicker(EmulatorTarget.System(effect.item.id.removePrefix(XmbCatalog.EMULATOR_PREFIX)))
                     else -> _requests.tryEmit(XmbRequest.Activate(effect.category, effect.item))
@@ -190,6 +195,10 @@ class XmbViewModel @Inject constructor(
                     }
                 }
             }
+            is OverlayResult.ChoiceMade -> {
+                sounds.play(UiSound.Confirm)
+                viewModelScope.launch { source.applySetting(result.key, result.value) }
+            }
             is OverlayResult.Letter -> {
                 sounds.play(UiSound.Confirm)
                 _state.value = _state.value.jumpToLetter(result.letter).state
@@ -197,6 +206,19 @@ class XmbViewModel @Inject constructor(
             null -> if (action != LauncherAction.Confirm) {
                 sounds.play(if (step.overlay == null) UiSound.Back else UiSound.Move)
             }
+        }
+    }
+
+    private fun openChoice(item: XmbItem) {
+        val s = lastInput?.settings ?: SettingsSummary()
+        fun onOff(on: Boolean) = if (on) "on" else "off"
+        _overlay.value = when (item.id) {
+            XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
+            XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
+            XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.bootScreen))
+            XmbCatalog.SETTINGS_DND -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.gameModeDnd))
+            XmbCatalog.SETTINGS_DEADZONE -> Overlay.choice(item.id, item.title, XmbCatalog.deadzoneChoices, s.deadzonePercent.toString())
+            else -> return
         }
     }
 
@@ -223,6 +245,13 @@ class XmbViewModel @Inject constructor(
         val systemId = system.id.removePrefix(XmbCatalog.SYSTEM_PREFIX)
         val games = lastInput?.games.orEmpty().filter { it.systemId == systemId }.map(XmbCatalog::gameItem)
         _state.value = _state.value.drillDown(SubList(system.id, system.title, games))
+    }
+
+    private companion object {
+        val CHOICE_SETTINGS = setOf(
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_BOOT,
+            XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE,
+        )
     }
 
     private fun applyInput(input: CatalogInput) {

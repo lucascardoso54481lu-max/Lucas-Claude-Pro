@@ -17,6 +17,17 @@ object WaveColors {
 
     private const val TRANSITION_MIN = 60
 
+    /** Cores fixas que o usuário pode escolher (nome = BackgroundColor do app). */
+    fun fixed(name: String): Color? = when (name) {
+        "Blue" -> Color(0xFF1E4FA8)
+        "Teal" -> Color(0xFF0F6E8C)
+        "Purple" -> Color(0xFF3A1A6E)
+        "Amber" -> Color(0xFF8C4A12)
+        "Green" -> Color(0xFF1F6B3A)
+        "Red" -> Color(0xFF7A1A24)
+        else -> null
+    }
+
     fun forTime(hour: Int, minute: Int): Color {
         val t = (hour.coerceIn(0, 23)) * 60 + minute.coerceIn(0, 59)
         val index = bands.indexOfLast { it.startHour * 60 <= t }

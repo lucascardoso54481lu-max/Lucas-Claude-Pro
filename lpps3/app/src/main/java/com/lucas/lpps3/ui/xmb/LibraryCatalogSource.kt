@@ -1,7 +1,11 @@
 package com.lucas.lpps3.ui.xmb
 
 import android.net.Uri
+import com.lucas.lpps3.core.input.InputSettingsStore
 import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
+import com.lucas.lpps3.feature.settings.BackgroundColor
+import com.lucas.lpps3.feature.settings.SettingsStore
+import kotlin.math.roundToInt
 import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
 import com.lucas.lpps3.feature.emulators.select.Resolution
 import com.lucas.lpps3.feature.library.FolderState
@@ -17,14 +21,28 @@ import javax.inject.Inject
 class LibraryCatalogSource @Inject constructor(
     private val repository: LibraryRepository,
     private val emulators: EmulatorRepository,
+    private val settingsStore: SettingsStore,
+    private val inputSettings: InputSettingsStore,
 ) : XmbCatalogSource {
+
+    private val summary: Flow<SettingsSummary> = combine(settingsStore.settings, inputSettings.deadzone) { s, deadzone ->
+        SettingsSummary(
+            colorKey = s.color.name,
+            colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
+            sounds = s.sounds,
+            bootScreen = s.bootScreen,
+            deadzonePercent = (deadzone * 100).roundToInt(),
+            gameModeDnd = s.gameModeDnd,
+        )
+    }
 
     override val input: Flow<CatalogInput> = combine(
         repository.games,
         repository.favorites,
         repository.recent,
         repository.folderState,
-    ) { games, favorites, recent, folder ->
+        summary,
+    ) { games, favorites, recent, folder, settings ->
         CatalogInput(
             games = games.map { it.toCatalog() },
             favorites = favorites.map { it.toCatalog() },
@@ -34,6 +52,7 @@ class LibraryCatalogSource @Inject constructor(
                 FolderState.PermissionLost -> FolderStatus.PermissionLost
                 is FolderState.Ok -> FolderStatus.Ok
             },
+            settings = settings,
         )
     }
 
@@ -63,6 +82,20 @@ class LibraryCatalogSource @Inject constructor(
         val options = config.forSystem(systemId).map { EmulatorOption(it.id, it.name, it.packageName in installed) }
         val current = if (gameId != null) repository.byUri(gameId)?.emulatorOverride else emulators.systemOverride(systemId)
         return EmulatorChoices(options, current)
+    }
+
+    override suspend fun applySetting(key: String, value: String) {
+        val on = value == "on"
+        when (key) {
+            XmbCatalog.SETTINGS_COLOR -> {
+                val color = BackgroundColor.entries.firstOrNull { it.name == value } ?: BackgroundColor.Auto
+                settingsStore.update { it.copy(color = color) }
+            }
+            XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
+            XmbCatalog.SETTINGS_BOOT -> settingsStore.update { it.copy(bootScreen = on) }
+            XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
+            XmbCatalog.SETTINGS_DEADZONE -> value.toIntOrNull()?.let { inputSettings.setDeadzone(it / 100f) }
+        }
     }
 
     override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = when (target) {

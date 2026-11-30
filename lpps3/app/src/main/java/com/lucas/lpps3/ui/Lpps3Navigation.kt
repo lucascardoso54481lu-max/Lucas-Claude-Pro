@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ private enum class Screen { Boot, Xmb, ControllerTest, Remap }
 fun Lpps3Navigation(
     onExitConsole: () -> Unit,
     onLaunchGame: (XmbItem) -> Unit,
+    skipBoot: Boolean,
     viewModel: NavViewModel = hiltViewModel(),
     xmbViewModel: XmbViewModel = hiltViewModel(),
 ) {
@@ -36,6 +38,8 @@ fun Lpps3Navigation(
     var screen by rememberSaveable { mutableStateOf(Screen.Boot) }
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
     var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
+
+    LaunchedEffect(skipBoot) { if (skipBoot && screen == Screen.Boot) screen = Screen.Xmb }
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
@@ -79,6 +83,9 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
+                        request.item.id == XmbCatalog.SETTINGS_HOME -> runCatching {
+                            context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure { toast("Não encontrei a tela de tela inicial padrão neste celular.") }
                     }
                 }
             },

@@ -17,6 +17,7 @@ interface XmbCatalogSource {
     suspend fun emulatorSummary(): List<SystemEmulatorInfo>
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices
     suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?)
+    suspend fun applySetting(key: String, value: String)
 }
 
 /** Fonte de exemplo, sem banco (testes e pré-visualização). */
@@ -30,4 +31,5 @@ object SampleCatalogSource : XmbCatalogSource {
     override suspend fun emulatorSummary() = emptyList<SystemEmulatorInfo>()
     override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
     override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
+    override suspend fun applySetting(key: String, value: String) = Unit
 }

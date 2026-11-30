@@ -7,6 +7,8 @@ import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
 import com.lucas.lpps3.feature.emulators.launch.PlaySession
 import com.lucas.lpps3.feature.library.LibraryRepository
 import com.lucas.lpps3.feature.library.saf.RomFolderStore
+import com.lucas.lpps3.feature.settings.SettingsStore
+import com.lucas.lpps3.feature.settings.settingsDataStore
 import com.lucas.lpps3.launch.GameLauncher
 import com.lucas.lpps3.core.ui.sound.UiSoundSink
 import dagger.Module
@@ -25,6 +27,9 @@ object AppModule {
 
     @Provides
     fun provideUiSoundSink(player: SoundPlayer): UiSoundSink = player
+
+    @Provides @Singleton
+    fun provideSettingsStore(@ApplicationContext context: Context): SettingsStore = SettingsStore(context.settingsDataStore)
 
     @Provides @Singleton
     fun provideEmulatorRepository(@ApplicationContext context: Context, folderStore: RomFolderStore): EmulatorRepository =

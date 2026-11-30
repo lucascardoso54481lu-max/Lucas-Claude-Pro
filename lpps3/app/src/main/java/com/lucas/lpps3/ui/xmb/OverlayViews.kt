@@ -34,6 +34,7 @@ fun OverlayHost(overlay: Overlay?, onTapEntry: (Int) -> Unit, onDismiss: () -> U
     ) {
         when (overlay) {
             is Overlay.Options -> SidePanel(overlay.item.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.Choice -> SidePanel(overlay.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.EmulatorPicker -> SidePanel("Emulador", overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.Letters -> LettersBar(overlay, onTapEntry, Modifier.align(Alignment.BottomCenter))
         }
