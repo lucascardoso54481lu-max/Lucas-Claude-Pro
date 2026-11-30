@@ -41,6 +41,10 @@ object AppModule {
     ): com.lucas.lpps3.backup.BackupService = com.lucas.lpps3.backup.BackupService(context, library, settings, inputSettings, emulators)
 
     @Provides @Singleton
+    fun provideAppManager(@ApplicationContext context: Context): com.lucas.lpps3.feature.emulators.apps.AppManager =
+        com.lucas.lpps3.feature.emulators.apps.AppManager(context.cacheDir, com.lucas.lpps3.feature.emulators.apps.ApkInstaller(context))
+
+    @Provides @Singleton
     fun provideCoreManager(@ApplicationContext context: Context): com.lucas.lpps3.feature.emulators.cores.CoreManager =
         com.lucas.lpps3.feature.emulators.cores.CoreManager(java.io.File(context.filesDir, "cores"))
 

@@ -378,6 +378,194 @@
           "installUrl": "https://www.retroarch.com/?page=platforms"
         }
       ]
+    },
+    {
+      "system": "N3DS",
+      "emulators": [
+        {
+          "id": "azahar",
+          "name": "Azahar",
+          "packageName": "org.azahar_emu.azahar",
+          "activity": "org.citra.citra_emu.activities.EmulationActivity",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "citra",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "Dreamcast",
+      "emulators": [
+        {
+          "id": "flycast",
+          "name": "Flycast",
+          "packageName": "com.flycast.emulator",
+          "activity": "com.flycast.emulator.MainActivity",
+          "action": "android.intent.action.VIEW",
+          "rom": {
+            "mode": "DataUri"
+          }
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "flycast",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "Saturn",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "yabasanshiro",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "SG1000",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "genesis_plus_gx",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "GameGear",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "genesis_plus_gx",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "SegaCD",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "genesis_plus_gx",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
+    },
+    {
+      "system": "Sega32X",
+      "emulators": [
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "picodrive",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
+        }
+      ]
     }
   ]
 }
