@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lucas.lpps3.ui.status.ButtonHints
+import com.lucas.lpps3.ui.status.StatusBar
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -25,6 +28,9 @@ fun XmbScreen(
 
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())
+
+        StatusBar()
+        ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd))
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val anchorX = maxWidth * 0.22f
