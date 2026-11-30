@@ -22,9 +22,12 @@ class InputRouter(
     private val scope: CoroutineScope,
     private val clock: () -> Long,
 ) : KeyCapture {
+    /** Uma única fonte de repetição por controle: D-pad em tecla tem prioridade sobre eixos. */
     private class DeviceState {
         val repeat = RepeatController()
-        var held: Direction? = null
+        var keyHeld: Direction? = null
+        var axisHeld: Direction? = null
+        val held: Direction? get() = keyHeld ?: axisHeld
     }
 
     private val stick = StickProcessor()
@@ -51,7 +54,13 @@ class InputRouter(
         capture = listener
     }
 
-    fun onKey(deviceId: Int, keyCode: Int, isDown: Boolean, repeatCount: Int): RouteResult {
+    fun onKey(
+        deviceId: Int,
+        keyCode: Int,
+        isDown: Boolean,
+        repeatCount: Int,
+        eventTimeMs: Long = clock(),
+    ): RouteResult {
         if (keyCode in SYSTEM_KEYS) return RouteResult(null, consumed = false)
 
         capture?.let { listener ->
@@ -59,37 +68,52 @@ class InputRouter(
             return RouteResult(null, consumed = true)
         }
 
-        if (!isDown) return RouteResult(null, consumed = true)
+        val action = profileFor(deviceId).actionFor(keyCode)
+        val direction = action?.toDirection()
 
-        val action = profileFor(deviceId).actionFor(keyCode) ?: return RouteResult(null, consumed = true)
-        val direction = action.toDirection()
         if (direction != null) {
-            if (!deduper.accept(deviceId, direction, clock())) return RouteResult(null, consumed = true)
-            return RouteResult(action, consumed = true)
+            val state = states.getOrPut(deviceId) { DeviceState() }
+            if (!isDown) {
+                if (state.keyHeld == direction) {
+                    state.keyHeld = null
+                    update(deviceId, state, eventTimeMs)
+                }
+                return RouteResult(null, consumed = true)
+            }
+            // A repetição é feita pelo onTick; a repetição automática do sistema é ignorada.
+            if (repeatCount > 0) return RouteResult(null, consumed = true)
+            state.keyHeld = direction
+            return RouteResult(update(deviceId, state, eventTimeMs), consumed = true)
         }
-        // Repetição automática do sistema só vale para direções.
-        if (repeatCount > 0) return RouteResult(null, consumed = true)
+
+        if (!isDown || repeatCount > 0 || action == null) return RouteResult(null, consumed = true)
         return RouteResult(action, consumed = true)
     }
 
-    fun onMotion(deviceId: Int, snapshot: AxisSnapshot): RouteResult {
+    fun onMotion(deviceId: Int, snapshot: AxisSnapshot, eventTimeMs: Long = clock()): RouteResult {
         val state = states.getOrPut(deviceId) { DeviceState() }
-        val direction = stick.direction(snapshot)
-        state.held = direction
-        val emitted = state.repeat.update(direction, clock())
-        val action = emitted?.takeIf { deduper.accept(deviceId, it, clock()) }?.toAction()
-        return RouteResult(action, consumed = true)
+        state.axisHeld = stick.direction(snapshot)
+        return RouteResult(update(deviceId, state, eventTimeMs), consumed = true)
     }
 
     /** Chamado a cada frame: gera a repetição de quem está segurando uma direção. */
     fun onTick(): LauncherAction? {
         val now = clock()
         for ((deviceId, state) in states) {
-            val held = state.held ?: continue
-            val emitted = state.repeat.update(held, now) ?: continue
-            if (deduper.accept(deviceId, emitted, now)) return emitted.toAction()
+            if (state.held == null) continue
+            update(deviceId, state, now)?.let { return it }
         }
         return null
+    }
+
+    /** Solta tudo que estava "segurado" (perda de foco, app em segundo plano). */
+    fun releaseAll() {
+        states.clear()
+    }
+
+    private fun update(deviceId: Int, state: DeviceState, timeMs: Long): LauncherAction? {
+        val emitted = state.repeat.update(state.held, timeMs) ?: return null
+        return if (deduper.accept(deviceId, emitted, timeMs)) emitted.toAction() else null
     }
 
     fun onDeviceRemoved(deviceId: Int) {

@@ -5,6 +5,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import com.lucas.lpps3.core.input.InputBus
 import com.lucas.lpps3.core.input.InputRouter
 import com.lucas.lpps3.core.input.RawInputLog
 import com.lucas.lpps3.core.input.RawKey
+import com.lucas.lpps3.core.input.model.LauncherAction
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
 import com.lucas.lpps3.ui.ControllerToast
@@ -40,6 +42,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enterImmersiveMode()
+        // Como tela inicial, o "voltar" nunca fecha a launcher: vira a ação Voltar.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = bus.emit(LauncherAction.Back)
+        })
         setContent {
             // Repetição de direção ao segurar: um "tick" por frame.
             LaunchedEffect(Unit) {
@@ -63,6 +69,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        router.releaseAll()
         gamepadManager.stop()
         super.onStop()
     }
@@ -70,7 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!event.isFromGamepad()) return super.dispatchKeyEvent(event)
         val isDown = event.action == KeyEvent.ACTION_DOWN
-        val result = router.onKey(event.deviceId, event.keyCode, isDown, event.repeatCount)
+        val result = router.onKey(event.deviceId, event.keyCode, isDown, event.repeatCount, event.eventTime)
         rawInputLog.recordKey(
             RawKey(
                 deviceName = event.device?.name ?: "?",
@@ -97,20 +104,22 @@ class MainActivity : ComponentActivity() {
             rightTrigger = max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
         )
         rawInputLog.recordAxes(snapshot)
-        router.onMotion(event.deviceId, snapshot).action?.let(bus::emit)
+        router.onMotion(event.deviceId, snapshot, event.eventTime).action?.let(bus::emit)
         return true
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // A MIUI às vezes mostra as barras de novo ao voltar de outro app.
-        if (hasFocus) enterImmersiveMode()
+        if (hasFocus) enterImmersiveMode() else router.releaseAll()
     }
 
     private fun KeyEvent.isFromGamepad(): Boolean =
         isFromSource(InputDevice.SOURCE_GAMEPAD) ||
             isFromSource(InputDevice.SOURCE_JOYSTICK) ||
-            (isFromSource(InputDevice.SOURCE_DPAD) && device?.isVirtual == false)
+            (isFromSource(InputDevice.SOURCE_DPAD) && device?.isVirtual == false) ||
+            // Alguns controles mandam o Voltar por um "teclado" separado.
+            (keyCode == KeyEvent.KEYCODE_BACK && device?.let { !it.isVirtual && it.isExternal } == true)
 
     private fun enterImmersiveMode() {
         WindowCompat.setDecorFitsSystemWindows(window, false)

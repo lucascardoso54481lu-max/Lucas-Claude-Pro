@@ -21,7 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -73,21 +72,33 @@ class RemapViewModelTest {
 
         assertTrue(vm.state.value.done)
         val saved = store.saved.value["desc-1"]!!
-        assertEquals(10, saved.bindings.size)
         assertEquals(LauncherAction.Confirm, saved.actionFor(KeyEvent.KEYCODE_BUTTON_A))
+        assertEquals(LauncherAction.Back, saved.actionFor(KeyEvent.KEYCODE_BUTTON_B))
         assertEquals(LauncherAction.Right, saved.actionFor(KeyEvent.KEYCODE_DPAD_RIGHT))
         assertNull(capture.listener) // captura desligada no fim
     }
 
-    @Test fun sameKeyTwice_lastWins() = runTest {
+    // Revisão final, item 3: um botão já usado nesta sessão é recusado, e nenhuma ação fica sem botão.
+    @Test fun sameKeyTwice_rejectedSecondTime() = runTest {
         vm.start("desc-1")
         vm.onRawKey(KeyEvent.KEYCODE_BUTTON_X) // Confirm
-        vm.onRawKey(KeyEvent.KEYCODE_BUTTON_X) // Back
-        repeat(8) { vm.skip() }
+        vm.onRawKey(KeyEvent.KEYCODE_BUTTON_X) // recusado
+        assertEquals(LauncherAction.Back, vm.state.value.step)
+        assertTrue(vm.state.value.keyAlreadyUsed)
+        repeat(9) { vm.skip() }
 
         val saved = store.saved.value["desc-1"]!!
-        assertEquals(LauncherAction.Back, saved.actionFor(KeyEvent.KEYCODE_BUTTON_X))
-        assertFalse(saved.bindings.containsValue(LauncherAction.Confirm))
+        assertEquals(LauncherAction.Confirm, saved.actionFor(KeyEvent.KEYCODE_BUTTON_X))
+        assertTrue(saved.bindings.containsValue(LauncherAction.Back))
+    }
+
+    // Revisão final, item 3: pular mantém o botão padrão (o D-pad não morre).
+    @Test fun skippedSteps_keepDefaults() = runTest {
+        vm.start("desc-1")
+        repeat(10) { vm.skip() }
+        val saved = store.saved.value["desc-1"]!!
+        assertEquals(LauncherAction.Up, saved.actionFor(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals(LauncherAction.Confirm, saved.actionFor(KeyEvent.KEYCODE_BUTTON_A))
     }
 
     @Test fun resetToDefault_clearsStore() = runTest {

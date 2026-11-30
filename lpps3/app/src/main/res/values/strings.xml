@@ -18,6 +18,7 @@
     <string name="remap_press_for">Aperte o botão para:</string>
     <string name="remap_progress">%1$d de %2$d</string>
     <string name="remap_done">Pronto! Botões salvos.</string>
+    <string name="remap_key_used">Esse botão já foi usado. Aperte outro.</string>
     <string name="remap_skip">Pular</string>
     <string name="remap_reset">Restaurar padrão</string>
     <string name="remap_cancel">Cancelar</string>

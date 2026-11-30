@@ -33,7 +33,14 @@ class GamepadManager(private val source: GamepadSource) {
 
     fun start() {
         if (handle != null) return
-        _gamepads.value = source.current()
+        // Publica o que mudou enquanto estava parado (e anuncia os controles já presentes).
+        val before = _gamepads.value
+        val now = source.current()
+        _gamepads.value = now
+        before.filter { old -> now.none { it.deviceId == old.deviceId } }
+            .forEach { publish(GamepadEvent.Disconnected(it)) }
+        now.filter { new -> before.none { it.deviceId == new.deviceId } }
+            .forEach { publish(GamepadEvent.Connected(it)) }
         handle = source.listen(onAdded = ::onAdded, onRemoved = ::onRemoved)
     }
 

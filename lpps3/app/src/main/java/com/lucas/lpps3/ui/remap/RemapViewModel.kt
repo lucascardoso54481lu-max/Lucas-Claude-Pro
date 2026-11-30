@@ -22,6 +22,7 @@ data class RemapState(
     val done: Boolean,
     val stepIndex: Int = 0,
     val totalSteps: Int = RemapViewModel.STEPS.size,
+    val keyAlreadyUsed: Boolean = false,
 )
 
 @HiltViewModel
@@ -32,18 +33,26 @@ class RemapViewModel @Inject constructor(
 ) : ViewModel() {
 
     private var descriptor: String? = null
+    private val usedKeys = mutableSetOf<Int>()
     private val _state = MutableStateFlow(RemapState(step = null, profile = ButtonProfile(emptyMap()), done = false))
     val state: StateFlow<RemapState> = _state.asStateFlow()
 
     fun start(descriptor: String) {
         this.descriptor = descriptor
-        _state.value = RemapState(step = STEPS.first(), profile = ButtonProfile(emptyMap()), done = false)
+        usedKeys.clear()
+        // Começa do padrão: o que for pulado continua funcionando.
+        _state.value = RemapState(step = STEPS.first(), profile = defaultFor(descriptor), done = false)
         capture.setCapture { _, keyCode -> onRawKey(keyCode) }
     }
 
     fun onRawKey(keyCode: Int) {
         val current = _state.value
         val step = current.step ?: return
+        // Um botão já usado nesta sessão é recusado, para nenhuma ação ficar sem botão.
+        if (!usedKeys.add(keyCode)) {
+            _state.value = current.copy(keyAlreadyUsed = true)
+            return
+        }
         advance(current.profile.rebind(keyCode, step))
     }
 
@@ -55,8 +64,7 @@ class RemapViewModel @Inject constructor(
     fun resetToDefault() {
         val d = descriptor ?: return
         capture.setCapture(null)
-        val family = manager.gamepads.value.firstOrNull { it.descriptor == d }?.family ?: GamepadFamily.Generic
-        _state.value = _state.value.copy(step = null, profile = DefaultProfiles.forFamily(family), done = true)
+        _state.value = _state.value.copy(step = null, profile = defaultFor(d), done = true)
         viewModelScope.launch { profiles.clear(d) }
     }
 
@@ -70,12 +78,19 @@ class RemapViewModel @Inject constructor(
         val next = _state.value.stepIndex + 1
         if (next >= STEPS.size) {
             capture.setCapture(null)
-            _state.value = _state.value.copy(step = null, profile = profile, done = true, stepIndex = STEPS.size)
+            _state.value = _state.value.copy(
+                step = null, profile = profile, done = true, stepIndex = STEPS.size, keyAlreadyUsed = false,
+            )
             val d = descriptor ?: return
             viewModelScope.launch { profiles.save(d, profile) }
         } else {
-            _state.value = _state.value.copy(step = STEPS[next], profile = profile, stepIndex = next)
+            _state.value = _state.value.copy(step = STEPS[next], profile = profile, stepIndex = next, keyAlreadyUsed = false)
         }
+    }
+
+    private fun defaultFor(descriptor: String): ButtonProfile {
+        val family = manager.gamepads.value.firstOrNull { it.descriptor == descriptor }?.family ?: GamepadFamily.Generic
+        return DefaultProfiles.forFamily(family)
     }
 
     override fun onCleared() {

@@ -28,4 +28,13 @@ class ButtonProfileTest {
         val p = DefaultProfiles.forFamily(GamepadFamily.PlayStation)
         assertEquals(p, Json.decodeFromString<ButtonProfile>(Json.encodeToString(p)))
     }
+
+    // Revisão final, item 3: teclas de segurança (BACK, ENTER, DPAD_CENTER) continuam valendo após remapear.
+    @Test fun rebind_keepsFallbackKeys() {
+        val p = DefaultProfiles.forFamily(GamepadFamily.Generic)
+        val q = p.rebind(KeyEvent.KEYCODE_BUTTON_X, LauncherAction.Back)
+        assertNull(q.actionFor(KeyEvent.KEYCODE_BUTTON_B))
+        assertEquals(LauncherAction.Back, q.actionFor(KeyEvent.KEYCODE_BACK))
+        assertEquals(LauncherAction.Back, q.actionFor(KeyEvent.KEYCODE_BUTTON_X))
+    }
 }

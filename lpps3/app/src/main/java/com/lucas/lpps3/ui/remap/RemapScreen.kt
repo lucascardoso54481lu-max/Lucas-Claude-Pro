@@ -61,6 +61,9 @@ fun RemapScreen(
         } else {
             Text(stringResource(R.string.remap_press_for), color = Lpps3Colors.TextSecondary, fontSize = 18.sp)
             Text(actionLabel(step), color = Lpps3Colors.Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            if (state.keyAlreadyUsed) {
+                Text(stringResource(R.string.remap_key_used), color = Lpps3Colors.TextPrimary, fontSize = 15.sp)
+            }
             Text(
                 stringResource(R.string.remap_progress, state.stepIndex + 1, state.totalSteps),
                 color = Lpps3Colors.TextSecondary,

@@ -3,6 +3,7 @@ package com.lucas.lpps3.core.input
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_BUTTON_A
 import android.view.KeyEvent.KEYCODE_BUTTON_X
+import android.view.KeyEvent.KEYCODE_DPAD_DOWN
 import android.view.KeyEvent.KEYCODE_DPAD_UP
 import android.view.KeyEvent.KEYCODE_VOLUME_UP
 import com.lucas.lpps3.core.input.model.GamepadFamily
@@ -82,5 +83,32 @@ class InputRouterTest {
     @Test fun unknownDevice_usesGeneric() = runTest {
         val (r, _) = router(source = FakeGamepadSource())
         assertEquals(LauncherAction.Back, r.onKey(99, KEYCODE_BACK, isDown = true, repeatCount = 0).action)
+    }
+
+    // Revisão final, item 1: perder o foco segurando uma direção não pode deixar a repetição ligada.
+    @Test fun releaseAll_stopsHeldRepeat() = runTest {
+        val (r, _) = router()
+        now = 0; r.onMotion(1, stick(y = 1f))
+        r.releaseAll()
+        now = 400; assertNull(r.onTick())
+        now = 2000; assertNull(r.onTick())
+    }
+
+    // Revisão final, item 2A: o atraso da thread principal não pode quebrar a deduplicação.
+    @Test fun dedupeUsesEventTime_notProcessingTime() = runTest {
+        val (r, _) = router()
+        now = 100; assertEquals(LauncherAction.Up, r.onMotion(1, stick(hatY = -1f), eventTimeMs = 0).action)
+        now = 200; assertEquals(RouteResult(null, true), r.onKey(1, KEYCODE_DPAD_UP, isDown = true, repeatCount = 0, eventTimeMs = 10))
+    }
+
+    // Revisão final, item 2B: uma única fonte de repetição; repetições do sistema são ignoradas.
+    @Test fun dpadKeyHeld_singleRepeatStream() = runTest {
+        val (r, _) = router()
+        now = 0; assertEquals(LauncherAction.Down, r.onKey(1, KEYCODE_DPAD_DOWN, isDown = true, repeatCount = 0).action)
+        now = 500; assertEquals(RouteResult(null, true), r.onKey(1, KEYCODE_DPAD_DOWN, isDown = true, repeatCount = 1))
+        now = 400; assertEquals(LauncherAction.Down, r.onTick())
+        now = 520; assertEquals(LauncherAction.Down, r.onTick())
+        now = 530; r.onKey(1, KEYCODE_DPAD_DOWN, isDown = false, repeatCount = 0)
+        now = 2000; assertNull(r.onTick())
     }
 }
