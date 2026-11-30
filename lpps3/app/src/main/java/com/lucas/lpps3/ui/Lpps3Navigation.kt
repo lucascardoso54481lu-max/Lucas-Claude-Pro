@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lucas.lpps3.manager.ManagerScreen
 import com.lucas.lpps3.ui.boot.BootScreen
 import com.lucas.lpps3.ui.controllertest.ControllerTestScreen
 import com.lucas.lpps3.ui.miui.MiuiAssistantScreen
@@ -24,7 +25,7 @@ import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
 import com.lucas.lpps3.ui.xmb.XmbViewModel
 
-private enum class Screen { Boot, Xmb, ControllerTest, Remap, Miui }
+private enum class Screen { Boot, Xmb, ControllerTest, Remap, Miui, Manager }
 
 /** Boot → tela em cruz; Configurações abre pasta de ROMs, teste e remapeamento do controle. */
 @Composable
@@ -92,6 +93,7 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
                         request.item.id == XmbCatalog.SETTINGS_MIUI -> screen = Screen.Miui
+                        request.item.id == XmbCatalog.SETTINGS_MANAGER -> screen = Screen.Manager
                         request.item.id == XmbCatalog.SETTINGS_BACKUP ->
                             createBackup.launch("lpps3-backup-${java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())}.json")
                         request.item.id == XmbCatalog.SETTINGS_RESTORE -> openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
@@ -102,6 +104,7 @@ fun Lpps3Navigation(
                 }
             },
         )
+        Screen.Manager -> ManagerScreen(onBack = { screen = Screen.Xmb })
         Screen.Miui -> MiuiAssistantScreen(actions = viewModel.actions, onBack = { screen = Screen.Xmb })
         Screen.ControllerTest -> ControllerTestScreen(
             onOpenRemap = { remapDescriptor = it; screen = Screen.Remap },

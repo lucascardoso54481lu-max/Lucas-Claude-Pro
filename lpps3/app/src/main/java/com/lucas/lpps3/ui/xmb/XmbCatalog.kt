@@ -42,6 +42,7 @@ object XmbCatalog {
     const val SETTINGS_ROM_FOLDER = "settings-rom-folder"
     const val SETTINGS_RESCAN = "settings-rescan"
     const val SETTINGS_EMULATORS = "settings-emulators"
+    const val SETTINGS_MANAGER = "settings-manager"
     const val EMULATOR_PREFIX = "emu-"
     const val SETTINGS_COLOR = "settings-color"
     const val SETTINGS_SOUNDS = "settings-sounds"
@@ -109,6 +110,7 @@ object XmbCatalog {
     }
 
     private fun settings(folder: FolderStatus, s: SettingsSummary) = listOf(
+        XmbItem(SETTINGS_MANAGER, "Gerenciador de Emuladores", "Baixe e atualize emuladores e BIOS", kind = ItemKind.Setting),
         XmbItem(
             SETTINGS_ROM_FOLDER,
             "Pasta de ROMs",
