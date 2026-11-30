@@ -75,6 +75,11 @@ A stack e a ordem de construção já foram decididas pelo usuário, então só 
 - **Aparelho:** Android 11 (MIUI 12).
 - **Controle:** por agora só um **BSP-D3**, que aparece no Android como "Wireless Controller" (nome usado pelos clones de DualShock 4). Outros controles da lista continuam suportados, mas só o BSP-D3 será testado à mão.
 - **Tamanho da biblioteca:** indefinido. O design tem que aguentar de dezenas a milhares de jogos.
+- **Pastas por sistema:** o usuário escolhe uma pasta raiz e a launcher cria nela `LPPS3/` com uma subpasta por sistema (`NES`, `SNES`, `GB`, `GBC`, `GBA`, `MegaDrive`, `MasterSystem`, `N64`, `NDS`, `PS1`, `PSP`, `BIOS`). A pasta define o sistema; a extensão só confirma (e decide quando o arquivo está fora delas). Nomes e lista de pastas vêm do `emulators.json`.
+- **RetroArch do site** (`com.retroarch.aarch64`), com acesso a todos os arquivos. A versão da Play Store foi removida pelo usuário.
+- **Cores do RetroArch:** nenhum app externo grava na pasta de cores do RetroArch. A launcher tem um **assistente do RetroArch**: lista os cores que faltam para os sistemas usados e abre o RetroArch para o usuário baixar em Atualizador Online → Baixar Núcleos.
+- **Padrão de emuladores para Snapdragon 855 / 6 GB:** PS1 → DuckStation; PSP → PPSSPP; NDS → melonDS; N64 → Mupen64Plus FZ; NES, SNES, GB/GBC/GBA, Mega Drive/Master System → RetroArch.
+- **Não lotar o armazenamento:** a launcher nunca copia ROMs; cache de capas limitado a 200 MB (apaga as mais antigas); dica para usar `.chd` (PS1) e `.cso` (PSP).
 
 **Do Claude (o usuário pode corrigir):**
 - O LPPS3 substitui o esqueleto antigo `launcher-game-mi9tpro/`, que é removido. O projeto fica em `lpps3/`.
@@ -136,7 +141,7 @@ Cada módulo de feature segue: `data` (repositórios, fontes), `domain` (modelos
 - Escolha por sistema e por jogo (por jogo sobrepõe).
 - **RetroArch:** `ROM` (caminho), `LIBRETRO` (caminho do core), `CONFIGFILE`. **PPSSPP, DuckStation, melonDS etc.:** `ACTION_VIEW` com URI do SAF + `FLAG_GRANT_READ_URI_PERMISSION`.
 - Antes de abrir: salvar o jogo focado, soltar cache, modo imersivo. Ao voltar (`onResume`), restaurar o foco.
-- **RetroArch no Android 11:** a versão do site (`com.retroarch.aarch64`) com "acesso a todos os arquivos" lê a ROM pelo caminho real, e vira a recomendação. A versão da Play Store (`com.retroarch`) pode não ler pastas fora da dela. O `emulators.json` traz as duas. Se o RetroArch não tiver acesso, a launcher avisa e mostra como liberar, em vez de abrir o emulador sem o jogo. Os caminhos de core mudam conforme o pacote e ficam no JSON.
+- **RetroArch no Android 11:** a versão do site (`com.retroarch.aarch64`) com "acesso a todos os arquivos" lê a ROM pelo caminho real. É a versão do usuário. Se o acesso não estiver liberado, a launcher avisa e mostra como liberar, em vez de abrir o emulador sem o jogo. O caminho dos cores (`/data/data/com.retroarch.aarch64/cores/`) fica no JSON.
 
 ### 8.5 Biblioteca
 
