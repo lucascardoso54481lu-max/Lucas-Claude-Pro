@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,7 +33,11 @@ import kotlin.math.abs
 
 /** Mostra em tempo real o que o controle manda. Serve para ajustar o mapa do BSP-D3. */
 @Composable
-fun ControllerTestScreen(viewModel: ControllerTestViewModel = hiltViewModel()) {
+fun ControllerTestScreen(
+    onOpenRemap: (descriptor: String) -> Unit,
+    viewModel: ControllerTestViewModel = hiltViewModel(),
+) {
+    LaunchedEffect(viewModel) { viewModel.remapRequests.collect(onOpenRemap) }
     val gamepads by viewModel.gamepads.collectAsStateWithLifecycle()
     val lastKey by viewModel.lastKey.collectAsStateWithLifecycle()
     val axes by viewModel.axes.collectAsStateWithLifecycle()
@@ -46,6 +51,7 @@ fun ControllerTestScreen(viewModel: ControllerTestViewModel = hiltViewModel()) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Title(stringResource(R.string.test_title))
             Label(stringResource(R.string.test_help))
+            Label(stringResource(R.string.test_start_to_remap))
             Spacer(Modifier.height(8.dp))
             if (gamepads.isEmpty()) {
                 Label(stringResource(R.string.test_no_controller))

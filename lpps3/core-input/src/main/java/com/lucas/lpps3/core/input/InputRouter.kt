@@ -21,7 +21,7 @@ class InputRouter(
     settings: InputSettingsStore,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
-) {
+) : KeyCapture {
     private class DeviceState {
         val repeat = RepeatController()
         var held: Direction? = null
@@ -47,7 +47,7 @@ class InputRouter(
     }
 
     /** Enquanto há um listener, teclas de controle vão para ele e não viram ações (remapeamento). */
-    fun setCapture(listener: ((deviceId: Int, keyCode: Int) -> Unit)?) {
+    override fun setCapture(listener: ((deviceId: Int, keyCode: Int) -> Unit)?) {
         capture = listener
     }
 

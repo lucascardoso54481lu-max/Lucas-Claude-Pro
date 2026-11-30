@@ -12,4 +12,24 @@
     <string name="test_mapped_to">Ação</string>
     <string name="test_axes">Eixos</string>
     <string name="test_actions_received">Ações recebidas: %1$d</string>
+    <string name="test_start_to_remap">Aperte Start para remapear os botões.</string>
+
+    <string name="remap_title">Remapear botões</string>
+    <string name="remap_press_for">Aperte o botão para:</string>
+    <string name="remap_progress">%1$d de %2$d</string>
+    <string name="remap_done">Pronto! Botões salvos.</string>
+    <string name="remap_skip">Pular</string>
+    <string name="remap_reset">Restaurar padrão</string>
+    <string name="remap_cancel">Cancelar</string>
+
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_options">Opções</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_prev_category">Categoria anterior</string>
+    <string name="action_next_category">Próxima categoria</string>
+    <string name="action_up">Cima</string>
+    <string name="action_down">Baixo</string>
+    <string name="action_left">Esquerda</string>
+    <string name="action_right">Direita</string>
 </resources>

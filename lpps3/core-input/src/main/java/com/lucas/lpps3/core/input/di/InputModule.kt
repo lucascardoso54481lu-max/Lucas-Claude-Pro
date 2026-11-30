@@ -8,6 +8,7 @@ import com.lucas.lpps3.core.input.GamepadManager
 import com.lucas.lpps3.core.input.InputRouter
 import com.lucas.lpps3.core.input.DataStoreProfileStore
 import com.lucas.lpps3.core.input.InputSettingsStore
+import com.lucas.lpps3.core.input.KeyCapture
 import com.lucas.lpps3.core.input.ProfileStore
 import com.lucas.lpps3.core.input.inputDataStore
 import dagger.Module
@@ -48,4 +49,7 @@ object InputModule {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         clock = SystemClock::uptimeMillis,
     )
+
+    @Provides
+    fun provideKeyCapture(router: InputRouter): KeyCapture = router
 }
