@@ -8,6 +8,7 @@ android {
     namespace = "com.lucas.lpps3.feature.emulators"
 }
 
+
 dependencies {
     implementation(project(":feature-library"))
     implementation(libs.androidx.core.ktx)

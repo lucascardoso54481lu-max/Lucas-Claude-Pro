@@ -15,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lucas.lpps3.core.input.AxisSnapshot
@@ -28,6 +30,8 @@ import com.lucas.lpps3.core.ui.background.WaveBackground
 import com.lucas.lpps3.core.ui.background.rememberTimeOfDayColor
 import com.lucas.lpps3.core.ui.theme.Lpps3Colors
 import com.lucas.lpps3.core.ui.theme.Lpps3Theme
+import com.lucas.lpps3.launch.GameLauncher
+import com.lucas.lpps3.launch.LaunchOutcome
 import com.lucas.lpps3.system.ExitConsole
 import com.lucas.lpps3.system.applyHighestRefreshRate
 import com.lucas.lpps3.ui.ControllerToast
@@ -43,6 +47,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var bus: InputBus
     @Inject lateinit var gamepadManager: GamepadManager
     @Inject lateinit var rawInputLog: RawInputLog
+    @Inject lateinit var gameLauncher: GameLauncher
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,16 +72,35 @@ class MainActivity : ComponentActivity() {
                     WaveBackground(rememberTimeOfDayColor())
                     Lpps3Navigation(
                         onExitConsole = { ExitConsole.exit(this@MainActivity) },
-                        // Abrir jogos no emulador chega na etapa 5.
-                        onLaunchGame = {
-                            android.widget.Toast.makeText(this@MainActivity, "Abrir jogos chega na próxima etapa.", android.widget.Toast.LENGTH_SHORT).show()
-                        },
+                        onLaunchGame = { item -> launchGame(item.id) },
                     )
                     ControllerToast(gamepadManager)
                 }
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Voltou do emulador: grava tempo jogado e Recentes.
+        lifecycleScope.launch { gameLauncher.onReturned() }
+    }
+
+    private fun launchGame(gameUri: String) {
+        lifecycleScope.launch {
+            when (val outcome = gameLauncher.launch(this@MainActivity, gameUri)) {
+                is LaunchOutcome.Started -> outcome.note?.let { toast(it) }
+                is LaunchOutcome.Message -> toast(outcome.text)
+                is LaunchOutcome.OfferInstall -> {
+                    toast("${outcome.emulator.name} não está instalado. Abrindo a página para instalar.")
+                    gameLauncher.openInstallPage(this@MainActivity, outcome.emulator)
+                }
+                LaunchOutcome.Ignored -> Unit
+            }
+        }
+    }
+
+    private fun toast(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
 
     override fun onStart() {
         super.onStart()

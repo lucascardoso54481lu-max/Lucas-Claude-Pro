@@ -1,0 +1,97 @@
+package com.lucas.lpps3.launch
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import coil.imageLoader
+import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
+import com.lucas.lpps3.feature.emulators.android.IntentFactory
+import com.lucas.lpps3.feature.emulators.config.EmulatorDef
+import com.lucas.lpps3.feature.emulators.launch.GameRef
+import com.lucas.lpps3.feature.emulators.launch.LaunchPlan
+import com.lucas.lpps3.feature.emulators.launch.LaunchPlanner
+import com.lucas.lpps3.feature.emulators.launch.PlaySession
+import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
+import com.lucas.lpps3.feature.emulators.select.Resolution
+import com.lucas.lpps3.feature.library.LibraryRepository
+
+sealed interface LaunchOutcome {
+    data class Started(val note: String? = null) : LaunchOutcome
+    data class Message(val text: String) : LaunchOutcome
+    data class OfferInstall(val emulator: EmulatorDef) : LaunchOutcome
+    data object Ignored : LaunchOutcome
+}
+
+/** Abre um jogo no emulador certo e registra o tempo jogado ao voltar. */
+class GameLauncher(
+    private val emulators: EmulatorRepository,
+    private val library: LibraryRepository,
+    private val session: PlaySession,
+    private val clock: () -> Long,
+) {
+
+    suspend fun launch(activity: Activity, gameUri: String): LaunchOutcome {
+        val game = library.byUri(gameUri) ?: return LaunchOutcome.Message("Jogo não encontrado. Procure os jogos de novo.")
+        val loaded = emulators.load()
+        val config = loaded.config
+        val system = game.system.name
+        val resolution = EmulatorResolver.resolve(
+            candidates = config.forSystem(system),
+            gameOverride = game.emulatorOverride,
+            systemOverride = emulators.systemOverride(system),
+            installed = emulators.installedPackages(config),
+        )
+        val (emulator, note) = when (resolution) {
+            Resolution.Unknown -> return LaunchOutcome.Message("Nenhum emulador configurado para ${game.system.displayName}.")
+            is Resolution.NoneInstalled -> return LaunchOutcome.OfferInstall(resolution.suggested)
+            is Resolution.Use -> resolution.emulator to resolution.fallbackFrom?.let { "${it.name} não está instalado. Usando ${resolution.emulator.name}." }
+        }
+
+        val plan = LaunchPlanner.plan(GameRef(game.uri, game.realPath, system, game.fileName), emulator)
+        val spec = when (plan) {
+            is LaunchPlan.NeedsRealPath ->
+                return LaunchOutcome.Message("O ${emulator.name} precisa que a pasta de ROMs esteja na memória interna ou no cartão SD.")
+            is LaunchPlan.Ready -> plan.spec
+        }
+
+        if (!session.start(game.uri)) return LaunchOutcome.Ignored
+
+        // Libera memória da launcher: o emulador precisa da RAM e da GPU.
+        activity.imageLoader.memoryCache?.clear()
+
+        spec.grantUris.forEach { uri ->
+            runCatching { activity.grantUriPermission(spec.packageName, Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        return try {
+            activity.startActivity(IntentFactory.build(spec))
+            LaunchOutcome.Started(listOfNotNull(loaded.warning, note).joinToString("\n").ifEmpty { null })
+        } catch (e: ActivityNotFoundException) {
+            session.finish()
+            LaunchOutcome.Message("Não consegui abrir o ${emulator.name}. Confira o LPPS3/emulators.json.")
+        } catch (e: SecurityException) {
+            session.finish()
+            LaunchOutcome.Message("O ${emulator.name} recusou abrir o jogo. Confira o LPPS3/emulators.json.")
+        }
+    }
+
+    /** Chamado quando a launcher volta para a frente. */
+    suspend fun onReturned() {
+        val (uri, played) = session.finish() ?: return
+        library.recordPlay(uri, clock(), played)
+    }
+
+    /** Abre a página para instalar o emulador (Play Store ou site). */
+    fun openInstallPage(activity: Activity, emulator: EmulatorDef) {
+        val url = emulator.installUrl ?: "market://details?id=${emulator.packageName}"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            activity.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            activity.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${emulator.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+}

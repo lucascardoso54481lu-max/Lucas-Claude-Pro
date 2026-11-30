@@ -8,6 +8,24 @@
     <!-- Android 11+: enxergar a launcher da MIUI e as telas iniciais para "Sair do modo console". -->
     <queries>
         <package android:name="com.miui.home" />
+        <!-- Emuladores conhecidos (detecção de instalados). -->
+        <package android:name="com.retroarch.aarch64" />
+        <package android:name="com.retroarch" />
+        <package android:name="com.github.stenzek.duckstation" />
+        <package android:name="org.ppsspp.ppsspp" />
+        <package android:name="org.ppsspp.ppssppgold" />
+        <package android:name="me.magnum.melonds" />
+        <package android:name="com.dsemu.drastic" />
+        <package android:name="org.mupen64plusae.v3.fzurita" />
+        <package android:name="it.dbtecno.pizzaboygba" />
+        <package android:name="com.explusalpha.Snes9xPlus" />
+        <package android:name="com.explusalpha.MdEmu" />
+        <package android:name="com.nostalgiaemulators.nesfull" />
+        <!-- Emuladores novos do emulators.json: qualquer app com ícone na gaveta. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />

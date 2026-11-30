@@ -1,7 +1,13 @@
 package com.lucas.lpps3.di
 
 import android.content.Context
+import android.os.SystemClock
 import com.lucas.lpps3.core.ui.sound.SoundPlayer
+import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
+import com.lucas.lpps3.feature.emulators.launch.PlaySession
+import com.lucas.lpps3.feature.library.LibraryRepository
+import com.lucas.lpps3.feature.library.saf.RomFolderStore
+import com.lucas.lpps3.launch.GameLauncher
 import com.lucas.lpps3.core.ui.sound.UiSoundSink
 import dagger.Module
 import dagger.Provides
@@ -19,4 +25,12 @@ object AppModule {
 
     @Provides
     fun provideUiSoundSink(player: SoundPlayer): UiSoundSink = player
+
+    @Provides @Singleton
+    fun provideEmulatorRepository(@ApplicationContext context: Context, folderStore: RomFolderStore): EmulatorRepository =
+        EmulatorRepository(context, folderStore)
+
+    @Provides @Singleton
+    fun provideGameLauncher(emulators: EmulatorRepository, library: LibraryRepository): GameLauncher =
+        GameLauncher(emulators, library, PlaySession(SystemClock::elapsedRealtime), System::currentTimeMillis)
 }
