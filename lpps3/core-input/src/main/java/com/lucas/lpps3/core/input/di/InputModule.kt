@@ -1,7 +1,11 @@
 package com.lucas.lpps3.core.input.di
 
 import android.content.Context
+import android.os.SystemClock
+import com.lucas.lpps3.core.input.AndroidGamepadSource
 import com.lucas.lpps3.core.input.DataStoreInputSettingsStore
+import com.lucas.lpps3.core.input.GamepadManager
+import com.lucas.lpps3.core.input.InputRouter
 import com.lucas.lpps3.core.input.DataStoreProfileStore
 import com.lucas.lpps3.core.input.InputSettingsStore
 import com.lucas.lpps3.core.input.ProfileStore
@@ -12,6 +16,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -24,4 +31,21 @@ object InputModule {
     @Provides @Singleton
     fun provideInputSettingsStore(@ApplicationContext context: Context): InputSettingsStore =
         DataStoreInputSettingsStore(context.inputDataStore)
+
+    @Provides @Singleton
+    fun provideGamepadManager(@ApplicationContext context: Context): GamepadManager =
+        GamepadManager(AndroidGamepadSource(context))
+
+    @Provides @Singleton
+    fun provideInputRouter(
+        manager: GamepadManager,
+        profiles: ProfileStore,
+        settings: InputSettingsStore,
+    ): InputRouter = InputRouter(
+        manager = manager,
+        profiles = profiles,
+        settings = settings,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        clock = SystemClock::uptimeMillis,
+    )
 }
