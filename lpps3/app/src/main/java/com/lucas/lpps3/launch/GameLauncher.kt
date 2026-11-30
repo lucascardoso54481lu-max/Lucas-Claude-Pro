@@ -29,6 +29,7 @@ class GameLauncher(
     private val library: LibraryRepository,
     private val session: PlaySession,
     private val clock: () -> Long,
+    private val gameMode: GameMode? = null,
 ) {
 
     suspend fun launch(activity: Activity, gameUri: String): LaunchOutcome {
@@ -63,6 +64,7 @@ class GameLauncher(
         spec.grantUris.forEach { uri ->
             runCatching { activity.grantUriPermission(spec.packageName, Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
+        gameMode?.enter()
         return try {
             activity.startActivity(IntentFactory.build(spec))
             LaunchOutcome.Started(listOfNotNull(loaded.warning, note).joinToString("\n").ifEmpty { null })
@@ -77,6 +79,7 @@ class GameLauncher(
 
     /** Chamado quando a launcher volta para a frente. */
     suspend fun onReturned() {
+        gameMode?.exit()
         val (uri, played) = session.finish() ?: return
         library.recordPlay(uri, clock(), played)
     }

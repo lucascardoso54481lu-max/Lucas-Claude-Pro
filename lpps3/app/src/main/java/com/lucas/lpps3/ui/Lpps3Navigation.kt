@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lucas.lpps3.ui.boot.BootScreen
 import com.lucas.lpps3.ui.controllertest.ControllerTestScreen
+import com.lucas.lpps3.ui.miui.MiuiAssistantScreen
 import com.lucas.lpps3.ui.remap.RemapScreen
 import com.lucas.lpps3.ui.xmb.ItemKind
 import com.lucas.lpps3.ui.xmb.XmbCatalog
@@ -23,7 +24,7 @@ import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
 import com.lucas.lpps3.ui.xmb.XmbViewModel
 
-private enum class Screen { Boot, Xmb, ControllerTest, Remap }
+private enum class Screen { Boot, Xmb, ControllerTest, Remap, Miui }
 
 /** Boot → tela em cruz; Configurações abre pasta de ROMs, teste e remapeamento do controle. */
 @Composable
@@ -83,6 +84,7 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
+                        request.item.id == XmbCatalog.SETTINGS_MIUI -> screen = Screen.Miui
                         request.item.id == XmbCatalog.SETTINGS_HOME -> runCatching {
                             context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { toast("Não encontrei a tela de tela inicial padrão neste celular.") }
@@ -90,6 +92,7 @@ fun Lpps3Navigation(
                 }
             },
         )
+        Screen.Miui -> MiuiAssistantScreen(actions = viewModel.actions, onBack = { screen = Screen.Xmb })
         Screen.ControllerTest -> ControllerTestScreen(
             onOpenRemap = { remapDescriptor = it; screen = Screen.Remap },
             onBack = { screen = Screen.Xmb },

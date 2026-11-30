@@ -4,10 +4,14 @@
 
     <!-- Baixar capas do libretro. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Assistente da MIUI e modo jogo. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- Android 11+: enxergar a launcher da MIUI e as telas iniciais para "Sair do modo console". -->
     <queries>
         <package android:name="com.miui.home" />
+        <package android:name="com.miui.securitycenter" />
         <!-- Emuladores conhecidos (detecção de instalados). -->
         <package android:name="com.retroarch.aarch64" />
         <package android:name="com.retroarch" />

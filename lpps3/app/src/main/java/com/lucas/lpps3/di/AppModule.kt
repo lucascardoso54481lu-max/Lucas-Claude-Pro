@@ -12,6 +12,7 @@ import com.lucas.lpps3.feature.library.saf.RomFolderStore
 import com.lucas.lpps3.feature.settings.SettingsStore
 import com.lucas.lpps3.feature.settings.settingsDataStore
 import com.lucas.lpps3.launch.GameLauncher
+import com.lucas.lpps3.launch.GameMode
 import com.lucas.lpps3.core.ui.sound.UiSoundSink
 import dagger.Module
 import dagger.Provides
@@ -38,8 +39,19 @@ object AppModule {
         EmulatorRepository(context, folderStore)
 
     @Provides @Singleton
-    fun provideGameLauncher(emulators: EmulatorRepository, library: LibraryRepository, sessionStore: SessionStore): GameLauncher =
-        GameLauncher(emulators, library, PlaySession(SystemClock::elapsedRealtime, sessionStore), System::currentTimeMillis)
+    fun provideGameLauncher(
+        @ApplicationContext context: Context,
+        emulators: EmulatorRepository,
+        library: LibraryRepository,
+        sessionStore: SessionStore,
+        settings: SettingsStore,
+    ): GameLauncher = GameLauncher(
+        emulators,
+        library,
+        PlaySession(SystemClock::elapsedRealtime, sessionStore),
+        System::currentTimeMillis,
+        GameMode(context, settings),
+    )
 
     @Provides @Singleton
     fun provideSessionStore(@ApplicationContext context: Context): SessionStore = PrefsSessionStore(context)
