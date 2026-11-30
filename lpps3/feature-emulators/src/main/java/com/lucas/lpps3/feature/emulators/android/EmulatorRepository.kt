@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lucas.lpps3.feature.emulators.config.ConfigParser
+import com.lucas.lpps3.feature.emulators.config.ConfigUpgrade
 import com.lucas.lpps3.feature.emulators.config.EmulatorConfig
 import com.lucas.lpps3.feature.library.saf.RomFolderStore
 import com.lucas.lpps3.feature.library.saf.SafRomTree
@@ -58,6 +59,12 @@ class EmulatorRepository(private val context: Context, private val folderStore: 
         context.emulatorDataStore.edit { prefs -> if (emulatorId == null) prefs.remove(key(system)) else prefs[key(system)] = emulatorId }
     }
 
+    private val copyPrefs get() = context.getSharedPreferences("emulator_config_copy", Context.MODE_PRIVATE)
+    private fun copiedHash(): String? = copyPrefs.getString("hash", null)
+    private fun rememberCopied() {
+        copyPrefs.edit().putString("hash", ConfigUpgrade.hash(bundledText)).apply()
+    }
+
     private fun key(system: String) = stringPreferencesKey("system_$system")
 
     private suspend fun readOrCreateUserFile(): String? {
@@ -66,12 +73,22 @@ class EmulatorRepository(private val context: Context, private val folderStore: 
         val lpps3Id = folderStore.lpps3DirectoryId(treeUri) ?: return null
         val tree = SafRomTree(context, treeUri)
         val existing = tree.children(lpps3Id).firstOrNull { !it.isDirectory && it.name.equals(FILE_NAME, ignoreCase = true) }
-        if (existing != null) return tree.readText(existing.uri, maxBytes = 256_000)
+        if (existing != null) {
+            val userText = tree.readText(existing.uri, maxBytes = 256_000) ?: return null
+            // Cópia nunca editada: recebe a versão nova do app.
+            if (ConfigUpgrade.shouldReplace(userText, copiedHash(), bundledText)) {
+                context.contentResolver.openOutputStream(Uri.parse(existing.uri), "wt")?.use { it.write(bundledText.toByteArray()) }
+                rememberCopied()
+                return bundledText
+            }
+            return userText
+        }
 
         // Primeira vez: copia o padrão para a pasta do usuário, onde ele pode editar.
         val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, lpps3Id)
         val created: Uri = DocumentsContract.createDocument(context.contentResolver, parent, "application/json", FILE_NAME) ?: return null
         context.contentResolver.openOutputStream(created)?.use { it.write(bundledText.toByteArray()) }
+        rememberCopied()
         return bundledText
     }
 

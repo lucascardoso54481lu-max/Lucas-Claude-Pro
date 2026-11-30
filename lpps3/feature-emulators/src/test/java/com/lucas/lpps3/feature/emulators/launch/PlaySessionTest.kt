@@ -8,7 +8,7 @@ import org.junit.Test
 
 class PlaySessionTest {
     private var now = 0L
-    private val session = PlaySession { now }
+    private val session = PlaySession({ now })
 
     @Test fun normalSessionCounted() {
         now = 1_000; assertTrue(session.start("g1"))
@@ -40,5 +40,14 @@ class PlaySessionTest {
         assertFalse(session.isActive)
         session.start("g1")
         assertTrue(session.isActive)
+    }
+
+    // Revisão da etapa 5, item 2: a sessão sobrevive à launcher ser fechada pelo sistema.
+    @Test fun sessionSurvivesProcessDeath() {
+        val store = InMemorySessionStore()
+        now = 1_000; PlaySession({ now }, store).start("g9")
+        now = 31_000
+        assertEquals("g9" to 30_000L, PlaySession({ now }, store).finish())
+        assertEquals("g9", store.lastLaunched())
     }
 }

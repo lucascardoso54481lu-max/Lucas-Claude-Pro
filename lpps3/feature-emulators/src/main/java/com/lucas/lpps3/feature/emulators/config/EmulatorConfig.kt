@@ -15,7 +15,12 @@ enum class RomMode {
 }
 
 @Serializable
-data class RomArg(val mode: RomMode, val extra: String? = null)
+data class RomArg(
+    val mode: RomMode,
+    val extra: String? = null,
+    /** Extensões que vão por caminho real quando houver (ex.: .cue/.m3u, que citam outros arquivos). */
+    val pathForExtensions: List<String> = emptyList(),
+)
 
 @Serializable
 data class EmulatorDef(

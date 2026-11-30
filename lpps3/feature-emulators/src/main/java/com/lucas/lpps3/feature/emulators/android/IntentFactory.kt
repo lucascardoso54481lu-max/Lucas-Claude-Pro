@@ -15,7 +15,8 @@ object IntentFactory {
         }
         spec.dataUri?.let { setDataAndType(Uri.parse(it), "*/*") }
         spec.extras.forEach { (k, v) -> putExtra(k, v) }
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        // CLEAR_TASK: se o emulador ainda estiver aberto com outro jogo, começa do zero com este.
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (spec.grantUris.isNotEmpty()) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }

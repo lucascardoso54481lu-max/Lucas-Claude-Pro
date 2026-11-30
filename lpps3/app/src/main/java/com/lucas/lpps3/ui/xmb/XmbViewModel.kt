@@ -61,8 +61,11 @@ class XmbViewModel @Inject constructor(
 
     /** Acompanha a biblioteca enquanto a tela está visível. */
     suspend fun collectLibrary() {
+        if (lastInput == null) pendingFocusId = source.lastLaunchedGameId()
         source.input.collect(::applyInput)
     }
+
+    private var pendingFocusId: String? = null
 
     fun onAction(action: LauncherAction) {
         _overlay.value?.let { overlay ->
@@ -262,9 +265,22 @@ class XmbViewModel @Inject constructor(
         lastFolder = input.folder
         val current = _state.value
         val categories = XmbCatalog.build(input)
-        // Mantém categoria e foco; ajusta índices que passaram do fim.
+        // Mantém o foco no mesmo jogo (pelo id) mesmo se a lista mudar de ordem; senão, ajusta o índice.
         val clamped = categories.associate { c ->
-            c.id to (current.itemIndex[c.id] ?: 0).coerceIn(0, (c.items.size - 1).coerceAtLeast(0))
+            val oldIndex = current.itemIndex[c.id] ?: 0
+            val oldId = current.categories.firstOrNull { it.id == c.id }?.items?.getOrNull(oldIndex)?.id
+            val byId = oldId?.let { id -> c.items.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+            c.id to (byId ?: oldIndex.coerceIn(0, (c.items.size - 1).coerceAtLeast(0)))
+        }.toMutableMap()
+        var categoryIndex = current.categoryIndex
+        pendingFocusId?.let { id ->
+            val games = categories.indexOfFirst { it.id == CategoryId.Games }
+            val idx = categories.getOrNull(games)?.items?.indexOfFirst { it.id == id } ?: -1
+            if (idx >= 0) {
+                clamped[CategoryId.Games] = idx
+                categoryIndex = games
+                pendingFocusId = null
+            }
         }
         val sub = current.subList?.let { s ->
             if (!s.parentItemId.startsWith(XmbCatalog.SYSTEM_PREFIX)) return@let s
@@ -272,6 +288,6 @@ class XmbViewModel @Inject constructor(
             val items = input.games.filter { it.systemId == systemId }.map(XmbCatalog::gameItem)
             if (items.isEmpty()) null else s.copy(items = items, focused = s.focused.coerceAtMost(items.size - 1))
         }
-        _state.value = current.copy(categories = categories, itemIndex = clamped, subList = sub)
+        _state.value = current.copy(categories = categories, categoryIndex = categoryIndex, itemIndex = clamped, subList = sub)
     }
 }

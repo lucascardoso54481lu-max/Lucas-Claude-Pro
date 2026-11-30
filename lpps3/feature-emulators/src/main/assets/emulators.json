@@ -89,15 +89,6 @@
             "DATADIR": "/data/data/{package}"
           },
           "installUrl": "https://www.retroarch.com/?page=platforms"
-        },
-        {
-          "id": "pizzaboy-gba",
-          "name": "Pizza Boy GBA",
-          "packageName": "it.dbtecno.pizzaboygba",
-          "action": "android.intent.action.VIEW",
-          "rom": {
-            "mode": "DataUri"
-          }
         }
       ]
     },
@@ -122,15 +113,6 @@
             "DATADIR": "/data/data/{package}"
           },
           "installUrl": "https://www.retroarch.com/?page=platforms"
-        },
-        {
-          "id": "pizzaboy-gba",
-          "name": "Pizza Boy GBA",
-          "packageName": "it.dbtecno.pizzaboygba",
-          "action": "android.intent.action.VIEW",
-          "rom": {
-            "mode": "DataUri"
-          }
         }
       ]
     },
@@ -291,6 +273,25 @@
             "mode": "ExtraPath",
             "extra": "GAMEPATH"
           }
+        },
+        {
+          "id": "retroarch",
+          "name": "RetroArch",
+          "packageName": "com.retroarch.aarch64",
+          "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+          "action": "android.intent.action.MAIN",
+          "rom": {
+            "mode": "ExtraPath",
+            "extra": "ROM"
+          },
+          "core": "melonds",
+          "extras": {
+            "LIBRETRO": "{core.path}",
+            "CONFIGFILE": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg",
+            "IME": "com.android.inputmethod.latin/.LatinIME",
+            "DATADIR": "/data/data/{package}"
+          },
+          "installUrl": "https://www.retroarch.com/?page=platforms"
         }
       ]
     },
@@ -305,7 +306,11 @@
           "action": "android.intent.action.MAIN",
           "rom": {
             "mode": "ExtraUri",
-            "extra": "bootPath"
+            "extra": "bootPath",
+            "pathForExtensions": [
+              "cue",
+              "m3u"
+            ]
           },
           "installUrl": "https://www.duckstation.org/android/"
         },

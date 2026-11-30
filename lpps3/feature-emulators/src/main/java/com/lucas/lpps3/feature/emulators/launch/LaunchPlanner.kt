@@ -45,8 +45,13 @@ object LaunchPlanner {
                 grants += game.uri
             }
             RomMode.ExtraUri -> {
-                extras[emulator.rom.extra ?: DEFAULT_EXTRA] = game.uri
-                grants += game.uri
+                val ext = game.fileName.substringAfterLast('.', "").lowercase()
+                if (game.realPath != null && ext in emulator.rom.pathForExtensions.map { it.lowercase() }) {
+                    extras[emulator.rom.extra ?: DEFAULT_EXTRA] = game.realPath
+                } else {
+                    extras[emulator.rom.extra ?: DEFAULT_EXTRA] = game.uri
+                    grants += game.uri
+                }
             }
             RomMode.ExtraPath -> extras[emulator.rom.extra ?: DEFAULT_EXTRA] = game.realPath!!
         }

@@ -18,6 +18,8 @@ interface XmbCatalogSource {
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices
     suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?)
     suspend fun applySetting(key: String, value: String)
+    /** Último jogo aberto (para voltar focado nele se o app foi fechado durante o jogo). */
+    suspend fun lastLaunchedGameId(): String?
 }
 
 /** Fonte de exemplo, sem banco (testes e pré-visualização). */
@@ -32,4 +34,5 @@ object SampleCatalogSource : XmbCatalogSource {
     override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
     override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
     override suspend fun applySetting(key: String, value: String) = Unit
+    override suspend fun lastLaunchedGameId(): String? = null
 }

@@ -29,6 +29,8 @@ object EmulatorResolver {
         if (chosen.packageName in installed) return Resolution.Use(chosen)
         val fallback = candidates.firstOrNull { it.packageName in installed }
             ?: return Resolution.NoneInstalled(candidates.first())
-        return Resolution.Use(fallback, fallbackFrom = chosen)
+        // Só avisa quando o usuário escolheu um emulador que não está instalado.
+        val wasExplicit = chosen.id == gameOverride || chosen.id == systemOverride
+        return Resolution.Use(fallback, fallbackFrom = chosen.takeIf { wasExplicit })
     }
 }

@@ -37,4 +37,16 @@ class ConfigParserTest {
             {"id":"x","name":"X","packageName":"a.b","rom":{"mode":"DataUri"},"cor":"azul"}]}]}"""
         assertEquals("x", ConfigParser.parse(json).getOrThrow().forSystem("NES").single().id)
     }
+
+    // Revisão da etapa 5, item 3: cópia nunca editada recebe a versão nova do app.
+    @Test fun upgradeWhenUserFileUnedited() {
+        val old = "{v1}"
+        assertTrue(ConfigUpgrade.shouldReplace(userText = old, copiedHash = ConfigUpgrade.hash(old), bundledText = "{v2}"))
+    }
+
+    @Test fun keepEditedUserFile() =
+        assertTrue(!ConfigUpgrade.shouldReplace(userText = "{editado}", copiedHash = ConfigUpgrade.hash("{v1}"), bundledText = "{v2}"))
+
+    @Test fun noUpgradeWhenSame() =
+        assertTrue(!ConfigUpgrade.shouldReplace(userText = "{v2}", copiedHash = ConfigUpgrade.hash("{v2}"), bundledText = "{v2}"))
 }

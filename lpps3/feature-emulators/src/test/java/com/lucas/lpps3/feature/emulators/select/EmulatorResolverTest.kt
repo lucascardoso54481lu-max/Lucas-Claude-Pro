@@ -19,8 +19,9 @@ class EmulatorResolverTest {
 
     @Test fun systemOverrideBeatsDefault() = assertEquals(Resolution.Use(ra), EmulatorResolver.resolve(list, null, "retroarch", all))
 
-    @Test fun uninstalledFallsBack() =
-        assertEquals(Resolution.Use(ra, fallbackFrom = duck), EmulatorResolver.resolve(list, null, null, setOf("pkg.retroarch")))
+    // Revisão da etapa 5: sem escolha explícita, usar o próximo instalado não é aviso.
+    @Test fun uninstalledDefaultFallsBackSilently() =
+        assertEquals(Resolution.Use(ra), EmulatorResolver.resolve(list, null, null, setOf("pkg.retroarch")))
 
     @Test fun chosenUninstalledFallsBackToFirstInstalled() =
         assertEquals(Resolution.Use(duck, fallbackFrom = ra), EmulatorResolver.resolve(list, "retroarch", null, setOf("pkg.duckstation")))

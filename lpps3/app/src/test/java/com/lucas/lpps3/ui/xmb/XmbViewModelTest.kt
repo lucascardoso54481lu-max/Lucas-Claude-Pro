@@ -110,6 +110,7 @@ class XmbViewModelTest {
             override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
             override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
             override suspend fun applySetting(key: String, value: String) = Unit
+            override suspend fun lastLaunchedGameId(): String? = null
         }
         val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, source)
         val requests = mutableListOf<XmbRequest>()
@@ -120,5 +121,41 @@ class XmbViewModelTest {
         input.value = SampleData.input().copy(folder = FolderStatus.PermissionLost, recent = emptyList(), favorites = SampleData.input().games.take(1))
 
         assertEquals(1, requests.count { it is XmbRequest.Message })
+    }
+
+    private class MutableSource(initial: CatalogInput, private val lastId: String? = null) : XmbCatalogSource {
+        val flow = kotlinx.coroutines.flow.MutableStateFlow(initial)
+        override val input = flow
+        override suspend fun toggleFavorite(gameId: String) = Unit
+        override suspend fun setCover(gameId: String, coverUri: String) = Unit
+        override suspend fun setRomFolder(treeUri: String) = ""
+        override suspend fun rescan() = ""
+        override fun refresh() = Unit
+        override suspend fun emulatorSummary() = emptyList<SystemEmulatorInfo>()
+        override suspend fun emulatorChoices(systemId: String, gameId: String?) = EmulatorChoices(emptyList(), null)
+        override suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?) = Unit
+        override suspend fun applySetting(key: String, value: String) = Unit
+        override suspend fun lastLaunchedGameId() = lastId
+    }
+
+    // Revisão da etapa 5, item 1: depois de jogar a partir de Recentes, o foco fica no mesmo jogo.
+    @Test fun focusFollowsGameWhenListReorders() = runTest {
+        val games = SampleData.input().games
+        val src = MutableSource(SampleData.input().copy(recent = games.take(5)))
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, src)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.collectLibrary() }
+        repeat(3) { vm.onAction(LauncherAction.Right) } // Recentes
+        repeat(3) { vm.onAction(LauncherAction.Down) }
+        val played = vm.state.value.focusedItem!!.id
+        src.flow.value = src.flow.value.copy(recent = listOf(games[3]) + games.take(3) + games.drop(4).take(1))
+        assertEquals(played, vm.state.value.focusedItem!!.id)
+    }
+
+    // Revisão da etapa 5, item 2: se a launcher foi fechada durante o jogo, volta focada nele.
+    @Test fun restoresLastLaunchedGameOnFirstLoad() = runTest {
+        val target = SampleData.input().games[7]
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input(), target.uri))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.collectLibrary() }
+        assertEquals(target.uri, vm.state.value.focusedItem!!.id)
     }
 }

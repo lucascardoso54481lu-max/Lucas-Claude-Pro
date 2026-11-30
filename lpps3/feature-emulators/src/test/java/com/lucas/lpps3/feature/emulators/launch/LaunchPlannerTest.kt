@@ -55,4 +55,19 @@ class LaunchPlannerTest {
         assertTrue(spec.extras.values.none { it.contains("{") })
         assertEquals("/data/data/com.retroarch.aarch64", spec.extras["DATADIR"])
     }
+
+    // Revisão da etapa 5, item 4: .cue/.m3u no DuckStation vão por caminho (ele precisa abrir os .bin ao lado).
+    @Test fun duckstationCueUsesRealPathWhenAvailable() {
+        val game = GameRef("content://x/j.cue", "/storage/emulated/0/ROMs/LPPS3/PS1/j.cue", "PS1", "j.cue")
+        val spec = (LaunchPlanner.plan(game, emu("PS1", "duckstation")) as LaunchPlan.Ready).spec
+        assertEquals("/storage/emulated/0/ROMs/LPPS3/PS1/j.cue", spec.extras["bootPath"])
+        assertTrue(spec.grantUris.isEmpty())
+    }
+
+    @Test fun duckstationChdStillUsesUri() {
+        val game = GameRef("content://x/j.chd", "/storage/emulated/0/ROMs/LPPS3/PS1/j.chd", "PS1", "j.chd")
+        assertEquals("content://x/j.chd", (LaunchPlanner.plan(game, emu("PS1", "duckstation")) as LaunchPlan.Ready).spec.extras["bootPath"])
+    }
+
+    @Test fun ndsHasRetroarchFallback() = assertEquals("melonds", emu("NDS", "retroarch").core)
 }

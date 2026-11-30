@@ -3,6 +3,7 @@ package com.lucas.lpps3.ui.xmb
 import android.net.Uri
 import com.lucas.lpps3.core.input.InputSettingsStore
 import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
+import com.lucas.lpps3.feature.emulators.launch.SessionStore
 import com.lucas.lpps3.feature.settings.BackgroundColor
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlin.math.roundToInt
@@ -23,7 +24,10 @@ class LibraryCatalogSource @Inject constructor(
     private val emulators: EmulatorRepository,
     private val settingsStore: SettingsStore,
     private val inputSettings: InputSettingsStore,
+    private val sessionStore: SessionStore,
 ) : XmbCatalogSource {
+
+    override suspend fun lastLaunchedGameId(): String? = sessionStore.lastLaunched()
 
     private val summary: Flow<SettingsSummary> = combine(settingsStore.settings, inputSettings.deadzone) { s, deadzone ->
         SettingsSummary(
