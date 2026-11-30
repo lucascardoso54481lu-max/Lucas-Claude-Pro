@@ -10,6 +10,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Motor libretro (LibretroDroid) é publicado no JitPack.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.Swordfish90") }
+        }
     }
 }
 rootProject.name = "LPPS3"

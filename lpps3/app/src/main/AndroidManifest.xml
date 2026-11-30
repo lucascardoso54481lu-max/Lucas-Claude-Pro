@@ -67,6 +67,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Jogo rodando dentro do LPPS3 (núcleo libretro). -->
+        <activity
+            android:name=".player.PlayerActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.Lpps3" />
+
         <!-- WorkManager é iniciado pelo app (com Hilt), não automaticamente. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

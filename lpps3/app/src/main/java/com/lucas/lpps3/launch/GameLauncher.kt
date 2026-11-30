@@ -14,7 +14,12 @@ import com.lucas.lpps3.feature.emulators.launch.LaunchPlanner
 import com.lucas.lpps3.feature.emulators.launch.PlaySession
 import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
 import com.lucas.lpps3.feature.emulators.select.Resolution
+import com.lucas.lpps3.feature.emulators.cores.CoreCatalog
+import com.lucas.lpps3.feature.emulators.cores.CoreManager
+import com.lucas.lpps3.feature.emulators.cores.Engine
+import com.lucas.lpps3.feature.emulators.cores.EngineChoice
 import com.lucas.lpps3.feature.library.LibraryRepository
+import com.lucas.lpps3.player.PlayerActivity
 
 sealed interface LaunchOutcome {
     data class Started(val note: String? = null) : LaunchOutcome
@@ -30,10 +35,32 @@ class GameLauncher(
     private val session: PlaySession,
     private val clock: () -> Long,
     private val gameMode: GameMode? = null,
+    private val cores: CoreManager? = null,
 ) {
 
     suspend fun launch(activity: Activity, gameUri: String): LaunchOutcome {
         val game = library.byUri(gameUri) ?: return LaunchOutcome.Message("Jogo não encontrado. Procure os jogos de novo.")
+        val systemName = game.system.name
+
+        // 1) Núcleo embutido (roda dentro do LPPS3), se houver um instalado ou escolhido.
+        if (cores != null) {
+            val installed = CoreCatalog.all.map { it.id }.filter { cores.corePath(it) != null }.toSet()
+            when (val engine = EngineChoice.decide(systemName, game.emulatorOverride, emulators.systemOverride(systemName), installed)) {
+                is Engine.Core -> {
+                    if (!session.start(game.uri)) return LaunchOutcome.Ignored
+                    activity.imageLoader.memoryCache?.clear()
+                    activity.startActivity(PlayerActivity.intent(activity, game.uri, game.fileName, systemName, engine.id))
+                    gameMode?.enter()
+                    return LaunchOutcome.Started()
+                }
+                is Engine.NeedCore -> {
+                    val name = CoreCatalog.byId(engine.id)?.name ?: engine.id
+                    return LaunchOutcome.Message("Baixe o núcleo $name no Gerenciador de Emuladores para jogar.")
+                }
+                Engine.External -> Unit
+            }
+        }
+
         val loaded = emulators.load()
         val config = loaded.config
         val system = game.system.name
@@ -44,8 +71,14 @@ class GameLauncher(
             installed = emulators.installedPackages(config),
         )
         val (emulator, note) = when (resolution) {
-            Resolution.Unknown -> return LaunchOutcome.Message("Nenhum emulador configurado para ${game.system.displayName}.")
-            is Resolution.NoneInstalled -> return LaunchOutcome.OfferInstall(resolution.suggested)
+            Resolution.Unknown, is Resolution.NoneInstalled -> {
+                val core = CoreCatalog.forSystem(systemName).firstOrNull()
+                if (core != null) {
+                    return LaunchOutcome.Message("Para jogar ${game.system.displayName}, baixe o núcleo ${core.name} no Gerenciador de Emuladores.")
+                }
+                if (resolution is Resolution.NoneInstalled) return LaunchOutcome.OfferInstall(resolution.suggested)
+                return LaunchOutcome.Message("Nenhum emulador configurado para ${game.system.displayName}.")
+            }
             is Resolution.Use -> resolution.emulator to resolution.fallbackFrom?.let { "${it.name} não está instalado. Usando ${resolution.emulator.name}." }
         }
 

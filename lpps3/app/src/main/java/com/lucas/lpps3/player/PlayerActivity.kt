@@ -1,0 +1,345 @@
+package com.lucas.lpps3.player
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.DocumentsContract
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import com.lucas.lpps3.feature.emulators.cores.CoreManager
+import com.lucas.lpps3.feature.library.saf.SafRomTree
+import com.swordfish.libretrodroid.GLRetroView
+import com.swordfish.libretrodroid.GLRetroViewData
+import com.swordfish.libretrodroid.ShaderConfig
+import com.swordfish.libretrodroid.VirtualFile
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
+import javax.inject.Inject
+
+/** Jogo rodando dentro do LPPS3 com um núcleo libretro (LibretroDroid). */
+@AndroidEntryPoint
+class PlayerActivity : ComponentActivity() {
+
+    @Inject lateinit var cores: CoreManager
+
+    private var retroView: GLRetroView? = null
+    private val input = PlayerInput()
+    private var menuOpen by mutableStateOf(false)
+    private var menuIndex by mutableIntStateOf(0)
+    private var l2Down = false
+    private var r2Down = false
+
+    private val gameUri by lazy { intent.getStringExtra(EXTRA_URI)!! }
+    private val fileName by lazy { intent.getStringExtra(EXTRA_FILE)!! }
+    private val coreId by lazy { intent.getStringExtra(EXTRA_CORE)!! }
+    private val system by lazy { intent.getStringExtra(EXTRA_SYSTEM).orEmpty() }
+    private val gameKey by lazy { sha1(gameUri) }
+    private val saveFile by lazy { File(filesDir, "saves/$system/$gameKey.srm").also { it.parentFile?.mkdirs() } }
+    private val stateFile by lazy { File(filesDir, "states/$system/$gameKey.state").also { it.parentFile?.mkdirs() } }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        hideBars()
+        val corePath = cores.corePath(coreId)
+        if (corePath == null) {
+            fail("O núcleo $coreId não está baixado. Baixe no Gerenciador de Emuladores.")
+            return
+        }
+        lifecycleScope.launch {
+            val files = withContext(Dispatchers.IO) { prepareFiles() }
+            files.onFailure { fail(it.message ?: "Não consegui abrir o jogo.") }.onSuccess { start(corePath.absolutePath, it) }
+        }
+    }
+
+    private fun start(corePath: String, game: Prepared) {
+        val data = GLRetroViewData(this).apply {
+            coreFilePath = corePath
+            when (game) {
+                is Prepared.Path -> gameFilePath = game.path
+                is Prepared.Virtual -> gameVirtualFiles = game.files
+            }
+            systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
+            savesDirectory = File(filesDir, "saves").apply { mkdirs() }.absolutePath
+            saveRAMState = saveFile.takeIf { it.exists() }?.readBytes()
+            shader = ShaderConfig.Default
+            preferLowLatencyAudio = true
+            rumbleEventsEnabled = true
+        }
+        val view = GLRetroView(this, data)
+        retroView = view
+        lifecycle.addObserver(view)
+        lifecycleScope.launch {
+            view.getGLRetroErrors().collect { code -> fail(errorText(code)) }
+        }
+        val menu = ComposeView(this).apply { setContent { MenuOverlay() } }
+        setContentView(
+            FrameLayout(this).apply {
+                addView(view, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                addView(menu, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            },
+        )
+    }
+
+    // ---- Arquivos do jogo -------------------------------------------------------------------
+
+    private sealed interface Prepared {
+        data class Path(val path: String) : Prepared
+        data class Virtual(val files: List<VirtualFile>) : Prepared
+    }
+
+    private fun prepareFiles(): Result<Prepared> = runCatching {
+        val uri = Uri.parse(gameUri)
+        val siblings = siblings(uri)
+        val textOf: (String) -> String? = { name ->
+            siblings[name.lowercase()]?.let { readText(it) } ?: if (name.equals(fileName, true)) readText(uri) else null
+        }
+        when (val plan = GameFiles.plan(fileName, textOf)) {
+            is FilePlan.Unsupported -> error(plan.reason)
+            FilePlan.ExtractZip -> Prepared.Path(extractZip(uri))
+            FilePlan.Single -> Prepared.Virtual(listOf(virtual(fileName, uri)))
+            is FilePlan.Multi -> {
+                val missing = plan.others.filter { it.lowercase() !in siblings }
+                if (missing.isNotEmpty()) error("Faltam arquivos do jogo na mesma pasta: ${missing.take(3).joinToString()}")
+                Prepared.Virtual(listOf(virtual(fileName, uri)) + plan.others.map { virtual(it, siblings.getValue(it.lowercase())) })
+            }
+        }
+    }
+
+    private fun virtual(name: String, uri: Uri): VirtualFile {
+        val pfd = contentResolver.openFileDescriptor(uri, "r") ?: error("Não consegui abrir $name.")
+        return VirtualFile(name, pfd)
+    }
+
+    /** Arquivos da mesma pasta (nome em minúsculas → uri), lidos pelo SAF. */
+    private fun siblings(uri: Uri): Map<String, Uri> = runCatching {
+        val docId = DocumentsContract.getDocumentId(uri)
+        val parentId = docId.substringBeforeLast('/', docId.substringBefore(':') + ":")
+        val treeUri = DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
+        SafRomTree(this, treeUri).children(parentId).filterNot { it.isDirectory }.associate { it.name.lowercase() to Uri.parse(it.uri) }
+    }.getOrDefault(emptyMap())
+
+    private fun readText(uri: Uri): String? = runCatching {
+        contentResolver.openInputStream(uri)?.use { s -> s.readBytes().take(256_000).toByteArray().toString(Charsets.UTF_8) }
+    }.getOrNull()
+
+    /** Extrai o .zip para o cache (uma vez por jogo; mantém só os 3 últimos). Devolve o caminho da ROM. */
+    private fun extractZip(uri: Uri): String {
+        val root = File(cacheDir, "roms").apply { mkdirs() }
+        val dir = File(root, gameKey)
+        dir.listFiles()?.firstOrNull { it.isFile }?.let { dir.setLastModified(System.currentTimeMillis()); return it.absolutePath }
+        dir.mkdirs()
+        var main: File? = null
+        contentResolver.openInputStream(uri)?.use { input ->
+            ZipInputStream(input.buffered()).use { zip ->
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
+                    val out = File(dir, entry.name.substringAfterLast('/'))
+                    out.outputStream().use { zip.copyTo(it) }
+                    if (main == null || out.length() > main!!.length()) main = out
+                }
+            }
+        }
+        root.listFiles()?.sortedByDescending { it.lastModified() }?.drop(3)?.forEach { it.deleteRecursively() }
+        return main?.absolutePath ?: error("O .zip está vazio.")
+    }
+
+    // ---- Controle ----------------------------------------------------------------------------
+
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val view = retroView ?: return super.dispatchKeyEvent(event)
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) {
+            return super.dispatchKeyEvent(event)
+        }
+        val down = event.action == KeyEvent.ACTION_DOWN
+        if (menuOpen) {
+            if (down && event.repeatCount == 0) onMenuKey(code)
+            return true
+        }
+        if (event.repeatCount == 0 && input.onKey(code, down)) {
+            openMenu()
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BACK) return true
+        view.sendKeyEvent(event.action, code, 0)
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val view = retroView ?: return super.dispatchGenericMotionEvent(event)
+        if (menuOpen || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), 0)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), 0)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), 0)
+        // Gatilhos analógicos viram botões L2/R2.
+        val l2 = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > TRIGGER
+        val r2 = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)) > TRIGGER
+        if (l2 != l2Down) { l2Down = l2; view.sendKeyEvent(if (l2) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_L2, 0) }
+        if (r2 != r2Down) { r2Down = r2; view.sendKeyEvent(if (r2) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_R2, 0) }
+        return true
+    }
+
+    // ---- Menu --------------------------------------------------------------------------------
+
+    private val menuItems = listOf("Continuar", "Salvar estado", "Carregar estado", "Reiniciar", "Sair do jogo")
+
+    private fun openMenu() {
+        input.clear()
+        menuIndex = 0
+        menuOpen = true
+        retroView?.onPause()
+    }
+
+    private fun closeMenu() {
+        menuOpen = false
+        retroView?.onResume()
+    }
+
+    private fun onMenuKey(code: Int) {
+        when (code) {
+            KeyEvent.KEYCODE_DPAD_UP -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
+            KeyEvent.KEYCODE_DPAD_DOWN -> menuIndex = (menuIndex + 1).coerceAtMost(menuItems.size - 1)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> choose(menuIndex)
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START -> closeMenu()
+        }
+    }
+
+    private fun choose(index: Int) {
+        val view = retroView ?: return
+        when (index) {
+            0 -> closeMenu()
+            1 -> {
+                runCatching { stateFile.writeBytes(view.serializeState()) }
+                    .onSuccess { toast("Estado salvo.") }.onFailure { toast("Este núcleo não salvou o estado.") }
+                closeMenu()
+            }
+            2 -> {
+                if (!stateFile.exists()) toast("Nenhum estado salvo ainda.")
+                else if (runCatching { view.unserializeState(stateFile.readBytes()) }.getOrDefault(false)) toast("Estado carregado.")
+                else toast("Não consegui carregar o estado.")
+                closeMenu()
+            }
+            3 -> { view.reset(); closeMenu() }
+            4 -> { saveSram(); finish() }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun MenuOverlay() {
+        if (!menuOpen) return
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.width(320.dp).background(Color(0xF0101420), RoundedCornerShape(14.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("Jogo pausado", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                menuItems.forEachIndexed { i, label ->
+                    val focused = i == menuIndex
+                    Text(
+                        label,
+                        color = Color.White,
+                        fontSize = 19.sp,
+                        fontWeight = if (focused) FontWeight.Medium else FontWeight.Light,
+                        modifier = Modifier
+                            .background(if (focused) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(8.dp))
+                            .clickable { menuIndex = i; choose(i) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    // ---- Ciclo de vida -----------------------------------------------------------------------
+
+    override fun onPause() {
+        saveSram()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideBars()
+    }
+
+    private fun saveSram() {
+        val view = retroView ?: return
+        runCatching { view.serializeSRAM() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { saveFile.writeBytes(it) }
+    }
+
+    private fun hideBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    private fun errorText(code: Int) = when (code) {
+        GLRetroView.ERROR_LOAD_LIBRARY -> "Não consegui carregar o núcleo. Baixe de novo no Gerenciador de Emuladores."
+        GLRetroView.ERROR_LOAD_GAME -> "O núcleo não abriu este jogo. Confira o formato ou a BIOS."
+        GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "O vídeo deste celular não é compatível com este núcleo."
+        else -> "O jogo parou com um erro ($code)."
+    }
+
+    private fun fail(message: String) {
+        toast(message)
+        finish()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    companion object {
+        private const val EXTRA_URI = "uri"
+        private const val EXTRA_FILE = "file"
+        private const val EXTRA_CORE = "core"
+        private const val EXTRA_SYSTEM = "system"
+        private const val TRIGGER = 0.5f
+
+        fun intent(context: Context, gameUri: String, fileName: String, system: String, coreId: String): Intent =
+            Intent(context, PlayerActivity::class.java)
+                .putExtra(EXTRA_URI, gameUri)
+                .putExtra(EXTRA_FILE, fileName)
+                .putExtra(EXTRA_SYSTEM, system)
+                .putExtra(EXTRA_CORE, coreId)
+
+        private fun sha1(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+}
+

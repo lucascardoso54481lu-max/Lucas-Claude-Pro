@@ -41,6 +41,10 @@ object AppModule {
     ): com.lucas.lpps3.backup.BackupService = com.lucas.lpps3.backup.BackupService(context, library, settings, inputSettings, emulators)
 
     @Provides @Singleton
+    fun provideCoreManager(@ApplicationContext context: Context): com.lucas.lpps3.feature.emulators.cores.CoreManager =
+        com.lucas.lpps3.feature.emulators.cores.CoreManager(java.io.File(context.filesDir, "cores"))
+
+    @Provides @Singleton
     fun provideSettingsStore(@ApplicationContext context: Context): SettingsStore = SettingsStore(context.settingsDataStore)
 
     @Provides @Singleton
@@ -54,12 +58,14 @@ object AppModule {
         library: LibraryRepository,
         sessionStore: SessionStore,
         settings: SettingsStore,
+        cores: com.lucas.lpps3.feature.emulators.cores.CoreManager,
     ): GameLauncher = GameLauncher(
         emulators,
         library,
         PlaySession(SystemClock::elapsedRealtime, sessionStore),
         System::currentTimeMillis,
         GameMode(context, settings),
+        cores,
     )
 
     @Provides @Singleton
