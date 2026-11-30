@@ -13,7 +13,11 @@ class LibraryScannerTest {
     private class FakeRomTree : RomTree {
         val dirs = mutableMapOf<String, MutableList<TreeEntry>>()
         val texts = mutableMapOf<String, String>()
-        override fun children(directoryId: String): List<TreeEntry> = dirs[directoryId].orEmpty()
+        val failing = mutableSetOf<String>()
+        override fun children(directoryId: String): List<TreeEntry> {
+            if (directoryId in failing) throw TreeReadException(directoryId, RuntimeException("cartão removido"))
+            return dirs[directoryId].orEmpty()
+        }
         override fun readText(uri: String, maxBytes: Int): String? = texts[uri]
         override fun realPath(entry: TreeEntry): String? = null
 
@@ -136,5 +140,27 @@ class LibraryScannerTest {
         tree.file(sub, "Saga.chd")
         scanner.scan(tree, "root")
         assertEquals(listOf("Saga.chd"), store.games.values.map { it.fileName })
+    }
+
+    // Revisão da etapa 4, item 1: falha ao ler uma pasta não pode apagar nada.
+    @Test fun readFailure_deletesNothing() = runTest {
+        setup()
+        scanner.scan(tree, "root")
+        tree.failing += "root/PS1"
+        val result = runCatching { scanner.scan(tree, "root") }
+        assertTrue(result.isFailure)
+        assertEquals(2, store.games.size)
+    }
+
+    // Revisão da etapa 4, item 2: faixas .bin listadas no .cue não aparecem como jogos.
+    @Test fun cueTracksHidden() = runTest {
+        val ps1 = tree.dir("root", "PS1")
+        tree.file(ps1, "Jogo (USA).cue")
+        tree.file(ps1, "Jogo (USA) (Track 1).bin", size = 500)
+        tree.file(ps1, "Jogo (USA) (Track 2).bin", size = 30)
+        tree.texts["uri:$ps1/Jogo (USA).cue"] =
+            "FILE \"Jogo (USA) (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\nFILE \"Jogo (USA) (Track 2).bin\" BINARY\n"
+        scanner.scan(tree, "root")
+        assertEquals(listOf("Jogo (USA).cue"), store.games.values.map { it.fileName })
     }
 }

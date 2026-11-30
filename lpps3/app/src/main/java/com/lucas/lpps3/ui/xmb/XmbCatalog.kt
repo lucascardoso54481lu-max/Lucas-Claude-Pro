@@ -11,6 +11,7 @@ data class CatalogGame(
     val systemName: String,
     val favorite: Boolean,
     val coverUri: String?,
+    val sortTitle: String = title.lowercase(),
 )
 
 data class CatalogInput(
@@ -62,6 +63,7 @@ object XmbCatalog {
         coverUri = game.coverUri,
         kind = ItemKind.Game,
         isFavorite = game.favorite,
+        sortKey = game.sortTitle,
     )
 
     private fun settings(folder: FolderStatus) = listOf(

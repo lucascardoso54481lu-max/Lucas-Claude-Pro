@@ -11,6 +11,9 @@ data class TreeEntry(
     val lastModified: Long,
 )
 
+/** Falha ao ler uma pasta: o escaneamento para sem apagar nada. */
+class TreeReadException(directoryId: String, cause: Throwable) : Exception("Falha ao ler $directoryId", cause)
+
 /** Uma árvore de pastas (SAF no app, falsa nos testes). */
 interface RomTree {
     fun children(directoryId: String): List<TreeEntry>

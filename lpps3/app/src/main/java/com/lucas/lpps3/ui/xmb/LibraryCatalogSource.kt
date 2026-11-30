@@ -35,14 +35,20 @@ class LibraryCatalogSource @Inject constructor(private val repository: LibraryRe
     override suspend fun setCover(gameId: String, coverUri: String) = repository.setCustomCover(gameId, coverUri)
 
     override suspend fun setRomFolder(treeUri: String): String =
-        message(repository.setRoot(Uri.parse(treeUri)))
+        runCatching { message(repository.setRoot(Uri.parse(treeUri))) }.getOrElse { READ_ERROR }
 
-    override suspend fun rescan(): String = message(repository.rescan())
+    override suspend fun rescan(): String = runCatching { message(repository.rescan()) }.getOrElse { READ_ERROR }
+
+    override fun refresh() = repository.refreshFolderState()
 
     private fun message(report: com.lucas.lpps3.feature.library.scan.ScanReport?): String = when {
-        report == null -> "Não consegui ler a pasta. Escolha a pasta de ROMs de novo."
+        report == null -> READ_ERROR
         report.added == 0 && report.removed == 0 && report.updated == 0 -> "Nenhuma mudança. ${report.unchanged} jogos."
         else -> "${report.added} novos, ${report.removed} removidos, ${report.unchanged + report.updated} mantidos."
+    }
+
+    private companion object {
+        const val READ_ERROR = "Não consegui ler a pasta. Escolha a pasta de ROMs de novo em Configurações."
     }
 
     private fun GameEntity.toCatalog() = CatalogGame(
@@ -53,5 +59,6 @@ class LibraryCatalogSource @Inject constructor(private val repository: LibraryRe
         systemName = system.displayName,
         favorite = favorite,
         coverUri = customCoverUri ?: CoverUrls.boxart(system, fileName),
+        sortTitle = sortTitle,
     )
 }

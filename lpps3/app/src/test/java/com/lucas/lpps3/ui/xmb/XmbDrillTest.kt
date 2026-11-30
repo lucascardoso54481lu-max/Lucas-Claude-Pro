@@ -58,4 +58,15 @@ class XmbDrillTest {
     @Test fun optionsOnSystem_noEffect() = assertNull(state.selectCategory(1).reduce(LauncherAction.Options).effect)
 
     @Test fun searchEmitsSearch() = assertEquals(XmbEffect.Search, state.reduce(LauncherAction.Search).effect)
+
+    // Revisão da etapa 4, item 3: o salto usa a mesma chave da ordenação (sem artigo).
+    @Test fun letterJumpUsesSortKey() {
+        val items = listOf(
+            XmbItem("a", "Aladdin", kind = ItemKind.Game, sortKey = "aladdin"),
+            XmbItem("l", "The Legend", kind = ItemKind.Game, sortKey = "legend"),
+            XmbItem("m", "Mario", kind = ItemKind.Game, sortKey = "mario"),
+        )
+        val s = XmbState(listOf(XmbCategory(CategoryId.Games, "Jogos", items)))
+        assertEquals("Mario", s.jumpToLetter('M').state.focusedItem?.title)
+    }
 }

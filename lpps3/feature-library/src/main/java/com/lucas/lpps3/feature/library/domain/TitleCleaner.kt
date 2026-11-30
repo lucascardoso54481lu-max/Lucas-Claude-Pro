@@ -5,7 +5,8 @@ object TitleCleaner {
     private val tags = Regex("""\s*[(\[][^)\]]*[)\]]""")
     private val spaces = Regex("""\s+""")
     private val thumbnailSpecials = Regex("""[&*/:`<>?\\|"]""")
-    private val articles = listOf("the ", "a ", "an ", "o ", "a ", "os ", "as ")
+    private val articles = listOf("the ", "an ", "a ", "os ", "as ", "o ")
+    private val marks = Regex("""\p{Mn}+""")
 
     fun display(fileName: String): String {
         val base = fileName.substringBeforeLast('.')
@@ -17,9 +18,9 @@ object TitleCleaner {
     fun thumbnailName(fileName: String): String =
         fileName.substringBeforeLast('.').replace(thumbnailSpecials, "_")
 
-    /** Chave de ordenação: minúsculas e sem artigo inicial. */
+    /** Chave de ordenação: minúsculas, sem acento e sem artigo inicial. */
     fun sortKey(title: String): String {
-        val lower = title.lowercase().trim()
+        val lower = java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFD).replace(marks, "").lowercase().trim()
         return articles.firstOrNull { lower.startsWith(it) }?.let { lower.removePrefix(it) } ?: lower
     }
 }

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import com.lucas.lpps3.feature.library.scan.RomTree
+import com.lucas.lpps3.feature.library.scan.TreeReadException
 import com.lucas.lpps3.feature.library.scan.TreeEntry
 
 /** [RomTree] sobre uma pasta escolhida pelo usuário (SAF). Uma consulta por pasta: rápido. */
@@ -37,10 +38,9 @@ class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTr
                     )
                 }
             }
-        } catch (e: SecurityException) {
-            // Permissão perdida: o repositório avisa o usuário.
-        } catch (e: IllegalArgumentException) {
-            // Pasta apagada.
+        } catch (e: Exception) {
+            // Permissão perdida, cartão removido, pasta apagada: aborta o escaneamento (não apaga nada).
+            throw TreeReadException(directoryId, e)
         }
         return out
     }

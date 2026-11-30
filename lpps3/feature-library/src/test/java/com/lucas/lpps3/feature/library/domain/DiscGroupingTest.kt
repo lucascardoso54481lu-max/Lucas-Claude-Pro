@@ -37,4 +37,9 @@ class DiscGroupingTest {
         val files = listOf(f("Jogo.gb", "GB"), f("Jogo.gbc", "GBC"))
         assertEquals(2, DiscGrouping.dedupe(files).size)
     }
+
+    @Test fun cueParsesFileLines() = assertEquals(
+        listOf("Jogo (Track 1).bin", "Jogo (Track 2).bin"),
+        DiscGrouping.parseCue("FILE \"Jogo (Track 1).bin\" BINARY\r\n  TRACK 01 MODE2/2352\nfile \"sub/Jogo (Track 2).bin\" BINARY\n"),
+    )
 }

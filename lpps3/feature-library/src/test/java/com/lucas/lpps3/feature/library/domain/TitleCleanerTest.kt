@@ -11,4 +11,7 @@ class TitleCleanerTest {
     @Test fun displayNeverEmpty() = assertEquals("(USA)", TitleCleaner.display("(USA).nes"))
     @Test fun thumbnailReplacesSpecials() = assertEquals("A_B_ C (USA)", TitleCleaner.thumbnailName("A&B: C (USA).nes"))
     @Test fun sortTitleIgnoresArticles() = assertEquals("legend of x", TitleCleaner.sortKey("The Legend of X"))
+
+    // Revisão da etapa 4, item 3: acentos fora da chave de ordenação.
+    @Test fun sortKeyStripsAccents() = assertEquals("ebano", TitleCleaner.sortKey("Ébano"))
 }

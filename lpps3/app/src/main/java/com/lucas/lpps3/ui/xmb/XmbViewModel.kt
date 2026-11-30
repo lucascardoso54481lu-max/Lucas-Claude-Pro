@@ -40,6 +40,10 @@ class XmbViewModel @Inject constructor(
     }
 
     private var lastInput: CatalogInput? = null
+    private var lastFolder: FolderStatus? = null
+
+    /** Ao voltar para o app: confere o acesso à pasta. */
+    fun onResume() = source.refresh()
 
     private val _state = MutableStateFlow(XmbState(XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))))
     val state: StateFlow<XmbState> = _state.asStateFlow()
@@ -184,6 +188,10 @@ class XmbViewModel @Inject constructor(
 
     private fun applyInput(input: CatalogInput) {
         lastInput = input
+        if (input.folder == FolderStatus.PermissionLost && lastFolder != FolderStatus.PermissionLost) {
+            _requests.tryEmit(XmbRequest.Message("Perdi o acesso à pasta de ROMs. Escolha a pasta de novo em Configurações."))
+        }
+        lastFolder = input.folder
         val current = _state.value
         val categories = XmbCatalog.build(input)
         // Mantém categoria e foco; ajusta índices que passaram do fim.

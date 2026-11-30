@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.lucas.lpps3.ui.status.ButtonHints
 import com.lucas.lpps3.ui.status.StatusBar
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Tela principal: categorias na horizontal, itens na vertical. */
@@ -28,6 +29,10 @@ fun XmbScreen(
     LaunchedEffect(viewModel) { viewModel.collectInput() }
     LaunchedEffect(viewModel) { viewModel.collectLibrary() }
     LaunchedEffect(viewModel) { viewModel.requests.collect(onRequest) }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onResume()
+        onPauseOrDispose { }
+    }
 
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())

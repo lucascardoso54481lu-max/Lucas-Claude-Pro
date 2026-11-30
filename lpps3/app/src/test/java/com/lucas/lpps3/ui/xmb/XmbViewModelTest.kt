@@ -95,4 +95,26 @@ class XmbViewModelTest {
         assertEquals(null, vm.overlay.value)
         assertEquals('M', initialOf(vm.state.value.focusedItem!!.title))
     }
+
+    // Revisão da etapa 4, item 5: perder o acesso à pasta avisa uma vez.
+    @Test fun permissionLost_warnsOnce() = runTest {
+        val input = kotlinx.coroutines.flow.MutableStateFlow(SampleData.input())
+        val source = object : XmbCatalogSource {
+            override val input = input
+            override suspend fun toggleFavorite(gameId: String) = Unit
+            override suspend fun setCover(gameId: String, coverUri: String) = Unit
+            override suspend fun setRomFolder(treeUri: String) = ""
+            override suspend fun rescan() = ""
+            override fun refresh() = Unit
+        }
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, source)
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.collectLibrary() }
+
+        input.value = SampleData.input().copy(folder = FolderStatus.PermissionLost)
+        input.value = SampleData.input().copy(folder = FolderStatus.PermissionLost, recent = emptyList(), favorites = SampleData.input().games.take(1))
+
+        assertEquals(1, requests.count { it is XmbRequest.Message })
+    }
 }

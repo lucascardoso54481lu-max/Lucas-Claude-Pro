@@ -18,6 +18,15 @@ object DiscGrouping {
             .map { it.substringAfterLast('/').substringAfterLast('\\') }
             .toList()
 
+    private val cueFile = Regex("""^\s*FILE\s+"([^"]+)"""", RegexOption.IGNORE_CASE)
+
+    /** Arquivos citados nas linhas FILE "…" de um .cue (as faixas .bin). */
+    fun parseCue(content: String): List<String> =
+        content.lineSequence()
+            .mapNotNull { cueFile.find(it)?.groupValues?.get(1) }
+            .map { it.substringAfterLast('/').substringAfterLast('\\') }
+            .toList()
+
     /**
      * Esconde arquivos que fazem parte de outro: discos listados num .m3u
      * e o .bin com o mesmo nome de um .cue na mesma pasta.

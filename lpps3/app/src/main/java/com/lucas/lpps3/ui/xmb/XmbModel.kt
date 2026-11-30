@@ -13,6 +13,8 @@ data class XmbItem(
     val coverUri: String? = null,
     val kind: ItemKind = ItemKind.Action,
     val isFavorite: Boolean = false,
+    /** Chave de ordenação da lista (sem artigo/acento); o salto por letra usa a mesma. */
+    val sortKey: String? = null,
 )
 
 /** Lista aberta dentro de um item (ex.: os jogos de um sistema). */
@@ -85,7 +87,7 @@ fun XmbState.jumpToLetter(letter: Char): XmbResult {
     val items = visibleItems
     if (items.isEmpty()) return XmbResult(this, null)
     val target = letter.uppercaseChar()
-    val index = items.indexOfFirst { initialOf(it.title) >= target }.let { if (it < 0) items.size - 1 else it }
+    val index = items.indexOfFirst { initialOf(it.sortKey ?: it.title) >= target }.let { if (it < 0) items.size - 1 else it }
     return moveItem(index)
 }
 

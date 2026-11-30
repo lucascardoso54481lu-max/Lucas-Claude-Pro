@@ -21,8 +21,11 @@ class LibraryScanner(private val store: GameStore) {
         val found = mutableListOf<Found>()
         walk(tree, rootId, topFolder = null, depth = 0, out = found)
 
+        // Arquivos citados por .m3u (discos) e por .cue (faixas .bin) não aparecem sozinhos.
         val m3u = found.filter { it.file.fileName.endsWith(".m3u", ignoreCase = true) }
-            .associate { it.file.uri to DiscGrouping.parseM3u(tree.readText(it.file.uri).orEmpty()) }
+            .associate { it.file.uri to DiscGrouping.parseM3u(tree.readText(it.file.uri).orEmpty()) } +
+            found.filter { it.file.fileName.endsWith(".cue", ignoreCase = true) }
+                .associate { it.file.uri to DiscGrouping.parseCue(tree.readText(it.file.uri, maxBytes = 16_000).orEmpty()) }
         val kept = DiscGrouping.dedupe(DiscGrouping.hideReferenced(found.map { it.file }, m3u)).map { it.uri }.toSet()
         val byUri = found.associateBy { it.file.uri }
 

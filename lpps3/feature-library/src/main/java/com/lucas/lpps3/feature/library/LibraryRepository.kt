@@ -11,6 +11,8 @@ import com.lucas.lpps3.feature.library.scan.LibraryScanner
 import com.lucas.lpps3.feature.library.scan.ScanReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -36,7 +38,14 @@ class LibraryRepository(
     val favorites: Flow<List<GameEntity>> = dao.observeFavorites()
     val recent: Flow<List<GameEntity>> = dao.observeRecent()
 
-    val folderState: Flow<FolderState> = folderStore.rootUri.map { uri ->
+    private val recheck = MutableStateFlow(0)
+
+    /** Confere de novo a permissão da pasta (ao voltar para o app). */
+    fun refreshFolderState() {
+        recheck.value++
+    }
+
+    val folderState: Flow<FolderState> = combine(folderStore.rootUri, recheck) { uri, _ -> uri }.map { uri ->
         when {
             uri == null -> FolderState.NotChosen
             !folderStore.hasPermission(uri) -> FolderState.PermissionLost
