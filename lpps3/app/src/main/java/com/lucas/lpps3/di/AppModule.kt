@@ -32,6 +32,15 @@ object AppModule {
     fun provideUiSoundSink(player: SoundPlayer): UiSoundSink = player
 
     @Provides @Singleton
+    fun provideBackupService(
+        @ApplicationContext context: Context,
+        library: LibraryRepository,
+        settings: SettingsStore,
+        inputSettings: com.lucas.lpps3.core.input.InputSettingsStore,
+        emulators: EmulatorRepository,
+    ): com.lucas.lpps3.backup.BackupService = com.lucas.lpps3.backup.BackupService(context, library, settings, inputSettings, emulators)
+
+    @Provides @Singleton
     fun provideSettingsStore(@ApplicationContext context: Context): SettingsStore = SettingsStore(context.settingsDataStore)
 
     @Provides @Singleton

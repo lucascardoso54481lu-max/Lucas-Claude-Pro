@@ -56,6 +56,13 @@ fun Lpps3Navigation(
         coverTarget = null
     }
 
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { viewModel.exportBackup(it) { msg -> toast(msg) } }
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.restoreBackup(it) { msg -> toast(msg) } }
+    }
+
     fun openRemap() {
         val d = viewModel.gamepads.value.firstOrNull()?.descriptor
         if (d == null) {
@@ -85,6 +92,9 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
                         request.item.id == XmbCatalog.SETTINGS_MIUI -> screen = Screen.Miui
+                        request.item.id == XmbCatalog.SETTINGS_BACKUP ->
+                            createBackup.launch("lpps3-backup-${java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+                        request.item.id == XmbCatalog.SETTINGS_RESTORE -> openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
                         request.item.id == XmbCatalog.SETTINGS_HOME -> runCatching {
                             context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { toast("Não encontrei a tela de tela inicial padrão neste celular.") }

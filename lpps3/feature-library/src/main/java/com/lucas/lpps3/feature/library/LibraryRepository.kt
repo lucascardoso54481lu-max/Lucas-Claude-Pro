@@ -79,6 +79,11 @@ class LibraryRepository(
 
     suspend fun recordPlay(uri: String, at: Long, addedMs: Long) = dao.recordPlay(uri, at, addedMs)
 
+    suspend fun snapshot(): List<GameEntity> = dao.snapshot()
+
+    suspend fun applyUserData(uri: String, favorite: Boolean, playTimeMs: Long, lastPlayedAt: Long?, emulatorOverride: String?, customCover: String?) =
+        dao.applyUserData(uri, favorite, playTimeMs, lastPlayedAt, emulatorOverride, customCover)
+
     suspend fun setEmulatorOverride(uri: String, emulatorId: String?) = dao.setEmulatorOverride(uri, emulatorId)
 }
 
