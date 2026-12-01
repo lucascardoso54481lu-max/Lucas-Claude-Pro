@@ -98,6 +98,8 @@ function emJogo() { return !!(eng && $('#arena').classList.contains('open') && $
 function padLoop() {
   padRaf = requestAnimationFrame(padLoop);
   const gp = padLista()[0]; if (!gp) return;
+  // 12.2: mapeando um botão: o primeiro que for apertado vale
+  if (padCaptura) { for (let i = 0; i < gp.buttons.length; i++) { const v = !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)); if (v && !padCapPrev[i]) { padCapPrev = {}; padAtribui(padCaptura, i); break } padCapPrev[i] = v } return }
   const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
   let dir = b(12) || ay < -.6 ? 'u' : b(13) || ay > .6 ? 'd' : b(14) || ax < -.6 ? 'l' : b(15) || ax > .6 ? 'r' : null;
@@ -113,20 +115,50 @@ function padLoop() {
   if (B) voltar();
   if (ST && !$('#arena').classList.contains('open')) { if ($('#modal').classList.contains('open') && $('#sheet').dataset.opts === '1') close(); else openOptions() }
 }
-// teclas que o Android envia para botões de controle (quando a API de gamepad não está disponível)
-const PAD_TECLAS = { 96: 'A', 97: 'B', 99: 'X', 100: 'Y', 102: 'L1', 103: 'R1', 104: 'L2', 105: 'R2', 108: 'START', 109: 'SELECT', 23: 'A' };
-// padrão PlayStation: X (A) passe, Quadrado (X) chute, Triângulo (Y) trocar, R1 correr, Options pausa
-const PAD_JOGO = { A: 'KeyJ', X: 'KeyK', Y: 'KeyQ', L1: 'KeyL', R1: 'ShiftLeft', START: 'Escape' };
+/* ----- 12.2: mapa de botões configurável (Bluetooth ou fio) -----
+   Índices do padrão de controle: 0 X/A · 1 Bolinha/B · 2 Quadrado/X · 3 Triângulo/Y · 4 L1 · 5 R1 · 6 L2 · 7 R2 · 8 Share · 9 Options
+   Padrão: X passe, Quadrado chute, Bolinha cruzamento, Triângulo enfiada, R2 correr, L1 trocar (na Carreira, sem a bola: pedir). */
+const PAD_ACOES = [['pass', 'Passe'], ['shoot', 'Chute (segure para força) · sem a bola: carrinho'], ['cross', 'Cruzamento'], ['thru', 'Bola enfiada'], ['sprint', 'Correr'], ['sw', 'Trocar jogador · na Carreira: pedir a bola'], ['pause', 'Pausar']];
+const PAD_PADRAO = { pass: 0, shoot: 2, cross: 1, thru: 3, sprint: 7, sw: 4, pause: 9 };
+const PAD_NOMES = ['X', 'Bolinha', 'Quadrado', 'Triângulo', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'];
+const PAD_TECLA_ACAO = { pass: 'KeyJ', shoot: 'KeyK', cross: 'KeyI', thru: 'KeyL', sprint: 'ShiftLeft', sw: 'KeyQ', pause: 'Escape' };
+function padMapa() { return { ...PAD_PADRAO, ...(opts.padMapa || {}) } }
+function padResumo(car) { const m = padMapa(), n = i => PAD_NOMES[i] || ('Botão ' + i); return `${n(m.pass)} passe · ${n(m.shoot)} chute · ${n(m.cross)} cruzamento · ${n(m.thru)} enfiada · ${n(m.sprint)} correr · ${n(m.sw)} ${car ? 'pedir a bola' : 'trocar'} · ${n(m.pause)} pausa` }
+let padCaptura = null, padCapPrev = {};
+function padTelaMapa(aviso) {
+  const m = padMapa();
+  $('#sheet').innerHTML = `<h2>🎮 Botões do controle <button class='chip' id='x'>Fechar</button></h2>${aviso || ''}<p class='lbl' style='text-align:left'>Toque em "Mudar" e aperte o botão que você quer no controle (Bluetooth ou fio). Se o botão já era de outra ação, as duas trocam.</p>
+   ${PAD_ACOES.map(([k, t]) => `<div class='item2 padrow'><span class='nm'><b>${t}</b></span><span class='padbt'>${padCaptura === k ? '<i>Aperte um botão…</i>' : PAD_NOMES[m[k]] || 'Botão ' + m[k]}</span><button class='chip ${padCaptura === k ? 'on' : ''}' data-padmudar='${k}'>${padCaptura === k ? 'Cancelar' : 'Mudar'}</button></div>`).join('')}
+   <div class='acts' style='flex-wrap:wrap;margin-top:8px'><button class='chip' data-padpadrao='1'>↺ Voltar ao padrão</button><button class='chip on' data-padvolta='1'>⚙️ Voltar às opções</button></div>`;
+  $('#modal').classList.add('open'); $('#sheet').dataset.opts = '';
+}
+function padAtribui(acao, idx) {
+  const m = padMapa(), outra = Object.keys(m).find(k => k !== acao && m[k] === idx);
+  if (outra) m[outra] = m[acao];
+  m[acao] = idx; opts.padMapa = m; saveOpts(); padCaptura = null;
+  SFX.click(); padTelaMapa(`<p class='lbl' style='color:#4ade80;text-align:left'>✅ ${PAD_ACOES.find(a => a[0] === acao)[1]}: ${PAD_NOMES[idx] || 'Botão ' + idx}${outra ? ` · ${PAD_ACOES.find(a => a[0] === outra)[1]} foi para ${PAD_NOMES[m[outra]] || 'Botão ' + m[outra]}` : ''}</p>`);
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-padmapa]')) { SFX.click(); padCaptura = null; return padTelaMapa() }
+  const mu = t.closest('[data-padmudar]'); if (mu) { SFX.click(); padCaptura = padCaptura === mu.dataset.padmudar ? null : mu.dataset.padmudar; padCapPrev = {}; const gp = padLista()[0]; if (gp) gp.buttons.forEach((x, i) => padCapPrev[i] = !!(x && x.pressed)); return padTelaMapa() }
+  if (t.closest('[data-padpadrao]')) { SFX.click(); opts.padMapa = { ...PAD_PADRAO }; saveOpts(); padCaptura = null; return padTelaMapa(`<p class='lbl' style='color:#4ade80;text-align:left'>✅ Botões de volta ao padrão.</p>`) }
+  if (t.closest('[data-padvolta]')) { SFX.click(); padCaptura = null; return openOptions() }
+});
+// teclas que o Android envia para botões de controle (quando a API de gamepad não está disponível) → índice do botão
+const PAD_TECLAS = { 96: 0, 97: 1, 99: 2, 100: 3, 102: 4, 103: 5, 104: 6, 105: 7, 109: 8, 108: 9, 106: 10, 107: 11, 23: 0 };
 function teclaPad(e, sobe) {
-  const nm = PAD_TECLAS[e.keyCode]; if (!nm || padConectado && padLista().length) return false;
+  const idx = PAD_TECLAS[e.keyCode]; if (idx == null || padConectado && padLista().length) return false;
   if (!padConectado) { padConectado = true; padSync(); padToast('Controle conectado') }
   e.preventDefault(); e.stopImmediatePropagation();
-  if (emJogo() || ($('#arena').classList.contains('open') && nm === 'START')) {
-    const code = PAD_JOGO[nm]; if (code) window.dispatchEvent(new KeyboardEvent(sobe ? 'keyup' : 'keydown', { code, key: code, bubbles: true }));
+  if (padCaptura) { if (!sobe) padAtribui(padCaptura, idx); return true }
+  const m = padMapa(), acao = Object.keys(m).find(k => m[k] === idx);
+  if (emJogo() || ($('#arena').classList.contains('open') && acao === 'pause')) {
+    const code = PAD_TECLA_ACAO[acao]; if (code) window.dispatchEvent(new KeyboardEvent(sobe ? 'keyup' : 'keydown', { code, key: code, bubbles: true }));
     return true;
   }
   if (sobe) return true;
-  if (nm === 'A') confirma(); else if (nm === 'B') voltar(); else if (nm === 'START' && !$('#arena').classList.contains('open')) openOptions();
+  if (idx === 0) confirma(); else if (idx === 1) voltar(); else if (idx === 9 && !$('#arena').classList.contains('open')) openOptions();
   return true;
 }
 window.addEventListener('keydown', e => {
@@ -144,7 +176,7 @@ document.addEventListener('pointerdown', () => { if (gpFoco) { gpFoco.classList.
 // a arena nasce com ou sem botões na tela conforme o modo de controle
 {
   const _sp = showPlay;
-  showPlay = function () { _sp(); padSync(); if (padModoFisico() && !padConectado && isTouch()) padToast('Modo controle físico: conecte um controle (ou troque nas Opções)'); narraMonta($('#arena')); const h = $('.kbhint'); if (h && padConectado) h.innerHTML = '<b>Analógico</b> mover · <b>X</b> passe · <b>Quadrado</b> chute · <b>R1</b> correr · <b>Triângulo</b> trocar · <b>Options</b> pausa' };
+  showPlay = function () { _sp(); padSync(); if (padModoFisico() && !padConectado && isTouch()) padToast('Modo controle físico: conecte um controle (ou troque nas Opções)'); narraMonta($('#arena')); const h = $('.kbhint'); if (h && padConectado) h.innerHTML = '<b>Analógico</b> mover · ' + padResumo(MODO === 'carreira') };
 }
 
 /* =====================================================================
@@ -291,6 +323,13 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 12.2', d: '01/12/2026', s: [
+    ['Controle físico (Bluetooth e cabo)', ['Novo padrão: X passe, Quadrado chute (segure para força; sem a bola, carrinho), Bolinha cruzamento, Triângulo bola enfiada, R2 correr, L1 trocar de jogador e Options pausa. Na Carreira, sem a bola, o L1 pede a bola.', 'Mapeie do seu jeito em Opções → Botões do controle → Mapear botões: toque em "Mudar" e aperte o botão que quiser. Se ele já era de outra ação, as duas trocam. Dá para voltar ao padrão.']],
+    ['Funções (Manager)', ['Nova aba Funções dentro de Táticas: escolha o capitão, o batedor de faltas e o batedor de pênaltis. O batedor de faltas cobra as faltas perigosas, perto da área; o de pênaltis cobra os pênaltis no jogo e é o primeiro na disputa de pênaltis. Nas cartas do elenco aparecem as marcas ©, F e P.']],
+    ['Setinha da bola enfiada', ['O botão PASSE agora mostra também uma setinha para a esquerda, como a do cruzamento (para cima): arraste para a esquerda para a bola enfiada.']],
+    ['60 FPS', ['A partida agora desenha 60 quadros por segundo em qualquer tela (em telas de 90 e 120 Hz antes ela tentava desenhar mais e perdia resolução). A qualidade automática mira os 60: se o aparelho não segura, ela baixa a resolução um pouco e, no limite, desliga o escurecido das bordas.']],
+    ['Nomes completos', ['Nada mais de nomes cortados com reticências: no Amistoso, nas tabelas, nos jogos das copas, no calendário, nas propostas e nos prêmios o nome aparece inteiro (quebrando linha se precisar). Nas cartinhas pequenas do campo e do banco, nome comprido vira inicial e sobrenome (ex.: V. Pinheiro).', 'No placar da partida aparecem as siglas oficiais dos clubes do mundo.']]
+  ] },
   { v: 'Beta 12.1', d: '01/12/2026', s: [
     ['Calendário (Manager e Carreira)', ['Nova aba Calendário, no estilo dos jogos de futebol de console: o mês em grade, com os seus jogos marcados (escudo do adversário, C casa, F fora, N neutro) e o resultado dos que já foram, em verde, cinza ou vermelho. A liga joga aos sábados e as copas às quartas, de agosto em diante.', 'Toque num dia para ver o jogo. No próximo jogo dá para jogar, assistir ou simular; num jogo mais à frente, "Simular até este jogo" simula todos os seus jogos até ali. Também há "Simular o próximo jogo" e "Simular até o fim da temporada".', 'A simulação pelo calendário vale igual a um jogo simulado: prêmios, cartinhas de treino, recorde do técnico, nota e XP do jogador.']],
     ['Aba Torneios', ['Copas continentais e ligas do mundo agora ficam juntas na aba Torneios. O calendário que ficava embaixo da aba Liga saiu de lá e foi para a aba Calendário.']],

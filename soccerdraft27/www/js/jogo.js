@@ -1,4 +1,4 @@
-const VERSAO='Beta 12.1';
+const VERSAO='Beta 12.2';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -334,6 +334,8 @@ function slots(f){const rows=FORM[f],out=[{k:"G",role:"GOL",row:rows.length+1}];
  for(let i=0;i<n;i++)out.push({k:ri+"-"+i,role,row:rows.length-ri})});
  return out}
 
+// 12.2: nome nas cartinhas pequenas: inicial + sobrenome quando o nome completo não cabe (ex.: "V. Pinheiro")
+function nomeCarta(n,max){n=String(n||'');max=max||12;if(n.length<=max)return n;const w=n.split(/\s+/).filter(Boolean);if(w.length<2)return n;const ab=w[0][0]+'. '+w.slice(1).join(' ');if(ab.length<=max+1)return ab;return w[0][0]+'. '+w[w.length-1]}
 function renderMain(){
  $("#forms").innerHTML=Object.keys(FORM).map(f=>`<button class="chip ${f==form?"on":""}" data-f="${f}">${f}</button>`).join("");
  const sl=slots(form),rows={};
@@ -345,7 +347,7 @@ function renderMain(){
  const penFat=p0?stPen(p0):0;
  const totPen=penPos+penFat;
  const effS=p0?effStars(p0,s.role):0;
- return p0?`<div class="pc ${tier(p0.s)}" data-k="${s.k}" data-r="${s.role}">${totPen?`<span class='pen'>−${totPen}★</span>`:''}<span class="r">${p0.jogosFora>0?'🚑 ':''}${p0.role}${penPos?' ➜ '+s.role:''}</span><span class="ic">${face(p0,kit)}</span><span class="n">${p0.name}</span><span class="st">${stars(effS)}</span>${stBarHTML(p0)}</div>`
+ return p0?`<div class="pc ${tier(p0.s)}" data-k="${s.k}" data-r="${s.role}">${totPen?`<span class='pen'>−${totPen}★</span>`:''}<span class="r">${p0.jogosFora>0?'🚑 ':''}${p0.role}${penPos?' ➜ '+s.role:''}</span><span class="ic">${face(p0,kit)}</span><span class="n" title="${esc(p0.name)}">${nomeCarta(p0.name)}</span><span class="st">${stars(effS)}</span>${stBarHTML(p0)}</div>`
  :`<div class="slot" data-k="${s.k}" data-r="${s.role}"><b>+</b>${s.role}</div>`}).join("")}</div>`).join("");
  const ps=starters();
  $("#cnt").textContent=ps.length;
@@ -760,7 +762,7 @@ function renderBench(){
  const k='B'+i,p=bench[k]!=null?byId(bench[k]):null;
  const fatP=p?stPen(p):0;
  const effS=p?effStars(p,p.role):0;
- return p?`<div class='pc ${tier(p.s)}' data-k='${k}' data-r='${role}'>${fatP?`<span class='pen'>−${fatP}★</span>`:''}<span class='r'>${p.jogosFora>0?'🚑 ':''}${p.role}</span><span class='ic'>${face(p,kit)}</span><span class='n'>${p.name}</span><span class='st'>${stars(effS)}</span>${stBarHTML(p)}</div>`
+ return p?`<div class='pc ${tier(p.s)}' data-k='${k}' data-r='${role}'>${fatP?`<span class='pen'>−${fatP}★</span>`:''}<span class='r'>${p.jogosFora>0?'🚑 ':''}${p.role}</span><span class='ic'>${face(p,kit)}</span><span class='n' title='${esc(p.name)}'>${nomeCarta(p.name)}</span><span class='st'>${stars(effS)}</span>${stBarHTML(p)}</div>`
  :`<div class='slot' data-k='${k}' data-r='${role}'><b>+</b>${role}</div>`}).join('');
  $('#bcnt').textContent=Object.keys(bench).length+'/'+BSL.length;
 }
@@ -948,7 +950,7 @@ function subTela(o){
  let el=$('#subtela');if(!el){el=document.createElement('div');el.id='subtela';document.body.appendChild(el)}
  let esc1=null;
  const sl=slots(form).filter(s=>lineup[s.k]!=null);
- const cartao=(p,attrs,on)=>`<div class='pc ${tier(Math.min(6,p.base||p.s))}${on?' sel':''}' ${attrs}><span class='r'>${p.role}</span><span class='ic'>${face(p,kit)}</span><span class='n'>${esc(p.name)}</span><span class='st'>${stars(Math.max(1,Math.min(6,p.s)))}</span></div>`;
+ const cartao=(p,attrs,on)=>`<div class='pc ${tier(Math.min(6,p.base||p.s))}${on?' sel':''}' ${attrs}><span class='r'>${p.role}</span><span class='ic'>${face(p,kit)}</span><span class='n'>${esc(nomeCarta(p.name))}</span><span class='st'>${stars(Math.max(1,Math.min(6,p.s)))}</span></div>`;
  const fecha=()=>{el.classList.remove('open');el.innerHTML='';el.onclick=null;if(o.onFechar)o.onFechar()};
  const desenha=()=>{
   const rows={};sl.forEach((s,i)=>{if(o.cur[i])(rows[s.row]=rows[s.row]||[]).push(i)});
@@ -1207,12 +1209,12 @@ function showPlay(){
  const A=$('#arena');
  const touch=isTouch(),car=!!(lgCtx&&lgCtx.car);climaAtual=sorteiaClima();
  A.innerHTML=`<canvas id='arcv'></canvas><div class='vigov'></div>
- <div class='hud'><span class='tn' title='${esc(teamName)}'><i style='background:${kit.a}'></i>${sigla3(teamName)}</span><div class='sc' id='asc'>0 x 0</div><span class='tn' title='${esc(opp.name)}'>${sigla3(opp.name)}<i style='background:${opp.kit.a}'></i></span><div class='ck' id='ack'>00:00</div><div class='ck cl' title='${climaTxt(climaAtual)}'>${climaTxt(climaAtual).split(' · ')[0].split(' ')[0]} ${climaAtual.temp}°</div></div>
+ <div class='hud'><span class='tn' title='${esc(teamName)}'><i style='background:${kit.a}'></i>${(typeof meCrest==='function'&&meCrest()&&meCrest().sig&&meCrest().sig.length===3)?meCrest().sig:sigla3(teamName)}</span><div class='sc' id='asc'>0 x 0</div><span class='tn' title='${esc(opp.name)}'>${opp.crest&&opp.crest.sig&&opp.crest.sig.length===3?opp.crest.sig:sigla3(opp.name)}<i style='background:${opp.kit.a}'></i></span><div class='ck' id='ack'>00:00</div><div class='ck cl' title='${climaTxt(climaAtual)}'>${climaTxt(climaAtual).split(' · ')[0].split(' ')[0]} ${climaAtual.temp}°</div></div>
  <button class='arbtn r' id='apause' title='Pausar (Esc)'>⏸</button>
  ${touch?`<div class='joy' id='joy'><div class='ghost' id='jghost'>MOVER</div><div class='base' id='jbase'><div class='knob' id='jknob'></div></div></div>
  <button class='ab' data-hud='bsw' id='bsw' style='--c:#7c3aed'><i>${car?'✋':'⇄'}</i><span>${car?'PEDIR':'TROCAR'}</span></button>
  <button class='ab' data-hud='bspr' id='bspr' style='--c:#0891b2'><i>»</i><span>CORRER</span></button>
- <button class='ab' data-hud='bpass' id='bpass' style='--c:#16a34a'><i>➜</i><span>PASSE</span><em class='abseta' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M5 15.5l7-7 7 7'/></svg></em></button>
+ <button class='ab' data-hud='bpass' id='bpass' style='--c:#16a34a'><i>➜</i><span>PASSE</span><em class='abseta' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M5 15.5l7-7 7 7'/></svg></em><em class='abseta2' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M15.5 5l-7 7 7 7'/></svg></em></button>
  <button class='ab shot' data-hud='bshot' id='bshot' style='--c:#dc2626'><i>⚽</i><span>CHUTE</span></button>`
  :`<div class='kbhint'><b>WASD/Setas</b> mover · <b>Shift</b> correr · <b>J</b> passe · <b>I</b> cruzamento · <b>L</b> enfiada · <b>K/Espaço</b> chute (segure) / carrinho · <b>Q</b> trocar · <b>Esc</b> pausa</div>`.replace('<b>Q</b> trocar',car?'<b>Q</b> pedir a bola':'<b>Q</b> trocar')}
  <div class='arov' id='aov'></div>`;
@@ -1226,7 +1228,7 @@ function showPlay(){
  const podeSub=()=>!(lgCtx&&(lgCtx.arena||lgCtx.car))&&subBn.length>0;
  const ov=h=>{const o=$('#aov');if(h==null){o.style.display='none';o.innerHTML=''}else{o.style.display='flex';o.innerHTML=`<div class='arcard'>${h}</div>`;o.scrollTop=0}};
  const ctrlHelp=touch?`<div class='ctrlgrid'><b>🕹️ Joystick</b><span>Arraste no lado do joystick (fixo ou flutuante, você escolhe em Controles)</span><b>PASSE</b><span>Toque para passar na direção do joystick. Arraste o botão para cima: cruzamento (bola alta na área). Arraste para a esquerda: bola enfiada, no espaço à frente do companheiro. Apertou antes da bola chegar? Sai de primeira. ${car?'</span><b>PEDIR</b><span>Você controla só o seu jogador. Toque para o companheiro com a bola passar para você':'Para trocar de jogador use TROCAR'}</span><b>CHUTE</b><span>Segure para carregar a força e solte. Sem a bola: carrinho na hora do toque</span><b>CORRER</b><span>Segure para correr mais rápido</span></div>`
- :`<div class='ctrlgrid'><b>WASD / Setas</b><span>Mover</span><b>Shift</b><span>Correr</span><b>J</b><span>Passe (apertou antes da bola chegar: sai de primeira)</span><b>I</b><span>Cruzamento: bola alta para quem está melhor na área</span><b>L</b><span>Bola enfiada: a bola vai no espaço à frente do companheiro</span><b>K / Espaço</b><span>Chute (segure para força) · sem a bola: carrinho</span><b>Q</b><span>${car?'Pedir a bola':'Trocar jogador'}</span><b>Esc / P</b><span>Pausar</span><b>🎮 Controle</b><span>Analógico move · X passe · Bolinha cruzamento · L1 bola enfiada · Quadrado chute (segure) / carrinho · R1 correr · Triângulo ${car?'pede a bola':'trocar'} · Options pausa</span></div>`;
+ :`<div class='ctrlgrid'><b>WASD / Setas</b><span>Mover</span><b>Shift</b><span>Correr</span><b>J</b><span>Passe (apertou antes da bola chegar: sai de primeira)</span><b>I</b><span>Cruzamento: bola alta para quem está melhor na área</span><b>L</b><span>Bola enfiada: a bola vai no espaço à frente do companheiro</span><b>K / Espaço</b><span>Chute (segure para força) · sem a bola: carrinho</span><b>Q</b><span>${car?'Pedir a bola':'Trocar jogador'}</span><b>Esc / P</b><span>Pausar</span><b>🎮 Controle</b><span>Analógico move · ${typeof padResumo==='function'?padResumo(car):''} (dá para mudar em Opções → Mapear botões)</span></div>`;
  const intro=()=>ov(`<h3>🎮 Você em campo!</h3><div class='lbl' style='margin:0 0 6px'>${lgCtx?esc(lgCtx.label)+' · ':''}${esc(teamName)} x ${esc(opp.name)} · ${climaTxt(climaAtual)}</div><div class='arcols'><div>${ctrlHelp}</div><div>${lgCtx&&lgCtx.arena?`<div class='lbl'>${lgCtx.modo=='penalti'?'Pênalti':'Treino de chutes'}</div><p class='arhint'>${lgCtx.modo=='penalti'?'Mire com o direcional para a direita ou para a esquerda. Segure CHUTE para carregar a força: fraco vai rasteiro, médio sobe e forte vai no alto. Forte demais vai por cima.':'A bola aparece em lugares diferentes da entrada da área. Chute, veja o resultado e a próxima já vem.'}</p>`:`<div class='lbl'>Duração da partida</div><div class='tac' id='adur'>${PLAYDUR.map(([m,l])=>`<button class='chip ${m==playMin?'on':''}' data-dur='${m}'>${l}</button>`).join('')}</div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div>${nivelChips()}`}<div class='lbl'>Gráficos</div>${gfxChips()}</div></div><div class='arfoot'><button class='btn-play' id='ago'>${lgCtx&&lgCtx.arena?'🎯 Começar treino':'⚽ Começar partida'}</button><button class='chip' id='aopts'>⚙️ Opções</button><button class='chip' id='aback'>✕ Voltar</button></div>`);
  let started=false,ended=false,menu='intro';
  const finish=r=>{filaJ.fim();
@@ -1401,15 +1403,17 @@ function showPlay(){
  padX=m>.2?ax:0;padY=m>.2?ay:0;
  if(gp.buttons[14]&&gp.buttons[14].pressed)padX=-1;if(gp.buttons[15]&&gp.buttons[15].pressed)padX=1;if(gp.buttons[12]&&gp.buttons[12].pressed)padY=-1;if(gp.buttons[13]&&gp.buttons[13].pressed)padY=1;
  apply();
- const b=k=>!!(gp.buttons[k]&&gp.buttons[k].pressed),edge=k=>{const v=b(k),w=v&&!pv[k];pv[k]=v;return w};
+ // 12.2: botões pelo mapa (Opções → Mapear botões). Padrão: X passe, Quadrado chute, Bolinha cruzamento,
+ // Triângulo enfiada, R2 correr, L1 trocar (na Carreira, sem a bola, L1 pede a bola), Options pausa
+ const MP=padMapa(),bt=k=>{const x=gp.buttons[k];return !!(x&&(x.pressed||x.value>.45))},b=a=>bt(MP[a]),edge=a=>{const v=b(a),w=v&&!pv[a];pv[a]=v;return w};
  const i=eng.input;
- if(edge(0))i.pass=true;
- if(edge(4))i.thru=true;   // L1: passe em profundidade
- if(edge(1))i.cross=true;   // 11.0: Bolinha/B: cruzamento
- if(edge(3))i.sw=true;
- i.sprint=b(5)||keys.has('ShiftLeft')||keys.has('ShiftRight')||(touch&&$('#bspr')&&$('#bspr').classList.contains('on'));
- const sh=b(2);if(sh&&!pv.sh){i.shootHeld=true;i.shootPress=true}if(!sh&&pv.sh){i.shootHeld=false;i.shoot=true}pv.sh=sh;
- if(edge(9))pauseMenu();
+ if(edge('pass'))i.pass=true;
+ if(edge('thru'))i.thru=true;
+ if(edge('cross'))i.cross=true;
+ if(edge('sw'))i.sw=true;
+ i.sprint=b('sprint')||keys.has('ShiftLeft')||keys.has('ShiftRight')||(touch&&$('#bspr')&&$('#bspr').classList.contains('on'));
+ const sh=b('shoot');if(sh&&!pv.sh){i.shootHeld=true;i.shootPress=true}if(!sh&&pv.sh){i.shootHeld=false;i.shoot=true}pv.sh=sh;
+ if(edge('pause'))pauseMenu();
  };
  arenaPadRaf=requestAnimationFrame(pad);
  // ----- HUD (placar e rótulos; só mexe no DOM quando muda) -----
@@ -1598,7 +1602,7 @@ const soTurn=()=>(SO.t%2==0)==SO.first?'me':'op';
 function startShootout(done){
  const me=starters(),gk=me.find(p=>p.role=='GOL')||me[0];
  SO={done,first:Math.random()<.5,t:0,me:[],op:[],ud:[],uk:[],busy:false,intro:true,msg:'',
- ms:me.filter(p=>p!==gk).sort((a,b)=>b.s-a.s),os:opp.players.slice(1).sort((a,b)=>b.s-a.s),mg:gk.s,mgn:gk.name,og:opp.players[0].s,ogn:opp.players[0].name};
+ ms:me.filter(p=>p!==gk).sort((a,b)=>(b.batPen?1:0)-(a.batPen?1:0)||b.s-a.s),os:opp.players.slice(1).sort((a,b)=>b.s-a.s),mg:gk.s,mgn:gk.name,og:opp.players[0].s,ogn:opp.players[0].name};
  SFX.whistle(true);syncMusic();
  drawSO();$('#modal').classList.add('open');
 }
@@ -1859,6 +1863,7 @@ function optionsHTML(inGame){
   optRow('✨ Gráficos','gfx',[['auto','Automático'],['alta','Alta'],['leve','Leve (mais FPS)']],gfx,'Automático ajusta a resolução ao tamanho da tela e ao desempenho do celular')+
   optRow('📳 Vibração','vib',[['1','Sim'],['0','Não']],hudCfg.vib?'1':'0')+
   optRow('🎮 Modo de controle','ctrl',[['auto','Automático'],['touch','Joystick virtual'],['pad','Controle físico']],opts.ctrl||'auto','Bluetooth ou fio. No automático, os botões da tela somem quando um controle conecta')+
+  `<div class='oprow'><span class='opl'>🎮 Botões do controle <small>${typeof padResumo==='function'?padResumo(false):''}</small></span><div class='tac'><button class='chip on' data-padmapa='1'>Mapear botões</button></div></div>`+
   optRow('🕹️ Joystick','joy',[['float','Flutuante'],['fixed','Fixo']],hudCfg.joyMode)+
   optRow('🎯 Nível da IA','nivel',[[1,'Extra fácil'],[2,'Fácil'],[3,'Médio'],[4,'Difícil'],[5,'Astro mundial']],String(+opts.nivel||3),'Manager, Carreira e Amistoso (no Draft vale o Nível do Torneio). Difícil e Astro dão prêmio maior no Manager. Na partida, vale dali em diante')+
   optRow('🎞️ Animação dos jogadores','anim',[['auto','Automática'],['suave','Suave (60)'],['leve','Leve (30)']],opts.anim||'auto','Automática: 60 poses por segundo e, se o aparelho não der conta, 30 sem perder FPS')+

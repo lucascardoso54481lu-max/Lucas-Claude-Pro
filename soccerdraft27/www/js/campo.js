@@ -474,7 +474,7 @@
       // buffer de comandos: um toque vale por alguns décimos de segundo (passe/chute de primeira)
       buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, skipRel: false },
       charge: 0, flash: '', flashT: 0, cv: o.canvas || null, ctx: null, pitch: null, pw: 0, ph: 0, raf: 0, dead: false, demo: !!o.demo,
-      scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 0, lastDraw: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
+      scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 60, lastDraw: 0, dAcc: 0, emaD: 1 / 60, lentoT: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
     };
     { const mem = (global.navigator && navigator.deviceMemory) || 4; M.sprMB = o.sprMB || (mem >= 8 ? 140 : mem >= 6 ? 100 : mem >= 4 ? 72 : 44); M.animModo = o.anim || 'auto'; M.passoMin = M.sprMB < 60 ? 2 : 1; M.passo = M.animModo === 'leve' ? 2 : M.passoMin; M.animT = 0 }   // pouca memória ou modo leve: uma pose sim, outra não (~30/s)
     const emit = ev => { ev.min = minute(); if (o.onEvent) try { o.onEvent(ev) } catch (e) { console.error(e) } };
@@ -1527,7 +1527,9 @@
         // cobrador: no pênalti ou na falta perigosa, o melhor batedor perto; senão, o mais perto
         const dd = p => hyp(p.x - bx, p.y - by), c = T.players.filter(pode);
         const perigo = tipo === 'penalti' || (hyp(wx(T, L) - bx, HW - by) < 30 && fwd(T, bx) > 72);
-        taker = (perigo ? c.filter(p => dd(p) < 32).sort((a, q) => q.st.s - a.st.s || dd(a) - dd(q))[0] : null) || c.sort((a, q) => dd(a) - dd(q))[0];
+        // 12.2: batedor escolhido nas Funções do Manager (pênalti sempre; falta só a perigosa)
+        const des = c.find(p => p.ref && (tipo === 'penalti' ? p.ref.batPen : perigo && p.ref.batFal));
+        taker = des || (perigo ? c.filter(p => dd(p) < 32).sort((a, q) => q.st.s - a.st.s || dd(a) - dd(q))[0] : null) || c.sort((a, q) => dd(a) - dd(q))[0];
       } else {
         bx = wx(T, 5.5); by = HW + (y < HW ? -4.5 : 4.5);
         taker = T.players[0];
@@ -3140,21 +3142,33 @@
         else if (M.passo === 2 && M.passoMin === 1 && M.emaA < 1 / 57) { if ((M.animT += dtR) > 6) { M.passo = 1; M.animT = 0 } }
         else M.animT = 0;
       }
-      if (M.autoQ && !M.paused && dtR > 0) {
-        M.ema += (dtR - M.ema) * .06; M.qT += dtR;
-        M.amostras.push(dtR);
-        if (M.amostras.length >= 30) { const a = M.amostras.sort((x, y) => x - y); M.per = Math.max(1 / 144, Math.min(M.per, a[15])); M.amostras = [] }
-        if (M.qT > 1) {
-          M.qT = 0;
-          const alvo = Math.max(M.per, 1 / 90), minE = M.ema < 1 / 55 ? .8 : .55;
-          if (M.ema > alvo * 1.25 && M.esc > minE) { M.esc = Math.max(minE, M.esc * .86); M.pitch = null; M.vig = null; M.goodT = 0 }
-          else if (M.ema < alvo * 1.08 && M.work < alvo * .55 && M.esc < 1) { if (++M.goodT >= 3) { M.esc = Math.min(1, M.esc * 1.08); M.pitch = null; M.vig = null; M.goodT = 0 } }
-          else M.goodT = 0;
+      /* 12.2: meta fixa de 60 FPS. Em telas de 90/120 Hz o jogo desenha 60 quadros por segundo (a física já era
+         a 60 Hz; desenhar mais só gastava bateria e derrubava a resolução). A escala dinâmica agora mira 60:
+         abaixo de ~56 FPS por 1 s a resolução cai 12%; com folga por 3 s, sobe 6%. Se mesmo na menor resolução
+         ainda não dá 60, desliga a vinheta (o escurecido das bordas), que é o desenho mais caro da tela. */
+      if (M.amostras.length < 30 && dtR > 0) M.amostras.push(dtR);
+      if (M.amostras.length >= 30) { const a = M.amostras.sort((x, y) => x - y); M.per = Math.max(1 / 144, Math.min(M.per, a[15])); M.amostras = [] }
+      const per = 1 / M.cap;
+      // pausado: desenha só quando algo mudou (economiza bateria no menu de pausa)
+      let capOk = true;
+      if (M.cap && M.per < per * .9) { M.dAcc += dtR; capOk = M.dAcc >= per - M.per * .5; if (capOk) M.dAcc = Math.min(per, M.dAcc - per) }
+      if ((!M.paused && capOk) || M.needDraw) {
+        M.needDraw = false; const w0 = global.performance ? performance.now() : 0;
+        const dD = M.lastDraw ? Math.min(.1, (ts - M.lastDraw) / 1000) : dtR;
+        draw(M.paused ? 0 : dD); M.lastDraw = ts;
+        if (w0) M.work += ((performance.now() - w0) / 1000 - M.work) * .06;
+        if (M.autoQ && !M.paused && dD > 0 && M.state !== 'entrada') {
+          M.emaD += (dD - M.emaD) * .06; M.ema = M.emaD; M.qT += dD;
+          if (M.qT > 1) {
+            M.qT = 0;
+            const alvo = Math.max(per, M.per), minE = .55;
+            if (M.emaD > alvo * 1.07 && M.esc > minE) { M.esc = Math.max(minE, M.esc * .88); M.pitch = null; M.vig = null; M.goodT = 0; M.lentoT = 0 }
+            else if (M.emaD > alvo * 1.07 && M.vigOn) { if (++M.lentoT >= 2) { M.vigOn = false; M.vig = null } }
+            else if (M.emaD < alvo * 1.02 && M.work < alvo * .5 && M.esc < 1) { if (++M.goodT >= 3) { M.esc = Math.min(1, M.esc * 1.06); M.pitch = null; M.vig = null; M.goodT = 0 } }
+            else M.goodT = 0;
+          }
         }
       }
-      // pausado: desenha só quando algo mudou (economiza bateria no menu de pausa)
-      const capOk = !M.cap || ts - M.lastDraw >= 1000 / M.cap - 2;
-      if ((!M.paused && capOk) || M.needDraw) { M.needDraw = false; const w0 = global.performance ? performance.now() : 0; draw(M.paused ? 0 : (M.lastDraw ? Math.min(.1, (ts - M.lastDraw) / 1000) : dtR)); M.lastDraw = ts; if (w0) M.work += ((performance.now() - w0) / 1000 - M.work) * .06 }
       if (M.ended && !endFired) { endFired = true; if (o.onEnd) o.onEnd(result()) }
       M.raf = global.requestAnimationFrame(frame);
     }

@@ -1391,3 +1391,25 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 .mdag{font-family:var(--disp);padding:2px 7px;border-radius:6px;font-size:.72rem;white-space:nowrap}
 .mdag.v{background:#16a34a}.mdag.e{background:#52525b}.mdag.d{background:#b91c1c}
 .mdsimres{max-height:46vh;overflow:auto;margin-bottom:8px}
+/* ===== 12.2: nomes completos em todas as listas (nada de "R..." cortado) ===== */
+.amgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.amchip{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;row-gap:1px;align-items:center}
+.amchip .escudo{grid-row:1/3}
+.amchip span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere;align-self:end}
+.amchip small{align-self:start}
+.lt td.tn{white-space:normal;max-width:none;overflow:visible;text-overflow:clip;line-height:1.2}
+.lt td.tn .escudo.mini{vertical-align:middle}
+.kn{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}
+.mgid b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1}
+.mgres span,.crpr b,.crpr small,.arrow .nm b,.arrow .nm small,.mdagl .nm small,.sorow b,.subPend span,.modecard span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+/* nas cartinhas pequenas o nome vem curto (inicial + sobrenome) e nunca fica cortado */
+.row .pc .n,.bench .pc .n,#subtela .pc .n{text-overflow:clip}
+#mgr .mgbench{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+.item2 .nm b,.item2 .nm small{overflow-wrap:anywhere}
+/* 12.2: setinha da bola enfiada (para a esquerda), igual à do cruzamento (para cima) */
+.ab .abseta2{position:absolute;top:50%;left:-22px;width:18px;height:26px;transform:translateY(-50%);pointer-events:none;animation:abEsq 1.6s ease-in-out infinite}
+.ab .abseta2 svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000a)}
+@keyframes abEsq{0%,100%{transform:translate(2px,-50%);opacity:.75}50%{transform:translate(-3px,-50%);opacity:1}}
+.padrow{gap:8px;align-items:center}.padbt{font-family:var(--disp);font-weight:800;min-width:84px;text-align:center;padding:5px 8px;border-radius:8px;background:#0f1729;border:1px solid var(--bd);font-size:.78rem}.padbt i{color:#fde047;font-style:normal;font-size:.68rem}.padrow .chip{flex:none}
+.mgftag{position:absolute;top:2px;right:3px;z-index:2;font-size:.52rem;font-weight:900;background:#fde047;color:#111;border-radius:6px;padding:1px 4px;line-height:1.2}.mgfunc{cursor:pointer;gap:8px}.mgfunc .nm small{display:block}.mgfunc .chip{flex:none}
+.ab .abseta,.ab .abseta2,.hud,.narra{will-change:transform}

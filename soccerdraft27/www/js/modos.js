@@ -194,6 +194,7 @@ function renderDraftExtras() { const b = $('#tcrest'); if (b) b.innerHTML = ID.e
    MODO MANAGER
    ===================================================================== */
 const MG_KEY = 'sd27_mgr';
+let mgTacSub = 'tatica';
 let MG = null, mgTab = 'clube', mgSub = 'comprar', mgPos = 'TODOS', mgST = null, mgConf = 0, mgSel = null, mgMigF = 'curta';
 try { const v = JSON.parse(localStorage.getItem(MG_KEY) || 'null'); if (v && (v.v === 1 || v.v === 2) && v.clubs) MG = v } catch (e) { }
 function mgSave() { try { localStorage.setItem(MG_KEY, JSON.stringify(MG)) } catch (e) { } }
@@ -411,7 +412,8 @@ function mgCarregaNoCampo() {
   mgGuarda();
   lineup = {}; bench = {}; pend = {}; sel = null;
   form = MG.form; kit = { ...u.kit }; teamName = u.name; tactic = MG.tac.st; tacExtra = mgTacX(MG.tac);
-  const mk = p => { const q = { id: P.length, fid: p.fid, mid: p.id, name: p.nome, role: p.pos, s: estr(p.ovr), stam: 100, jogosFora: 0, tier: 'PRETO', xpTreino: 0 }; P.push(q); return q.id };
+  const fn = MG.func || {};
+  const mk = p => { const q = { id: P.length, fid: p.fid, mid: p.id, name: p.nome, role: p.pos, s: estr(p.ovr), stam: 100, jogosFora: 0, tier: 'PRETO', xpTreino: 0, cap: fn.cap === p.id || undefined, batFal: fn.fal === p.id || undefined, batPen: fn.pen === p.id || undefined }; P.push(q); return q.id };
   slots(MG.form).forEach(s => { const p = mgPl(MG.lineup[s.k]); if (p) lineup[s.k] = mk(p) });
   const no = new Set(Object.values(MG.lineup));
   // 12.0: o banco é o que o usuário escolheu (9 jogadores)
@@ -520,7 +522,8 @@ function mgTelaClube() {
 }
 function mgCartaHTML(p, k, role, extra) {
   const u = mgUser(), pen = role ? posPen(p.pos, role) : 0;
-  return `<div class='pc t${tierO(p.ovr)}' data-mk='${k}' data-r='${role || ''}'>${pen ? `<span class='pen'>−${pen * 8}</span>` : ''}<span class='r'>${p.pos}${pen ? ' ➜ ' + role : ''}</span><span class='ic'>${face({ fid: p.fid }, u.kit)}</span><span class='n'>${esc(p.nome)}</span><span class='st ovr'>${pen ? ovrEf(p, role) : p.ovr}</span>${extra || ''}</div>`;
+  const fn = MG.func || {}, tag = [fn.cap === p.id ? '©' : '', fn.fal === p.id ? 'F' : '', fn.pen === p.id ? 'P' : ''].filter(Boolean).join(' ');
+  return `<div class='pc t${tierO(p.ovr)}' data-mk='${k}' data-r='${role || ''}'>${tag ? `<span class='mgftag'>${tag}</span>` : ''}${pen ? `<span class='pen'>−${pen * 8}</span>` : ''}<span class='r'>${p.pos}${pen ? ' ➜ ' + role : ''}</span><span class='ic'>${face({ fid: p.fid }, u.kit)}</span><span class='n' title='${esc(p.nome)}'>${esc(nomeCarta(p.nome))}</span><span class='st ovr'>${pen ? ovrEf(p, role) : p.ovr}</span>${extra || ''}</div>`;
 }
 // 12.0: igual ao Draft: campo com as cartas, banco de 9 embaixo (escolhido por você) e, abaixo, os não relacionados.
 // Toque num jogador e depois em outro (ou numa vaga) para trocar os dois de lugar.
@@ -560,7 +563,27 @@ function mgEscolhe(k, role) {
   $('#sheet').innerHTML = `<h2>${ROLE[role]} <button class='chip' id='x'>Fechar</button></h2>` + ps.map(p => { const pen = posPen(p.pos, role), em = slotDe(p.id); return `<button class='item2 pickb' data-ma='pos' data-k='${k}' data-p='${p.id}' ${p.id === atual ? 'disabled style="opacity:.5"' : ''}><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos}${pen ? ` · fora de posição (−${pen * 8})` : ''}${em ? ' · já é titular' : ' · reserva'}</small></span><span class='mgov t${tierO(ovrEf(p, role))}'>${ovrEf(p, role)}</span></button>` }).join('');
   $('#modal').classList.add('open');
 }
+// 12.2: Táticas tem duas abas: Tática e Funções (capitão, batedor de faltas e de pênaltis)
+const MG_FUNC = [['cap', '©️ Capitão', 'Usa a braçadeira. Se ele não começar jogando, ela passa para o mais forte em campo.'], ['fal', '🎯 Batedor de faltas', 'Cobra as faltas perigosas, perto da área (as de longe sai quem está mais perto).'], ['pen', '⚽ Batedor de pênaltis', 'Cobra os pênaltis no jogo e é o primeiro na disputa de pênaltis.']];
+function mgFunc(k) { const f = MG.func || {}, id = f[k]; return id != null && mgUser().squad.includes(id) ? mgPl(id) : null }
+function mgTelaFuncoes() {
+  const u = mgUser();
+  return `<div class='card2'>${MG_FUNC.map(([k, t, d]) => { const p = mgFunc(k); return `<div class='item2 mgfunc' data-a='func' data-v='${k}'><span class='mgfc'>${p ? face({ fid: p.fid }, u.kit) : '🤖'}</span><span class='nm'><b>${t}</b><small>${p ? `${esc(p.nome)} · ${p.pos} · ${p.ovr}` : 'Automático (o jogo escolhe)'}</small><small style='color:var(--mut)'>${d}</small></span><button class='chip on' data-a='func' data-v='${k}'>Escolher</button></div>` }).join('')}
+   <div class='lbl' style='margin-top:8px'>As funções valem quando o jogador está em campo. Sem escolha (ou fora do jogo), o jogo escolhe o melhor perto da bola.</div></div>`;
+}
+function mgEscolheFunc(k) {
+  const u = mgUser(), xi = new Set(Object.values(MG.lineup)), at = (MG.func || {})[k];
+  const nota = p => k === 'cap' ? p.ovr + (p.idade >= 28 ? 3 : 0) : p.ovr + (p.pos === 'ATA' ? 3 : p.pos === 'MEI' ? 2 : p.pos === 'GOL' ? -30 : 0);
+  const ps = u.squad.map(mgPl).filter(Boolean).sort((a, b) => (xi.has(b.id) - xi.has(a.id)) || nota(b) - nota(a));
+  $('#sheet').innerHTML = `<h2>${MG_FUNC.find(f => f[0] === k)[1]} <button class='chip' id='x'>Fechar</button></h2><button class='item2 pickb' data-ma='funcp' data-k='${k}' data-p=''><span class='mgfc'>🤖</span><span class='nm'><b>Automático</b><small>O jogo escolhe</small></span></button>` + ps.map(p => `<button class='item2 pickb' data-ma='funcp' data-k='${k}' data-p='${p.id}' ${p.id === at ? 'style="outline:2px solid #fde047"' : ''}><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos${xi.has(p.id) ? ' · titular' : ''}</small></span><span class='mgov t${tierO(p.ovr)}'>${p.ovr}</span></button>`).join('');
+  $('#modal').classList.add('open');
+}
 function mgTelaTaticas() {
+  const sub = `<div class='tac' style='margin-bottom:8px'><button class='chip ${mgTacSub === 'tatica' ? 'on' : ''}' data-a='tacsub' data-v='tatica'>🧠 Tática</button><button class='chip ${mgTacSub === 'funcoes' ? 'on' : ''}' data-a='tacsub' data-v='funcoes'>©️ Funções</button></div>`;
+  if (mgTacSub === 'funcoes') return sub + mgTelaFuncoes();
+  return sub + mgTelaTaticas0();
+}
+function mgTelaTaticas0() {
   const t = MG.tac, row = (lbl, key, ops, cur, note) => `<div class='oprow'><span class='opl'>${lbl}${note ? ` <small>${note}</small>` : ''}</span><div class='tac'>${ops.map(([n], i) => `<button class='chip ${i === cur ? 'on' : ''}' data-a='tac' data-k='${key}' data-v='${i}'>${n}</button>`).join('')}</div></div>`;
   return `<div class='card2'><div class='opgrid'>
    <div class='oprow'><span class='opl'>Formação</span><div class='tac mgforms'>${Object.keys(FORM).map(f => `<button class='chip ${f === MG.form ? 'on' : ''}' data-a='form' data-v='${f}'>${f}</button>`).join('')}</div></div>
@@ -688,6 +711,8 @@ $('#mgr').addEventListener('click', e => {
     case 'home': showHome(); break;
     case 'tab': mgTab = v; mgSel = null; mgRender(); break;
     case 'selx': mgSel = null; mgRender(); break;
+    case 'tacsub': mgTacSub = v; mgRender(); break;
+    case 'func': mgEscolheFunc(v); break;
     case 'tecof': mgNovaTemporada(+v); mgTab = 'clube'; SFX.goal(true); mgRender(); break;
     case 'irliga': mgTab = 'liga'; mgRender(); break;
     case 'auto': mgAutoEscalar(); if (MG.v === 2) mdMelhorBanco(); mgSel = null; mgSave(); mgRender(); break;
@@ -726,6 +751,7 @@ $('#modal').addEventListener('click', e => {
     const txt = r.depois > r.antes ? `<b>${esc(p.nome)}</b> subiu de <b>${r.antes}</b> para <b>${r.depois}</b> de força.` : `<b>${esc(p.nome)}</b> treinou (+${fx1(r.g)}). Falta ${fx1(1 - r.resto)} para subir 1 de força.`;
     mgTelaTreino(`<p class='lbl' style='color:#4ade80;margin:0 0 8px;text-align:left'>✅ ${txt}</p>`); mgRender();
   } else if (a === 'oferta') { mgOferta(+b.dataset.p, +b.dataset.v) }
+  else if (a === 'funcp') { SFX.click(); MG.func = MG.func || {}; if (b.dataset.p === '') delete MG.func[b.dataset.k]; else MG.func[b.dataset.k] = +b.dataset.p; mgSave(); close(); mgRender() }
   else if (a === 'vendok') { const p = mgPl(+b.dataset.p); mgTransfere(p, +b.dataset.c, +b.dataset.v); mgConsertaXI(); mgSave(); SFX.coin(); close(); mgRender() }
   else if (a === 'kitpal') { const u = mgUser(); $('#mgk1').value = u.pal.p; $('#mgk2').value = u.pal.s; $('#mgk1').oninput() }
   else if (a === 'kitinv') { const x = $('#mgk1').value; $('#mgk1').value = $('#mgk2').value; $('#mgk2').value = x; $('#mgk1').oninput() }
