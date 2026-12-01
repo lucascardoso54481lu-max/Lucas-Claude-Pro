@@ -23,13 +23,17 @@ class SettingsStoreTest {
 
     @Test fun updatePersists() = runTest(UnconfinedTestDispatcher()) {
         val ds = store()
-        SettingsStore(ds).update { it.copy(color = BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true) }
-        assertEquals(Settings(BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true), SettingsStore(ds).settings.first())
+        SettingsStore(ds).update { it.copy(color = BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true, fastForwardSpeed = 4) }
+        assertEquals(Settings(BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true, fastForwardSpeed = 4), SettingsStore(ds).settings.first())
     }
 
     @Test fun unknownColorFallsBackToAuto() = runTest(UnconfinedTestDispatcher()) {
         val ds = store()
         ds.edit { it[stringPreferencesKey("color")] = "Arcoiris" }
         assertEquals(BackgroundColor.Auto, SettingsStore(ds).settings.first().color)
+    }
+
+    @Test fun fastForwardDefaultsTo2x() = runTest(UnconfinedTestDispatcher()) {
+        assertEquals(2, SettingsStore(store()).settings.first().fastForwardSpeed)
     }
 }

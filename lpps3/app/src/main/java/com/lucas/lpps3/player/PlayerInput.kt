@@ -16,6 +16,10 @@ class PlayerInput {
 
     fun clear() = held.clear()
 
+    /** Select + R1 liga/desliga o avanço rápido (o R1 não vai para o núcleo). */
+    fun isFastForwardCombo(keyCode: Int, down: Boolean): Boolean =
+        down && keyCode == KeyEvent.KEYCODE_BUTTON_R1 && KeyEvent.KEYCODE_BUTTON_SELECT in held
+
     /** Botões apertados agora (para soltá-los no núcleo quando o menu abre). */
     fun held(): Set<Int> = held.toSet()
 

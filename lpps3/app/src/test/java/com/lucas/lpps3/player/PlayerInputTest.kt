@@ -39,4 +39,26 @@ class PlayerInputTest {
         i.onKey(KeyEvent.KEYCODE_BUTTON_START, down = true)
         assertEquals(setOf(KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START), i.held())
     }
+
+    // Avanço rápido: Select + R1.
+    @Test fun selectR1IsFastForwardCombo() {
+        val i = PlayerInput()
+        i.onKey(KeyEvent.KEYCODE_BUTTON_SELECT, down = true)
+        assertTrue(i.isFastForwardCombo(KeyEvent.KEYCODE_BUTTON_R1, down = true))
+    }
+
+    @Test fun r1AloneGoesToGame() = assertFalse(PlayerInput().isFastForwardCombo(KeyEvent.KEYCODE_BUTTON_R1, down = true))
+
+    @Test fun fastForwardToggles() {
+        val ff = FastForward(speed = 3)
+        assertEquals(1, ff.frameSpeed)
+        assertEquals(3, ff.toggle())
+        assertTrue(ff.active)
+        assertEquals(1, ff.toggle())
+    }
+
+    @Test fun fastForwardSpeedClamped() {
+        assertEquals(2, FastForward(speed = 1).also { it.toggle() }.frameSpeed)
+        assertEquals(4, FastForward(speed = 9).also { it.toggle() }.frameSpeed)
+    }
 }

@@ -27,6 +27,7 @@ data class SettingsSummary(
     val bootScreen: Boolean = true,
     val deadzonePercent: Int = 25,
     val gameModeDnd: Boolean = false,
+    val fastForwardSpeed: Int = 2,
 )
 
 data class CatalogInput(
@@ -50,6 +51,7 @@ object XmbCatalog {
     const val SETTINGS_BOOT = "settings-boot"
     const val SETTINGS_DND = "settings-dnd"
     const val SETTINGS_DEADZONE = "settings-deadzone"
+    const val SETTINGS_FAST_FORWARD = "settings-fast-forward"
     const val SETTINGS_HOME = "settings-home"
     const val SETTINGS_MIUI = "settings-miui"
     const val SETTINGS_BACKUP = "settings-backup"
@@ -129,6 +131,7 @@ object XmbCatalog {
         XmbItem(SETTINGS_BOOT, "Tela de abertura", onOff(s.bootScreen, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DND, "Modo jogo: Não Perturbe", onOff(s.gameModeDnd), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}%", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_FAST_FORWARD, "Velocidade do avanço rápido", "${s.fastForwardSpeed}x · Select + R1 no jogo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_CONTROLLER_TEST, "Testar controle", "Veja o que cada botão manda", kind = ItemKind.Setting),
         XmbItem(SETTINGS_REMAP, "Remapear botões", "Escolha o botão de cada ação", kind = ItemKind.Setting),
         XmbItem(SETTINGS_HOME, "Tela inicial padrão", "Usar ou deixar de usar o LPPS3 como tela inicial", kind = ItemKind.Setting),
@@ -145,4 +148,5 @@ object XmbCatalog {
     )
     val onOffChoices = listOf(ChoiceEntry("on", "Ligar"), ChoiceEntry("off", "Desligar"))
     val deadzoneChoices = listOf(10, 15, 20, 25, 30, 40).map { ChoiceEntry(it.toString(), "$it%") }
+    val fastForwardChoices = listOf(2, 3, 4).map { ChoiceEntry(it.toString(), "${it}x") }
 }

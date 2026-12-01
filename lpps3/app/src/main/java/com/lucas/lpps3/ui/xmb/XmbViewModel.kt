@@ -221,6 +221,7 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.bootScreen))
             XmbCatalog.SETTINGS_DND -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.gameModeDnd))
             XmbCatalog.SETTINGS_DEADZONE -> Overlay.choice(item.id, item.title, XmbCatalog.deadzoneChoices, s.deadzonePercent.toString())
+            XmbCatalog.SETTINGS_FAST_FORWARD -> Overlay.choice(item.id, item.title, XmbCatalog.fastForwardChoices, s.fastForwardSpeed.toString())
             else -> return
         }
     }
@@ -253,7 +254,7 @@ class XmbViewModel @Inject constructor(
     private companion object {
         val CHOICE_SETTINGS = setOf(
             XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_BOOT,
-            XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE,
+            XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }
 

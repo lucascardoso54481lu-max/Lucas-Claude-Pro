@@ -38,6 +38,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.lucas.lpps3.feature.emulators.cores.CoreManager
+import com.lucas.lpps3.feature.settings.SettingsStore
+import kotlinx.coroutines.flow.first
 import com.lucas.lpps3.feature.library.saf.SafRomTree
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
@@ -59,12 +61,15 @@ import javax.inject.Inject
 class PlayerActivity : ComponentActivity() {
 
     @Inject lateinit var cores: CoreManager
+    @Inject lateinit var settingsStore: SettingsStore
 
     private var retroView: GLRetroView? = null
     private val input = PlayerInput()
     private var menuOpen by mutableStateOf(false)
     private var menuIndex by mutableIntStateOf(0)
     private var l2Down = false
+    private var fastForward = FastForward(2)
+    private var fastForwardOn by mutableStateOf(false)
 
     /** Só depois do primeiro frame o núcleo carregou o jogo e o salvamento: antes disso não se grava SRAM. */
     @Volatile private var emulationStarted = false
@@ -87,6 +92,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         lifecycleScope.launch {
+            fastForward = FastForward(settingsStore.settings.first().fastForwardSpeed)
             val files = withContext(Dispatchers.IO) { prepareFiles() }
             files.onFailure { fail(it.message ?: "Não consegui abrir o jogo.") }.onSuccess { start(corePath.absolutePath, it) }
         }
@@ -217,6 +223,14 @@ class PlayerActivity : ComponentActivity() {
             openMenu()
             return true
         }
+        if (event.repeatCount == 0 && input.isFastForwardCombo(code, down)) {
+            toggleFastForward()
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_R1 && !down && fastForwardJustToggled) {
+            fastForwardJustToggled = false
+            return true
+        }
         if (code == KeyEvent.KEYCODE_BACK) return true
         view.sendKeyEvent(event.action, PlayerInput.forCore(code), 0)
         return true
@@ -238,7 +252,20 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- Menu --------------------------------------------------------------------------------
 
-    private val menuItems = listOf("Continuar", "Salvar estado", "Carregar estado", "Reiniciar", "Sair do jogo")
+    private val menuItems get() = listOf(
+        "Continuar",
+        if (fastForwardOn) "Desligar avanço rápido" else "Ligar avanço rápido (Select + R1)",
+        "Salvar estado", "Carregar estado", "Reiniciar", "Sair do jogo",
+    )
+
+    private var fastForwardJustToggled = false
+
+    private fun toggleFastForward() {
+        val view = retroView ?: return
+        view.frameSpeed = fastForward.toggle()
+        fastForwardOn = fastForward.active
+        fastForwardJustToggled = true
+    }
 
     private fun openMenu() {
         val view = retroView
@@ -277,23 +304,38 @@ class PlayerActivity : ComponentActivity() {
         when (index) {
             0 -> closeMenu()
             1 -> {
+                toggleFastForward()
+                fastForwardJustToggled = false
+                closeMenu()
+            }
+            2 -> {
                 runCatching { stateFile.writeBytes(view.serializeState()) }
                     .onSuccess { toast("Estado salvo.") }.onFailure { toast("Este núcleo não salvou o estado.") }
                 closeMenu()
             }
-            2 -> {
+            3 -> {
                 if (!stateFile.exists()) toast("Nenhum estado salvo ainda.")
                 else if (runCatching { view.unserializeState(stateFile.readBytes()) }.getOrDefault(false)) toast("Estado carregado.")
                 else toast("Não consegui carregar o estado.")
                 closeMenu()
             }
-            3 -> { view.reset(); closeMenu() }
-            4 -> { saveSram(); finish() }
+            4 -> { view.reset(); closeMenu() }
+            5 -> { saveSram(); finish() }
         }
     }
 
     @androidx.compose.runtime.Composable
     private fun MenuOverlay() {
+        if (fastForwardOn && !menuOpen) {
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopEnd) {
+                Text(
+                    "▶▶ ${fastForward.frameSpeed}x",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
         if (!menuOpen) return
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
             Column(

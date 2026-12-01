@@ -37,6 +37,7 @@ class LibraryCatalogSource @Inject constructor(
             bootScreen = s.bootScreen,
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
+            fastForwardSpeed = s.fastForwardSpeed,
         )
     }
 
@@ -99,6 +100,7 @@ class LibraryCatalogSource @Inject constructor(
             XmbCatalog.SETTINGS_BOOT -> settingsStore.update { it.copy(bootScreen = on) }
             XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
             XmbCatalog.SETTINGS_DEADZONE -> value.toIntOrNull()?.let { inputSettings.setDeadzone(it / 100f) }
+            XmbCatalog.SETTINGS_FAST_FORWARD -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(fastForwardSpeed = v) } }
         }
     }
 
