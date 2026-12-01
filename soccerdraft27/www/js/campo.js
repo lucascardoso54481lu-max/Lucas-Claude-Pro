@@ -2134,7 +2134,9 @@
         c.width = w; c.height = h; M.ctx = c.getContext('2d', { alpha: false });   // 10.0: não apaga mais os bonecos guardados (o gráfico automático trocava a resolução e tudo era redesenhado)
         M.portrait = h > w * 1.05;
         M.ty = M.portrait ? 1 : TILT;
-        const ML = L + 2 * MX, MW = W + 2 * MY, lg = M.portrait ? h : w;
+        // 11.1: sem zoom (partida assistida, fundo da tela inicial) a visão abre um pouco para mostrar a arquibancada
+        const exX = o.zoom ? 0 : 3, exY = o.zoom ? 0 : 4.5;
+        const ML = L + 2 * (MX + exX), MW = W + 2 * (MY + exY), lg = M.portrait ? h : w;
         const fit = M.portrait ? Math.min(w / MW, h / ML) : Math.min(w / ML, h / (MW * TILT + 2.6));
         M.s = o.zoom ? Math.max(fit, lg / o.zoom) : fit;
         // 10.1: em tela muito comprida (21:9), garante pelo menos 26 m de campo na vertical
@@ -2175,19 +2177,36 @@
       // 11.0: em paisagem o desenho do campo desce 0,9 m na tela (toS/drawBg); o limite desconta isso para a
       // câmera não mostrar uma faixa acima da margem de cima
       const oy = M.portrait ? 0 : .9 / M.ty;
+      const ar = 4;   // 11.1: até 4 m além da margem, para ver as placas e o começo da arquibancada
       if (ex) ty = M.sp.by ? W + MY - hy + ex + oy : -MY + hy - ex + oy;
-      else ty = cl(ty, -MY + hy + oy, W + MY - hy + oy);
+      else ty = cl(ty, -MY - ar + hy + oy, W + MY + ar - hy + oy);
+      if (M.rot || M.rotAlvo) { tx = M.camAlvo ? M.camAlvo[0] : tx; ty = M.camAlvo ? M.camAlvo[1] : ty }
       const k = snap ? 1 : .08;
       M.camX += (tx - M.camX) * k; M.camY += (ty - M.camY) * k;
     }
     const TS = [0, 0];
-    const toS = (x, y) => { if (M.portrait) { TS[0] = M.cv.width / 2 + (y - M.camY) * M.s; TS[1] = M.cv.height / 2 - (x - M.camX) * M.s } else { TS[0] = M.cv.width / 2 + (x - M.camX) * M.s; TS[1] = M.cv.height / 2 + (y - M.camY) * M.s * M.ty + M.s * .9 } return TS };
-    M.dirFromScreen = (jx, jy) => M.portrait ? [-jy, jx] : [jx, jy];
+    /* 11.1: mundo -> tela com rotação. Ângulo = base (0 em paisagem, -90° em retrato) + M.rot (giro extra da câmera,
+       usado na cobrança de falta para ficar "às costas" do cobrador; só com zoom). Com M.rot = 0 o resultado é
+       idêntico ao de antes nos dois modos. */
+    function eixo() {
+      const A = (M.portrait ? -Math.PI / 2 : 0) + (M.rot || 0);
+      M._c = Math.cos(A); M._n = Math.sin(A); M._ty = M.portrait ? 1 : M.ty; M._off = M.portrait ? 0 : M.s * .9;
+      if (Math.abs(M._c) < 1e-9) M._c = 0; if (Math.abs(M._n) < 1e-9) M._n = 0;
+    }
+    // matriz do canvas para desenhar em coordenadas do mundo (escala k: 1 = metros)
+    function mundo(g) {
+      const s = M.s, c = M._c, n = M._n, t = M._ty, a = s * c, b = s * t * n, cc = -s * n, d = s * t * c;
+      g.setTransform(a, b, cc, d, M.cv.width / 2 - (a * M.camX + cc * M.camY), M.cv.height / 2 + M._off - (b * M.camX + d * M.camY));
+    }
+    const toS = (x, y) => { if (M.rot) { const dx = x - M.camX, dy = y - M.camY; TS[0] = M.cv.width / 2 + (M._c * dx - M._n * dy) * M.s; TS[1] = M.cv.height / 2 + (M._n * dx + M._c * dy) * M.s * M._ty + M._off; return TS } if (M.portrait) { TS[0] = M.cv.width / 2 + (y - M.camY) * M.s; TS[1] = M.cv.height / 2 - (x - M.camX) * M.s } else { TS[0] = M.cv.width / 2 + (x - M.camX) * M.s; TS[1] = M.cv.height / 2 + (y - M.camY) * M.s * M.ty + M.s * .9 } return TS };
+    M.dirFromScreen = (jx, jy) => { if (M._c == null) eixo(); return [M._c * jx + M._n * jy, -M._n * jx + M._c * jy] };
     // textura fixa de grama (posições sorteadas uma vez; antes eram refeitas a cada redimensionamento)
     const TEX = new Float32Array(1800); for (let i = 0; i < 1800; i += 2) { TEX[i] = Math.random() * L; TEX[i + 1] = Math.random() * W }
     // desenha o campo em coordenadas de mundo (o transform já deve estar aplicado em g)
     function paintPitch(g, s, tex) {
       g.fillStyle = '#1a7a3e'; g.fillRect(-MX, -MY, L + 2 * MX, W + 2 * MY);
+      // 11.1: a grama vai até as placas do estádio (atrás dos gols e nas laterais)
+      g.fillRect(-4.6, -3.7, L + 9.2, W + 7.4);
       for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#2b9a52' : '#31a75a'; g.fillRect(i * L / 14, 0, L / 14 + .02, W) }
       if (tex) {
         g.globalAlpha = .06; g.fillStyle = '#000'; g.beginPath();
@@ -2236,6 +2255,82 @@
       g.setTransform(1, 0, 0, 1, 0, 0);
       M.pitch = pc;
     }
+    /* 11.1: ESTÁDIOS. Três modelos, escolhidos pelo time da casa (o mesmo time joga sempre no mesmo estádio):
+       Clássico (concreto, dois anéis), Arena (cadeiras azuis e sombra da cobertura) e Alçapão (pequeno, colado ao campo).
+       Placas de publicidade na beira do campo e arquibancada em volta com torcida em pontinhos: a maior parte nas
+       cores do time da casa e um setor do visitante. Leve: a torcida é uma imagem pequena feita uma vez por partida,
+       repetida como padrão; por quadro são só alguns retângulos. A torcida balança de leve (mais forte no gol). */
+    const ESTADIOS = [
+      { nome: 'Clássico', fora: '#2a2d33', piso: '#4b5058', degrau: '#5d636c', placa: 4.0, fundo: 30, aneis: 2, assento: ['#6b7280', '#7b8290'] },
+      { nome: 'Arena', fora: '#0f172a', piso: '#1e293b', degrau: '#24324a', placa: 4.6, fundo: 34, aneis: 1, assento: ['#1d4ed8', '#2563eb'], teto: true },
+      { nome: 'Alçapão', fora: '#3a2a22', piso: '#5b4033', degrau: '#6b4c3c', placa: 3.8, fundo: 18, aneis: 1, assento: ['#9a3412', '#b45309'] }
+    ];
+    function estadio() {
+      if (M.est) return M.est;
+      const nm = String((M.teams[0] && M.teams[0].name) || ''), i = o.estadio != null ? o.estadio : [...nm].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % ESTADIOS.length;
+      const E = Object.assign({}, ESTADIOS[i % ESTADIOS.length]);
+      // torcida: duas imagens (casa e visitante), 32 px por metro, 8 m x 4 m
+      const tile = cores => {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+        const q = c.getContext('2d');
+        q.fillStyle = E.piso; q.fillRect(0, 0, 256, 128);
+        for (let r = 0; r < 5; r++) {   // fileiras a cada 0,8 m
+          const y0 = r * 25.6;
+          q.fillStyle = E.degrau; q.fillRect(0, y0 + 17, 256, 6);
+          q.fillStyle = E.assento[r % 2]; q.fillRect(0, y0 + 12, 256, 5);
+          for (let k = 0; k < 20; k++) {   // torcedores
+            const x = k * 12.8 + ((r * 7 + k * 13) % 5) - 2, h = (k * 7 + r * 3) % 11;
+            if (h === 3) continue;   // cadeira vazia
+            const cor = cores[(k * 3 + r * 5 + h) % cores.length];
+            q.fillStyle = cor; q.fillRect(x + 3, y0 + 8, 7, 7);                       // camisa
+            q.fillStyle = ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#5c3a21'][(k + r * 2) % 5];
+            q.beginPath(); q.arc(x + 6.5, y0 + 5.5, 3.2, 0, 6.2832); q.fill();         // cabeça
+            if (h === 6) { q.fillStyle = cores[0]; q.fillRect(x + 1, y0 - 1, 11, 4) }  // bandeira/cachecol
+          }
+        }
+        return c;
+      };
+      const A = M.teams[0].kit, B = M.teams[1].kit;
+      E.casa = tile([A.a, A.a, A.b, A.a, '#e5e7eb', A.b]); E.vis = tile([B.a, B.b, B.a, '#e5e7eb']);
+      M.est = E; return E;
+    }
+    function desenhaEstadio(g, E) {
+      // placas a P m das laterais e P + 1 m das linhas de fundo (o gol e a rede ficam dentro)
+      const P = E.placa, F = E.fundo, X0 = -P - 1, X1 = L + P + 1, Y0 = -P, Y1 = W + P;
+      // chão em volta (concreto/pista)
+      g.fillStyle = E.piso; g.fillRect(-P - F - 40, -P - F - 40, L + 2 * (P + F + 40), W + 2 * (P + F + 40));
+      // torcida: 4 lados; o visitante fica num setor atrás do gol da esquerda
+      const pula = Math.sin((M.vt || 0) * 2.3) * (M.celeb >= 0 && M.state === 'goal' ? .35 : .06);
+      const bloco = (img, x, y, w2, h2) => {
+        g.save(); g.beginPath(); g.rect(x, y, w2, h2); g.clip();
+        g.translate(x, y + pula); g.scale(1 / 32, 1 / 32);
+        g.fillStyle = img._pat || (img._pat = g.createPattern(img, 'repeat')); g.fillRect(-64, -64, w2 * 32 + 128, h2 * 32 + 128);
+        g.restore();
+      };
+      const anel = E.aneis === 2 ? F * .45 : F;
+      bloco(E.casa, X0, Y0 - anel, X1 - X0, anel);            // atrás da lateral de cima
+      bloco(E.casa, X0, Y1, X1 - X0, anel);                   // lateral de baixo
+      bloco(E.casa, X1, Y0 - anel, anel, Y1 - Y0 + 2 * anel); // atrás do gol da direita
+      bloco(E.vis, X0 - anel, Y0 - anel, anel, Y1 - Y0 + 2 * anel);   // visitante: atrás do gol da esquerda
+      if (E.aneis === 2) {   // segundo anel, depois de um corredor
+        const c = 1.5, a2 = F - anel - c;
+        g.fillStyle = E.degrau;
+        g.fillRect(X0 - anel - c, Y0 - anel - c, X1 - X0 + 2 * (anel + c), c); g.fillRect(X0 - anel - c, Y1 + anel, X1 - X0 + 2 * (anel + c), c);
+        bloco(E.casa, X0 - anel - c, Y0 - F, X1 - X0 + 2 * (anel + c), a2);
+        bloco(E.casa, X0 - anel - c, Y1 + anel + c, X1 - X0 + 2 * (anel + c), a2);
+      }
+      if (E.teto) {   // sombra da cobertura sobre as fileiras de trás
+        g.fillStyle = 'rgba(0,0,0,.28)';
+        g.fillRect(X0 - F, Y0 - F, X1 - X0 + 2 * F, F * .5); g.fillRect(X0 - F, Y1 + F * .5, X1 - X0 + 2 * F, F * .5);
+      }
+      // placas de publicidade na beira do campo
+      const pl = ['#dc2626', '#f8fafc', '#1d4ed8', '#facc15', '#16a34a', '#f8fafc'];
+      for (let k = 0; k * 7 < L + 2 * P; k++) {
+        g.fillStyle = pl[k % pl.length];
+        g.fillRect(X0 + k * 7 + .2, Y0 - .9, 6.6, .9); g.fillRect(X0 + k * 7 + .2, Y1, 6.6, .9);
+      }
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X0, Y0 - .15, X1 - X0, .15); g.fillRect(X0, Y1, X1 - X0, .15);
+    }
     function drawBg(g) {
       const w = M.cv.width, h = M.cv.height, s = M.s;
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2243,10 +2338,12 @@
          o fundo só era pintado no retângulo do campo + 3 m de margem. O que ficava fora (faixa de cima, porque o
          desenho desce 0,9 m e o limite da câmera não descontava isso, e as bordas no lateral) nunca era apagado:
          cabeças e cabelos dos jogadores se acumulavam ali de um quadro para o outro, como um rastro. */
-      g.fillStyle = '#145c31'; g.fillRect(0, 0, w, h);
+      eixo();
+      const E = estadio();
+      g.fillStyle = E.fora; g.fillRect(0, 0, w, h);
+      mundo(g); desenhaEstadio(g, E);
       if (M.pitch === true) {
-        if (M.portrait) g.setTransform(0, -s, s, 0, w / 2 - M.camY * s, h / 2 + M.camX * s);
-        else g.setTransform(s, 0, 0, s * M.ty, w / 2 - M.camX * s, h / 2 - M.camY * s * M.ty + s * .9);
+        mundo(g);
         paintPitch(g, s, false);
       } else {
         if (M.portrait) g.setTransform(0, -1, 1, 0, w / 2 - (M.camY + MY) * s, h / 2 + (M.camX + MX) * s);
@@ -2606,7 +2703,7 @@
       g.textAlign = 'center'; g.textBaseline = 'middle';
       const r = Math.max(4.5 * (M.dpr || 1), s * (M.zoomed ? 1 : 1.3));
       const ps = M.sorted || (M.sorted = all().slice());
-      ps.sort((a, c) => (M.portrait ? c.x - a.x : a.y - c.y));
+      ps.sort((a, c) => (M._n * a.x + M._c * a.y) - (M._n * c.x + M._c * c.y));   // de trás para a frente na tela
       const W0 = M.cv.width, H0 = M.cv.height, vis = p => { const [x, y] = toS(p.x, p.y); return x > -r * 3 && x < W0 + r * 3 && y > -r * 2 && y < H0 + r * 5 };
       drawGols(g, 0);
       // sombras no chão (um único desenho)
@@ -2623,7 +2720,7 @@
         // 10.0: a seta segue o analógico na hora (antes seguia para onde o corpo já estava virado)
         const I = M.input, im = hyp(I.x, I.y), cv2 = hyp(ctrl.vx, ctrl.vy);
         const dxw = im > .12 ? I.x / im : cv2 > .6 ? ctrl.vx / cv2 : ctrl.fx, dyw = im > .12 ? I.y / im : cv2 > .6 ? ctrl.vy / cv2 : ctrl.fy;
-        const [x, y] = toS(ctrl.x, ctrl.y), ax = M.portrait ? dyw : dxw, ay = (M.portrait ? -dxw : dyw) * M.ty, pulse = 1 + Math.sin((M.vt || 0) * 7) * .06;
+        const [x, y] = toS(ctrl.x, ctrl.y), ax = M._c * dxw - M._n * dyw, ay = (M._n * dxw + M._c * dyw) * M._ty, pulse = 1 + Math.sin((M.vt || 0) * 7) * .06;
         const sl = 1 + (I.sprint && im > .12 ? .25 : 0) + Math.min(im, 1) * .1;
         g.strokeStyle = '#fde047'; g.lineWidth = Math.max(2, r * .2);
         g.beginPath(); g.ellipse(x, y, r * 1.25 * pulse, r * .5 * pulse, 0, 0, 6.2832); g.stroke();
@@ -2650,11 +2747,11 @@
         const lv = p.corre && !(p.slide > 0) && !(p.stun > 0) ? Math.min(1, v / 8) * .14 : 0;
         p.lean = (p.lean || 0) + (lv - (p.lean || 0)) * Math.min(1, dt * 8);
         const [x, y0] = toS(p.x, p.y);
-        if (!bolaFeita && !M.portrait && y0 > by0 + .5) { drawBola(g, dt); bolaFeita = true }
+        if (!bolaFeita && !M.portrait && !M.rot && y0 > by0 + .5) { drawBola(g, dt); bolaFeita = true }
         if (!vis(p)) return;
         const festa = M.state === 'goal' && M.celeb === p.t.side, fph = festa ? Math.max(0, Math.sin(((M.vt || 0) * 1.5 + p.i * .37) * 6.2832)) : 0;
         const celebra = fph * r * .6;
-        const fx = M.portrait ? p.fy : p.fx;
+        const fx = M._c * p.fx - M._n * p.fy;   // lado para onde ele olha na tela
         if (Math.abs(fx) > .2) p.dir = fx > 0 ? 1 : -1; else if (!p.dir) p.dir = p.t.side ? -1 : 1;
         // 9.3: quadro = pose. Ações (chute, passe, goleiro) são poses-chave interpoladas a cada quadro
         const fr = quadroDe(p, festa, fph);
