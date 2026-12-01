@@ -1,4 +1,4 @@
-const VERSAO='Beta 10.2';
+const VERSAO='Beta 10.3';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -245,6 +245,7 @@ function gerarCartinhaTreinoPosJogo(venceu){
  return {id:'halter-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),titulo:'Treino Físico',icone:'🏋️',xpGanho:30,usada:false};
 }
 function aplicarCartinhaTreino(j,card){
+ if(MODO==='draft')return {ok:false,motivo:'As cartinhas de treino agora são usadas no modo Manager.'};
  prepararProgressao(j);
  if(!card||card.usada)return {ok:false,motivo:'Cartinha inválida ou já utilizada.'};
  let idx=ORDEM_TIERS.indexOf(j.tier);
@@ -270,9 +271,8 @@ function processarFimDePartida(venceu,idsAtuaram){
  const avisos=[];
  // 10.2: sem cansaço não há mais lesão (o risco vinha da falta de energia); lesão antiga só vai acabando
  new Set([...Object.values(lineup),...Object.values(bench)]).forEach(id=>{const j=byId(id);if(!j)return;prepararProgressao(j);if(j.jogosFora>0)j.jogosFora--});
- const card=semPremio?null:gerarCartinhaTreinoPosJogo(venceu);
- if(card)cartinhasTreino.push(card);
- return {avisos,card};
+ // 10.3: as cartinhas de treino saíram do Draft e agora são ganhas no modo Manager
+ return {avisos,card:null};
 }
 function abrirCartinhas(){
  const ids=[...Object.values(lineup),...Object.values(bench)];
@@ -757,7 +757,8 @@ function render(){
  if(justPlaced){document.querySelectorAll('[data-k="'+justPlaced+'"]').forEach(e=>e.classList.add('placed'));justPlaced=null}
 }
 $('#bench').onclick=e=>{const el=e.target.closest('[data-k]');if(el)cardTap(el)};
-$('#trainingBtn').onclick=()=>{SFX.click();abrirCartinhas()};
+// 10.3: as cartinhas de treino agora são do modo Manager (o botão do Draft fica escondido)
+$('#trainingBtn').onclick=()=>{SFX.click();msg('Cartinhas de treino','As cartinhas de treino agora são do <b>modo Manager</b>. As que você tinha no Draft foram para lá, sem perder nenhuma.')};
 $('#modal').addEventListener('click',e=>{
  if(e.target.id=='bkc'){SFX.click();abrirCartinhas();return}const c=e.target.closest('[data-card]');if(c){SFX.click();escolherAlvoCartinha(+c.dataset.card);return;}
  const target=e.target.closest('[data-traintarget]');if(target){const idx=+$('#sheet').dataset.cardIndex,j=byId(+target.dataset.traintarget),card=cartinhasTreino[idx];const result=aplicarCartinhaTreino(j,card);if(result.ok){cartinhasTreino.splice(idx,1);SFX.post();$('#sheet').innerHTML=`<h2>🏋️ Treino aplicado <button class='chip' id='x'>Fechar</button></h2><p>${esc(j.name)} recebeu o treino.${result.subiuTier?` Subiu para <b>${TIERS[j.tier].nome}</b>!`:` Progresso: ${j.xpTreino||0} XP.`}</p>`;render();}else{SFX.post();msg('Treino indisponível',result.motivo)}return;}

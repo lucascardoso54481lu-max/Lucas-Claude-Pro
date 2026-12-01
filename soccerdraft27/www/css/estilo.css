@@ -1271,3 +1271,9 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 }
 /* o campo da tela de substituição cresce só o necessário (o da escalação tem altura fixa pelo tamanho dos cartões) */
 #subtela .subcampo{height:auto;min-height:0}
+
+/* 10.3: cartinhas de treino saíram do Draft (agora no Manager) */
+#trainingBtn{display:none!important}
+.mgtr-info{font-size:.8rem;color:var(--mut);margin:0 0 8px;line-height:1.35}
+.mgtr-g{font-weight:800;color:#4ade80;min-width:3.2em;text-align:right}
+.mgtr-g.baixo{color:#facc15}

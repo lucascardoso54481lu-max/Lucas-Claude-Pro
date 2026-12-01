@@ -166,6 +166,8 @@ const FR = {
   end: ['Fim de jogo! {A} {s0} x {s1} {B}.', 'Apita o árbitro! Acabou: {A} {s0} x {s1} {B}.'],
   corner: ['Escanteio para o {T}.', 'Vai ter escanteio. Bola na área!'],
   goalkick: ['Tiro de meta.', 'Bola com o goleiro, tiro de meta.'],
+  throw: ['Lateral para o {T}.', 'Bola pela lateral. Reposição do {T}.'],
+  cross: ['{J} cruza na área!', 'Lá vem o cruzamento de {J}!', 'Bola levantada na área!'],
   posse: ['{J} conduz pelo meio.', 'Com a bola, {J}.', '{J} procura espaço.', 'O {T} troca passes com calma.', '{J} levanta a cabeça e procura o companheiro.'],
   ataque: ['{J} avança perigosamente!', 'O {T} chega ao ataque com {J}!', '{J} entra na área!'],
   virada: ['Que jogo! O {T} vira a partida!'],
@@ -221,6 +223,8 @@ function narraEv(ev) {
     case 'end': narraFala(f('end'), true); break;
     case 'corner': narraFala(f('corner')); break;
     case 'goalkick': if (performance.now() - narraUlt > 3000) narraFala(f('goalkick')); break;
+    case 'throw': if (performance.now() - narraUlt > 4000 && Math.random() < .5) narraFala(f('throw')); break;
+    case 'cross': if (performance.now() - narraUlt > 1500) narraFala(f('cross', { J: nomeCurto(ev.name) })); break;
   }
 }
 // sem lance importante por alguns segundos: comenta a posse de bola
@@ -281,6 +285,15 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 10.3', d: '01/12/2026', s: [
+    ['Laterais, escanteios e tiros de meta', ['Quando a bola sai, a partida agora para de verdade. O cobrador vai até a bola, os dois times se arrumam e o adversário não chega perto até a cobrança: no lateral fica a 5 m de quem cobra, no escanteio a 9,15 m da bola e no tiro de meta fora da área. Depois da cobrança tudo volta ao normal.', 'Lateral: cobrado com as mãos, com três companheiros oferecendo opção e os marcadores em cima deles. Escanteio: atacantes no primeiro pau, no segundo pau, na marca do pênalti e na entrada da área; a defesa marca cada um e um jogador cobre o primeiro pau. Tiro de meta: zagueiros abertos na área e o adversário esperando fora dela.', 'No modo jogável, quando a cobrança é do seu time: toque PASSE para cobrar (o analógico escolhe para quem vai). No escanteio, CHUTE cruza na área. Sem toque, o jogo cobra sozinho depois de alguns segundos.']],
+    ['Bordas do campo', ['A bola que saía podia ser dominada por um jogador parado fora do campo antes de a saída ser marcada, e o jogo seguia. Agora a saída é conferida primeiro.', 'Os jogadores não correm mais para fora do campo atrás de uma bola que está saindo e não passam de 1 m além das linhas (antes iam até 2 m).', 'Quem conduz a bola não fica mais empurrando a bola contra a linha: perto dela, a condução vira para dentro aos poucos.']],
+    ['Jogadas pela ponta', ['Perto da linha de fundo ou da lateral, a IA agora olha os companheiros: cruza para quem está bem colocado na área, toca para trás (de preferência para quem chega na entrada da área) ou, sem opção boa, vira para dentro. Não cruza para ninguém marcado de perto e não fica parada com a bola.', 'Com a bola aberta no ataque, dois ou três atacantes entram na área (primeiro pau, segundo pau e marca do pênalti) e um meia espera o passe para trás na entrada da área.', 'Quem recebe o cruzamento na área finaliza de primeira quando tem ângulo.']],
+    ['IA', ['Os companheiros que dão apoio a quem está com a bola procuram o lugar mais livre, com a linha do passe limpa, em vez de um ponto fixo.', 'Quem segura a bola demais sem decidir toca na melhor opção.']],
+    ['Cartinhas de treino no Manager', ['As cartinhas de treino saíram do Draft e foram para o modo Manager. As que você tinha no Draft foram transferidas para lá, sem perder nenhuma.', 'Cada vitória no Manager vale uma cartinha. Use em Elenco → Treino.', 'O treino rende pela idade: até 20 anos, muito; de 21 a 26, moderado; de 27 a 36, bem menos (mas nunca zero: a fração fica guardada e soma na próxima). No Manager a cartinha rende menos do que rendia no Draft.']],
+    ['Cartas duplicadas', ['Carregar um time salvo no Draft criava cópias dos jogadores, e as cópias entravam na coleção: carregando o mesmo time três vezes, uma coleção de 18 cartas virava 72. Agora o time salvo é montado com as cartas que você já tem; quem não está mais na coleção fica de fora e a vaga é completada pela coleção.']],
+    ['Animações', ['Entrada em campo: antes da saída de bola os jogadores entram trotando até as posições, com a faixa dos dois times no alto. Dura cerca de 2 segundos.', 'Substituição: quem sai caminha até a lateral e some, quem entra aparece com um anel verde e o nome, e uma placa de substituição desce no alto da tela.']]
+  ] },
   { v: 'Beta 10.2', d: '27/11/2026', s: [
     ['Correções', ['Jogador deslizando no chute: a pose de perna parada (preparar o chute, chutar, passar, defesas do goleiro) aparecia enquanto o corpo seguia correndo a 6–9 m/s. Agora, no chute e nas defesas, o jogador planta o pé e a velocidade cai para menos de 1 m/s durante o golpe. Correndo com o CHUTE apertado ou passando em movimento, ele usa a animação de corrida. A corrida sozinha já tinha sido acertada na 10.0.', 'Sair do jogo no meio do torneio: a Liga + Copa agora fica salva (antes só o mata-mata) e continua de onde parou. Se o jogo for fechado no meio de uma partida de torneio, ela conta como derrota por W.O. (0 x 3, sem moedas nem cartinha). Se fechar depois do apito final, vale o placar real.', 'Liga encerrada não aparece mais como "Liga em andamento!" na tela do Draft.']],
     ['Substituições', ['Na partida jogável agora dá para substituir: na pausa, toque em Substituições. Abre a tela de tática da partida, com o banco de um lado e o time em campo na formação. Toque em quem entra, depois em quem sai: a troca acontece e o jogo volta. São 3 por partida.', 'O modo Assistir usa a mesma tela. Na Carreira e na Arena livre não aparece.']],

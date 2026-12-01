@@ -197,6 +197,64 @@ const MG_KEY = 'sd27_mgr';
 let MG = null, mgTab = 'clube', mgSub = 'comprar', mgPos = 'TODOS', mgST = null, mgConf = 0;
 try { const v = JSON.parse(localStorage.getItem(MG_KEY) || 'null'); if (v && v.v === 1 && v.clubs) MG = v } catch (e) { }
 function mgSave() { try { localStorage.setItem(MG_KEY, JSON.stringify(MG)) } catch (e) { } }
+/* ----- 10.3: cartinhas de treino no Manager -----
+   Saíram do Draft e vieram para cá. Ficam num estoque próprio (sd27_treino), como as moedas: não somem ao começar
+   uma nova carreira. As cartinhas que estavam no save do Draft são transferidas uma única vez, sem perder nenhuma.
+   Uma vitória no Manager vale uma cartinha. No Manager o treino rende menos que no Draft (lá, uma cartinha fazia um
+   jogador Bronze subir de nível inteiro) e depende da idade:
+     até 20 anos: evolução muito alta · 21 a 26: moderada · 27 a 36: bem menor (nunca zero)
+   A fração que sobra fica guardada no jogador (p.trn): um veterano sobe 1 de força a cada duas ou três cartinhas. */
+const TR_KEY = 'sd27_treino', TR_BASE = 3;
+let mgTrT = 0;
+let treino = { v: 1, cartas: [] };
+try { const v = JSON.parse(localStorage.getItem(TR_KEY) || 'null'); if (v && Array.isArray(v.cartas)) treino = v } catch (e) { }
+const treinoSalva = () => { try { localStorage.setItem(TR_KEY, JSON.stringify(treino)) } catch (e) { } };
+const novaCartaTreino = origem => ({ id: 'tr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7), titulo: 'Treino Físico', icone: '🏋️', origem });
+// transferência das cartinhas do Draft (uma vez): tira do save do Draft e põe no estoque do Manager
+try {
+  const d = JSON.parse(localStorage.getItem('sd27_draft') || 'null');
+  if (d && Array.isArray(d.cartas) && d.cartas.length) {
+    const vindas = d.cartas.filter(c => c && !c.usada);
+    const ja = new Set(treino.cartas.map(c => c.id));
+    vindas.forEach(c => { const id = 'dr-' + (c.id || Math.random().toString(36).slice(2)); if (!ja.has(id)) treino.cartas.push({ id, titulo: 'Treino Físico', icone: '🏋️', origem: 'draft' }) });
+    treino.migrou = (treino.migrou || 0) + vindas.length;
+    treinoSalva();
+    d.cartas = []; localStorage.setItem('sd27_draft', JSON.stringify(d));
+  }
+} catch (e) { }
+// eficácia pela idade: proporcional, contínua dentro de cada faixa
+function fatorIdade(i) {
+  if (i <= 16) return 1.15;
+  if (i <= 20) return 1.15 - (i - 16) * .0375;        // 16 → 1,15 · 20 → 1,0
+  if (i <= 26) return .62 - (i - 21) * .03;           // 21 → 0,62 · 26 → 0,47
+  if (i <= 36) return .27 - (i - 27) * .015;          // 27 → 0,27 · 36 → 0,135
+  return .12;
+}
+// quanto uma cartinha rende (em pontos de força), já com o teto: perto do máximo rende menos
+function ganhoTreino(p) { return TR_BASE * fatorIdade(p.idade) * Math.max(.25, Math.min(1, (95 - p.ovr) / 25)) }
+const fx1 = v => v.toFixed(1).replace('.', ',');
+function aplicaTreinoMG(p) {
+  if (!treino.cartas.length) return { ok: false, motivo: 'Você não tem cartinhas de treino.' };
+  if (p.ovr >= 94) return { ok: false, motivo: `${p.nome} já está no nível máximo (94).` };
+  const g = ganhoTreino(p);
+  treino.cartas.shift();
+  p.trn = (p.trn || 0) + g;
+  const sobe = Math.floor(p.trn); p.trn = Math.round((p.trn - sobe) * 100) / 100;
+  const antes = p.ovr; p.ovr = Math.min(94, p.ovr + sobe);
+  treinoSalva(); mgSave();
+  return { ok: true, g, antes, depois: p.ovr, resto: p.trn };
+}
+function mgTelaTreino(aviso) {
+  const u = mgUser(), n = treino.cartas.length, ord = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 };
+  const lista = u.squad.map(mgPl).filter(Boolean).sort((a, b) => a.idade - b.idade || ord[a.pos] - ord[b.pos]).map(p => {
+    const g = ganhoTreino(p), max = p.ovr >= 94;
+    return `<button class='item2 pickb' data-ma='treino' data-p='${p.id}' ${n && !max ? '' : 'disabled style="opacity:.5"'}><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos · força ${p.ovr}${p.trn ? ` · treino acumulado ${fx1(p.trn)}` : ''}</small></span><span class='mgtr-g ${g < 1 ? 'baixo' : ''}'>${max ? 'máx' : '+' + fx1(g)}</span></button>`;
+  }).join('');
+  $('#sheet').innerHTML = `<h2>🏋️ Treino (${n}) <button class='chip' id='x'>Fechar</button></h2>${aviso || ''}
+   <p class='mgtr-info'>Cada vitória no Manager vale uma cartinha. O treino rende pela idade: <b>até 20 anos, muito</b>; <b>21 a 26, moderado</b>; <b>27 a 36, bem menos</b>. O número verde é quanto a cartinha soma na força (a fração fica guardada para a próxima).</p>
+   ${n ? '' : `<p class='lbl' style='margin:0 0 8px'>Você não tem cartinhas agora. Vença uma partida para ganhar uma.</p>`}${lista}`;
+  $('#modal').classList.add('open');
+}
 const mgUser = () => MG.clubs[MG.user];
 const mgClub = id => MG.clubs[id];
 const mgPl = id => MG.pl[id];
@@ -422,11 +480,13 @@ function mgAfterMatch() {
   const [a, b] = f.casa ? [MG.user, oi] : [oi, MG.user], [ga, gb] = f.casa ? [r.gm, r.go] : [r.go, r.gm];
   mgAplica(a, b, ga, gb);
   const premio = won ? .3 : 0; mgUser().cash = R2(mgUser().cash + premio);
+  if (won) { treino.cartas.push(novaCartaTreino('manager')); treinoSalva() }
   mgUser().squad.forEach(id => { if (Object.values(MG.lineup).includes(id)) mgPl(id).j++ });
   mgFechaRodada([a, b, ga, gb]);
   mgDevolve(); lgCtx = null; close(); mgTab = 'liga'; mgRender();
   SFX.coin();
   const ln = [`${won ? '🏆 Vitória' : r.gm === r.go ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}`, `💰 Bilheteria: +${din(.5)}${premio ? ` · prêmio por vitória: +${din(premio)}` : ''}`];
+  if (won) ln.push(`🏋️ Você ganhou uma cartinha de treino (agora tem ${treino.cartas.length}). Use em Elenco → Treino.`);
   if (MG.oferta) ln.push(`📨 Proposta recebida por ${esc(mgPl(MG.oferta.pid).nome)}. Veja no Clube.`);
   if (MG.done) ln.push(`🏁 Fim da temporada! Você terminou em ${MG.pos}º.`);
   msg('Pós-jogo', ln.join('<br>'));
@@ -487,7 +547,7 @@ function mgTelaElenco() {
   const tit = new Set(Object.values(MG.lineup));
   const ord = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 };
   const lista = u.squad.map(mgPl).sort((a, b) => ord[a.pos] - ord[b.pos] || b.ovr - a.ovr).map(p => `<div class='item2 mgrow'><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos · ${din(valor(p))}${p.g ? ' · ⚽ ' + p.g : ''}</small></span><span class='mgov t${tierO(p.ovr)}'>${p.ovr}</span><span class='mgtag'>${tit.has(p.id) ? 'Titular' : 'Reserva'}</span></div>`).join('');
-  return `<div class='lgcols'><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Formação ${MG.form} · toque numa posição para trocar o jogador</div><div class='pitch mgpitch'>${pitch}</div><div class='acts' style='margin-top:8px'><button class='chip on' data-a='auto'>⭐ Escalar os melhores</button><button class='chip' data-a='tab' data-v='taticas'>🧠 Formação e tática</button></div></div></div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Elenco (${u.squad.length}/${MAX_ELENCO})</div>${lista}</div></div></div>`;
+  return `<div class='lgcols'><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Formação ${MG.form} · toque numa posição para trocar o jogador</div><div class='pitch mgpitch'>${pitch}</div><div class='acts' style='margin-top:8px'><button class='chip on' data-a='auto'>⭐ Escalar os melhores</button><button class='chip' data-a='tab' data-v='taticas'>🧠 Formação e tática</button><button class='chip ${treino.cartas.length ? 'on' : ''}' data-a='treino'>🏋️ Treino (${treino.cartas.length})</button></div></div></div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Elenco (${u.squad.length}/${MAX_ELENCO})</div>${lista}</div></div></div>`;
 }
 function mgEscolhe(k, role) {
   const u = mgUser(), atual = MG.lineup[k];
@@ -589,6 +649,7 @@ $('#mgr').addEventListener('click', e => {
     case 'tab': mgTab = v; mgRender(); break;
     case 'irliga': mgTab = 'liga'; mgRender(); break;
     case 'auto': mgAutoEscalar(); mgSave(); mgRender(); break;
+    case 'treino': mgTelaTreino(); break;
     case 'form': MG.form = v; mgUser().form = v; mgAutoEscalar(); mgSave(); mgRender(); break;
     case 'estilo': MG.tac.st = v; mgSave(); mgRender(); break;
     case 'tac': MG.tac[b.dataset.k] = +v; mgSave(); mgRender(); break;
@@ -612,6 +673,16 @@ $('#modal').addEventListener('click', e => {
     const k = b.dataset.k, pid = +b.dataset.p, de = Object.keys(MG.lineup).find(kk => MG.lineup[kk] === pid), atual = MG.lineup[k];
     if (de) { if (atual != null) MG.lineup[de] = atual; else delete MG.lineup[de] }
     MG.lineup[k] = pid; mgSave(); close(); mgRender();
+  } else if (a === 'treino') {
+    if (b.disabled) return;
+    // toque duplo sem querer não gasta duas cartinhas
+    const agora = Date.now(); if (agora - (mgTrT || 0) < 400) return; mgTrT = agora;
+    const p = mgPl(+b.dataset.p); if (!p || !mgUser().squad.includes(p.id)) return;
+    const r = aplicaTreinoMG(p);
+    if (!r.ok) { SFX.post(); return mgTelaTreino(`<p style='color:#fca5a5;margin:0 0 8px'>${esc(r.motivo)}</p>`) }
+    SFX.coin();
+    const txt = r.depois > r.antes ? `<b>${esc(p.nome)}</b> subiu de <b>${r.antes}</b> para <b>${r.depois}</b> de força.` : `<b>${esc(p.nome)}</b> treinou (+${fx1(r.g)}). Falta ${fx1(1 - r.resto)} para subir 1 de força.`;
+    mgTelaTreino(`<p class='lbl' style='color:#4ade80;margin:0 0 8px;text-align:left'>✅ ${txt}</p>`); mgRender();
   } else if (a === 'oferta') { mgOferta(+b.dataset.p, +b.dataset.v) }
   else if (a === 'vendok') { const p = mgPl(+b.dataset.p); mgTransfere(p, +b.dataset.c, +b.dataset.v); mgConsertaXI(); mgSave(); SFX.coin(); close(); mgRender() }
   else if (a === 'kitpal') { const u = mgUser(); $('#mgk1').value = u.pal.p; $('#mgk2').value = u.pal.s; $('#mgk1').oninput() }

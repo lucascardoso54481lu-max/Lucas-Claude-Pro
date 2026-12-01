@@ -51,7 +51,8 @@ function draftCarregar() {
   if (d.teamName) teamName = d.teamName;
   if (d.crest) draftCrest = d.crest;
   if (d.diff) diff = d.diff;
-  if (Array.isArray(d.cartas)) cartinhasTreino = d.cartas;
+  // 10.3: as cartinhas de treino saíram do Draft (foram para o Manager, ver modos.js); nada é carregado aqui
+  cartinhasTreino = [];
   // mata-mata que estava em andamento continua de onde parou
   if (d.ko && d.ko.teams) { KO = d.ko; KO.teams[0].players = []; KO.teams[0].crest = draftCrest }
   if (d.lg && d.lg.teams) { league = d.lg; league.teams[0].players = [] }
@@ -173,9 +174,39 @@ function apagarJogador(id, btn) {
     _ed();
   };
   $('#modeDraft').onclick = entrarDraft;
+  /* 10.3: carregar um time salvo no Draft DUPLICAVA cartas. O carregamento criava uma cópia nova de cada jogador
+     do time salvo, e a escalação puxava essas cópias para a coleção. Carregando o mesmo time várias vezes, a
+     coleção ganhava 11 a 20 cartas repetidas por vez (que ainda podiam ser apagadas por moedas). Agora o time
+     salvo é montado com as cartas que você JÁ TEM na coleção (mesmo jogador: nome, posição e rosto); quem não
+     está mais na coleção (apagado, por exemplo) fica de fora e a vaga é completada pela coleção. */
+  const _lt = loadTeam;
+  loadTeam = function (i) {
+    if (MODO !== 'draft' || !drCarregado || mgST) return _lt(i);
+    if (league) return _lt(i);   // a função original mostra o aviso de liga em andamento
+    if (koAtivo()) return msg('Mata-mata em andamento', 'Não dá para trocar de time no meio do mata-mata.');
+    const t = getSaved()[i]; if (!t) return;
+    const usados = new Set();
+    const acha = x => {
+      const ps = colecao.map(byId).filter(p => p && !usados.has(p.id));
+      const p = ps.find(q => q.name === x.name && q.role === x.role && (q.fid != null ? q.fid : q.id) === x.f) || ps.find(q => q.name === x.name && q.role === x.role) || ps.find(q => q.name === x.name);
+      if (p) usados.add(p.id);
+      return p;
+    };
+    lineup = {}; bench = {}; pend = {}; pickLock = false; sel = null;
+    if (FORM[t.form]) form = t.form;
+    kit = { a: t.kit.a, b: t.kit.b, pattern: t.kit.pattern || 'liso' }; teamName = t.name;
+    let falta = [];
+    t.slots.forEach(x => { const p = acha(x); if (p) lineup[x.k] = p.id; else falta.push(x.name) });
+    (t.bench || []).forEach(x => { const p = acha(x); if (p) bench[x.k] = p.id; else falta.push(x.name) });
+    $('#k1').value = kit.a; $('#k2').value = kit.b; $('#kitPattern').value = kit.pattern || 'liso'; $('#tn').value = teamName === 'Meu time' ? '' : teamName;
+    KO = null;
+    if (t.crest) draftCrest = t.crest; else draftCrestSync(true);
+    enterGame(); close(); render(); renderDraftExtras(); draftSalvar();
+    if (falta.length) msg('Time carregado', `${falta.length} jogador(es) do time salvo não estão mais na sua coleção e ficaram de fora: <b>${falta.map(esc).join(', ')}</b>.<br>As vagas foram completadas com jogadores da coleção.`);
+  };
 }
 /* 10.2: o jogo foi fechado no meio de uma partida de torneio: ela conta como derrota por W.O. (0 x 3),
-   sem as 50 moedas nem cartinha. O torneio continua salvo de onde estava. */
+   sem as 50 moedas. O torneio continua salvo de onde estava. */
 // placar de partida que já tinha terminado; empate em mata-mata sem pênaltis cobrados: pênaltis sorteados
 function resPronto(r, mataMata) {
   const x = { gm: r.gm, go: r.go, ev: r.ev || [], usedIds: r.usedIds || [], pen: r.pen || null };
@@ -202,7 +233,7 @@ function aplicaWO() {
   } else return draftSalvar();
   draftSalvar();
   if (J.res) return msg('Resultado registrado', `O jogo foi fechado depois do apito final de <b>${esc(J.label || '')}</b>. O placar de ${J.res.gm} x ${J.res.go}${opp.res.pen ? ` (${opp.res.pen.me}–${opp.res.pen.op} nos pênaltis)` : ''} foi registrado normalmente.`);
-  msg('Derrota por W.O.', `O jogo foi fechado no meio da partida <b>${esc(J.label || '')}</b>, então ela conta como derrota por 0 x 3, sem moedas nem cartinha.<br>O torneio continua de onde estava.`);
+  msg('Derrota por W.O.', `O jogo foi fechado no meio da partida <b>${esc(J.label || '')}</b>, então ela conta como derrota por 0 x 3, sem moedas.<br>O torneio continua de onde estava.`);
 }
 {
   // terminou a partida de torneio (jogada, assistida, simulada ou por W.O.): tira o aviso de "partida em andamento"

@@ -1480,13 +1480,15 @@
         if (q.role === 'GOL') return;
         const d = hyp(q.x - p.x, q.y - p.y);
         if (d < 3.5 || d > (tipo === 'throw' ? 26 : tipo === 'corner' ? 42 : 55)) return;
-        const op = livreEm(T, q.x, q.y), fq = fwd(T, q.x), naArea = fq > 87.5 && Math.abs(q.y - HW) < 18;
+        // no escanteio vale o ponto para onde ele está correndo (o cruzamento vai para lá)
+        const qx = tipo === 'corner' ? q.tx : q.x, qy = tipo === 'corner' ? q.ty : q.y;
+        const op = livreEm(T, qx, qy), fq = fwd(T, qx), naArea = fq > 87.5 && Math.abs(qy - HW) < 18;
         let sc = Math.min(op, 8) * .6 - d * .04 + rnd(-.9, .9);
         if (tipo === 'throw') { sc += (fwd(T, q.x) - fwd(T, p.x)) * .06; if (!linhaLivre(p, q.x, q.y, 1)) sc -= 3 }
         else if (tipo === 'corner') { if (cruza || dx == null) sc += naArea ? 2.4 + (Math.abs(q.y - HW) < 6 ? 1 : 0) : (cruza ? -9 : d < 14 && op > 4 ? .6 : -4) }
         else { const curto = d < 24 && op > 6 && q.row === 0; sc += curto ? 2 : fq > 45 ? 1 + op * .1 : -1; if (curto && !linhaLivre(p, q.x, q.y, 1.4)) sc -= 4 }
         if (dx != null) { const dot = ((q.x - p.x) * dx + (q.y - p.y) * dy) / (d || 1); if (dot < .5) return; sc += dot * 3 }
-        if (!best || sc > best.sc) best = { q, sc, d, naArea };
+        if (!best || sc > best.sc) best = { q, sc, d, naArea, qx, qy };
       });
       return best;
     }
@@ -1505,7 +1507,7 @@
         b.x = S.bx; b.y = S.by; b.z = 0;
         if (al) {
           const lob = tipo === 'corner' ? al.naArea || al.d > 16 : al.d > 30 || !linhaLivre(p, al.q.x, al.q.y, 1.4);
-          const tx = al.q.x + al.q.vx * .4, ty = al.q.y + al.q.vy * .4;
+          const tx = tipo === 'corner' && al.naArea ? al.qx : al.q.x + al.q.vx * .4, ty = tipo === 'corner' && al.naArea ? al.qy : al.q.y + al.q.vy * .4;
           passTo(p, al.q, lob, tx, ty);
           if (tipo === 'corner' && al.naArea) { b.cruz = true; emit({ type: 'cross', team: S.T.side, name: p.name }) }
         } else kick(p, wx(S.T, 60) - p.x, HW - p.y, 20, 7);
@@ -1958,7 +1960,11 @@
       // arena: o gol fica mais para o meio da tela (sai de baixo dos botões)
       if (M.treino) { tx = Math.max(tx, L - hx * .55); tx = Math.min(tx, L + MX + 9 - hx) }
       else tx = cl(tx, -MX + hx, L + MX - hx);
-      ty = cl(ty, -MY + hy, W + MY - hy);
+      // 10.3: no lateral a câmera passa um pouco da linha para o cobrador não ficar escondido na borda da tela
+      // (embaixo do radar ou dos botões); o resto do tempo, o limite de sempre
+      const ex = M.state === 'sp' && M.sp && M.sp.tipo === 'throw' ? Math.min(hy * .45, 9) : 0;
+      if (ex) ty = M.sp.by ? W + MY - hy + ex : -MY + hy - ex;
+      else ty = cl(ty, -MY + hy, W + MY - hy);
       const k = snap ? 1 : .08;
       M.camX += (tx - M.camX) * k; M.camY += (ty - M.camY) * k;
     }
@@ -2095,10 +2101,10 @@
       g.fillRect(w / 2 - tw / 2, h * .12 - fs, tw, fs * 2); g.fillStyle = '#fde047'; g.fillText(tt, w / 2, h * .12 + d);
     }
     // dica da saída de bola
-    function avisoSaida(g, txt) {
+    function avisoSaida(g, txt, yRel) {
       const w = M.cv.width, h = M.cv.height, d = M.dpr || 1, fs = Math.round(Math.min(w, h) * .036), t = txt || 'TOQUE PASSE PARA DAR A SAÍDA';
       g.save(); g.font = `800 italic ${fs}px "Montserrat",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const tw = g.measureText(t).width + fs * 2, y = h * .63;
+      const tw = g.measureText(t).width + fs * 2, y = h * (yRel || .63);
       g.globalAlpha = .65 + .35 * Math.abs(Math.sin((M.vt || 0) * 3));
       g.fillStyle = 'rgba(10,12,14,.78)'; g.beginPath(); g.moveTo(w / 2 - tw / 2 + fs * .4, y - fs); g.lineTo(w / 2 + tw / 2 + fs * .4, y - fs); g.lineTo(w / 2 + tw / 2 - fs * .4, y + fs); g.lineTo(w / 2 - tw / 2 - fs * .4, y + fs); g.fill();
       g.fillStyle = '#fde047'; g.fillText(t, w / 2, y + d); g.restore();
@@ -2440,7 +2446,7 @@
           g.save(); g.translate(x, y0); g.scale(pop, pop); g.translate(-x, -y0);
           drawJogador(g, p, x, y0 - celebra, r, fr);
           g.restore();
-          tagNome(g, x, y0 - r * 4.1, r, '▲ ' + p.name.split(' ')[0], '#4ade80', k2);
+          if (sEnt > .5) tagNome(g, x, y0 - r * 4.1, r, '▲ ' + p.name.split(' ')[0], '#4ade80', k2);   // depois que quem sai já se afastou
         } else { if (p.subT0 != null) p.subT0 = null; drawJogador(g, p, x, y0 - celebra, r, fr) }
         if (p === ctrl || (b.owner === p && r >= 7 && !(ctrl && hyp(ctrl.x - p.x, ctrl.y - p.y) < 4))) {
           g.font = `700 ${Math.round(Math.max(10, r * .9))}px system-ui,sans-serif`;
@@ -2461,11 +2467,11 @@
       }
       M.camX = cx0; M.camY = cy0;
       if (M.clima === 'chuva' && !M.demo) chuva(g, dt);
-      if (M.radar && (M.zoomed || M.human === 0)) drawMini(g);
+      if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && M.sp.tipo === 'throw')) drawMini(g);
       if (M.treino && M.state === 'pen') desenhaPen(g);
       if (M.state === 'ko' && M.human === 0 && M.koSide === 0 && !M.demo && (!M.car || M.koK === M.car)) avisoSaida(g);
       if (M.state === 'entrada') faixaEntrada(g);
-      if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto) avisoSaida(g, M.sp.tipo === 'corner' ? 'PASSE: TOQUE CURTO · CHUTE: CRUZAR' : 'TOQUE PASSE PARA COBRAR O ' + (M.sp.tipo === 'throw' ? 'LATERAL' : 'TIRO DE META'));
+      if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto) avisoSaida(g, M.sp.tipo === 'corner' ? 'PASSE: TOQUE CURTO · CHUTE: CRUZAR' : 'TOQUE PASSE PARA COBRAR O ' + (M.sp.tipo === 'throw' ? 'LATERAL' : 'TIRO DE META'), .2);
       drawFx(g, dt);
       const w = M.cv.width, h = M.cv.height;
       if (M.flashT > 0 && M.flash && !M.demo) {
