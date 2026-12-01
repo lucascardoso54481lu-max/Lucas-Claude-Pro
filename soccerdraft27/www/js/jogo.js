@@ -814,6 +814,7 @@ function engSounds(ev,mine){
  else if(ev.type=='whistle')SFX.whistle(false);
  else if(ev.type=='start')SFX.kickoff();
  else if(ev.type=='hino')SFX.hino();
+ else if(ev.type=='falta'||ev.type=='penalti')SFX.whistle(ev.type=='penalti');
  else if(ev.type=='troca'){SFX.whistle(false);setTimeout(entradaUI,0)}
  else if(ev.type=='end')SFX.whistleEnd();
  else if(ev.type=='tackle'&&mine)SFX.crowd();
@@ -972,6 +973,8 @@ function showLive(){
  const mine=ev.team===0;
  engSounds(ev,mine);
  if(ev.type=='subFeita'){if(mine)fila.feita(ev);else add(ev.min,`🔄 ${esc(opp.name)}: entra ${esc(ev.name)}, sai ${esc(ev.sai)}`,0,0)}
+ else if(ev.type=='falta')add(ev.min,`⚠️ Falta de ${esc(ev.autor)} em ${esc(ev.vitima)}. Cobrança para ${T(mine)}.`,mine?1:0,0);
+ else if(ev.type=='penalti')add(ev.min,`🎯 Pênalti para ${T(mine)}! Falta em ${esc(ev.vitima)}.`,mine?1:0,0);
  if(ev.type=='goal'){const pl=ev.p||{name:ev.name,id:0};evs.push({m:ev.min,me:mine?1:0,n:ev.name});add(ev.min,'',mine?1:0,1,pl);const ls=$('#lsc');ls.textContent=ev.score[0]+' x '+ev.score[1];ls.classList.remove('bump');void ls.offsetWidth;ls.classList.add('bump')}
  else if(ev.type=='save')add(ev.min,`🧤 ${esc(ev.gk)} defende o chute de ${esc(ev.shooter)}!`,mine?1:0,0);
  else if(ev.type=='wide')add(ev.min,`🎯 ${esc(ev.name)} finaliza para fora!`,mine?1:0,0);
@@ -1259,6 +1262,18 @@ function showPlay(){
  }
  if(t.id=='aend'){SFX.click();leave()}
  };
+ /* 11.1: cobrança de falta desenhada: com a falta do seu time pronta, arrastar o dedo (ou o mouse) em qualquer lugar
+    da tela desenha a trajetória; soltar chuta. Os botões continuam funcionando (PASSE toca curto). O traço é captado
+    antes do joystick, para não mexer o jogador. */
+ if(!A._faltaLn){A._faltaLn=1;
+  let pts=null,pid=null;
+  const cvp=e=>{const cv=$('#arcv'),r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  const ok=e=>eng&&eng.desenhaFalta&&eng.desenhaFalta()&&!e.target.closest('.ab,#apause,button,#aov');
+  A.addEventListener('pointerdown',e=>{if(pid!=null||!ok(e))return;e.preventDefault();e.stopPropagation();pid=e.pointerId;pts=[cvp(e)];try{A.setPointerCapture(pid)}catch(_){}eng.linhaPrevia(pts)},true);
+  A.addEventListener('pointermove',e=>{if(e.pointerId!==pid||!pts)return;e.stopPropagation();const q=cvp(e),l=pts[pts.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])>3){pts.push(q);if(eng)eng.linhaPrevia(pts)}},true);
+  const fimLn=(e,chuta)=>{if(e.pointerId!==pid)return;e.stopPropagation();const P=pts;pts=null;pid=null;if(!eng)return;if(chuta&&P&&P.length>1)eng.linhaChute(P);else eng.linhaPrevia(null)};
+  A.addEventListener('pointerup',e=>fimLn(e,true),true);A.addEventListener('pointercancel',e=>fimLn(e,false),true);
+ }
  // ----- entrada: toque -----
  const I=()=>eng?eng.input:{};
  let jx=0,jy=0,kx=0,ky=0,padX=0,padY=0,joyId=null,jo={x:0,y:0};

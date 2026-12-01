@@ -167,6 +167,8 @@ const FR = {
   corner: ['Escanteio para o {T}.', 'Vai ter escanteio. Bola na área!'],
   goalkick: ['Tiro de meta.', 'Bola com o goleiro, tiro de meta.'],
   throw: ['Lateral para o {T}.', 'Bola pela lateral. Reposição do {T}.'],
+  falta: ['Falta! O árbitro marca para o {T}.', 'Apita o árbitro: falta.', 'Chegou atrasado. Falta para o {T}.'],
+  penalti: ['PÊNALTI! O árbitro aponta para a marca!', 'É pênalti para o {T}!'],
   cross: ['{J} cruza na área!', 'Lá vem o cruzamento de {J}!', 'Bola levantada na área!'],
   posse: ['{J} conduz pelo meio.', 'Com a bola, {J}.', '{J} procura espaço.', 'O {T} troca passes com calma.', '{J} levanta a cabeça e procura o companheiro.'],
   ataque: ['{J} avança perigosamente!', 'O {T} chega ao ataque com {J}!', '{J} entra na área!'],
@@ -225,6 +227,8 @@ function narraEv(ev) {
     case 'end': narraFala(f('end'), true); break;
     case 'corner': narraFala(f('corner')); break;
     case 'goalkick': if (performance.now() - narraUlt > 3000) narraFala(f('goalkick')); break;
+    case 'falta': narraFala(f('falta')); break;
+    case 'penalti': narraFala(f('penalti')); break;
     case 'throw': if (performance.now() - narraUlt > 4000 && Math.random() < .5) narraFala(f('throw')); break;
     case 'cross': if (performance.now() - narraUlt > 1500) narraFala(f('cross', { J: nomeCurto(ev.name) })); break;
   }

@@ -569,24 +569,30 @@
     // pênalti: mira (setinha) com o analógico/setas e força segurando CHUTE.
     // A força decide a altura: fraca = rasteira, média = meia altura, forte = alta, demais = por cima.
     function penKick() {
-      const p = M.teams[0].players[0], gk = M.teams[1].players[0], b = M.ball, pw = Math.max(.1, M.charge);
-      M.charge = 0;
-      const ty = HW + M.penAim * (GW / 2 - .3) + rnd(-1, 1) * p.st.shotErr * 3.5;
-      const sp = 15 + pw * 12, vz = pw < .3 ? .12 : .3 + Math.pow(pw - .3, 1.3) * 12.5;
-      p.x = b.x - .9; p.y = b.y;
-      M.state = 'play'; b.owner = p;
-      kick(p, L + .5 - b.x, ty - b.y, sp, vz);
+      const p = M.teams[0].players[0], pw = Math.max(.1, M.charge);
+      M.charge = 0; M.state = 'play'; M.ball.owner = p;
+      cobraPen(p, M.penAim, pw);
       M.tr.chutes++;
+    }
+    /* pênalti (arena e, desde a 11.1, partida): aim de -1,3 a 1,3 (±1 = colado na trave, do ponto de vista de quem
+       chuta, lado do mundo y), pw = força 0–1 (fraca rasteira, média meia altura, forte no alto, demais por cima) */
+    function cobraPen(p, aim, pw) {
+      const T = p.t, D = other(T), gk = D.players[0], b = M.ball, gx = T.side === 0 ? L : 0, dir = T.side === 0 ? 1 : -1;
+      const ty = HW + aim * (GW / 2 - .3) + rnd(-1, 1) * p.st.shotErr * 3.5 * (M.human === T.side && p === M.ctrl ? 1 : nvDe(T).chute);
+      const sp = 15 + pw * 12, vz = pw < .3 ? .12 : .3 + Math.pow(pw - .3, 1.3) * 12.5;
+      p.x = b.x - dir * .9; p.y = b.y;
+      kick(p, gx + dir * .5 - b.x, ty - b.y, sp, vz);
       // goleiro escolhe o canto na hora: às vezes lê o batedor, às vezes chuta no escuro, às vezes fica
-      const tl = (L - b.x) / Math.abs(b.vx || 1), zl = b.z + b.vz * tl - 4.9 * tl * tl;
+      const tl = Math.abs(gx - b.x) / Math.abs(b.vx || 1), zl = b.z + b.vz * tl - 4.9 * tl * tl;
       const lado = ty < HW - .9 ? -1 : ty > HW + .9 ? 1 : 0;
-      const le = Math.random() < .14 + gk.st.gk * .26;
+      const le = Math.random() < .14 + gk.st.gk * .26 + nvDe(D).gkDef;
       const esc = le ? lado : (Math.random() < .14 ? 0 : (Math.random() < .5 ? -1 : 1));
       const dy = HW + esc * 2.6, noAlvo = ty > GY1 && ty < GY2 && zl < GH, reach = Math.abs(ty - dy);
       const save = noAlvo && Math.random() < clamp(gk.st.gk + .14 - reach * .32 - (zl > 1.8 ? .22 : 0) - (sp - 20) * .012, .02, .85);
       b.shot = { by: p, decided: true, save, pega: save && Math.random() < .45, gk, cy: ty, dy, wide: !noAlvo };
-      if (esc) pose(gk, 'mergulho', .7, esc * -1); else pose(gk, 'alto', .5);
-      emit({ type: 'shot', team: 0, p: p.ref, name: p.name });
+      if (esc) pose(gk, 'mergulho', .7, esc * (D.side === 0 ? 1 : -1)); else pose(gk, 'alto', .5);
+      pose(p, 'chute', .5);
+      emit({ type: 'shot', team: T.side, p: p.ref, name: p.name });
     }
     function kickoff(side) {
       if (M.treino) return trReset();
@@ -636,7 +642,7 @@
       dx /= m; dy /= m;
       b.owner = null; b.vx = dx * sp; b.vy = dy * sp; b.vz = vz || 0; b.z = Math.max(b.z, .1);
       b.x = p.x + dx * .9; b.y = p.y + dy * .9;
-      b.last = p; b.tried = new Set(); b.perto = new Map(); b.px = b.x; b.py = b.y; p.cool = .35; b.passTo = null; b.shot = null; b.pf = null; b.cruz = false;
+      b.last = p; b.tried = new Set(); b.perto = new Map(); b.px = b.x; b.py = b.y; p.cool = .35; b.passTo = null; b.shot = null; b.pf = null; b.cruz = false; b.spin = 0;
       if (p.gkMao) p.gkMao = false;
       if (sp > 6) pose(p, sp > 20 ? 'chute' : 'passe', sp > 20 ? .5 : .34);   // perna acompanha o chute
       if (sp > 24) dust(p.x + dx * .5, p.y + dy * .5, 2, 1.2);
@@ -1461,8 +1467,29 @@
        arrumam em posições da jogada e os adversários ficam fora da zona proibida até a cobrança:
        lateral 5 m do cobrador, escanteio 9,15 m da bola e tiro de meta fora da área (e a 9,15 m da bola).
        Depois da cobrança tudo volta ao normal. */
+    /* 11.1: FALTAS. Parte dos botes da IA (mais por trás) e carrinhos que pegam o jogador em vez da bola são falta.
+       Apito, o jogador derrubado cai, "FALTA!" e, depois de ~1 s, a cobrança: dentro da área de quem fez a falta é
+       pênalti; perto do gol (até ~30 m, no último terço) é falta perigosa, com barreira a 9,15 m e o goleiro do outro
+       lado; longe, uma cobrança como as outras, com o adversário a 9,15 m. */
+    const FALTA_BOTE = .3;
+    function falta(autor, vitima) {
+      if (M.state !== 'play') return;
+      const T = vitima.t, b = M.ball, x = clamp(vitima.x, 1, L - 1), y = clamp(vitima.y, 1, W - 1);
+      const pen = fwd(autor.t, x) < AREA && Math.abs(y - HW) < AREAW;
+      vitima.stun = .9; autor.vx *= .3; autor.vy *= .3; b.owner = null; b.vx *= .2; b.vy *= .2; b.shot = null; b.passTo = null;
+      M.state = 'apito'; M.apito = { t: .95, tipo: pen ? 'penalti' : 'falta', T, x, y };
+      if (!M.fast) { M.f2 = pen ? 'PÊNALTI!' : 'FALTA!'; M.f2c = pen ? '#fca5a5' : '#fde047'; M.f2T = 1.1 }
+      emit({ type: pen ? 'penalti' : 'falta', team: T.side, autor: autor.name, vitima: vitima.name });
+    }
+    function apitoStep(dt) {
+      const A = M.apito, b = M.ball;
+      A.t -= dt;
+      all().forEach(p => { if (p.stun > 0) p.stun -= dt; p.vx *= .9; p.vy *= .9; p.x += p.vx * dt; p.y += p.vy * dt });
+      b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= .92; b.vy *= .92;
+      if (A.t <= 0) { M.apito = null; M.state = 'play'; bolaParada(A.tipo, A.T, A.x, A.y) }
+    }
     const AREA = 16.5, AREAW = 20.16;
-    const SP_NOME = { throw: 'LATERAL', corner: 'ESCANTEIO', goalkick: 'TIRO DE META' };
+    const SP_NOME = { throw: 'LATERAL', corner: 'ESCANTEIO', goalkick: 'TIRO DE META', falta: 'FALTA', penalti: 'PÊNALTI' };
     // ponto base de cada jogador na formação, para a bola em (bx) e o time atacando ou não
     function posBase(p, att, bx, by) {
       const T = p.t, tac = tacOf(T), fb = fwd(T, bx);
@@ -1485,6 +1512,12 @@
         const dd = p => hyp(p.x - bx, p.y - by), c = T.players.filter(pode).sort((a, q) => dd(a) - dd(q));
         const mei = c.find(p => p.row > 0 && p.row < T.lastRow);
         taker = mei && dd(mei) < dd(c[0]) + 7 ? mei : c[0];
+      } else if (tipo === 'falta' || tipo === 'penalti') {
+        if (tipo === 'penalti') { bx = wx(T, L - 11); by = HW } else { bx = x; by = y }
+        // cobrador: no pênalti ou na falta perigosa, o melhor batedor perto; senão, o mais perto
+        const dd = p => hyp(p.x - bx, p.y - by), c = T.players.filter(pode);
+        const perigo = tipo === 'penalti' || (hyp(wx(T, L) - bx, HW - by) < 30 && fwd(T, bx) > 72);
+        taker = (perigo ? c.filter(p => dd(p) < 32).sort((a, q) => q.st.s - a.st.s || dd(a) - dd(q))[0] : null) || c.sort((a, q) => dd(a) - dd(q))[0];
       } else {
         bx = wx(T, 5.5); by = HW + (y < HW ? -4.5 : 4.5);
         taker = T.players[0];
@@ -1496,9 +1529,18 @@
       // onde o cobrador fica: atrás da bola, na direção da cobrança
       let sx, sy;
       if (tipo === 'throw') { sx = bx; sy = by ? W + .45 : -.45 }
-      else { const tx = wx(T, tipo === 'corner' ? L - 12 : 40), ty = HW, d = hyp(tx - bx, ty - by) || 1; sx = bx - (tx - bx) / d * .75; sy = by - (ty - by) / d * .75 }
+      else { const tx = wx(T, tipo === 'corner' ? L - 12 : tipo === 'falta' || tipo === 'penalti' ? L : 40), ty = HW, d = hyp(tx - bx, ty - by) || 1; sx = bx - (tx - bx) / d * (tipo === 'penalti' ? 1.6 : .75); sy = by - (ty - by) / d * (tipo === 'penalti' ? 1.6 : .75) }
       const human = T.side === 0 && M.human === 0 && !M.demo && !M.fast && (!M.car || taker === M.car);
-      M.sp = { tipo, T, bx, by, sx, sy, taker, t: 0, human, pronto: 0 };
+      const perigo = tipo === 'falta' && hyp(wx(T, L) - bx, HW - by) < 30 && fwd(T, bx) > 72;
+      M.sp = { tipo, T, bx, by, sx, sy, taker, t: 0, human, pronto: 0, perigo };
+      // câmera às costas do cobrador (só na partida jogável, com zoom): o gol fica para cima na tela
+      if (human && M.zoomed && (perigo || tipo === 'penalti')) {
+        const gx = wx(T, L), ux = gx - bx, uy = HW - by, A = -Math.PI / 2 - Math.atan2(uy, ux), base = M.portrait ? -Math.PI / 2 : 0;
+        let r = A - base; while (r > Math.PI) r -= 2 * Math.PI; while (r < -Math.PI) r += 2 * Math.PI;
+        const m = hyp(ux, uy) || 1;
+        M.rotAlvo = r; M.camAlvo = [bx + ux / m * Math.min(9, m * .45), by + uy / m * Math.min(9, m * .45)];
+        M.penAim = 0; M.charge = 0; M.linha = null;
+      }
       M.state = 'sp';
       if (M.human === 0) { clearInput(true); if (human) M.ctrl = taker; else if (!M.car && T.side === 1) M.ctrl = nearestOwn(M.teams[0], bx, by) || M.ctrl }
       spPosicoes();
@@ -1542,6 +1584,38 @@
         const z = [[L - 1, HW - inw * (3.66 + .4)], [L - 6, HW - inw * 3], [L - 15.5, HW], [L - 20, HW + inw * 8]];
         z.forEach(([fx, y]) => { const m = deles.find(p => !usados.has(p) && p.row < O.lastRow); if (m) alvo(m, wx(T, fx), y, .9) });
         O.players.forEach(p => { if (!usados.has(p)) alvo(p, wx(T, 45 - (p.i % 2) * 6), HW + (p.by - HW) * .6, .8) });
+      } else if (tipo === 'penalti') {
+        // pênalti: todo mundo fora da área e da meia-lua; goleiro na linha
+        const gk = O.players[0]; alvo(gk, wx(T, L - .5), HW, .8);
+        [T, O].forEach(X => X.players.forEach((p, k) => {
+          if (usados.has(p)) return;
+          if (p.role === 'GOL') return alvo(p, wx(T, 40), HW, .7);
+          const lado = k % 2 ? 1 : -1; alvo(p, wx(T, L - 19.5 - (k % 3) * 2.3), HW + lado * (6 + (k % 4) * 4), .85);
+        }));
+      } else if (tipo === 'falta' && S.perigo) {
+        // falta perigosa: barreira a 9,15 m na linha da bola para o gol, cobrindo o lado da 1ª trave; goleiro do outro lado
+        const gx = wx(T, L), ux0 = gx - bx, uy0 = HW - by, um = hyp(ux0, uy0) || 1, ux = ux0 / um, uy = uy0 / um, vx = -uy, vy = ux;
+        const d = um, n = d < 20 ? 4 : d < 25 ? 3 : 2, lado = by < HW ? -1 : 1;   // lado da 1ª trave
+        const cx = bx + ux * 9.4, cy = by + uy * 9.4, desl = (vy * lado > 0 ? 1 : -1) * .5;
+        const deles = O.players.filter(p => p.role !== 'GOL').sort((a, c) => hyp(a.x - cx, a.y - cy) - hyp(c.x - cx, c.y - cy));
+        S.barreira = [];
+        for (let k = 0; k < n && k < deles.length; k++) { const o2 = (k - (n - 1) / 2) * .75 + desl, q = deles[k]; alvo(q, cx + vx * o2, cy + vy * o2, .95); S.barreira.push(q) }
+        S.wR = 9.4; S.wc = [cx + vx * desl, cy + vy * desl]; S.wl = n * .75 / 2 + .35;
+        const gk = O.players[0]; alvo(gk, wx(T, L - .7), clamp(HW - lado * 1.4, GY1 + .7, GY2 - .7), .8);
+        // atacantes na área e um para o toque curto; marcadores neles
+        const meus = T.players.filter(p => p.role !== 'GOL' && !usados.has(p)).sort((a, c) => c.row - a.row || c.st.s - a.st.s);
+        const pts = [[94, HW + 4], [95.5, HW - 4], [90, HW], [null]], atq = [];
+        pts.forEach((pt, i) => { const q = meus.find(p => !usados.has(p)); if (!q) return; if (pt[0] == null) alvo(q, bx - ux * 2 + vx * 4, by - uy * 2 + vy * 4, .9); else { alvo(q, wx(T, pt[0]), pt[1], .9); atq.push(q) } });
+        const marc = O.players.filter(p => p.role !== 'GOL' && !usados.has(p));
+        atq.forEach(q => { const m = marc.find(p => !usados.has(p)); if (m) alvo(m, q.tx + dirT * 1, q.ty, .9) });
+      } else if (tipo === 'falta') {
+        // falta longe do gol: opções em volta do cobrador (para frente, para os lados e para trás)
+        const meus = T.players.filter(p => p.role !== 'GOL');
+        const ops = [[bx + dirT * 12, by + (by < HW ? 6 : -6)], [bx + dirT * 2, by + (by < HW ? 11 : -11)], [bx - dirT * 9, by]];
+        const rec = [];
+        ops.forEach(([x, y]) => { const q = maisPerto(meus, x, y); if (q) { alvo(q, clamp(x, 3, L - 3), clamp(y, 3, W - 3), .95); rec.push(q) } });
+        const deles = O.players.filter(p => p.role !== 'GOL'), gO = O.side === 0 ? 0 : L;
+        rec.forEach(q => { const m = maisPerto(deles, q.tx, q.ty); if (m) { const d = hyp(gO - q.tx, HW - q.ty) || 1; alvo(m, q.tx + (gO - q.tx) / d * 1.8, q.ty + (HW - q.ty) / d * 1.8, .95) } });
       } else {
         // tiro de meta: zagueiros abertos na área, laterais e meias no campo, atacantes adiantados
         const meus = T.players.filter(p => p.role !== 'GOL').sort((a, c) => a.row - c.row);
@@ -1562,8 +1636,8 @@
         if (p.role === 'GOL') { alvo(p, wx(X, 3), HW, .7); return }
         const [x, y] = posBase(p, X === T, bx, by); alvo(p, x, y, .85);
       }));
-      // ninguém do adversário com alvo dentro da zona proibida
-      O.players.forEach(p => { const q = fora(p.tx, p.ty); p.tx = q[0]; p.ty = q[1] });
+      // ninguém do adversário com alvo dentro da zona proibida (no pênalti, ninguém além do batedor e do goleiro)
+      (tipo === 'penalti' ? M.ap : O.players).forEach(p => { if (p === S.taker || (tipo === 'penalti' && p === O.players[0])) return; const q = fora(p.tx, p.ty); p.tx = q[0]; p.ty = q[1] });
     }
     // empurra (x, y) para fora da zona proibida da bola parada atual
     const FQ = [0, 0];
@@ -1571,6 +1645,12 @@
       const S = M.sp; FQ[0] = x; FQ[1] = y;
       if (!S) return FQ;
       const cx = S.tipo === 'throw' ? S.sx : S.bx, cy = S.tipo === 'throw' ? S.sy : S.by, R = S.tipo === 'throw' ? 5 : 9.15;
+      if (S.tipo === 'penalti') {   // fora da área (do lado de quem defende) e da meia-lua
+        const T = S.T, fx = fwd(T, x);
+        if (fx > L - AREA - .4 && Math.abs(y - HW) < AREAW + .4) x = wx(T, L - AREA - .5);
+        const d = hyp(x - cx, y - cy); if (d < R) { const ux = (x - cx) / (d || 1), uy = (y - cy) / (d || 1); x = cx + ux * R; y = cy + uy * R; if (fwd(T, x) > L - AREA - .4) x = wx(T, L - AREA - .5) }
+        FQ[0] = x; FQ[1] = y; return FQ;
+      }
       const d = hyp(x - cx, y - cy);
       if (d < R) {
         let ux = (x - cx) / (d || 1), uy = (y - cy) / (d || 1);
@@ -1596,12 +1676,12 @@
         if (q === p || (q.role === 'GOL' && tipo !== 'goalkick')) return;
         if (q.role === 'GOL') return;
         const d = hyp(q.x - p.x, q.y - p.y);
-        if (d < 3.5 || d > (tipo === 'throw' ? 26 : tipo === 'corner' ? 42 : 55)) return;
+        if (d < 3.5 || d > (tipo === 'throw' ? 26 : tipo === 'corner' ? 42 : tipo === 'falta' ? 40 : 55)) return;
         // no escanteio vale o ponto para onde ele está correndo (o cruzamento vai para lá)
         const qx = tipo === 'corner' ? q.tx : q.x, qy = tipo === 'corner' ? q.ty : q.y;
         const op = livreEm(T, qx, qy), fq = fwd(T, qx), naArea = fq > 87.5 && Math.abs(qy - HW) < 18;
         let sc = Math.min(op, 8) * .6 - d * .04 + rnd(-.9, .9);
-        if (tipo === 'throw') { sc += (fwd(T, q.x) - fwd(T, p.x)) * .06; if (!linhaLivre(p, q.x, q.y, 1)) sc -= 3 }
+        if (tipo === 'throw' || tipo === 'falta') { sc += (fwd(T, q.x) - fwd(T, p.x)) * .06; if (!linhaLivre(p, q.x, q.y, 1)) sc -= 3 }
         else if (tipo === 'corner') { if (cruza || dx == null) sc += naArea ? 2.4 + (Math.abs(q.y - HW) < 6 ? 1 : 0) : (cruza ? -9 : d < 14 && op > 4 ? .6 : -4) }
         else { const curto = d < 24 && op > 6 && q.row === 0; sc += curto ? 2 : fq > 45 ? 1 + op * .1 : -1; if (curto && !linhaLivre(p, q.x, q.y, 1.4)) sc -= 4 }
         if (dx != null) { const dot = ((q.x - p.x) * dx + (q.y - p.y) * dy) / (d || 1); if (dot < .5) return; sc += dot * 3 }
@@ -1609,10 +1689,54 @@
       });
       return best;
     }
+    // fim da bola parada: jogo volta, câmera volta ao normal
+    function spFim(S) {
+      M.state = 'play'; M.sp = null; M.prot = .5; M.linha = null;
+      if (M.rotAlvo) { M.rotAlvo = 0; M.camAlvo = null }
+      if (S.barreira) S.barreira.forEach(q => { q.barreira = M.t + 1.2; pose(q, 'alto', .45) });   // a barreira pula
+      if (M.human === 0) clearInput(true);
+    }
+    // chute de falta com curva e altura (usado pela IA e pela linha desenhada)
+    function chuteFalta(p, ux, uy, v, vz, spin) {
+      const b = M.ball, S = M.sp;
+      p.x = S.sx; p.y = S.sy; p.vx = p.vy = 0;
+      b.x = S.bx; b.y = S.by; b.z = 0;
+      spFim(S);
+      kick(p, ux, uy, v, vz);
+      b.spin = spin; b.shot = { by: p, decided: false, save: false }; b.last = p; p.cool = .4;
+      pose(p, 'chute', .5);
+      if (p === M.car) M.cs.chutes++;
+      emit({ type: 'shot', team: p.t.side, p: p.ref, name: p.name });
+    }
+    /* IA na falta perigosa: testa combinações de direção, curva e altura com a física de verdade (simula) e escolhe
+       uma que passe da barreira e entre no gol, longe do goleiro; depois aplica o erro do batedor. Sem nenhuma boa,
+       toca curto ou cruza. */
+    function faltaIA(p) {
+      const S = M.sp, T = p.t, gx = wx(T, L) + (T.side === 0 ? .4 : -.4), gk = other(T).players[0];
+      let best = null;
+      [GY1 + .45, GY1 + 1.3, GY2 - 1.3, GY2 - .45].forEach(ty => [-7, -3.5, 0, 3.5, 7].forEach(spin => [[18, 0], [21, 0], [17, 1]].forEach(([v, baixo]) => {
+        // mira um pouco para o lado contrário da curva, para ela voltar para o alvo
+        const d = hyp(gx - S.bx, ty - S.by), aj = -spin * .045 * d / v, a = Math.atan2(ty - S.by, gx - S.bx) + aj;
+        const ux = Math.cos(a), uy = Math.sin(a), tw = S.wR / v;
+        const vz = baixo ? 1 : (2.3 + 4.9 * tw * tw) / tw;
+        const r = simula(S.bx, S.by, .1, ux * v, uy * v, vz, spin, gx, S.wR);
+        if (!r || r.cy < GY1 + .25 || r.cy > GY2 - .25 || r.zl > GH - .15) return;
+        // passa pela barreira? por cima (mais de 2,15 m) ou por fora dela (longe do centro da fila)
+        if (r.wz != null && r.wz < 2.15 && hyp(r.wx - S.wc[0], r.wy - S.wc[1]) < S.wl) return;
+        const sc = Math.abs(r.cy - gk.y) + (r.zl > 1.2 ? .6 : 0) + rnd(0, 1.2);
+        if (!best || sc > best.sc) best = { ux, uy, v, vz, spin, sc };
+      })));
+      if (!best || Math.random() < .12) return false;
+      const err = p.st.shotErr * nvDe(T).chute * 1.5, [ex, ey] = rotate(best.ux, best.uy, err * rnd(-1, 1));
+      chuteFalta(p, ex, ey, best.v * rnd(.97, 1.03), best.vz * rnd(.94, 1.06), best.spin * rnd(.85, 1.15));
+      return true;
+    }
     function spCobra(dx, dy, cruza) {
       const S = M.sp, p = S.taker, b = M.ball, tipo = S.tipo;
+      if (tipo === 'penalti') { p.x = S.sx; p.y = S.sy; b.x = S.bx; b.y = S.by; spFim(S); return cobraPen(p, rnd(-1, 1) * rnd(.4, 1.05), rnd(.4, .85)) }
+      if (tipo === 'falta' && S.perigo && dx == null && !cruza && !S.human && faltaIA(p)) return;
       const al = spAlvo(p, dx, dy, cruza) || spAlvo(p, null, null, false);
-      M.state = 'play'; M.sp = null; M.prot = .5;
+      spFim(S);
       p.x = S.sx; p.y = S.sy; p.vx = p.vy = 0;
       if (tipo === 'throw') {
         p.gkMao = false; b.owner = null; b.x = S.bx; b.y = S.by; b.z = 1.6;
@@ -1630,7 +1754,39 @@
         } else kick(p, wx(S.T, 60) - p.x, HW - p.y, 20, 7);
       }
       b.last = p; p.cool = .4;
-      if (M.human === 0) clearInput(true);
+    }
+    /* 11.1: falta desenhada pelo jogador. pts = pontos da linha em pixels do canvas (do começo ao fim do traço).
+       Direção = começo do traço; curva = quanto a linha vira do começo ao fim; força = tamanho do traço na tela;
+       altura automática: se a linha passa por cima da barreira, a bola sobe o suficiente para passar dela
+       (forte demais vai por cima do gol); se passa por fora, vai baixa. */
+    function chuteLinha(pts) {
+      const S = M.sp; if (!S || S.tipo !== 'falta' || !S.pronto || pts.length < 2) return false;
+      const W2 = pts.map(([x, y]) => telaMundo(x, y));
+      let comp = 0; for (let i = 1; i < pts.length; i++) comp += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      const minDim = Math.min(M.cv.width, M.cv.height);
+      if (comp < minDim * .05) return false;   // toque, não traço
+      // direção inicial (primeiros 30% do traço) e final (últimos 30%)
+      const em = f => { let acc = 0, alvo = comp * f; for (let i = 1; i < pts.length; i++) { const d = hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc + d >= alvo) return i; acc += d } return pts.length - 1 };
+      const i1 = em(.3), i2 = em(.7), A = W2[0], B = W2[i1], C = W2[i2], D = W2[W2.length - 1];
+      const a0 = Math.atan2(B[1] - A[1], B[0] - A[0]), a1 = Math.atan2(D[1] - C[1], D[0] - C[0]);
+      let vira = a1 - a0; while (vira > Math.PI) vira -= 2 * Math.PI; while (vira < -Math.PI) vira += 2 * Math.PI;
+      const pw = clamp((comp / minDim - .12) / .6, 0, 1), v = 16 + pw * 12;
+      const dist = clamp(hyp(D[0] - A[0], D[1] - A[1]) * 1.2, 12, 40), spin = clamp(vira * v * v / dist * .8, -9, 9);
+      const ux = Math.cos(a0), uy = Math.sin(a0);
+      // passa por cima da barreira? (direção inicial bate nela)
+      let vz = 1.1;
+      if (S.perigo && S.wc) {
+        const px = S.bx + ux * S.wR, py = S.by + uy * S.wR;
+        if (hyp(px - S.wc[0], py - S.wc[1]) < S.wl + .9) { const tw = S.wR / v; vz = (2.35 + 4.9 * tw * tw) / tw }
+      } else if (pw > .55) vz = 2 + (pw - .55) * 9;   // longe do gol: forte = bola alta (lançamento)
+      chuteFalta(S.taker, ux, uy, v, vz, spin);
+      return true;
+    }
+    // pixels do canvas -> metros (inverso de toS, com a rotação da câmera)
+    function telaMundo(X, Y) {
+      if (M._c == null) eixo();
+      const dx = (X - M.cv.width / 2) / M.s, dy = (Y - M.cv.height / 2 - M._off) / (M.s * M._ty);
+      return [M.camX + M._c * dx + M._n * dy, M.camY - M._n * dx + M._c * dy];
     }
     function spStep(dt) {
       const S = M.sp, b = M.ball, p = S.taker, I = M.input;
@@ -1648,19 +1804,30 @@
       if (b.owner === p && p.gkMao) { b.x = p.x + p.fx * .4; b.y = p.y + p.fy * .4; b.z = 1.05 } else { b.x = S.bx; b.y = S.by; b.z = 0 }
       moverJogadores(dt, true);
       colisoes();
-      // zona proibida: adversário nunca entra (nem empurrado)
-      other(S.T).players.forEach(q => { const f = fora(q.x, q.y); q.x = f[0]; q.y = f[1] });
+      // zona proibida: adversário nunca entra (nem empurrado); no pênalti vale para todos menos batedor e goleiro
+      (S.tipo === 'penalti' ? M.ap : other(S.T).players).forEach(q => { if (q === p || (S.tipo === 'penalti' && q === other(S.T).players[0])) return; const f = fora(q.x, q.y); q.x = f[0]; q.y = f[1] });
       p.x = clamp(p.x, -.6, L + .6); p.y = clamp(p.y, -.6, W + .6);
       if (!S.pronto) { if (S.t > 6) { p.x = S.sx; p.y = S.sy } return }
       const espera = S.t - S.pronto, minE = S.tipo === 'throw' ? .7 : .9;
       if (S.human) {
         if (M.human === 0) { M.ctrl = p; I.sw = false }
         const im = hyp(I.x, I.y), dx = im > .25 ? I.x / im : null, dy = im > .25 ? I.y / im : null;
+        if (S.tipo === 'penalti') {
+          // mira com o direcional (para os lados da tela) e força segurando CHUTE, como na arena
+          const lat = S.T.side === 0 ? I.y : -I.y;
+          M.penAim = clamp((M.penAim || 0) + lat * dt * 1.5, -1.3, 1.3);
+          if (I.shootHeld) M.charge = Math.min(1, M.charge + dt / 1.1);
+          if (espera > .35 && I.shoot && M.charge > .02) { const pw = Math.max(.1, M.charge); M.charge = 0; I.shoot = false; p.x = S.sx; p.y = S.sy; b.x = S.bx; b.y = S.by; spFim(S); return cobraPen(p, M.penAim, pw) }
+          I.pass = I.thru = I.cross = I.shoot = I.shootPress = false;
+          if (espera > 15) { spFim(S); return cobraPen(p, rnd(-1, 1), .6) }
+          return;
+        }
+        if (S.tipo === 'falta' && M.linhaFim) { const L2 = M.linhaFim; M.linhaFim = null; if (chuteLinha(L2)) return }
         if (espera > .35 && I.cross) { I.cross = false; return spCobra(dx, dy, S.tipo === 'corner') }
         if (espera > .35 && (I.pass || I.thru)) { I.pass = I.thru = false; return spCobra(dx, dy, false) }
         if (espera > .35 && (I.shoot || I.shootPress)) { I.shoot = I.shootPress = false; return spCobra(dx, dy, S.tipo === 'corner') }
         I.pass = I.thru = I.cross = I.shoot = I.shootPress = false;
-        if (espera > 9) return spCobra(null, null, false);
+        if (espera > (S.tipo === 'falta' ? 15 : 9)) return spCobra(null, null, false);
         return;
       }
       // IA: espera o time se arrumar (ou um tempo máximo) e cobra
@@ -1719,7 +1886,10 @@
           if (!p.slid && b.owner && b.owner.t !== p.t && !b.owner.gkMao && hyp(b.owner.x - p.x, b.owner.y - p.y) < 1.9) {
             p.slid = true;
             const ch = clamp(.62 + (p.st.tk - b.owner.st.dr) * .06 + p.st.forca - b.owner.st.forca - (b.owner.safe > 0 ? .15 : 0), .25, .9);
-            if (Math.random() < ch) { const o2 = b.owner; o2.stun = .6; take(p); dust(p.x, p.y, 2, 1.2); emit({ type: 'tackle', team: p.t.side }) }
+            // 11.1: carrinho que erra a bola e pega o jogador é falta; certo, mas por trás, às vezes também
+            const o2 = b.owner, tras = ((p.x - o2.x) * o2.fx + (p.y - o2.y) * o2.fy) < -.3;
+            if (Math.random() < ch) { if (!M.treino && tras && Math.random() < .35) falta(p, o2); else { o2.stun = .6; take(p); dust(p.x, p.y, 2, 1.2); emit({ type: 'tackle', team: p.t.side }) } }
+            else if (!M.treino && Math.random() < .5 + (tras ? .3 : 0)) falta(p, o2);
           }
           if (p.slide <= 0 && !p.slid) p.stun = .45;
         } else {
@@ -1907,6 +2077,7 @@
       }
       if (M.state === 'sp') { if (M.human === 0 && !M.sp.human) clearInput(true); return spStep(dt) }
       if (M.state === 'entrada') return entradaStep(dt);
+      if (M.state === 'apito') { if (M.human === 0) clearInput(true); return apitoStep(dt) }
       fantasmas(dt);
       if (M.state !== 'play') {
         M.hold -= dt;
@@ -1964,8 +2135,12 @@
           if (M.human === o2.t.side && o2 === M.ctrl) rate *= .7;
           rate *= clamp(1 + q.st.forca - o2.st.forca, .7, 1.3);
           if (o2.safe > 0) rate *= .3;
+          // 11.1: chegada atrasada por trás, correndo: às vezes é falta mesmo sem o bote dar certo
+          if (!M.treino && q.role !== 'GOL' && dq < 1.05 && fr2 < -.2 && hyp(q.vx, q.vy) > 3 && Math.random() < .5 * dt * nvDe(q.t).press) return falta(q, o2);
           if (Math.random() < rate * dt) {
             if (q.role === 'GOL') { pose(q, 'pegaChao', .5); take(q); o2.stun = .3; emit({ type: 'save', team: q.t.side, gk: q.name, shooter: o2.name }); return }
+            // 11.1: parte dos botes vira falta (bem mais quando chega por trás)
+            if (!M.treino && Math.random() < FALTA_BOTE + (fr2 < -.3 ? .3 : 0)) return falta(q, o2);
             if (Math.random() < .55) take(q);
             else { const a = rnd(0, 6.283); kick(o2, Math.cos(a), Math.sin(a), 5, 0); o2.cool = .5 }
             o2.stun = .35; emit({ type: 'tackle', team: q.t.side });
@@ -1981,6 +2156,8 @@
         if (p.gkMao) { if (p.pega > 0) p.pega -= dt; b.z = 1.05 * (1 - Math.max(0, p.pega || 0) / .5) } else b.z = 0;
       } else {
         b.px = b.x; b.py = b.y;   // 11.0: posição anterior, para medir o trajeto no domínio
+        // 11.1: bola com efeito (cobrança de falta) faz curva: aceleração de lado, que vai diminuindo
+        if (b.spin) { const v = hyp(b.vx, b.vy) || 1; b.vx += -b.vy / v * b.spin * dt; b.vy += b.vx / v * b.spin * dt; b.spin *= Math.max(0, 1 - (b.z > .05 ? .35 : 2.5) * dt); if (Math.abs(b.spin) < .05) b.spin = 0 }
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 9.8 * dt;
         if (b.z <= 0) { b.z = 0; if (b.vz < -1.6) b.vz = -b.vz * .45; else b.vz = 0 }
         const f = b.z > .05 ? .08 : FR, k = Math.max(0, 1 - f * dt);
@@ -1998,17 +2175,36 @@
         else M.trIdle = 0;
       }
     }
+    /* 11.1: simula a trajetória da bola (mesma física do passo: gravidade, atrito no ar e no chão, quique e efeito)
+       até cruzar a linha x = lx. Usada pelo goleiro (bola com curva) e pela IA para escolher a cobrança de falta.
+       wx0/wR: se dado, devolve também a altura e o desvio lateral da bola ao passar a distância wR do ponto inicial. */
+    function simula(x, y, z, vx, vy, vz, spin, lx, wR) {
+      const dt = 1 / 60, x0 = x, y0 = y;
+      let t = 0, wz = null, wy = null, wxp = null;
+      for (let i = 0; i < 240; i++) {
+        if (spin) { const v = hyp(vx, vy) || 1; vx += -vy / v * spin * dt; vy += vx / v * spin * dt; spin *= Math.max(0, 1 - (z > .05 ? .35 : 2.5) * dt) }
+        const px = x, py = y;
+        x += vx * dt; y += vy * dt; z += vz * dt; vz -= 9.8 * dt; t += dt;
+        if (z <= 0) { z = 0; vz = vz < -1.6 ? -vz * .45 : 0 }
+        const fr = z > .05 ? .08 : FR, k = Math.max(0, 1 - fr * dt); vx *= k; vy *= k;
+        if (wR && wz == null && hyp(x - x0, y - y0) >= wR) { wz = z; wy = y; wxp = x }
+        if ((px - lx) * (x - lx) <= 0) return { tl: t, cy: y, zl: z, wz, wy, wx: wxp };
+        if (hyp(vx, vy) < .5) break;
+      }
+      return null;
+    }
     function saves() {
       const b = M.ball, sh = b.shot;
       if (!sh) return;
       const D = other(sh.by.t), gk = D.players[0], lineX = D.side === 0 ? 0 : L;
       if (!sh.decided) {
         if (Math.sign(lineX - b.x) !== Math.sign(b.vx) || Math.abs(b.vx) < 1) { b.shot = null; return }
-        const tl = (lineX - b.x) / b.vx, cy = b.y + b.vy * tl;
+        let tl = (lineX - b.x) / b.vx, cy = b.y + b.vy * tl, zcur = null;
+        if (b.spin) { const r = simula(b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, lineX); if (r) { tl = r.tl; cy = r.cy; zcur = r.zl } }
         sh.decided = true; sh.gk = gk; sh.cy = cy;
         // mergulho quando a bola vai longe dele
         if (Math.abs(cy - gk.y) > 1.3 && cy > GY1 - 1 && cy < GY2 + 1) pose(gk, 'mergulho', Math.min(.7, Math.max(.35, tl + .25)), (cy > gk.y ? 1 : -1) * (D.side === 0 ? 1 : -1));
-        const zl = b.z + b.vz * tl - 4.9 * tl * tl;
+        const zl = zcur != null ? zcur : b.z + b.vz * tl - 4.9 * tl * tl;
         if (cy > GY1 - .3 && cy < GY2 + .3 && zl < GH + .3) {
           /* 11.0: defesa pelo alcance físico. Antes era uma fórmula plana: chute fraco e central entrava 1 vez em 4,
              e o goleiro nem precisava conseguir chegar na bola. Agora: tempo até a bola chegar menos a reação
@@ -2066,10 +2262,11 @@
         const aim = b.passTo === p;
         const corta = b.last && b.last.t !== p.t && (b.passTo || b.shot) && p.role !== 'GOL';
         const r = p.role === 'GOL' && fwd(p.t, b.x) < 16.5 ? 1.5 : aim ? 1.55 + p.st.s * .07 : corta ? 1.15 + p.st.tk * .07 + (sp < 9 ? .25 : 0) : sp < 6 ? 1.3 : 1.05;
-        if (b.z > (p.role === 'GOL' ? 2.4 : aim ? 1.45 : 1.1)) return;
+        if (b.z > (p.role === 'GOL' ? 2.4 : aim ? 1.45 : p.barreira > M.t ? 2.05 : 1.1)) return;
         // companheiro que não é o alvo não "rouba" o passe no meio do caminho
         if (b.passTo && !aim && b.passTo.t === p.t && sp > 5 && hyp(b.passTo.x - b.x, b.passTo.y - b.y) < 14) return;
         const d = segDist(px, py, b.x, b.y, p.x, p.y);
+        if (p.barreira > M.t && b.z > 2.05) return;   // barreira pula até ~2 m
         // saiu do raio depois de chegar perto: a tentativa vale pela menor distância que teve
         if (d > r) { if (corta && perto.has(p) && resolveCorte(p, perto.get(p), r, sp)) { b.interc = true; if (d < gd) { got = p; gd = d } } return }
         if (b.shot && b.shot.gk === p && !b.shot.save) return;
@@ -2721,6 +2918,13 @@
       dt = dt || 0;
       layout();
       const g = M.ctx, s = M.s, b = M.ball;
+      // 11.1: giro suave da câmera para a cobrança de falta/pênalti e de volta
+      if (M.rotAlvo != null && M.zoomed) {
+        let d = M.rotAlvo - (M.rot || 0); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        M.rot = Math.abs(d) < .003 ? M.rotAlvo : (M.rot || 0) + d * Math.min(1, dt * 3.2);
+        if (!M.rotAlvo && !M.rot) M.rotAlvo = null;
+        M.needDraw = true;
+      } else if (!M.zoomed) M.rot = 0;
       camera(false);
       // tremida da câmera no gol
       const cx0 = M.camX, cy0 = M.camY;
@@ -2815,11 +3019,22 @@
       }
       M.camX = cx0; M.camY = cy0;
       if (M.clima === 'chuva' && !M.demo) chuva(g, dt);
-      if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && M.sp.tipo === 'throw') && M.state !== 'entrada') drawMini(g);
+      if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && (M.sp.tipo === 'throw' || (M.sp.human && (M.sp.tipo === 'falta' || M.sp.tipo === 'penalti')))) && M.state !== 'entrada' && !M.rot) drawMini(g);
       if (M.treino && M.state === 'pen') desenhaPen(g);
       if (M.state === 'ko' && M.human === 0 && M.koSide === 0 && !M.demo && (!M.car || M.koK === M.car)) avisoSaida(g);
       if (M.state === 'entrada') faixaEntrada(g);
-      if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto) avisoSaida(g, M.sp.tipo === 'corner' ? 'PASSE: TOQUE CURTO · CHUTE: CRUZAR' : 'TOQUE PASSE PARA COBRAR O ' + (M.sp.tipo === 'throw' ? 'LATERAL' : 'TIRO DE META'), .2);
+      if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto && M.sp.tipo === 'penalti') desenhaPen(g);
+      if (M.linha && M.linha.length > 1) {
+        // traço da falta: linha amarela com brilho e ponta de seta
+        const P = M.linha, d = M.dpr || 1;
+        g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 9 * d; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+        g.strokeStyle = '#fde047'; g.lineWidth = 5 * d; g.stroke();
+        const [x1, y1] = P[P.length - 1], [x0, y0] = P[Math.max(0, P.length - 4)], a = Math.atan2(y1 - y0, x1 - x0);
+        g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(x1 + Math.cos(a) * 12 * d, y1 + Math.sin(a) * 12 * d); g.lineTo(x1 + Math.cos(a + 2.4) * 11 * d, y1 + Math.sin(a + 2.4) * 11 * d); g.lineTo(x1 + Math.cos(a - 2.4) * 11 * d, y1 + Math.sin(a - 2.4) * 11 * d); g.fill();
+        g.restore();
+      }
+      if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto && M.sp.tipo !== 'penalti') avisoSaida(g, M.sp.tipo === 'corner' ? 'PASSE: TOQUE CURTO · CHUTE: CRUZAR' : M.sp.tipo === 'falta' ? (M.linha ? 'SOLTE PARA CHUTAR' : 'DESENHE O CHUTE COM O DEDO · PASSE: TOQUE CURTO') : 'TOQUE PASSE PARA COBRAR O ' + (M.sp.tipo === 'throw' ? 'LATERAL' : 'TIRO DE META'), .2);
       drawFx(g, dt);
       const w = M.cv.width, h = M.cv.height;
       if (M.flashT > 0 && M.flash && !M.demo) {
@@ -2880,6 +3095,12 @@
       // 11.1: muda o nível da IA no meio da partida (vale dali em diante); nivelMin guarda o menor usado no jogo
       setNivel(n) { n = +n; if (!NIVEIS[n]) return; M.nivel = n; M.nivelMin = Math.min(M.nivelMin, n); M.teams[1].nv = NIVEIS[n] },
       nivel: () => M.nivel, nivelMin: () => M.nivelMin,
+      // 11.1: linha da cobrança de falta (pixels do canvas): prévia enquanto arrasta e o traço final ao soltar
+      linhaPrevia(pts) { M.linha = pts && pts.length ? pts : null; M.needDraw = true },
+      linhaChute(pts) { M.linha = null; M.linhaFim = pts },
+      desenhaFalta: () => !!(M.state === 'sp' && M.sp && M.sp.human && M.sp.tipo === 'falta' && M.sp.pronto),
+      // depuração/testes: força uma falta do jogador i do lado a sobre o jogador j do outro lado, em (x, y)
+      _falta(a, i, j, x, y) { const A = M.teams[a].players[i], V = M.teams[1 - a].players[j]; if (!A || !V) return; M.state = 'play'; V.x = x; V.y = y; falta(A, V) },
       pularEntrada() { if (M.state === 'entrada') { entradaFim(); M.needDraw = true } },
       emEntrada: () => M.state === 'entrada',
       M, start() { kickoff(0); if (M.cv && !M.demo && !M.treino && o.entrada !== false) entradaInicia(); emit({ type: 'start' }); if (M.cv) M.raf = global.requestAnimationFrame(frame); return api },
