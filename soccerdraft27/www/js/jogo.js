@@ -1,4 +1,4 @@
-const VERSAO='Beta 10.3';
+const VERSAO='Beta 11.0';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -805,18 +805,53 @@ function engSounds(ev,mine){
  else if(ev.type=='whistle')SFX.whistle(false);
  else if(ev.type=='start')SFX.kickoff();
  else if(ev.type=='hino')SFX.hino();
+ else if(ev.type=='troca'){SFX.whistle(false);setTimeout(entradaUI,0)}
  else if(ev.type=='end')SFX.whistleEnd();
  else if(ev.type=='tackle'&&mine)SFX.crowd();
 }
-/* 11.0: botão "Pular" da entrada em campo (e tocar no campo também pula). Some sozinho quando a entrada acaba;
-   se a partida for fechada no meio da entrada, o hino para. */
+/* 11.0: botão "Pular" da entrada em campo e da substituição (tocar no campo também pula). Some sozinho quando a
+   animação acaba; se a partida for fechada no meio da entrada, o hino para. */
 function entradaUI(){
- const e=eng;if(!e||!e.emEntrada||!e.emEntrada())return;
+ const e=eng;if(!e||!e.emEntrada||!(e.emEntrada()||e.emTroca()))return;
  const cv=e.M.cv,box=cv&&cv.parentElement;if(!box)return;
  let bt=box.querySelector('.pularEnt');if(!bt){bt=document.createElement('button');bt.className='chip on pularEnt';bt.innerHTML='⏭ Pular';box.appendChild(bt)}
- const pula=ev=>{if(ev)ev.preventDefault();if(eng===e&&e.emEntrada()){SFX.click();e.pularEntrada()}};
+ const ativo=()=>e.emEntrada()||e.emTroca();
+ const pula=ev=>{if(ev)ev.preventDefault();if(eng===e&&ativo()){SFX.click();e.pular()}};
  bt.onclick=pula;cv.addEventListener('pointerdown',pula);
- const t=setInterval(()=>{if(eng!==e||!e.emEntrada()){clearInterval(t);bt.remove();cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}},200);
+ const t=setInterval(()=>{if(eng!==e||!ativo()){clearInterval(t);bt.remove();cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}},200);
+}
+/* 11.0: substituições da IA. Antes o adversário nunca trocava (nem tinha banco). Agora ele faz de 1 a 3 trocas entre
+   os 60 e os 88 minutos, tirando o jogador de linha mais fraco e pondo um reserva da mesma posição.
+   Banco: no Manager, o elenco do clube adversário (quem não começou jogando); nos outros modos, reservas gerados com
+   força parecida com a do time. Cada troca passa pela mesma animação da troca do jogador (partida parada). */
+function iaBanco(){
+ if(!opp||!Array.isArray(opp.players))return [];
+ if(lgCtx&&lgCtx.mgr&&typeof MG!=='undefined'&&MG&&opp.cid!=null&&mgClub(opp.cid)){
+  const xi=new Set(opp.players.map(p=>p.mid));
+  return mgClub(opp.cid).squad.map(mgPl).filter(p=>p&&!xi.has(p.id)).sort((a,b)=>b.ovr-a.ovr).slice(0,7).map(p=>({name:p.nome,s:estr(p.ovr),role:p.pos,fid:p.fid,mid:p.id}));
+ }
+ const avg=opp.players.reduce((a,p)=>a+(p.s||1),0)/opp.players.length;
+ return ['DEF','MEI','MEI','ATA','ATA'].map(role=>({name:uname(),role,s:Math.max(1,Math.min(5,Math.round(avg-.6+Math.random()))),fid:Math.random()*1e6|0}));
+}
+function iaSubs(e,aviso){
+ if(!e||!e.M||e.M.treino||(lgCtx&&lgCtx.arena))return;
+ const banco=iaBanco();if(!banco.length)return;
+ const n=Math.min(banco.length,1+(Math.random()*3|0)),mins=[...Array(n)].map((_,k)=>60+k*9+(Math.random()*7|0));
+ const saiu=new Set(),entrou=new Set();let feitos=0;
+ const t=setInterval(()=>{
+  if(eng!==e||e.ended()){clearInterval(t);return}
+  if(feitos>=n){clearInterval(t);return}
+  if(e.minute()<mins[feitos]||e.emTroca()||e.emEntrada()||e.isPaused())return;
+  const T=e.M.teams[1];
+  const cand=T.players.filter(p=>p.role!=='GOL'&&!saiu.has(p.i)).sort((a,b)=>a.st.s-b.st.s);
+  const sai=cand[0];if(!sai){clearInterval(t);return}
+  const livres=banco.filter(b=>!entrou.has(b));
+  const ent=livres.find(b=>b.role===sai.role)||livres.find(b=>b.role!=='GOL');if(!ent){clearInterval(t);return}
+  entrou.add(ent);saiu.add(sai.i);feitos++;
+  const nomeSai=sai.name;
+  e.sub(1,sai.i,{name:ent.name,s:ent.s,ref:ent});
+  if(aviso)aviso(`🔄 ${esc(opp.name)}: entra ${esc(ent.name)}, sai ${esc(nomeSai)}`);
+ },400);
 }
 // cena de partida (torcida) x menus (música)
 function syncMusic(){SFX.setMatch(!!eng||!!SO)}
@@ -909,7 +944,7 @@ function showLive(){
  $('#subp').innerHTML=`<div class='card2'><div class='lbl' style='margin:0 0 6px'>Entra ${esc(b.name)}. Quem sai?</div>`+cur.map((p,i)=>({p,i})).map(x=>`<button class='item2 pickb' data-so='${bi}:${x.i}'><span class='nm'><b>${esc(x.p.name)}</b><small>${x.p.role} · ${stars(x.p.s)}</small></span></button>`).join('')+cancel+`</div>`;
  },
  subDo(bi,ci){
- SFX.whistle(false);const old=cur[ci],b=bn[bi];
+ const old=cur[ci],b=bn[bi];
  const effS=effStars(b.p,old.role);
  cur[ci]={...b.p,role:old.role,s:effS};
  if(eng)eng.sub(0,ci,{name:b.p.name,s:effS,ref:cur[ci]});
@@ -934,7 +969,7 @@ function showLive(){
  SFX.whistle(true);
  marcaJogoTorneio();
  eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),onEvent,onEnd:end});
- eng.setSpeed(SP[sp]);eng.start();syncMusic();entradaUI();
+ eng.setSpeed(SP[sp]);eng.start();syncMusic();entradaUI();iaSubs(eng,txt=>add(eng?eng.minute():1,txt,0,0));
  timer=setInterval(()=>{if(!eng)return;crowdTension();$('#clk').textContent=eng.clock();$('#pg').style.width=(eng.M.t/eng.M.dur*100)+'%'},150);
 }
 
@@ -1134,7 +1169,7 @@ function showPlay(){
  eng=Campo.create({canvas:$('#arcv'),human:true,treino:lgCtx&&lgCtx.arena?{modo:lgCtx.modo}:null,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,camera:opts.camCar||'bola',maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),vig:false,zoom:zoomTela(),home:teamDef(true),away:teamDef(false),duration:playMin*60,
  onEvent:ev=>{engSounds(ev,ev.team===0);if(ev.type=='goal'){evs.push({m:ev.min,me:ev.team===0?1:0,n:ev.name,a:ev.ast||null});if(hudCfg.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ev.team===0?[60,40,120]:80)}catch(e){}}else if(ev.type=='kick'&&ev.power<18&&!engMute)SFX.click()},
  onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur()});
- eng.start();syncMusic();entradaUI();
+ eng.start();syncMusic();entradaUI();iaSubs(eng);
  };
  let optPrev='intro';
  const backFromOpts=()=>{menu=optPrev;if(optPrev=='pause'){ov(null);pauseMenu()}else intro()};
@@ -1159,7 +1194,7 @@ function showPlay(){
   subTela({cur:subCur,bn:subBn,sobra:()=>subsLeft,
    onTatica:k=>{SFX.click();tactic=k;if(eng)eng.setTactic(0,k)},
    onTroca:(bi,ci)=>{
-    SFX.whistle(false);const old=subCur[ci],b=subBn[bi],effS=effStars(b.p,old.role);
+    const old=subCur[ci],b=subBn[bi],effS=effStars(b.p,old.role);
     subCur[ci]={...b.p,role:old.role,base:b.p.s,s:effS};
     if(eng)eng.sub(0,ci,{name:b.p.name,s:effS,ref:subCur[ci]});
     b.used=true;usedIds.add(b.p.id);subsLeft--;

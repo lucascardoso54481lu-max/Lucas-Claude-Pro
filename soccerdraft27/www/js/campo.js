@@ -446,7 +446,7 @@
   function create(o) {
     const M = {
       teams: [], ball: { x: HL, y: HW, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: null, passTo: null, shot: null, tried: null },
-      t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, dur: o.duration || 120, hinoD: clamp(+o.hino || 7, 3, 45), score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
+      t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, subQ: [], dur: o.duration || 120, hinoD: clamp(+o.hino || 7, 3, 45), score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
       prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false, cross: false },
       // buffer de comandos: um toque vale por alguns décimos de segundo (passe/chute de primeira)
       buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, skipRel: false },
@@ -1770,14 +1770,63 @@
         M.entF = 'hino'; M.entFT = 0; emit({ type: 'hino', dur: M.hinoD });
       } else if (F === 'hino' && t > M.hinoD) { M.entF = 'posicoes'; M.entFT = 0; M.ap.forEach(p => { p.sx = p.x; p.sy = p.y }); emit({ type: 'hinoFim' }) }
     }
-    /* 10.3: substituição em campo: quem sai caminha até a lateral e some; quem entra aparece com um destaque
-       (anel verde e nome), e uma placa de substituição desce no alto da tela por cerca de 2 s */
-    function subAnim(q, velho) {
-      const ghost = { t: q.t, i: q.i, role: q.role, ref: velho.ref, name: velho.name, num: q.num, x: q.x, y: q.y, vx: 0, vy: (q.y < HW ? -1 : 1) * 2.6, fx: 0, fy: q.y < HW ? -1 : 1, anim: 0, dir: q.dir || 1, poseT: 0, stun: 0, slide: 0, corre: true, amL: 0, t0: M.vt || 0 };
-      (M.subFx || (M.subFx = [])).push(ghost);
-      q.subT0 = M.vt || 0;
-      M.subBan = { t0: M.vt || 0, sai: velho.name, entra: q.name, cor: q.t.kit.a };
-      M.needDraw = true;
+    /* 11.0: substituição com a partida parada (estado 'troca'). O relógio, o placar e a bola ficam congelados:
+       quem sai caminha até a lateral mais próxima e some; quem entra sai do banco (meio da lateral de baixo) e corre
+       até o lugar de quem saiu. No fim, tudo volta exatamente como estava (bola com o mesmo dono, mesma posição e
+       velocidade). Troca pedida durante bola parada, saída de bola, gol ou intervalo espera o jogo voltar a rolar.
+       Simulação rápida (pular para o fim): a troca é aplicada na hora, sem animação. */
+    function aplicaSub(side, i, p) {
+      const q = M.teams[side].players[i]; if (!q) return null;
+      const velho = { ref: q.ref, name: q.name };
+      q.name = p.name; q.ref = p.ref || p; q.st = stOf(p); q.st.spd *= M.rit;
+      return { q, velho };
+    }
+    function trocaInicia() {
+      const lista = M.subQ.splice(0), b = M.ball;
+      const congela = { b: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, v: M.ap.map(p => [p.vx, p.vy]) };
+      const itens = [];
+      lista.forEach(({ side, i, p }) => {
+        const r = aplicaSub(side, i, p); if (!r) return;
+        const q = r.q, linhaY = q.y < HW ? -1.6 : W + 1.6;
+        const ghost = { t: q.t, i: q.i, role: q.role, ref: r.velho.ref, name: r.velho.name, num: q.num, x: q.x, y: q.y, vx: 0, vy: 0, fx: 0, fy: linhaY < 0 ? -1 : 1, anim: 0, dir: q.dir || 1, poseT: 0, stun: 0, slide: 0, corre: true, amL: 0, sx: q.x, sy: q.y, gy: linhaY };
+        const bx = HL + (q.t.side ? 3 : -3) + itens.length * 1.2, by = W + .9;
+        itens.push({ q, ghost, ox: q.x, oy: q.y, bx, by });
+        q.x = bx; q.y = by; q.alfa = 0; q.subT0 = null;
+        M.subBan = { t0: M.vt || 0, sai: r.velho.name, entra: q.name, cor: q.t.kit.a };
+      });
+      if (!itens.length) return;
+      const dmax = Math.max(...itens.map(it => hyp(it.ox - it.bx, it.oy - it.by)));
+      M.troca = { itens, congela, t: 0, D: clamp(dmax / 12, 1.6, 2.6), cx: itens[0].ox, cy: itens[0].oy };
+      M.subFx = itens.map(it => it.ghost);
+      M.prevState = M.state; M.state = 'troca';
+      M.ap.forEach(p => { p.vx = p.vy = 0 });
+      emit({ type: 'troca', team: itens[0].q.t.side });
+    }
+    function trocaStep(dt) {
+      const T = M.troca, b = M.ball, k = clamp((T.t += dt) / T.D, 0, 1), e = k * k * (3 - 2 * k);
+      T.itens.forEach(it => {
+        const q = it.q, nx = it.bx + (it.ox - it.bx) * e, ny = it.by + (it.oy - it.by) * e;
+        q.vx = (nx - q.x) / dt; q.vy = (ny - q.y) / dt; q.x = nx; q.y = ny; q.alfa = clamp(k * 4, 0, 1);
+        const v = hyp(q.vx, q.vy); if (v > .6) { q.fx = q.vx / v; q.fy = q.vy / v }
+        // quem sai: caminha (no máximo 4 m/s) para a lateral e some no fim
+        const gh = it.ghost, gx = gh.sx, gy = gh.sy + (gh.gy - gh.sy) * Math.min(1, T.t * 4 / (Math.abs(gh.gy - gh.sy) || 1));
+        gh.vy = (gy - gh.y) / dt; gh.x = gx; gh.y = gy; gh.alfa = clamp((T.D - T.t) / .5, 0, 1);
+      });
+      T.cx = T.itens[0].q.x; T.cy = T.itens[0].q.y;
+      // todo o resto parado; a bola fica onde estava
+      M.ap.forEach(p => { if (!T.itens.some(it => it.q === p)) { p.vx = p.vy = 0 } });
+      const C = T.congela.b; b.x = C.x; b.y = C.y; b.z = C.z;   // a bola fica parada onde estava (mesmo se o dono saiu)
+      if (k >= 1) trocaFim();
+    }
+    function trocaFim() {
+      const T = M.troca; if (!T) return;
+      T.itens.forEach(it => { const q = it.q; q.x = it.ox; q.y = it.oy; q.alfa = null; q.subT0 = M.vt || 0 });
+      M.ap.forEach((p, i) => { p.vx = T.congela.v[i][0]; p.vy = T.congela.v[i][1] });
+      const b = M.ball, C = T.congela.b;
+      Object.assign(b, { x: C.x, y: C.y, z: C.z, vx: C.vx, vy: C.vy, vz: C.vz });
+      M.subFx = []; M.troca = null; M.state = M.prevState || 'play'; M.prot = Math.max(M.prot, .4);
+      if (M.human === 0) clearInput(true);   // toque feito durante a troca não vaza para o jogo
+      emit({ type: 'trocaFim' });
     }
     function step(dt) {
       const b = M.ball;
@@ -1809,6 +1858,10 @@
       }
       if (M.state === 'sp') { if (M.human === 0 && !M.sp.human) clearInput(true); return spStep(dt) }
       if (M.state === 'entrada') return entradaStep(dt);
+      if (M.state === 'troca') return trocaStep(dt);
+      if (M.state === 'play' && M.subQ.length) {
+        if (M.fast || !M.cv) { M.subQ.splice(0).forEach(x => aplicaSub(x.side, x.i, x.p)) } else return trocaInicia();
+      }
       if (M.state !== 'play') {
         M.hold -= dt;
         // toques durante comemoração/intervalo não podem "vazar" para o reinício
@@ -2466,10 +2519,7 @@
       if (F && F.length) {
         for (let i = F.length - 1; i >= 0; i--) {
           const q = F[i], a = vt - q.t0;
-          if (a > 1.4) { F.splice(i, 1); continue }
-          q.x += q.vx * dt; q.y += q.vy * dt;
-          q.anim += dt * 2.6 / (PASSADA[0] * r / 10 / M.s) * 6.2832;
-          q.alfa = clamp(1 - a / 1.4, 0, 1);
+          q.anim += dt * Math.max(1.5, Math.abs(q.vy)) / (PASSADA[0] * r / 10 / M.s) * 6.2832;
           const [x, y] = toS(q.x, q.y);
           drawJogador(g, q, x, y, r, 'r0:' + ((((q.anim / 6.2832 * NRA[0]) % NRA[0]) + NRA[0]) % NRA[0] | 0));
           tagNome(g, x, y - r * 4.1, r, '▼ ' + q.name.split(' ')[0], '#f87171', q.alfa);
@@ -2696,7 +2746,10 @@
       quality: () => Math.min(M.maxDpr, M.dynDpr, global.devicePixelRatio || 1),
       setTactic(side, t, extra) { if (TAC[t]) M.teams[side].tac = t; M.teams[side].tacX = extra || M.teams[side].tacX || null },
       quadroDe: p => quadroDe(p, false, 0),
-      sub(side, i, p) { const q = M.teams[side].players[i]; if (!q) return; const velho = { ref: q.ref, name: q.name }; q.name = p.name; q.ref = p.ref || p; q.st = stOf(p); q.st.spd *= M.rit; if (M.cv && !M.fast && !M.demo) subAnim(q, velho) },
+      // 11.0: a troca entra na fila e acontece com a partida parada (ver trocaInicia)
+      sub(side, i, p) { if (!M.teams[side].players[i]) return; M.subQ.push({ side, i, p }); M.needDraw = true },
+      pular() { if (M.state === 'entrada') entradaFim(); else if (M.state === 'troca') trocaFim(); M.needDraw = true },
+      emTroca: () => M.state === 'troca',
       setHuman(v) { M.human = v ? 0 : -1; if (!v) M.ctrl = null },
       input: M.input, dir: (jx, jy) => M.dirFromScreen(jx, jy),
       score: () => M.score.slice(), treino: () => M.tr ? Object.assign({}, M.tr) : null, carStats: () => M.car ? Object.assign({}, M.cs) : null, asking: () => M.ask > 0, clock() { const s = Math.round(M.t / M.dur * 5400); return String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') },
