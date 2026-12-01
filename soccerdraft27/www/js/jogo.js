@@ -1,4 +1,4 @@
-const VERSAO='Beta 11.1';
+const VERSAO='Beta 11.2';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -821,14 +821,38 @@ function engSounds(ev,mine){
 }
 /* 11.0: botão "Pular" da entrada em campo e da substituição (tocar no campo também pula). Some sozinho quando a
    animação acaba; se a partida for fechada no meio da entrada, o hino para. */
+/* 11.2: cutscenes antes da partida: escudos -> entrada -> hino -> transição. Durante elas:
+   - a cutscene dos escudos é desenhada aqui, por cima do campo (escudo da casa x escudo do visitante, com os nomes);
+   - os controles (joystick e botões) e o placar do canto somem, fica só o PULAR (e a pausa);
+   - PULAR (ou tocar no campo) pula tudo de uma vez e vai direto para a saída de bola.
+   Time sem escudo (alguns adversários do Draft) ganha um, feito pelo gerador de escudos do jogo com as cores do
+   uniforme e a sigla do nome, e guardado no próprio time (fica sempre igual). */
+function escudoDe(t,ehMeu){
+ if(ehMeu){const c=typeof meCrest==='function'?meCrest():null;if(c)return c}
+ if(!t)return null;
+ if(!t.crest&&t.kit&&window.ID){const a=t.kit.a||'#334155',b=t.kit.b&&t.kit.b!==a?t.kit.b:(ID.lum(a)>.5?'#0b1220':'#ffffff');t.crest=ID.novoEscudo({p:a,s:b,a:ID.lum(a)>.55?'#0b1220':'#fde047'},t.name||'Time')}
+ return t.crest;
+}
 function entradaUI(){
- const e=eng;if(!e||!e.emEntrada||!(e.emEntrada()||e.emTroca()))return;
+ const e=eng;if(!e||!e.emEntrada||!e.emEntrada())return;
  const cv=e.M.cv,box=cv&&cv.parentElement;if(!box)return;
+ box.classList.add('cutscene');
  let bt=box.querySelector('.pularEnt');if(!bt){bt=document.createElement('button');bt.className='chip on pularEnt';bt.innerHTML='⏭ Pular';box.appendChild(bt)}
- const ativo=()=>e.emEntrada()||e.emTroca();
+ let ce=null;
+ if(e.faseEntrada&&e.faseEntrada()==='escudos'){
+  const meuK=kit,outro=opp,cA=escudoDe(null,true),cB=escudoDe(outro,false);
+  const lado=(c,nome,k,cls)=>`<div class='ce ${cls}'>${c?ID.escudoSVG(c,'escudo ceimg'):`<div class='ceimg'>${jersey(k)}</div>`}<b>${esc(nome)}</b></div>`;
+  ce=document.createElement('div');ce.className='cutEsc';
+  ce.innerHTML=`<div class='cebar'></div>${lado(cA,teamName,meuK,'a')}<div class='cex'>×</div>${lado(cB,outro?outro.name:'',outro?outro.kit:meuK,'b')}`;
+  box.appendChild(ce);
+ }
+ const ativo=()=>e.emEntrada();
  const pula=ev=>{if(ev)ev.preventDefault();if(eng===e&&ativo()){SFX.click();e.pular()}};
  bt.onclick=pula;cv.addEventListener('pointerdown',pula);
- const t=setInterval(()=>{if(eng!==e||!ativo()){clearInterval(t);bt.remove();cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}},200);
+ const t=setInterval(()=>{
+  if(ce&&(eng!==e||e.faseEntrada()!=='escudos')){const c=ce;ce=null;c.classList.add('sai');setTimeout(()=>c.remove(),420)}
+  if(eng!==e||!ativo()){clearInterval(t);bt.remove();box.classList.remove('cutscene');cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}
+ },100);
 }
 /* 11.1: escolha do nível da IA antes da partida e no menu de pausa. No Draft só mostra o Nível do Torneio (ele é
    escolhido na tela do Draft e fica travado durante o torneio). */
@@ -1025,7 +1049,7 @@ function showLive(){
  add(0,'🏁 Começa o jogo!',null,0);
  SFX.whistle(true);
  marcaJogoTorneio();
- eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),nivel:nivelPartida(),onEvent,onEnd:r=>{nvUsado=eng&&eng.nivelMin?eng.nivelMin():nivelPartida();end(r)}});
+ eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),nivel:nivelPartida(),anim:opts.anim||'auto',onEvent,onEnd:r=>{nvUsado=eng&&eng.nivelMin?eng.nivelMin():nivelPartida();end(r)}});
  eng.setSpeed(SP[sp]);eng.start();syncMusic();entradaUI();iaSubs(eng,txt=>add(eng?eng.minute():1,txt,0,0));
  timer=setInterval(()=>{if(!eng)return;crowdTension();$('#clk').textContent=eng.clock();$('#pg').style.width=(eng.M.t/eng.M.dur*100)+'%'},150);
 }
@@ -1226,7 +1250,7 @@ function showPlay(){
  SFX.whistle(true);
  eng=Campo.create({canvas:$('#arcv'),human:true,treino:lgCtx&&lgCtx.arena?{modo:lgCtx.modo}:null,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,camera:opts.camCar||'bola',maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),vig:false,zoom:zoomTela(),home:teamDef(true),away:teamDef(false),duration:playMin*60,
  onEvent:ev=>{engSounds(ev,ev.team===0);if(ev.type=='subFeita')filaJ.feita(ev);if(ev.type=='goal'){evs.push({m:ev.min,me:ev.team===0?1:0,n:ev.name,a:ev.ast||null});if(hudCfg.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ev.team===0?[60,40,120]:80)}catch(e){}}else if(ev.type=='kick'&&ev.power<18&&!engMute)SFX.click()},
- onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur(),nivel:nivelPartida()});
+ onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur(),nivel:nivelPartida(),anim:opts.anim||'auto'});
  eng.start();syncMusic();entradaUI();iaSubs(eng);
  };
  let optPrev='intro';
@@ -1837,6 +1861,7 @@ function optionsHTML(inGame){
   optRow('🎮 Modo de controle','ctrl',[['auto','Automático'],['touch','Joystick virtual'],['pad','Controle físico']],opts.ctrl||'auto','Bluetooth ou fio. No automático, os botões da tela somem quando um controle conecta')+
   optRow('🕹️ Joystick','joy',[['float','Flutuante'],['fixed','Fixo']],hudCfg.joyMode)+
   optRow('🎯 Nível da IA','nivel',[[1,'Extra fácil'],[2,'Fácil'],[3,'Médio'],[4,'Difícil'],[5,'Astro mundial']],String(+opts.nivel||3),'Manager, Carreira e Amistoso (no Draft vale o Nível do Torneio). Difícil e Astro dão prêmio maior no Manager. Na partida, vale dali em diante')+
+  optRow('🎞️ Animação dos jogadores','anim',[['auto','Automática'],['suave','Suave (60)'],['leve','Leve (30)']],opts.anim||'auto','Automática: 60 poses por segundo e, se o aparelho não der conta, 30 sem perder FPS')+
   optRow('⚡ Velocidade do jogo','ritmo',[['normal','Normal'],['rapido','Rápida']],opts.ritmo||'rapido','Acelera os jogadores (a bola mantém o ritmo dela)')+
   optRow('📷 Câmera na carreira','camCar',[['bola','Na bola'],['jogador','No meu jogador']],opts.camCar||'bola','Só no modo Carreira: a câmera segue a bola ou o seu jogador')+
   optRow('🗺️ Radar','radar',[['1','Mostrar'],['0','Esconder']],opts.radar!==false?'1':'0','Mapa do campo embaixo, no centro da tela')+
@@ -1860,6 +1885,7 @@ function applyOpt(key,v){
   case 'camCar':opts.camCar=v;if(eng&&eng.setCamera)eng.setCamera(v);break;
   case 'radar':opts.radar=v==='1';if(eng&&eng.setRadar)eng.setRadar(opts.radar);break;
   case 'nivel':opts.nivel=+v;if(eng&&eng.setNivel&&MODO!=='draft')eng.setNivel(+v);break;
+  case 'anim':opts.anim=v;if(eng&&eng.setAnim)eng.setAnim(v);break;
   case 'ritmo':opts.ritmo=v;if(eng&&eng.setRitmo)eng.setRitmo(ritmoAtual());break;
   case 'tema':opts.tema=v;if(window.aplicaTema)aplicaTema();break;
   case 'fonte':opts.fonte=v;document.documentElement.dataset.fonte=v;break;

@@ -1298,3 +1298,24 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 #dif{flex-wrap:wrap}
 #dif .dl{flex-basis:100%}
 #dif .chip{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;font-size:.7rem;line-height:1.1;white-space:normal}
+
+/* 11.2: cutscene dos escudos (antes da entrada em campo) */
+.cutEsc{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:4vmin;pointer-events:none;animation:ceFundo .35s ease-out both}
+.cutEsc .cebar{position:absolute;left:0;right:0;top:50%;height:46%;transform:translateY(-50%) skewY(-4deg);background:linear-gradient(90deg,#0b1220ee,#111a2ef2 50%,#0b1220ee);box-shadow:0 0 0 2px #fde04755,0 10px 40px #000a;animation:ceBarra .45s cubic-bezier(.2,.9,.3,1.2) both}
+.cutEsc .ce{position:relative;display:flex;flex-direction:column;align-items:center;gap:1vmin;width:30%;max-width:240px;text-align:center}
+.cutEsc .ce b{color:#fff;font-weight:900;font-style:italic;font-size:clamp(.8rem,3.2vmin,1.35rem);text-shadow:0 2px 6px #000;line-height:1.1}
+.cutEsc .ceimg{width:min(22vmin,130px);height:auto;filter:drop-shadow(0 6px 14px #000c)}
+.cutEsc .ceimg svg{width:100%;height:auto}
+.cutEsc .ce.a{animation:ceEsq .6s .15s cubic-bezier(.2,.9,.3,1.25) both}
+.cutEsc .ce.b{animation:ceDir .6s .15s cubic-bezier(.2,.9,.3,1.25) both}
+.cutEsc .cex{position:relative;color:#fde047;font-weight:900;font-style:italic;font-size:clamp(1.6rem,8vmin,3.6rem);text-shadow:0 3px 10px #000;animation:ceX .5s .55s cubic-bezier(.2,.9,.3,1.4) both}
+.cutEsc.sai{animation:ceSai .4s ease-in both}
+@keyframes ceFundo{from{opacity:0}to{opacity:1}}
+@keyframes ceBarra{from{transform:translateY(-50%) skewY(-4deg) scaleY(0)}to{transform:translateY(-50%) skewY(-4deg) scaleY(1)}}
+@keyframes ceEsq{from{opacity:0;transform:translateX(-60%) scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes ceDir{from{opacity:0;transform:translateX(60%) scale(.6) rotate(8deg)}to{opacity:1;transform:none}}
+@keyframes ceX{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
+@keyframes ceSai{to{opacity:0;transform:scale(1.06)}}
+/* 11.2: durante as cutscenes, só o PULAR (e a pausa): controles e placar somem */
+#arena .hud,#arena .ab,#arena .joy,#arena .kbhint{transition:opacity .35s}
+#arena.cutscene .hud,#arena.cutscene .ab,#arena.cutscene .joy,#arena.cutscene .kbhint{opacity:0!important;pointer-events:none!important}

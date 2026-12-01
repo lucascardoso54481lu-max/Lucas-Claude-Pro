@@ -52,9 +52,12 @@
      Os pés ficam sempre no chão: a altura do quadril sai da perna mais esticada. */
   const LOOK0 = { sk: '#e8b48a', hc: '#1a1a1a', hs: 0, bd: false };
   const NQ = 12;   // quadros da corrida antigos (só para chamadas antigas com número)
+  const NI = 30, NF = 16;   // 11.2: poses da respiração parado / goleiro pronto (antes 8) e da comemoração (antes 6)
   const NR = 24;   // quadros por passada da corrida
   // 10.0: amplitude da passada e quadros por passada de cada uma: 0 = trote, 1 = sprint; 11.1: 2 = caminhada (passo curto)
-  const AMPS = [.66, 1, .4], NRA = [18, 24, 16];
+  // 11.2: poses por passada calculadas para trocar de desenho a cada quadro numa tela de 60 Hz (antes 18/24/16,
+  // ou seja ~20–40 desenhos por segundo): trote 56, sprint 36, caminhada 46
+  const AMPS = [.66, 1, .4], NRA = [56, 36, 46];
   // pontas de um icosaedro normalizadas (os 12 gomos da bola)
   const ICO = (() => { const f = (1 + Math.sqrt(5)) / 2, v = [[-1, f, 0], [1, f, 0], [-1, -f, 0], [1, -f, 0], [0, -1, f], [0, 1, f], [0, -1, -f], [0, 1, -f], [f, 0, -1], [f, 0, 1], [-f, 0, -1], [-f, 0, 1]]; return v.map(p => { const m = Math.hypot(p[0], p[1], p[2]); return [p[0] / m, p[1] / m, p[2] / m] }) })();
   // medidas (em u = R/10): coxa, canela, altura do tornozelo, ombro acima do quadril, braço e antebraço
@@ -97,16 +100,17 @@
     festaAr: PZ([[.3, .7, .35], [-.25, .6, .35]], [[2.75, .1], [2.6, .1]], -.06, -1.2)
   };
   // ações: poses-chave [momento 0–1, pose]; S = quantos quadros diferentes a ação tem
+  // (11.2: S = duração da ação × 60, para a ação ter um desenho novo a cada quadro de 60 Hz)
   const ACAO = {
     prep: { S: 8, k: [[0, 'parado'], [.5, 'recua'], [1, 'prep']] },
-    chute: { S: 18, k: [[0, 'prep'], [.16, 'contato'], [.42, 'alto'], [.7, 'volta'], [1, 'parado']] },
-    passe: { S: 12, k: [[0, 'passe0'], [.35, 'passe1'], [.7, 'passe2'], [1, 'parado']] },
-    pegaChao: { S: 14, k: [[0, 'parado'], [.25, 'meio'], [.5, 'agacha'], [.78, 'levanta'], [1, 'peito']] },
-    alto: { S: 12, k: [[0, 'parado'], [.32, 'alcanca'], [.62, 'agarra'], [1, 'peito']] },
-    segura: { S: 8, k: [[0, 'parado'], [.5, 'recebe'], [1, 'peito']] },
-    mergulho: { S: 16, k: [[0, 'carga'], [.2, 'impulso'], [.5, 'esticado'], [.8, 'deitado'], [1, 'deitado']] },
-    arma: { S: 8, k: [[0, 'peito'], [.5, 'lancaMeio'], [1, 'lanca0']] },
-    repoe: { S: 12, k: [[0, 'lanca0'], [.28, 'lanca1'], [.62, 'lanca2'], [1, 'parado']] }
+    chute: { S: 30, k: [[0, 'prep'], [.16, 'contato'], [.42, 'alto'], [.7, 'volta'], [1, 'parado']] },
+    passe: { S: 21, k: [[0, 'passe0'], [.35, 'passe1'], [.7, 'passe2'], [1, 'parado']] },
+    pegaChao: { S: 36, k: [[0, 'parado'], [.25, 'meio'], [.5, 'agacha'], [.78, 'levanta'], [1, 'peito']] },
+    alto: { S: 30, k: [[0, 'parado'], [.32, 'alcanca'], [.62, 'agarra'], [1, 'peito']] },
+    segura: { S: 17, k: [[0, 'parado'], [.5, 'recebe'], [1, 'peito']] },
+    mergulho: { S: 42, k: [[0, 'carga'], [.2, 'impulso'], [.5, 'esticado'], [.8, 'deitado'], [1, 'deitado']] },
+    arma: { S: 18, k: [[0, 'peito'], [.5, 'lancaMeio'], [1, 'lanca0']] },
+    repoe: { S: 24, k: [[0, 'lanca0'], [.28, 'lanca1'], [.62, 'lanca2'], [1, 'parado']] }
   };
   const lerp = (a, b, t) => a + (b - a) * t;
   function mix(A, B, t) {
@@ -152,9 +156,9 @@
     else {
       const c0 = fr[0], n = +fr.slice(1);
       if (c0 === 'r') { const q = fr.slice(1).split(':'); P = q.length > 1 ? poseCorre(+q[1] / NRA[+q[0]], AMPS[+q[0]]) : poseCorre(n / NR) }
-      else if (c0 === 'i') P = mix(POS.parado, POS.parado2, (1 - Math.cos(n / 8 * 6.2832)) / 2);
-      else if (c0 === 'g') P = mix(POS.gkPronto, POS.gkPronto2, (1 - Math.cos(n / 8 * 6.2832)) / 2);
-      else if (c0 === 'f') P = mix(POS.festaChao, POS.festaAr, n / 6);
+      else if (c0 === 'i') P = mix(POS.parado, POS.parado2, (1 - Math.cos(n / NI * 6.2832)) / 2);
+      else if (c0 === 'g') P = mix(POS.gkPronto, POS.gkPronto2, (1 - Math.cos(n / NI * 6.2832)) / 2);
+      else if (c0 === 'f') P = mix(POS.festaChao, POS.festaAr, n / NF);
       else if (c0 === 'A') { const at = fr.indexOf('@'); P = poseAcao(fr.slice(1, at), +fr.slice(at + 1)) }
       else P = POS[fr] || POS.parado;
     }
@@ -472,6 +476,7 @@
       charge: 0, flash: '', flashT: 0, cv: o.canvas || null, ctx: null, pitch: null, pw: 0, ph: 0, raf: 0, dead: false, demo: !!o.demo,
       scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 0, lastDraw: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
     };
+    { const mem = (global.navigator && navigator.deviceMemory) || 4; M.sprMB = o.sprMB || (mem >= 8 ? 140 : mem >= 6 ? 100 : mem >= 4 ? 72 : 44); M.animModo = o.anim || 'auto'; M.passoMin = M.sprMB < 60 ? 2 : 1; M.passo = M.animModo === 'leve' ? 2 : M.passoMin; M.animT = 0 }   // pouca memória ou modo leve: uma pose sim, outra não (~30/s)
     const emit = ev => { ev.min = minute(); if (o.onEvent) try { o.onEvent(ev) } catch (e) { console.error(e) } };
     const minute = () => Math.max(1, Math.min(90, Math.ceil(M.t / M.dur * 90)));
 
@@ -1947,20 +1952,26 @@
        'posicoes' trotam até as posições da saída de bola, com a bola no meio de campo.
        Depois disso vem a saída de bola normal. Dá para pular a qualquer momento (api.pularEntrada).
        A entrada anda em tempo real mesmo com a partida acelerada (ver frame). */
-    const FILA_Y = W - 8.5;
+    /* 11.2: ordem final: 'escudos' (os escudos dos dois times, desenhados pelo jogo.js por cima do campo) -> 'tunel'
+       (saem em fila, caminhando devagar) -> 'hino' -> 'posicoes' (trotam até a saída de bola) -> saída de bola.
+       Fila: o goleiro sai primeiro e vai até a ponta de fora; cada um que sai depois para um lugar mais perto do
+       meio, então ninguém cruza o caminho de ninguém. Antes, o goleiro (número 0 na lista) ficava com o lugar mais
+       perto do meio e os dois goleiros paravam colados no centro. */
+    const FILA_Y = W - 6.5, ANDA_ENTRADA = 1.9, ESP_FILA = 1.25;
     function entradaInicia() {
       if (M.cv) layout();   // precisa saber se a tela está em pé (retrato) antes de montar a fila
-      const ord = T => T.players.slice().sort((a, c) => a.i - c.i);
-      M.teams.forEach(T => ord(T).forEach((p, k) => {
-        p.ex = p.x; p.ey = p.y;                                   // posição da saída (o kickoff já arrumou)
-        // lugar na fila: em paisagem, uma fila só ao longo da lateral; em retrato (celular em pé) duas filas
-        // paralelas, uma de cada time, para caber na largura da tela
-        if (M.portrait) { p.lx = HL + (T.side ? 1.3 : -1.3); p.ly = HW + 10.5 + (k - 5) * 1.45 }
-        else { p.lx = HL + (T.side ? 1 : -1) * (1.7 + k * 1.45); p.ly = FILA_Y }
-        p.x = HL + (T.side ? .8 : -.8); p.y = W + .9; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y;
-        p.entD = k * .15; p.alfa = 0;
-      }));
-      M.state = 'entrada'; M.entF = 'tunel'; M.entT = 0; M.entFT = 0;
+      M.teams.forEach(T => {
+        const fila = T.players.slice().sort((a, c) => (a.role === 'GOL' ? -1 : 0) - (c.role === 'GOL' ? -1 : 0) || a.i - c.i), n = fila.length;
+        fila.forEach((p, k) => {
+          p.ex = p.x; p.ey = p.y;                                   // posição da saída (o kickoff já arrumou)
+          const lugar = n - 1 - k;                                   // o primeiro da fila vai para o lugar mais distante
+          if (M.portrait) { p.lx = HL + (T.side ? 1.3 : -1.3); p.ly = HW + 10.5 + (lugar - (n - 1) / 2) * 1.35 }
+          else { p.lx = HL + (T.side ? 1 : -1) * (1.6 + lugar * ESP_FILA); p.ly = FILA_Y }
+          p.x = HL + (T.side ? .8 : -.8); p.y = W + .9; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y;
+          p.entD = k * .42; p.alfa = 0;
+        });
+      });
+      M.state = 'entrada'; M.entF = o.escudos === false ? 'tunel' : 'escudos'; M.entT = 0; M.entFT = 0; M.tunT = 0;
       M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
     }
     function entradaFim() {
@@ -1971,17 +1982,23 @@
     function entradaStep(dt) {
       M.entT += dt; M.entFT += dt;
       const F = M.entF, t = M.entFT;
+      if (F === 'escudos') {   // só o campo e a cutscene dos escudos (desenhada pelo jogo.js); ~2,6 s
+        if (t > (o.escudosD || 2.6)) { M.entF = 'tunel'; M.entFT = 0 }
+        return;
+      }
+      if (F !== 'escudos') M.tunT += dt;
       let longe = 0;
       M.ap.forEach(p => {
         if (F === 'tunel') {
           if (t < p.entD) { p.tx = p.x; p.ty = p.y; p.vx = p.vy = 0; longe++; return }
-          p.tx = p.lx; p.ty = p.ly; p.run = .8;
-        } else if (F === 'hino') { p.tx = p.lx; p.ty = p.ly; p.run = .4 }
+          // caminhada lenta e igual para todos (~1,9 m/s, mais devagar que o trote da substituição)
+          p.tx = p.lx; p.ty = p.ly; p.run = ANDA_ENTRADA / (p.st.spd || 6);
+        } else if (F === 'hino') { p.tx = p.lx; p.ty = p.ly; p.run = .3 }
         if (F !== 'posicoes' && hyp(p.x - p.tx, p.y - p.ty) > .3) longe++;
       });
       if (F === 'posicoes') {
-        // transição suave e com duração fixa (2,4 s) para todos: quem está longe (goleiro) só corre mais rápido
-        const k = clamp(t / 2.4, 0, 1), e = k * k * (3 - 2 * k);
+        // transição suave e com duração fixa para todos (trotando; quem está longe, como o goleiro, corre mais)
+        const k = clamp(t / 3, 0, 1), e = k * k * (3 - 2 * k);
         M.ap.forEach(p => {
           const nx = p.sx + (p.ex - p.sx) * e, ny = p.sy + (p.ey - p.sy) * e;
           p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
@@ -1994,7 +2011,7 @@
       moverJogadores(dt, true);
       if (F === 'hino') M.ap.forEach(p => { p.fx = 0; p.fy = 1 });   // de frente para a tribuna
       M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
-      if (F === 'tunel' && (!longe || t > 5.5)) {
+      if (F === 'tunel' && (!longe || t > 11)) {
         M.ap.forEach(p => { p.x = p.lx; p.y = p.ly; p.vx = p.vy = 0 });
         M.entF = 'hino'; M.entFT = 0; emit({ type: 'hino', dur: M.hinoD });
       } else if (F === 'hino' && t > M.hinoD) { M.entF = 'posicoes'; M.entFT = 0; M.ap.forEach(p => { p.sx = p.x; p.sy = p.y }); emit({ type: 'hinoFim' }) }
@@ -2706,12 +2723,14 @@
       if (p.slide > 0) return 'carrinho';
       if (p.stun > 0) return 'caido';
       // golpe plantado aparece sempre; fora do trecho plantado (passe, preparação, volta da perna), só se ele estiver quase parado
-      if (p.poseT > 0 && ACAO[p.poseSeq] && (p.poseSeq === 'mergulho' || plantado(p) || !correndo)) { const S = ACAO[p.poseSeq].S; return 'A' + p.poseSeq + '@' + Math.min(S, Math.round((1 - p.poseT / p.poseD) * S)) }
-      if (festa) return 'f' + Math.round(fph * 6);
-      if (b.owner === p && p.gkMao && !correndo) return p.hold > .85 ? 'Aarma@' + Math.min(8, Math.round((p.hold - .85) / .3 * 8)) : 'peito';
+      if (p.poseT > 0 && ACAO[p.poseSeq] && (p.poseSeq === 'mergulho' || plantado(p) || !correndo)) { const S = ACAO[p.poseSeq].S, q = Math.min(S, Math.round((1 - p.poseT / p.poseD) * S)); return 'A' + p.poseSeq + '@' + (q - q % M.passo) }
+      if (festa) return 'f' + Math.round(fph * NF);
+      if (b.owner === p && p.gkMao && !correndo) return p.hold > .85 ? 'Aarma@' + Math.min(18, Math.round((p.hold - .85) / .3 * 18)) : 'peito';
       if (b.owner === p && p === M.ctrl && M.charge > 0 && !correndo) return 'Aprep@' + Math.min(8, Math.round((.3 + M.charge * 3) * 8));
-      if (p.corre || correndo) { const n = NRA[p.amL | 0]; return 'r' + (p.amL | 0) + ':' + (((p.anim / 6.2832 * n) % n + n) % n | 0) }
-      return (p.role === 'GOL' ? 'g' : 'i') + (((((M.vt || M.t) * .6 + p.i * .13) % 1) * 8) | 0);
+      if (p.corre || correndo) { const n = NRA[p.amL | 0], q = ((p.anim / 6.2832 * n) % n + n) % n | 0; return 'r' + (p.amL | 0) + ':' + (q - q % M.passo) }
+      // 11.2: fora do jogo (entrada, hino) o goleiro fica parado como os outros; a pose de "goleiro pronto" (agachado,
+      // pernas abertas, braços à frente) é só para quando ele está no gol. Era ela que aparecia na fila do hino.
+      return (p.role === 'GOL' && M.state !== 'entrada' ? 'g' : 'i') + (((((M.vt || M.t) * .6 + p.i * .13) % 1) * NI) | 0);
     }
     // 10.0: imagens guardadas com fila por uso; no máximo 8 novas por quadro (senão repete o quadro anterior do jogador)
     function sprite(key, mk) {
@@ -2721,6 +2740,31 @@
       if (M.spr.size >= (M.sprCap || 300)) { let n = 0; for (const k of M.spr.keys()) { M.spr.delete(k); if (++n >= 40) break } }
       c = mk(); M.spr.set(key, c); return c;
     }
+    /* 11.2: pré-desenho das poses durante as cutscenes (e na espera da saída de bola): com 60 poses por segundo há
+       muito mais desenhos de boneco; se eles só fossem feitos na hora em que aparecem, os primeiros segundos de jogo
+       perderiam FPS. Aqui, em fatias de no máximo ~3 ms por quadro, cada uniforme já ganha as poses de trote, sprint e
+       parado antes de a bola rolar. */
+    function aquecer(lim) {
+      if (!M.Rfix || M.fast || M.demo) return;
+      const R = M.Rfix, R4 = R * 4 | 0;
+      if (!M.fila || M.filaR !== R4) {
+        M.filaR = R4; M.fila = [];
+        const vistos = new Set();
+        M.ap.forEach(p => {
+          if (!p._key || vistos.has(p._key)) return; vistos.add(p._key);
+          const qs = [];
+          [0, 1].forEach(aL => { for (let q = 0; q < NRA[aL]; q += M.passo) qs.push('r' + aL + ':' + q) });
+          for (let q = 0; q < NI; q += M.passo) qs.push((p.role === 'GOL' ? 'g' : 'i') + q);
+          qs.forEach(fr => M.fila.push([p, fr]));
+        });
+      }
+      const t0 = global.performance ? performance.now() : 0;
+      while (M.fila.length) {
+        const [p, fr] = M.fila.shift(), T = p.t, gk = p.role === 'GOL', lk = lookOf(p), kC = p._key + '|' + R4 + '|' + fr;
+        if (!M.spr.has(kC)) sprite(kC, () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'corpo'));
+        if (!t0 || performance.now() - t0 > lim) break;
+      }
+    }
     function drawJogador(g, p, x, y, r, fr) {
       const lk = lookOf(p), T = p.t, gk = p.role === 'GOL';
       // 10.0: tamanho em degraus (2 px nos pequenos, 4 px nos grandes): quando o gráfico automático muda a resolução, os bonecos já desenhados continuam servindo
@@ -2729,7 +2773,9 @@
       // 10.1: só cresce. A resolução dinâmica sobe e desce o tempo todo; com o tamanho fixo, nada é redesenhado
       if (!M.Rfix || Rq > M.Rfix) M.Rfix = Rq;
       const R = M.Rfix, sc = r / R, R4 = R * 4 | 0, u = R / 10;
-      M.sprCap = clamp(Math.floor(40e6 / (figW(R) * figH(R) * 4)), 400, 1000);
+      // 11.2: memória das imagens dos bonecos pela memória do aparelho (antes 40 MB fixos, ~700 imagens). Com 60 poses
+      // por segundo as animações têm mais desenhos; com pouca memória o jogo ficava redesenhando bonecos e perdia FPS.
+      M.sprCap = clamp(Math.floor(M.sprMB * 1e6 / (figW(R) * figH(R) * 4)), 400, 4000);
       if (!p._key) {
         // corpo e braço: só o que muda o desenho deles (uniforme, pele, chuteira, acessórios, manga, peso).
         // Jogadores do mesmo time com a mesma pele usam as mesmas imagens. A cabeça é de cada um.
@@ -2740,7 +2786,7 @@
       const kC = p._key + '|' + R4 + '|' + fr, kT = p._keyH + '|' + R4 + '|t', kF = p._keyH + '|' + R4 + '|f';
       let L0 = p._lay, P;
       const falta = !M.spr.has(kC) + !M.spr.has(kT) + !M.spr.has(kF);
-      if (falta && M.sprNovos + falta > 8 && L0 && L0.R === R4) P = L0.P;   // orçamento do quadro acabou: repete o anterior
+      if (falta && M.sprNovos + falta > (M.state === "entrada" || M.state === "ko" ? 8 : 2) && L0 && L0.R === R4) P = L0.P;   // orçamento do quadro acabou: repete o anterior (11.2: 2 por quadro no jogo, 8 nas cutscenes e na espera da saída)
       else {
         P = poseDe(fr);
         L0 = p._lay = {
@@ -2987,7 +3033,7 @@
         if (Math.abs(fx) > .2) p.dir = fx > 0 ? 1 : -1; else if (!p.dir) p.dir = p.t.side ? -1 : 1;
         // 9.3: quadro = pose. Ações (chute, passe, goleiro) são poses-chave interpoladas a cada quadro
         const fr = quadroDe(p, festa, fph);
-        if (M.state === 'entrada' && p.entD != null) p.alfa = clamp(((M.entT || 0) - p.entD) / .35, 0, 1);
+        if (M.state === 'entrada' && p.entD != null) p.alfa = M.entF === 'escudos' ? 0 : clamp(((M.tunT || 0) - p.entD) / .35, 0, 1);
         const sEnt = p.subT0 != null ? (M.vt || 0) - p.subT0 : 9;
         if (sEnt < 1.8) {
           // anel verde pulsando no chão e o boneco dá um "pulinho" de entrada
@@ -3008,6 +3054,8 @@
         }
       });
       if (!bolaFeita) drawBola(g, dt);
+      // nas cutscenes e na espera da saída de bola: até 3 ms por quadro (com a bola rolando, não: custaria FPS)
+      if (M.state === 'entrada' || M.state === 'ko') aquecer(3);
       desenhaSubs(g, dt, r);
       drawGols(g, 1);
       // barra de força do chute
@@ -3022,7 +3070,7 @@
       if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && (M.sp.tipo === 'throw' || (M.sp.human && (M.sp.tipo === 'falta' || M.sp.tipo === 'penalti')))) && M.state !== 'entrada' && !M.rot) drawMini(g);
       if (M.treino && M.state === 'pen') desenhaPen(g);
       if (M.state === 'ko' && M.human === 0 && M.koSide === 0 && !M.demo && (!M.car || M.koK === M.car)) avisoSaida(g);
-      if (M.state === 'entrada') faixaEntrada(g);
+      if (M.state === 'entrada' && M.entF !== 'escudos') faixaEntrada(g);
       if (M.state === 'sp' && M.sp && M.sp.human && M.sp.pronto && M.sp.tipo === 'penalti') desenhaPen(g);
       if (M.linha && M.linha.length > 1) {
         // traço da falta: linha amarela com brilho e ponta de seta
@@ -3071,6 +3119,15 @@
       /* 10.1: resolução dinâmica. Mede o intervalo real entre quadros (ema) e o tempo de trabalho de cada quadro
          (work), descobre a taxa da tela (60, 90, 120 Hz) e mira nela, até 90 FPS. Se não alcança, a escala cai
          uns 14%; com folga por 3 s, sobe 8%. Acima de 55 FPS a escala não desce de 0,8 (não borra para buscar 120). */
+      /* 11.2: animação adaptável (modo automático): mede o intervalo real entre quadros; abaixo de ~50 FPS por 2 s,
+         passa a usar uma pose sim, outra não (~30 por segundo, mesmas imagens já guardadas, nada é redesenhado);
+         com folga (acima de ~57 FPS) por 6 s, volta para 60. Assim as animações suaves nunca custam FPS. */
+      if (M.animModo === 'auto' && !M.paused && dtR > 0 && M.state !== 'entrada') {
+        M.emaA = (M.emaA || 1 / 60) + (dtR - (M.emaA || 1 / 60)) * .05;
+        if (M.passo === 1 && M.emaA > 1 / 50) { if ((M.animT += dtR) > 2) { M.passo = 2; M.animT = 0 } }
+        else if (M.passo === 2 && M.passoMin === 1 && M.emaA < 1 / 57) { if ((M.animT += dtR) > 6) { M.passo = 1; M.animT = 0 } }
+        else M.animT = 0;
+      }
       if (M.autoQ && !M.paused && dtR > 0) {
         M.ema += (dtR - M.ema) * .06; M.qT += dtR;
         M.amostras.push(dtR);
@@ -3103,9 +3160,12 @@
       _falta(a, i, j, x, y) { const A = M.teams[a].players[i], V = M.teams[1 - a].players[j]; if (!A || !V) return; M.state = 'play'; V.x = x; V.y = y; falta(A, V) },
       pularEntrada() { if (M.state === 'entrada') { entradaFim(); M.needDraw = true } },
       emEntrada: () => M.state === 'entrada',
+      faseEntrada: () => M.state === 'entrada' ? M.entF : null,
       M, start() { kickoff(0); if (M.cv && !M.demo && !M.treino && o.entrada !== false) entradaInicia(); emit({ type: 'start' }); if (M.cv) M.raf = global.requestAnimationFrame(frame); return api },
       setSpeed(k) { M.speed = k },
       setRadar(v) { M.radar = !!v; M.needDraw = true },
+      setAnim(v) { M.animModo = v || 'auto'; M.passo = v === 'leve' ? 2 : v === 'suave' ? 1 : M.passoMin; M.animT = 0 },
+      animPasso: () => M.passo,
       setCamera(v) { M.camJog = v === 'jogador' },
       setRitmo(k) { k = k || 1; const r = k / M.rit; all().forEach(p => { p.st.spd *= r }); M.rit = k },
       kickoffWaiting: () => M.state === 'ko', pause(v) { M.paused = v; M.needDraw = true; if (v && M.human === 0) clearInput(false) }, isPaused: () => M.paused,
