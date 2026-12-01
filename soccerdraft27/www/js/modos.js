@@ -194,8 +194,8 @@ function renderDraftExtras() { const b = $('#tcrest'); if (b) b.innerHTML = ID.e
    MODO MANAGER
    ===================================================================== */
 const MG_KEY = 'sd27_mgr';
-let MG = null, mgTab = 'clube', mgSub = 'comprar', mgPos = 'TODOS', mgST = null, mgConf = 0;
-try { const v = JSON.parse(localStorage.getItem(MG_KEY) || 'null'); if (v && v.v === 1 && v.clubs) MG = v } catch (e) { }
+let MG = null, mgTab = 'clube', mgSub = 'comprar', mgPos = 'TODOS', mgST = null, mgConf = 0, mgSel = null, mgMigF = 'curta';
+try { const v = JSON.parse(localStorage.getItem(MG_KEY) || 'null'); if (v && (v.v === 1 || v.v === 2) && v.clubs) MG = v } catch (e) { }
 function mgSave() { try { localStorage.setItem(MG_KEY, JSON.stringify(MG)) } catch (e) { } }
 /* ----- 10.3: cartinhas de treino no Manager -----
    Saíram do Draft e vieram para cá. Ficam num estoque próprio (sd27_treino), como as moedas: não somem ao começar
@@ -264,7 +264,7 @@ function valor(p) {
   const f = p.idade <= 21 ? 1.4 : p.idade <= 24 ? 1.2 : p.idade <= 28 ? 1 : p.idade <= 31 ? .75 : .5;
   return Math.max(.1, R2(.08 * Math.exp((p.ovr - 50) / 7) * f));
 }
-const MIN_POS = { GOL: 2, DEF: 5, MEI: 5, ATA: 3 }, MAX_ELENCO = 26, MIN_ELENCO = 16;
+const MIN_POS = { GOL: 2, DEF: 5, MEI: 5, ATA: 3 }, MAX_ELENCO = 30, MIN_ELENCO = 23;   // 12.0: 11 titulares + 9 no banco + 3 não relacionados
 const MG_TACS = {
   linha: [['Baixa', -6], ['Média', 0], ['Alta', 6]],
   press: [['Baixa', .85], ['Normal', 1], ['Alta', 1.2]],
@@ -293,21 +293,19 @@ function mgTabelaJogos(n) {
   return R.concat(R.map(rd => rd.map(([a, b]) => [b, a])));
 }
 function mgTabelaZero() { const t = {}; MG.clubs.forEach(c => t[c.id] = { p: 0, j: 0, v: 0, e: 0, d: 0, gf: 0, ga: 0 }); return t }
-function mgCriarMundo(u) {
+// 12.0: o clube do usuário nasce na 4ª divisão inglesa, dentro do mundo inteiro (dados/mundo.json)
+function mgCriarMundo(u, fmt) {
   mgNames = new Set();
-  const W = { v: 1, season: 1, round: 0, clubs: [], pl: {}, nid: 1, user: 0, form: '4-3-3', tac: { st: 'bal', linha: 1, press: 1, passe: 1, chute: 1 }, lineup: {}, news: [], art: {}, oferta: null, neg: {}, done: false, last: [] };
-  MG = W;
-  const reg = ID.Registro([{ name: u.name, crest: u.crest }]);
-  W.clubs.push({ id: 0, name: u.name, sigla: u.crest.sig, crest: u.crest, pal: u.pal, kit: u.kit, cash: 20, form: '4-3-3', squad: [], base: 62 });
-  [58, 61, 64, 66, 68, 70, 72, 75, 78].forEach((b, i) => {
-    const t = ID.novoTime(reg, () => rndTeam(''));
-    W.clubs.push({ id: i + 1, name: t.name, sigla: t.sigla, crest: t.crest, pal: t.pal, kit: t.kit, cash: R2(6 + (b - 55) * 1.6 + Math.random() * 6), form: pick(Object.keys(FORM)), squad: [], base: b });
-  });
-  W.clubs.forEach(c => mgElenco(W, c, c.base));
-  W.livres = []; for (let i = 0; i < 12; i++) W.livres.push(mgNovoJog(W, pick(['GOL', 'DEF', 'DEF', 'MEI', 'MEI', 'ATA', 'ATA']), 56, null, rint(19, 33)).id);
-  W.fx = mgTabelaJogos(W.clubs.length); W.table = mgTabelaZero();
-  mgAutoEscalar();
-  mgNews(`🏟️ Nasce o ${u.name}! Temporada 1 da Liga SoccerDraft.`);
+  const W = mdNovoMundo(fmt); MG = W;
+  const c = { id: W.clubs.length, did: null, name: u.name, sigla: u.crest.sig, cidade: '', crest: u.crest, pal: u.pal, kit: u.kit, cash: 10, form: '4-3-3', squad: null, base: 49, lg: null, meu: true };
+  W.clubs.push(c); W.user = c.id;
+  mdGaranteElenco(c);
+  mdInsere(c, 'ENG4');
+  W.livres = []; for (let i = 0; i < 12; i++) W.livres.push(mgNovoJog(W, pick(['GOL', 'DEF', 'DEF', 'MEI', 'MEI', 'ATA', 'ATA']), 52, null, rint(19, 33)).id);
+  mdMontaTemporada();
+  mgAutoEscalar(); mdMelhorBanco();
+  mgNews(`🏟️ Nasce o ${u.name}! Começa na ${MD.liga('ENG4').nome}. Suba de divisão até a elite e conquiste o mundo.`);
+  mdAvanca();
   mgSave();
 }
 function mgNews(t) { MG.news.unshift({ t, s: MG.season, r: MG.round }); if (MG.news.length > 60) MG.news.length = 60 }
@@ -340,9 +338,7 @@ function mgTimeJogo(c, xi, formacao) {
   const f = formacao || c.form, x = xi || mgMelhorXI(c, f);
   return slots(f).map(s => { const p = mgPl(x[s.k]); return p ? { id: 1e6 + p.id, mid: p.id, name: p.nome, s: estr(ovrEf(p, s.role)), fid: p.fid } : { id: 9e6, name: 'Reserva', s: 1 } });
 }
-function mgTabela() {
-  return MG.clubs.map(c => { const s = MG.table[c.id]; return { c, ...s, sg: s.gf - s.ga } }).sort((a, b) => b.p - a.p || b.sg - a.sg || b.gf - a.gf || a.c.name.localeCompare(b.c.name));
-}
+function mgTabela() { return mdTabela() }
 function mgArt(clubId, nome, n) {
   const c = mgClub(clubId), p = c.squad.map(mgPl).find(q => q && q.nome === nome);
   if (!p) return; p.g = (p.g || 0) + (n || 1); MG.art[p.id] = (MG.art[p.id] || 0) + (n || 1);
@@ -362,9 +358,8 @@ function mgSimJogo(a, b) {
   return [a, b, ga, gb];
 }
 function mgFixture() {
-  if (MG.done) return null;
-  const f = MG.fx[MG.round].find(p => p.includes(MG.user));
-  return { oi: f[0] === MG.user ? f[1] : f[0], casa: f[0] === MG.user, label: `Liga · Rodada ${MG.round + 1}/${MG.fx.length}` };
+  if (!MG || MG.done || MG.v !== 2) return null;
+  return mdJogoDoUser(MG.cal[MG.ci]);
 }
 /* ----- mercado ----- */
 const mgContaPos = (c, pos) => c.squad.filter(id => mgPl(id) && mgPl(id).pos === pos).length;
@@ -379,11 +374,12 @@ function mgTransfere(p, para, preco) {
   if (de) { de.squad = de.squad.filter(i => i !== p.id); de.cash = R2(de.cash + preco) } else MG.livres = MG.livres.filter(i => i !== p.id);
   const c = mgClub(para); c.squad.push(p.id); c.cash = R2(c.cash - preco); p.clube = para;
   if (MG.oferta && MG.oferta.pid === p.id) MG.oferta = null;
-  mgNews(`💸 ${c.name} contrata ${p.nome} (${p.pos}, ${p.ovr}) ${de ? 'do ' + de.name : 'sem clube'} por ${din(preco)}.`);
+  const lu = MG.v === 2 ? mdUserLg() : null;
+  if (!lu || para === MG.user || (de && de.id === MG.user) || c.lg === lu || (de && de.lg === lu)) mgNews(`💸 ${c.name} contrata ${p.nome} (${p.pos}, ${p.ovr}) ${de ? 'do ' + de.name : 'sem clube'} por ${din(preco)}.`);
 }
 function mgIAMercado() {
-  const ias = MG.clubs.filter(c => c.id !== MG.user);
-  const n = Math.random() < .55 ? 1 : Math.random() < .3 ? 2 : 0;
+  const ias = MG.clubs.filter(c => c.id !== MG.user && c.squad && c.lg);
+  const n = (Math.random() < .55 ? 1 : Math.random() < .3 ? 2 : 0) + (ias.length > 30 ? rint(0, 2) : 0);
   for (let k = 0; k < n; k++) {
     const buyer = pick(ias); if (buyer.squad.length >= MAX_ELENCO || buyer.cash < 2) continue;
     const xi = mgMelhorXI(buyer), roles = {};
@@ -397,56 +393,16 @@ function mgIAMercado() {
   if (!MG.oferta && Math.random() < .22) {
     const u = mgUser(), cand = u.squad.map(mgPl).filter(p => podeSair(u, p)).sort((a, b) => b.ovr - a.ovr).slice(0, 7);
     if (cand.length) {
-      const p = pick(cand), v = R2(valor(p) * (1.05 + Math.random() * .35)), cl = ias.filter(c => c.cash >= v && c.squad.length < MAX_ELENCO);
+      const p = pick(cand), v = R2(valor(p) * (1.05 + Math.random() * .35)), cl = ias.filter(c => c.cash >= v && c.squad.length < MAX_ELENCO && Math.abs(c.base - p.ovr) < 12);
       if (cl.length) { const c = pick(cl); MG.oferta = { pid: p.id, cid: c.id, v }; mgNews(`📨 O ${c.name} fez uma proposta de ${din(v)} por ${p.nome}.`) }
     }
   }
 }
-/* ----- rodada e temporada ----- */
-function mgFechaRodada(meu) {
-  const out = [];
-  MG.fx[MG.round].forEach(([a, b]) => {
-    if (meu && (a === MG.user || b === MG.user)) { out.push(meu); return }
-    out.push(mgSimJogo(a, b));
-  });
-  MG.last = out; MG.round++;
-  mgUser().cash = R2(mgUser().cash + .5);
-  MG.clubs.forEach(c => { if (c.id !== MG.user) c.cash = R2(c.cash + .4) });
-  mgIAMercado();
-  if (MG.round >= MG.fx.length) mgFimTemporada();
-  mgSave();
-}
+/* ----- rodada e temporada (12.0: calendário do mundo, em mundo.js) ----- */
+function mgFechaRodada(meu) { mdFechaEvento(meu); mdAvanca(); mgSave() }
 const PREMIO = [15, 11, 9, 7.5, 6, 5, 4, 3.5, 3, 2.5];
-function mgFimTemporada() {
-  MG.done = true;
-  const tb = mgTabela();
-  MG.campeao = tb[0].c.id; MG.pos = tb.findIndex(r => r.c.id === MG.user) + 1;
-  tb.forEach((r, i) => { r.c.cash = R2(r.c.cash + PREMIO[i] * (r.c.id === MG.user ? 1 : .8)) });
-  MG.premio = PREMIO[MG.pos - 1];
-  if (MG.campeao === MG.user) { tecnico.titulosLiga = (tecnico.titulosLiga || 0) + 1; salvarTecnico() }
-  mgNews(`🏆 ${tb[0].c.name} é campeão da temporada ${MG.season}! Você terminou em ${MG.pos}º e recebeu ${din(MG.premio)}.`);
-}
-function mgNovaTemporada() {
-  MG.season++; MG.round = 0; MG.done = false; MG.art = {}; MG.last = []; MG.neg = {}; MG.campeao = null;
-  Object.values(MG.pl).forEach(p => {
-    p.idade++; p.g = 0; p.j = 0;
-    const d = p.idade <= 21 ? rint(1, 4) : p.idade <= 24 ? rint(0, 3) : p.idade <= 29 ? rint(-1, 1) : p.idade <= 32 ? rint(-3, 0) : rint(-5, -1);
-    p.ovr = Math.max(42, Math.min(94, p.ovr + d));
-  });
-  // aposentadorias: quem passa de 35 anos dá lugar a um garoto da base
-  MG.clubs.forEach(c => {
-    c.squad.slice().forEach(id => {
-      const p = mgPl(id); if (p.idade < 36) return;
-      c.squad = c.squad.filter(i => i !== id); delete MG.pl[id];
-      const j = mgNovoJog(MG, p.pos, c.base - 6, c.id, rint(17, 19)); c.squad.push(j.id);
-      if (c.id === MG.user) mgNews(`👴 ${p.nome} se aposentou. ${j.nome} (${j.ovr}) sobe da base.`);
-    });
-  });
-  MG.livres.forEach(id => delete MG.pl[id]); MG.livres = [];
-  for (let i = 0; i < 12; i++) MG.livres.push(mgNovoJog(MG, pick(['GOL', 'DEF', 'DEF', 'MEI', 'MEI', 'ATA', 'ATA']), 57, null, rint(19, 33)).id);
-  MG.fx = mgTabelaJogos(MG.clubs.length); MG.table = mgTabelaZero();
-  mgConsertaXI(); mgNews(`📅 Começa a temporada ${MG.season}.`); mgSave();
-}
+function mgFimTemporada() { mdFimTemporada() }
+function mgNovaTemporada(clube) { mdNovaTemporada(clube); mgSave() }
 /* ----- partida do Manager usando as telas de partida que já existem ----- */
 function mgGuarda() { mgST = { lineup, bench, form, kit, teamName, tactic, pend, sel, cur } }
 function mgDevolve() { if (!mgST) return; ({ lineup, bench, form, kit, teamName, tactic, pend, sel, cur } = mgST); mgST = null; tacExtra = null }
@@ -458,7 +414,9 @@ function mgCarregaNoCampo() {
   const mk = p => { const q = { id: P.length, fid: p.fid, mid: p.id, name: p.nome, role: p.pos, s: estr(p.ovr), stam: 100, jogosFora: 0, tier: 'PRETO', xpTreino: 0 }; P.push(q); return q.id };
   slots(MG.form).forEach(s => { const p = mgPl(MG.lineup[s.k]); if (p) lineup[s.k] = mk(p) });
   const no = new Set(Object.values(MG.lineup));
-  u.squad.map(mgPl).filter(p => !no.has(p.id)).sort((a, b) => b.ovr - a.ovr).slice(0, 9).forEach((p, i) => { bench['B' + i] = mk(p) });
+  // 12.0: o banco é o que o usuário escolheu (9 jogadores)
+  if (MG.v === 2) { mdConsertaBanco(); MG.banco.forEach((id, i) => { const p = mgPl(id); if (p && !no.has(id)) bench['B' + i] = mk(p) }) }
+  else u.squad.map(mgPl).filter(p => !no.has(p.id)).sort((a, b) => b.ovr - a.ovr).slice(0, 9).forEach((p, i) => { bench['B' + i] = mk(p) });
 }
 function mgPlay(mode) {
   const f = mgFixture(); if (!f) return;
@@ -467,30 +425,42 @@ function mgPlay(mode) {
   const o = mgClub(f.oi);
   mgCarregaNoCampo();
   const ps = mgTimeJogo(o);
-  opp = { name: o.name, crest: o.crest, kit: kitPartida(o.kit, kit), form: o.form, players: ps, avg: avgOf(ps.map(p => p.s)) + (f.casa ? 0 : .15), res: null, cid: o.id };
-  lgCtx = { kind: 'league', mgr: true, label: f.label + (f.casa ? ' · em casa' : ' · fora'), oi: f.oi };
+  opp = { name: o.name, crest: o.crest, kit: kitPartida(o.kit, kit), form: o.form, players: ps, avg: avgOf(ps.map(p => p.s)) + (f.casa || f.neutro ? 0 : .15), res: null, cid: o.id };
+  // copa no mata-mata: empate vai para os pênaltis (o motor já faz isso quando kind não é 'league')
+  lgCtx = { kind: f.ko ? 'copa' : 'league', mgr: true, label: f.label + (f.neutro ? ' · campo neutro' : f.casa ? ' · em casa' : ' · fora'), oi: f.oi };
   if (mode === 'live') showLive();
   else if (mode === 'play') showPlay();
   else { SFX.whistle(); const u = new Set(); play(u); opp.res.usedIds = [...u]; if (opp.res.gm > opp.res.go) SFX.goal(true); else SFX.whistleEnd(); lgQuick() }
 }
 function mgAfterMatch() {
-  const r = opp.res, oi = lgCtx.oi, f = mgFixture(), won = r.gm > r.go;
-  registrarJogoTecnico(r, won, null, mgClub(oi).name, 'Manager');
-  (r.ev || []).forEach(e => mgArt(e.me ? MG.user : oi, e.n));
+  const r = opp.res, oi = lgCtx.oi, f = mgFixture(), pen = r.pen, u = mgUser();
+  const won = r.gm > r.go || (r.gm === r.go && !!pen && pen.w === 1);
+  const comp = f.comp === 'L' ? 'Manager' : f.comp === 'M' ? DADOS.mundial.nome : MD.copa(f.copa).curto;
+  registrarJogoTecnico(r, won, pen, mgClub(oi).name, comp);
+  const art = f.comp === 'L' ? MG.ligas[mdUserLg()].art : f.copa ? MG.copas[f.copa].art : null;
+  (r.ev || []).forEach(e => { const c = mgClub(e.me ? MG.user : oi), p = c.squad && c.squad.map(mgPl).find(q => q && q.nome === e.n); if (p) mdGol(p, art) });
   const [a, b] = f.casa ? [MG.user, oi] : [oi, MG.user], [ga, gb] = f.casa ? [r.gm, r.go] : [r.go, r.gm];
-  mgAplica(a, b, ga, gb);
-  // 11.1: vitória em campo no nível Difícil (+25%) ou Astro mundial (+50%) dá prêmio maior (vale o menor nível usado no jogo)
-  const premio = won ? R2(.3 * multNivel(r.nv)) : 0; mgUser().cash = R2(mgUser().cash + premio);
+  const x = [a, b, ga, gb, pen ? (f.casa ? [pen.me, pen.op] : [pen.op, pen.me]) : null];
+  if (f.copa) x.copa = f.copa; if (f.mundial) x.mundial = true;
+  // 11.1: vitória em campo no nível Difícil (+25%) ou Astro mundial (+50%) dá prêmio maior
+  const premio = won ? R2(.3 * multNivel(r.nv)) : 0; u.cash = R2(u.cash + premio);
   if (won) { treino.cartas.push(novaCartaTreino('manager')); treinoSalva() }
-  mgUser().squad.forEach(id => { if (Object.values(MG.lineup).includes(id)) mgPl(id).j++ });
-  mgFechaRodada([a, b, ga, gb]);
+  u.squad.forEach(id => { if (Object.values(MG.lineup).includes(id)) mgPl(id).j++ });
+  mdJogou(mgClub(oi));
+  const caixa = u.cash, lu = mdUserLg();
+  mdFechaEvento(x); mdAvanca(); mgSave();
+  const entrou = R2(u.cash - caixa);
   mgDevolve(); lgCtx = null; close(); mgTab = 'liga'; mgRender();
   SFX.coin();
-  const ln = [`${won ? '🏆 Vitória' : r.gm === r.go ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}`, `💰 Bilheteria: +${din(.5)}${premio ? ` · prêmio por vitória: +${din(premio)}` : ''}`];
+  const res = r.gm > r.go ? '🏆 Vitória' : r.gm < r.go ? '😕 Derrota' : pen ? (pen.w ? `🏆 Vitória nos pênaltis (${pen.me}–${pen.op})` : `😕 Derrota nos pênaltis (${pen.me}–${pen.op})`) : '🤝 Empate';
+  const ln = [`${res} · ${r.gm} x ${r.go}`, `💰 ${f.comp === 'L' ? 'Receita da rodada' : 'Prêmio da copa'}: +${din(Math.max(0, entrou))}${premio ? ` · prêmio por vitória: +${din(premio)}` : ''}`];
   if (won) ln.push(`🏋️ Você ganhou uma cartinha de treino (agora tem ${treino.cartas.length}). Use em Elenco → Treino.`);
+  if (f.copa && !won && (f.ko || MG.copas[f.copa].fora.includes(MG.user))) ln.push(`❌ Fim da linha na ${esc(MD.copa(f.copa).nome)}.`);
   if (MG.oferta) ln.push(`📨 Proposta recebida por ${esc(mgPl(MG.oferta.pid).nome)}. Veja no Clube.`);
-  if (MG.done) ln.push(`🏁 Fim da temporada! Você terminou em ${MG.pos}º.`);
-  msg('Pós-jogo', ln.join('<br>'));
+  if (MG.done) ln.push(`🏁 Fim da temporada! Veja o resumo na aba Liga.`);
+  const camp = mdConquistasHTML();
+  if (camp) SFX.goal(true);
+  msg(camp ? '🏆 Campeão!' : 'Pós-jogo', camp + ln.join('<br>'));
 }
 {
   const _am = lgAfterMatch;
@@ -512,15 +482,18 @@ function mgAfterMatch() {
 const mgCrest = (c, cls) => ID.escudoSVG(c.crest, 'escudo ' + (cls || 'mini'));
 function mgHeader() {
   const u = mgUser(), f = mgFixture();
-  const tabs = [['clube', '🏟️ Clube'], ['elenco', '📋 Elenco'], ['taticas', '🧠 Táticas'], ['mercado', '💸 Transferências'], ['liga', '🏆 Liga']];
-  return `<div class='mgtop'><button class='icbtn' data-a='home' title='Tela inicial'>🏠</button><div class='mgid'>${mgCrest(u, 'mgcrest')}<div><b>${esc(u.name)}</b><small>Temporada ${MG.season} · ${MG.done ? 'encerrada' : 'rodada ' + (MG.round + 1) + '/' + MG.fx.length} · ${din(u.cash)} em caixa</small></div></div>${f ? `<button class='chip on mgnext' data-a='irliga'>⚽ Próximo jogo</button>` : ''}</div>
+  const tabs = [['clube', '🏟️ Clube'], ['elenco', '📋 Elenco'], ['taticas', '🧠 Táticas'], ['mercado', '💸 Transferências'], ['liga', '🏆 Liga'], ['copas', '🌟 Copas'], ['mundo', '🌍 Mundo']];
+  const lg = MD.liga(mdUserLg());
+  return `<div class='mgtop'><button class='icbtn' data-a='home' title='Tela inicial'>🏠</button><div class='mgid'>${mgCrest(u, 'mgcrest')}<div><b>${esc(u.name)}</b><small>Temporada ${MG.season} · ${esc(lg.curto)}${MG.done ? ' · encerrada' : ''} · ${din(u.cash)}</small></div></div>${admin ? `<button class='icbtn' data-md='admin' title='Teste do mundo'>🛠️</button>` : ''}${f ? `<button class='chip on mgnext' data-a='irliga'>⚽ Próximo jogo</button>` : ''}</div>
   <div class='tac mgtabs'>${tabs.map(([k, t]) => `<button class='chip ${mgTab === k ? 'on' : ''}' data-a='tab' data-v='${k}'>${t}</button>`).join('')}</div>`;
 }
 function mgRender() {
   if (!MG) return mgWizard();
+  if (MG.v !== 2) return mgTelaMigra();
+  if (!DADOS) return msg('Carregando', 'Os dados do mundo ainda estão carregando. Tente de novo em um instante.');
   const M = $('#mgr'); M.classList.add('open');
   let h = `<div class='lgw'>` + mgHeader();
-  h += ({ clube: mgTelaClube, elenco: mgTelaElenco, taticas: mgTelaTaticas, mercado: mgTelaMercado, liga: mgTelaLiga }[mgTab] || mgTelaClube)();
+  h += ({ clube: mgTelaClube, elenco: mgTelaElenco, taticas: mgTelaTaticas, mercado: mgTelaMercado, liga: mgTelaLiga, copas: () => mdTelaCopas('a'), mundo: () => mdMundoHTML('a') }[mgTab] || mgTelaClube)();
   const sc = M.dataset.tab === mgTab ? M.scrollTop : 0;
   M.innerHTML = h + `</div>`; M.dataset.tab = mgTab; M.scrollTop = sc;
 }
@@ -529,10 +502,13 @@ function mgTelaClube() {
   const sw = c => `<i class='sw2' style='background:${c}'></i>`;
   let h = `<div class='lgcols'><div class='lgc'><div class='card2'><div class='mgclube'>${mgCrest(u, 'bigcrest')}<div><div class='pnome'>${esc(u.name)}</div><div class='lbl' style='text-align:left'>${u.squad.length} jogadores · força ${mgForca(u, MG.lineup, MG.form).toFixed(1)} ★</div>
    <div class='mgpal'>${sw(u.pal.p)}${sw(u.pal.s)}${sw(u.pal.a)}<span class='mgkit'>${jersey(u.kit)}</span></div></div></div>
-   <div class='ptiles mgtiles'><div class='ptile'><b>${pos}º</b><small>na liga</small></div><div class='ptile'><b>${din(u.cash)}</b><small>em caixa</small></div><div class='ptile'><b>${MG.season}</b><small>temporada</small></div></div>
+   <div class='lbl' style='text-align:left;margin:6px 0 0'>${esc(MD.liga(u.lg).nome)}</div>
+   <div class='ptiles mgtiles'><div class='ptile'><b>${pos}º</b><small>na liga</small></div><div class='ptile'><b>${din(u.cash)}</b><small>em caixa</small></div><div class='ptile'><b>${MG.rep}</b><small>reputação</small></div><div class='ptile'><b>${MG.season}</b><small>temporada</small></div></div>
    <div class='acts' style='margin-top:8px'><button class='chip' data-a='uniforme'>👕 Uniforme</button><button class='chip' data-a='reset'>${mgConf ? 'Toque de novo para apagar' : '🗑️ Nova carreira'}</button></div></div>`;
   if (of) { const p = mgPl(of.pid), c = mgClub(of.cid); h += `<div class='card2 mgof'><div class='lbl' style='margin:0 0 6px;text-align:left'>📨 Proposta recebida</div><div class='item2' style='margin:0'>${mgCrest(c)}<span class='nm'><b>${esc(c.name)}</b><small>quer ${esc(p.nome)} (${p.pos}, ${p.ovr}) por <b>${din(of.v)}</b> · valor ${din(valor(p))}</small></span></div><div class='acts' style='margin-top:6px'><button class='chip on' data-a='ofsim'>✔ Aceitar</button><button class='chip' data-a='ofnao'>✕ Recusar</button></div></div>` }
   if (f) { const o = mgClub(f.oi); h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Próximo jogo · ${f.label}${f.casa ? ' · em casa' : ' · fora'}</div><div class='vs'><div class='tm'>${mgCrest(u, 'vsb')}<b>${esc(u.name)}</b></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${mgForca(o).toFixed(1)} ★</span></div></div><button class='chip on' data-a='irliga' style='width:100%'>⚽ Ir para o jogo</button></div>` }
+  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>🏆 Sala de troféus</div>${mdTrofeusHTML(MG.trofeus)}</div>`;
+  if (MG.hist && MG.hist.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>📜 Histórico</div><div class='tw'><table class='lt'><tr><th>Temp.</th><th style='text-align:left'>Divisão</th><th>Pos.</th><th style='text-align:left'>Copas</th></tr>${MG.hist.map(x => `<tr><td>${x.s}</td><td class='tn'>${esc(MD.liga(x.lg).curto)}${x.sobe ? ' ⬆️' : ''}${x.cai ? ' ⬇️' : ''}</td><td>${x.pos}º${x.camp ? ' 🏆' : ''}</td><td class='tn'>${x.copas.map(c => esc(MD.copa(c.id).curto) + ': ' + c.r).join(' · ') || '–'}</td></tr>`).join('')}</table></div></div>`;
   h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>📰 Notícias</div>${MG.news.slice(0, 12).map(n => `<div class='ev'><small style='color:var(--mut)'>T${n.s} · R${n.r}</small> ${esc(n.t)}</div>`).join('')}</div></div></div>`;
   return h;
 }
@@ -540,15 +516,36 @@ function mgCartaHTML(p, k, role, extra) {
   const u = mgUser(), pen = role ? posPen(p.pos, role) : 0;
   return `<div class='pc t${tierO(p.ovr)}' data-mk='${k}' data-r='${role || ''}'>${pen ? `<span class='pen'>−${pen * 8}</span>` : ''}<span class='r'>${p.pos}${pen ? ' ➜ ' + role : ''}</span><span class='ic'>${face({ fid: p.fid }, u.kit)}</span><span class='n'>${esc(p.nome)}</span><span class='st ovr'>${pen ? ovrEf(p, role) : p.ovr}</span>${extra || ''}</div>`;
 }
+// 12.0: igual ao Draft: campo com as cartas, banco de 9 embaixo (escolhido por você) e, abaixo, os não relacionados.
+// Toque num jogador e depois em outro (ou numa vaga) para trocar os dois de lugar.
 function mgTelaElenco() {
-  mgConsertaXI();
+  mgConsertaXI(); mdConsertaBanco();
   const u = mgUser(), sl = slots(MG.form), rows = {};
   sl.forEach(s => (rows[s.row] = rows[s.row] || []).push(s));
-  const pitch = Object.keys(rows).map(Number).sort((a, b) => b - a).map(r => `<div class='row'>${rows[r].map(s => { const p = mgPl(MG.lineup[s.k]); return p ? mgCartaHTML(p, s.k, s.role) : `<div class='slot' data-mk='${s.k}' data-r='${s.role}'><b>+</b>${s.role}</div>` }).join('')}</div>`).join('');
-  const tit = new Set(Object.values(MG.lineup));
-  const ord = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 };
-  const lista = u.squad.map(mgPl).sort((a, b) => ord[a.pos] - ord[b.pos] || b.ovr - a.ovr).map(p => `<div class='item2 mgrow'><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos · ${din(valor(p))}${p.g ? ' · ⚽ ' + p.g : ''}</small></span><span class='mgov t${tierO(p.ovr)}'>${p.ovr}</span><span class='mgtag'>${tit.has(p.id) ? 'Titular' : 'Reserva'}</span></div>`).join('');
-  return `<div class='lgcols'><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Formação ${MG.form} · toque numa posição para trocar o jogador</div><div class='pitch mgpitch'>${pitch}</div><div class='acts' style='margin-top:8px'><button class='chip on' data-a='auto'>⭐ Escalar os melhores</button><button class='chip' data-a='tab' data-v='taticas'>🧠 Formação e tática</button><button class='chip ${treino.cartas.length ? 'on' : ''}' data-a='treino'>🏋️ Treino (${treino.cartas.length})</button></div></div></div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Elenco (${u.squad.length}/${MAX_ELENCO})</div>${lista}</div></div></div>`;
+  const sel = k => mgSel === k ? ' sel' : '';
+  const pitch = Object.keys(rows).map(Number).sort((a, b) => b - a).map(r => `<div class='row'>${rows[r].map(s => { const p = mgPl(MG.lineup[s.k]); return p ? mgCartaHTML(p, s.k, s.role).replace("<div class='pc", "<div class='pc" + sel(s.k)) : `<div class='slot${sel(s.k)}' data-mk='${s.k}' data-r='${s.role}'><b>+</b>${s.role}</div>` }).join('')}</div>`).join('');
+  const banco = Array.from({ length: 9 }, (_, i) => { const p = mgPl(MG.banco[i]); return p ? mgCartaHTML(p, 'B' + i, null).replace("<div class='pc", "<div class='pc" + sel('B' + i)) : `<div class='slot${sel('B' + i)}' data-mk='B${i}' data-r=''><b>+</b>Banco</div>` }).join('');
+  const usado = new Set([...Object.values(MG.lineup), ...MG.banco]), ord = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 };
+  const nr = u.squad.map(mgPl).filter(p => p && !usado.has(p.id)).sort((a, b) => ord[a.pos] - ord[b.pos] || b.ovr - a.ovr);
+  const lista = nr.map(p => `<div class='item2 mgrow mgnr${sel('N' + p.id)}' data-mk='N${p.id}'><span class='mgfc'>${face({ fid: p.fid }, u.kit)}</span><span class='nm'><b>${esc(p.nome)}</b><small>${p.pos} · ${p.idade} anos · ${din(valor(p))}${p.g ? ' · ⚽ ' + p.g : ''}</small></span><span class='mgov t${tierO(p.ovr)}'>${p.ovr}</span></div>`).join('');
+  const dica = mgSel ? `<div class='mgdica'>Agora toque em quem vai trocar de lugar com ele. <button class='chip' data-a='selx'>Cancelar</button></div>` : `<div class='mgdica'>Toque em dois jogadores para trocar de lugar (campo, banco ou não relacionados).</div>`;
+  return `<div class='lgcols'><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Formação ${MG.form} · elenco ${u.squad.length}/${MAX_ELENCO}</div><div class='pitch mgpitch'>${pitch}</div>
+   <div class='bhead'><span>🪑 Banco de reservas</span><span>${MG.banco.length}/9</span></div><div class='bench mgbench'>${banco}</div>${dica}
+   <div class='acts' style='margin-top:8px;flex-wrap:wrap'><button class='chip on' data-a='auto'>⭐ Escalar os melhores</button><button class='chip' data-a='tab' data-v='taticas'>🧠 Formação e tática</button><button class='chip ${treino.cartas.length ? 'on' : ''}' data-a='treino'>🏋️ Treino (${treino.cartas.length})</button></div></div></div>
+   <div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>🚫 Não relacionados (${nr.length}) · ficam fora do jogo</div>${lista || `<div class='ev'>Todo o elenco está relacionado.</div>`}</div></div></div>`;
+}
+// troca dois lugares: posição do campo (G, D1...), banco (B0..B8) ou não relacionado (N + id)
+function mgIdEm(k) { return k[0] === 'N' ? +k.slice(1) : k[0] === 'B' && /^B\d$/.test(k) ? MG.banco[+k[1]] : MG.lineup[k] }
+function mgPoeEm(k, id) {
+  if (k[0] === 'N') return;
+  if (/^B\d$/.test(k)) { MG.banco[+k[1]] = id; return }
+  if (id == null) delete MG.lineup[k]; else MG.lineup[k] = id;
+}
+function mgTroca(k1, k2) {
+  const a = mgIdEm(k1), b = mgIdEm(k2);
+  if (a == null && b == null) return;
+  mgPoeEm(k1, b); mgPoeEm(k2, a);
+  MG.banco = MG.banco.filter(x => x != null);
 }
 function mgEscolhe(k, role) {
   const u = mgUser(), atual = MG.lineup[k];
@@ -606,29 +603,52 @@ function mgOferta(pid, v) {
 function mgVende(pid) {
   const p = mgPl(pid), u = mgUser();
   if (!podeSair(u, p)) return;
-  const v0 = valor(p), cl = MG.clubs.filter(c => c.id !== MG.user && c.squad.length < MAX_ELENCO).map(c => ({ c, v: R2(v0 * (.8 + Math.random() * .35)) })).filter(x => x.c.cash >= x.v).sort((a, b) => b.v - a.v);
+  const v0 = valor(p), cl = MG.clubs.filter(c => c.id !== MG.user && c.squad && c.lg && c.squad.length < MAX_ELENCO).map(c => ({ c, v: R2(v0 * (.8 + Math.random() * .35)) })).filter(x => x.c.cash >= x.v).sort((a, b) => b.v - a.v);
   if (!cl.length) return msg('Sem interessados', `Nenhum clube tem caixa para ${esc(p.nome)} agora.`);
   const x = cl[0];
   $('#sheet').innerHTML = `<h2>💰 Proposta <button class='chip' id='x'>Fechar</button></h2><div class='item2'>${mgCrest(x.c)}<span class='nm'><b>${esc(x.c.name)}</b><small>oferece <b>${din(x.v)}</b> por ${esc(p.nome)} (valor ${din(v0)})</small></span></div><div class='acts'><button class='chip on' data-ma='vendok' data-p='${pid}' data-c='${x.c.id}' data-v='${x.v}'>✔ Aceitar</button><button class='chip' id='x'>✕ Recusar</button></div>`;
   $('#modal').classList.add('open');
 }
 function mgTelaLiga() {
-  const u = mgUser(), f = mgFixture(), tb = mgTabela();
+  const u = mgUser(), f = mgFixture(), lu = mdUserLg(), L = MG.ligas[lu], lg = MD.liga(lu);
   let h = `<div class='lgcols'><div class='lgc'>`;
   if (f) {
     const o = mgClub(f.oi);
-    h += `<div class='card2'><div class='lbl' style='margin:0 0 8px'>${f.label}${f.casa ? ' · em casa' : ' · fora'}</div><div class='vs'><div class='tm'>${mgCrest(u, 'vsb')}<b>${esc(u.name)}</b><span>${MG.form} · ${mgForca(u, MG.lineup, MG.form).toFixed(1)} ★</span></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${o.form} · ${mgForca(o).toFixed(1)} ★</span></div></div>
+    h += `<div class='card2'><div class='lbl' style='margin:0 0 8px'>${esc(f.label)}${f.neutro ? ' · campo neutro' : f.casa ? ' · em casa' : ' · fora'}${f.ko ? ' · se empatar, pênaltis' : ''}</div><div class='vs'><div class='tm'>${mgCrest(u, 'vsb')}<b>${esc(u.name)}</b><span>${MG.form} · ${mgForca(u, MG.lineup, MG.form).toFixed(1)} ★</span></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${o.form} · ${mdForca(o).toFixed(1)} ★</span></div></div>
     <div class='modes'><button class='chip play wide' data-a='jogar' data-v='play'>🎮 Jogar a partida</button><button class='chip on' data-a='jogar' data-v='live'>📺 Assistir</button><button class='chip on' data-a='jogar' data-v='quick'>⚡ Simular</button></div></div>`;
-  } else {
-    const ch = mgClub(MG.campeao);
-    h += `<div class='card2' style='text-align:center'>${MG.campeao === MG.user ? `<div class='trophy'>🏆</div><div class='big2'>Campeão da temporada ${MG.season}!</div>` : `<div class='big2'>Temporada ${MG.season} encerrada</div><p style='color:var(--mut)'>Campeão: <b style='color:#fde047'>${esc(ch.name)}</b></p>`}<p class='lbl'>Você terminou em ${MG.pos}º · prêmio de ${din(MG.premio)}</p><button class='chip on' data-a='novatemp' style='width:100%'>📅 Começar a temporada ${MG.season + 1}</button></div>`;
+  } else if (MG.done) {
+    h += mdResumoHTML();
+    if (MG.ofTec && MG.ofTec.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px;text-align:left'>📨 Propostas para você treinar outro clube</div>${MG.ofTec.map(id => { const c = mgClub(id); return `<button class='item2 crof' data-a='tecof' data-v='${id}'>${mgCrest(c, 'vsb')}<span class='nm'><b>${esc(c.name)}</b><small>${esc(MD.liga(c.lg).nome)} · força ${mdForca(c).toFixed(1)} ★ · ${din(c.cash)} em caixa</small></span></button>` }).join('')}<p class='lbl' style='text-align:left;margin:6px 0 0'>Aceitar troca de clube: o elenco passa a ser o do novo clube. Suas cartinhas de treino vão junto.</p></div>`;
+    h += `<div class='card2'><button class='chip on' data-a='novatemp' style='width:100%'>📅 Começar a temporada ${MG.season + 1}${MG.ofTec && MG.ofTec.length ? ' no ' + esc(u.name) : ''}</button></div>`;
   }
-  if (MG.last.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Última rodada</div>${MG.last.map(([a, b, ga, gb]) => `<div class='ev mgres ${a === MG.user || b === MG.user ? 'me' : ''}'>${mgCrest(mgClub(a))}<span>${esc(mgClub(a).name)}</span><b>${ga} x ${gb}</b><span>${esc(mgClub(b).name)}</span>${mgCrest(mgClub(b))}</div>`).join('')}</div>`;
-  const art = Object.entries(MG.art).map(([id, g]) => ({ p: mgPl(+id), g })).filter(x => x.p).sort((a, b) => b.g - a.g).slice(0, 10);
-  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${art.length ? `<table class='lt art'>${art.map((x, i) => `<tr class='${x.p.clube === MG.user ? 'me' : ''}'><td>${i + 1}º</td><td class='tn'><b>${esc(x.p.nome)}</b><small>${x.p.clube == null ? 'sem clube' : esc(mgClub(x.p.clube).name)}</small></td><td><b class='gls'>${x.g}</b></td></tr>`).join('')}</table>` : `<div class='ev'>Nenhum gol ainda.</div>`}</div>`;
-  h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>Classificação · turno e returno</div><div class='tw'><table class='lt'><tr><th>#</th><th style='text-align:left'>Clube</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>Pts</th></tr>${tb.map((r, i) => `<tr class='${r.c.id === MG.user ? 'me' : ''}${i === 0 ? ' q' : ''}'><td>${i + 1}</td><td class='tn'>${mgCrest(r.c)}${esc(r.c.name)}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.sg > 0 ? '+' : ''}${r.sg}</td><td><b>${r.p}</b></td></tr>`).join('')}</table></div><div class='lbl lgrule'>Vitória 3 · empate 1 · o primeiro é campeão · prêmio em dinheiro por posição</div></div></div></div>`;
+  if (MG.last.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Última rodada da liga</div>${MG.last.map(x => mdLinhaJogo(x, x[0] === MG.user || x[1] === MG.user)).join('')}</div>`;
+  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${mdArtHTML(L.art, 10)}</div>`;
+  h += mdCalendarioHTML();
+  h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>${esc(lg.nome)} · ${MG.fmt === 'completa' ? 'turno e returno' : 'turno único'} · rodada ${L.r}/${L.fx.length}</div>${mdTabelaHTML(lu)}<div class='lbl lgrule'>Vitória 3 · empate 1 · ${lg.acima ? `os ${MD.liga(lg.acima).trocas} primeiros sobem` : 'o primeiro é campeão'}${lg.abaixo ? ` · os ${lg.trocas} últimos caem` : ''}</div></div></div></div>`;
   return h;
 }
+// 12.0: save antigo (11.x) entra no mundo novo
+function mgTelaMigra() {
+  const M = $('#mgr'); M.classList.add('open');
+  if (!DADOS) { M.innerHTML = `<div class='lgw'><div class='card2'>Carregando o mundo…</div></div>`; return setTimeout(mgRender, 300) }
+  const u = MG.clubs[MG.user], sug = mdSugereLiga(u), f = (mgForca(u, mgMelhorXI(u, u.form), u.form)).toFixed(1);
+  const op = (lg, t) => `<button class='item2 crof' data-mig='${lg}'>${mgCrest(u, 'vsb')}<span class='nm'><b>${esc(MD.liga(lg).nome)}</b><small>${t}</small></span></button>`;
+  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-a='home' title='Tela inicial'>🏠</button><div class='mgid'>${mgCrest(u, 'mgcrest')}<div><b>${esc(u.name)}</b><small>Atualização 12.0 · o mundo do SoccerDraft</small></div></div></div>
+   <div class='card2'><div class='big2'>🌍 Chegou o mundo novo!</div><p>Agora são <b>10 países</b>, <b>17 ligas com acesso e rebaixamento</b>, quatro copas continentais e a ${DADOS.mundial.nome}.</p>
+   <p>O <b>${esc(u.name)}</b> vai junto com tudo: elenco, caixa (${din(u.cash)}), escudo, uniforme, tática e cartinhas de treino. A temporada que estava em andamento fecha aqui. Os outros 9 clubes da liga antiga ficam para trás.</p>
+   <p class='lbl' style='text-align:left'>Força do seu time: ${f} ★. Uma cópia do save antigo fica guardada no aparelho.</p>
+   <span class='opl'>Formato da temporada</span><div class='tac wz'>${[['curta', 'Curta · turno único'], ['completa', 'Completa · turno e returno']].map(([k, t]) => `<button class='chip ${mgMigF === k ? 'on' : ''}' data-migf='${k}'>${t}</button>`).join('')}</div>
+   <span class='opl' style='margin-top:10px'>Onde o seu clube começa</span>
+   ${op(sug, 'Recomendado: divisão do tamanho da força do seu time')}${sug !== 'ENG4' ? op('ENG4', 'Começar de baixo: a 4ª divisão, para subir degrau por degrau') : ''}</div></div>`;
+}
+$('#mgr').addEventListener('click', e => {
+  if (!MG || MG.v !== 1 || MODO !== 'manager') return;
+  const f = e.target.closest('[data-migf]'), m = e.target.closest('[data-mig]');
+  if (f) { SFX.click(); mgMigF = f.dataset.migf; return mgTelaMigra() }
+  if (!m) return;
+  SFX.goal(true);
+  MG = mdMigraManager(MG, m.dataset.mig, mgMigF); mgNames = null; mgSave(); mgTab = 'liga'; mgRender();
+});
 function mgUniforme() {
   const u = mgUser(), k = u.kit;
   const cor = (id, v) => `<input type='color' id='${id}' value='${v}'>`;
@@ -640,6 +660,17 @@ function mgUniforme() {
 $('#mgr').addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   const slotEl = e.target.closest('[data-mk]');
+  if (slotEl && !b && MG && MG.v === 2) {
+    SFX.click();
+    const k = slotEl.dataset.mk;
+    if (!mgSel) {
+      // vaga vazia no campo sem ninguém selecionado: abre a lista
+      if (!/^[BN]/.test(k) && MG.lineup[k] == null) return mgEscolhe(k, slotEl.dataset.r);
+      mgSel = k; return mgRender();
+    }
+    if (mgSel !== k) { mgTroca(mgSel, k); mgSave() }
+    mgSel = null; return mgRender();
+  }
   if (slotEl && !b) { SFX.click(); return mgEscolhe(slotEl.dataset.mk, slotEl.dataset.r) }
   if (!b || !MG) return;
   const a = b.dataset.a, v = b.dataset.v;
@@ -647,9 +678,11 @@ $('#mgr').addEventListener('click', e => {
   SFX.click();
   switch (a) {
     case 'home': showHome(); break;
-    case 'tab': mgTab = v; mgRender(); break;
+    case 'tab': mgTab = v; mgSel = null; mgRender(); break;
+    case 'selx': mgSel = null; mgRender(); break;
+    case 'tecof': mgNovaTemporada(+v); mgTab = 'clube'; SFX.goal(true); mgRender(); break;
     case 'irliga': mgTab = 'liga'; mgRender(); break;
-    case 'auto': mgAutoEscalar(); mgSave(); mgRender(); break;
+    case 'auto': mgAutoEscalar(); if (MG.v === 2) mdMelhorBanco(); mgSel = null; mgSave(); mgRender(); break;
     case 'treino': mgTelaTreino(); break;
     case 'form': MG.form = v; mgUser().form = v; mgAutoEscalar(); mgSave(); mgRender(); break;
     case 'estilo': MG.tac.st = v; mgSave(); mgRender(); break;
@@ -659,7 +692,7 @@ $('#mgr').addEventListener('click', e => {
     case 'neg': mgNegocia(+b.dataset.p); break;
     case 'vend': mgVende(+b.dataset.p); break;
     case 'jogar': mgPlay(v); break;
-    case 'novatemp': mgNovaTemporada(); mgRender(); break;
+    case 'novatemp': mgNovaTemporada(); mgTab = 'liga'; mgRender(); break;
     case 'uniforme': mgUniforme(); break;
     case 'ofsim': { const o = MG.oferta, p = mgPl(o.pid), u = mgUser(); if (!podeSair(u, p)) { MG.oferta = null; msg('Venda bloqueada', 'Você ficaria sem reposição na posição.'); mgRender(); break } mgTransfere(p, o.cid, o.v); mgConsertaXI(); mgSave(); SFX.coin(); mgRender(); break }
     case 'ofnao': mgNews(`🚫 Você recusou a proposta por ${mgPl(MG.oferta.pid).nome}.`); MG.oferta = null; mgSave(); mgRender(); break;
@@ -695,14 +728,15 @@ $('#modal').addEventListener('click', e => {
 let WZ = null;
 function mgWizard() {
   const M = $('#mgr'); M.classList.add('open');
-  if (!WZ) { const pal = ID.novaPaleta(); const nome = rndTeam(''); WZ = { nome, pal, crest: ID.novoEscudo(pal, nome), pattern: 'liso', inv: false } }
+  if (!WZ) { const pal = ID.novaPaleta(); const nome = rndTeam(''); WZ = { nome, pal, crest: ID.novoEscudo(pal, nome), pattern: 'liso', inv: false, fmt: 'curta' } }
   const c = WZ.crest; c.c1 = WZ.pal.p; c.c2 = c.div === 0 ? WZ.pal.p : WZ.pal.s; c.c3 = WZ.pal.a; c.sig = ID.sigla(WZ.nome || 'SD');
   const kit = { a: WZ.inv ? WZ.pal.s : WZ.pal.p, b: WZ.inv ? WZ.pal.p : WZ.pal.s, pattern: WZ.pattern };
   const chips = (k, nomes, cur) => `<div class='tac wz'>${nomes.map((n, i) => `<button class='chip ${i === cur ? 'on' : ''}' data-w='${k}' data-v='${i}'>${n}</button>`).join('')}</div>`;
   const cores = k => `<div class='wzc'>${ID.CORES.map(([n, h]) => `<button class='sw3 ${WZ.pal[k] === h ? 'on' : ''}' data-w='cor' data-k='${k}' data-v='${h}' title='${n}' style='background:${h}'></button>`).join('')}</div>`;
-  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-wz='home'>🏠</button><div class='mgid'><div><b>Modo Manager · Novo clube</b><small>Crie seu clube. Os outros 9 da liga nascem depois, sem repetir nome nem escudo.</small></div></div></div>
+  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-wz='home'>🏠</button><div class='mgid'><div><b>Modo Manager · Novo clube</b><small>Crie seu clube. Ele começa na 4ª divisão inglesa, num mundo com 10 países e 17 ligas.</small></div></div></div>
   <div class='lgcols'><div class='lgc'><div class='card2 wzprev'>${ID.escudoSVG(c, 'escudo bigcrest')}<div>${jersey(kit)}<div class='pnome' id='wzname'>${esc(WZ.nome || 'Sem nome')}</div><div class='mgpal'><i class='sw2' style='background:${WZ.pal.p}'></i><i class='sw2' style='background:${WZ.pal.s}'></i><i class='sw2' style='background:${WZ.pal.a}'></i></div></div></div>
    <div class='card2'><span class='opl'>Nome do clube</span><div class='tname' style='margin:0'><input type='text' id='wzn' maxlength='24' value='${esc(WZ.nome)}' placeholder='Nome do clube'><button class='chip' data-wz='rndnome'>🎲</button></div><div id='wzerr' class='lbl' style='color:#fca5a5;text-align:left'></div></div>
+   <div class='card2'><span class='opl'>Formato da temporada</span>${chips('fmt', ['Curta · turno único', 'Completa · turno e returno'], WZ.fmt === 'completa' ? 1 : 0)}<div class='lbl' style='text-align:left'>Curta: cada time enfrenta os outros uma vez. Completa: ida e volta (temporada com o dobro de rodadas).</div></div>
    <button class='btn-play' data-wz='criar'>⚽ Criar clube e começar</button></div>
   <div class='lgc'><div class='card2'><span class='opl'>Paleta de cores · principal</span>${cores('p')}<span class='opl'>Secundária</span>${cores('s')}<span class='opl'>Destaque</span>${cores('a')}</div>
    <div class='card2'><span class='opl'>Escudo · formato</span>${chips('forma', ID.FORMA_NOME, c.forma)}<span class='opl'>Divisão</span>${chips('div', ID.DIV_NOME, c.div)}<span class='opl'>Símbolo</span>${chips('simb', ID.SIMB_NOME, c.simb)}<button class='chip' data-wz='rndesc' style='width:100%;margin-top:6px'>🎲 Escudo aleatório</button></div>
@@ -717,6 +751,7 @@ $('#mgr').addEventListener('click', e => {
     SFX.click(); const k = w.dataset.w, v = w.dataset.v;
     if (k === 'cor') WZ.pal[w.dataset.k] = v;
     else if (k === 'pat') WZ.pattern = ID.PADROES[+v];
+    else if (k === 'fmt') WZ.fmt = +v ? 'completa' : 'curta';
     else WZ.crest[k] = +v;
     return mgWizard();
   }
@@ -731,9 +766,11 @@ $('#mgr').addEventListener('click', e => {
     const nome = (WZ.nome || '').trim();
     if (nome.length < 3) { $('#wzerr').textContent = 'O nome precisa de pelo menos 3 letras.'; return }
     if (WZ.pal.p === WZ.pal.s) { $('#wzerr').textContent = 'A cor principal e a secundária precisam ser diferentes.'; return }
+    if (!DADOS) { $('#wzerr').textContent = 'Carregando o mundo… toque de novo em um instante.'; return }
+    if (DADOS.clubes.some(c => ID.normNome(c.nome) === ID.normNome(nome))) { $('#wzerr').textContent = 'Já existe um clube com esse nome no mundo. Escolha outro.'; return }
     const crest = { ...WZ.crest, sig: ID.sigla(nome) };
     const kit = { a: WZ.inv ? WZ.pal.s : WZ.pal.p, b: WZ.inv ? WZ.pal.p : WZ.pal.s, pattern: WZ.pattern };
-    mgCriarMundo({ name: nome, crest, pal: { ...WZ.pal }, kit });
+    mgCriarMundo({ name: nome, crest, pal: { ...WZ.pal }, kit }, WZ.fmt);
     WZ = null; mgTab = 'clube'; SFX.goal(true); mgRender();
   }
 });
