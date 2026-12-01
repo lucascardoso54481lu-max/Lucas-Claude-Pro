@@ -611,7 +611,7 @@
       dx /= m; dy /= m;
       b.owner = null; b.vx = dx * sp; b.vy = dy * sp; b.vz = vz || 0; b.z = Math.max(b.z, .1);
       b.x = p.x + dx * .9; b.y = p.y + dy * .9;
-      b.last = p; b.tried = new Set(); p.cool = .35; b.passTo = null; b.shot = null; b.pf = null; b.cruz = false;
+      b.last = p; b.tried = new Set(); b.perto = new Map(); b.px = b.x; b.py = b.y; p.cool = .35; b.passTo = null; b.shot = null; b.pf = null; b.cruz = false;
       if (p.gkMao) p.gkMao = false;
       if (sp > 6) pose(p, sp > 20 ? 'chute' : 'passe', sp > 20 ? .5 : .34);   // perna acompanha o chute
       if (sp > 24) dust(p.x + dx * .5, p.y + dy * .5, 2, 1.2);
@@ -1176,6 +1176,8 @@
       const T = p.t, b = M.ball, gx = T.side === 0 ? 0 : L, fb = fwd(T, b.x), O = other(T);
       const sh = b.shot;
       if (sh && sh.decided && sh.gk === p) {
+        // 11.0: o goleiro só reage depois do tempo de reação dele
+        if (sh.reac && M.t - sh.t0 < sh.reac) { p.tx = p.x; p.ty = p.y; p.run = .3; return }
         p.tx = wx(T, .8); p.ty = sh.dy != null ? sh.dy : sh.save ? sh.cy : p.y + (sh.cy - p.y) * .35; p.run = 1.7; return;
       }
       if (M.treino && M.state === 'pen') { p.tx = wx(T, .3); p.ty = HW; p.run = .5; return }
@@ -1193,7 +1195,8 @@
         const fc = fwd(T, c.x), dc = hyp(c.x - gx, c.y - HW) || 1;
         let livre = true;
         T.players.forEach(q => { if (livre && q !== p && q.stun <= 0 && fwd(T, q.x) < fc - .5 && segDist(c.x, c.y, gx, HW, q.x, q.y) < 1.8) livre = false });
-        if (fc < 21 && Math.abs(c.y - HW) < 17 && livre) {
+        const vaiGol = ((gx - c.x) * c.vx + (HW - c.y) * c.vy) / dc > 3;
+        if ((fc < 21 || (fc < 26 && vaiGol)) && Math.abs(c.y - HW) < 17 && livre) {
           const ux = (c.x - gx) / dc, uy = (c.y - HW) / dc, dist = clamp(dc - 3.2, 1.2, 11);
           p.tx = gx + ux * dist; p.ty = HW + uy * dist; p.run = 1.18; p.saiu = true; return;
         }
@@ -1207,6 +1210,9 @@
       p.tx = gx + dx / dist * r; p.ty = clamp(ay + dy / dist * r, GY1 - 1, GY2 + 1);
       if (fb < 13 && Math.abs(b.y - HW) > 8.5) { p.ty = b.y < HW ? GY1 + .5 : GY2 - .5; p.tx = wx(T, .9) }   // cola na 1ª trave
       p.run = hyp(p.tx - p.x, p.ty - p.y) > 3 ? 1.02 : .8;
+      // 11.0: atacante armando o chute perto da área: o goleiro firma os pés (só ajusta, não corre)
+      const arma = O.players.find(q => q.wind);
+      if (arma && fwd(T, arma.x) < 30 && hyp(p.tx - p.x, p.ty - p.y) < 1.5) { p.tx = p.x + (p.tx - p.x) * .3; p.ty = p.y + (p.ty - p.y) * .3; p.run = .5 }
     }
 
     /* ---------- controle humano ---------- */
@@ -1787,6 +1793,7 @@
         // goleiro: a bola sobe do chão até o peito enquanto ele levanta
         if (p.gkMao) { if (p.pega > 0) p.pega -= dt; b.z = 1.05 * (1 - Math.max(0, p.pega || 0) / .5) } else b.z = 0;
       } else {
+        b.px = b.x; b.py = b.y;   // 11.0: posição anterior, para medir o trajeto no domínio
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= 9.8 * dt;
         if (b.z <= 0) { b.z = 0; if (b.vz < -1.6) b.vz = -b.vz * .45; else b.vz = 0 }
         const f = b.z > .05 ? .08 : FR, k = Math.max(0, 1 - f * dt);
@@ -1816,15 +1823,30 @@
         if (Math.abs(cy - gk.y) > 1.3 && cy > GY1 - 1 && cy < GY2 + 1) pose(gk, 'mergulho', Math.min(.7, Math.max(.35, tl + .25)), (cy > gk.y ? 1 : -1) * (D.side === 0 ? 1 : -1));
         const zl = b.z + b.vz * tl - 4.9 * tl * tl;
         if (cy > GY1 - .3 && cy < GY2 + .3 && zl < GH + .3) {
-          const reach = Math.abs(cy - gk.y), sp = hyp(b.vx, b.vy);
-          const p = clamp(gk.st.gk + .22 - reach * .13 - (sp - 17) * .013 - (tl < .35 ? .12 : 0) + (tl > .9 ? .08 : 0) - (zl > 1.75 && reach > 1.4 ? .1 : 0) + (gk.saiu ? .06 : 0), .06, .9);
-          sh.save = Math.random() < p;
+          /* 11.0: defesa pelo alcance físico. Antes era uma fórmula plana: chute fraco e central entrava 1 vez em 4,
+             e o goleiro nem precisava conseguir chegar na bola. Agora: tempo até a bola chegar menos a reação
+             (goleiro bom reage mais rápido), quanto ele anda nesse tempo + o mergulho (~2 m) = alcance. Bola fora do
+             alcance entra; dentro, a chance cai com a distância que ele precisa cobrir, a força, a altura e o canto. */
+          const reach = Math.abs(cy - gk.y), sp = hyp(b.vx, b.vy), g = gk.st.gk;   // g: ~0,41 (1★) a ~0,67 (6★)
+          const reac = clamp(.34 - g * .28, .14, .26), ta = Math.max(0, tl - reac);
+          const corpo = .55, mergulho = 1.55 + g * 1.3, anda = gk.st.spd * .55 * Math.min(ta, .9);
+          const alcance = corpo + anda + mergulho, precisa = Math.max(0, reach - corpo);
+          const canto = Math.min(Math.abs(cy - GY1), Math.abs(cy - GY2));   // distância da trave mais perto
+          let p;
+          if (reach > alcance) p = 0;
+          else {
+            const fr = precisa / (alcance - corpo || 1);
+            p = .995 - .78 * Math.pow(fr, 1.4) - Math.max(0, sp - 18) * .016 - (zl > 1.8 && reach > 1.2 ? .1 : 0) - (canto < .7 ? .12 : 0) - (tl < .3 ? .15 : 0) + (g - .52) * .35 + (gk.saiu ? .04 : 0);
+            if (precisa < .6 && sp < 20) p = Math.max(p, .96 + g * .04);   // bola no corpo, sem força: defesa quase certa
+            p = clamp(p, .04, .985);
+          }
+          sh.save = Math.random() < p; sh.t0 = M.t; sh.reac = reac;
           // segura ou espalma: chute forte, longe do corpo ou alto demais -> espalma
           sh.pega = Math.random() < clamp(.72 - (sp - 14) * .035 - reach * .14 - (zl > 1.9 ? .15 : 0) + gk.st.gk * .35, .12, .92);
         } else sh.save = false;
         if (!sh.save && (cy < GY1 - .3 || cy > GY2 + .3 || zl > GH + .3)) sh.wide = true;
       }
-      if (sh.save && hyp(b.x - gk.x, b.y - gk.y) < 2 && b.z < GH + .4) {
+      if (sh.save && hyp(b.x - gk.x, b.y - gk.y) < (gk.poseSeq === 'mergulho' && gk.poseT > 0 ? 2.4 : 2) && b.z < GH + .4) {
         emit({ type: 'save', team: D.side, gk: gk.name, shooter: sh.by.name });
         dust(gk.x, gk.y, 3, 1.5);
         if (sh.pega) take(gk);
@@ -1837,38 +1859,42 @@
         }
       }
     }
+    /* 11.0: domínio e interceptação com o trajeto da bola.
+       Antes: cada adversário tinha UMA tentativa por passe, sorteada no primeiro quadro em que a bola entrava no raio
+       dele (ainda a ~1,1 m); falhou, nunca mais tentava, nem com a bola passando nos pés dele. Agora:
+       - a distância é medida no trajeto da bola entre um quadro e outro (não só na posição final);
+       - a tentativa é feita no ponto de maior aproximação, e a chance depende de quão perto a bola passa, da
+         velocidade dela, do desarme do jogador e de ele estar de frente para a bola;
+       - bola que passa praticamente no corpo (menos de 0,45 m) é dominada ou desviada: não atravessa mais. */
+    const CORPO = .45;
     function pickups() {
       const b = M.ball;
       if (b.z > 2.2) return;
-      const sp = hyp(b.vx, b.vy);
+      const sp = hyp(b.vx, b.vy), px = b.px != null ? b.px : b.x, py = b.py != null ? b.py : b.y;
       let got = null, gd = 1e9;
+      const perto = b.perto || (b.perto = new Map());
       all().forEach(p => {
         if (p.cool > 0 || p.stun > 0) return;
         const aim = b.passTo === p;
-        // destinatário do passe domina com raio maior (inclusive no peito); bola lenta é mais fácil de dominar
-        // 9.1: adversário no caminho de um passe estica a perna (alcance cresce com a marcação)
-        const corta = b.last && b.last.t !== p.t && b.passTo && p.role !== 'GOL';
+        const corta = b.last && b.last.t !== p.t && (b.passTo || b.shot) && p.role !== 'GOL';
         const r = p.role === 'GOL' && fwd(p.t, b.x) < 16.5 ? 1.5 : aim ? 1.55 + p.st.s * .07 : corta ? 1.15 + p.st.tk * .07 + (sp < 9 ? .25 : 0) : sp < 6 ? 1.3 : 1.05;
         if (b.z > (p.role === 'GOL' ? 2.4 : aim ? 1.45 : 1.1)) return;
         // companheiro que não é o alvo não "rouba" o passe no meio do caminho
         if (b.passTo && !aim && b.passTo.t === p.t && sp > 5 && hyp(b.passTo.x - b.x, b.passTo.y - b.y) < 14) return;
-        const d = hyp(p.x - b.x, p.y - b.y);
-        if (d > r || d > gd) return;
+        const d = segDist(px, py, b.x, b.y, p.x, p.y);
+        // saiu do raio depois de chegar perto: a tentativa vale pela menor distância que teve
+        if (d > r) { if (corta && perto.has(p) && resolveCorte(p, perto.get(p), r, sp)) { b.interc = true; if (d < gd) { got = p; gd = d } } return }
         if (b.shot && b.shot.gk === p && !b.shot.save) return;
-        if (b.last && b.last.t !== p.t && (b.passTo || b.shot) && p.role !== 'GOL') {
-          if (!b.tried) b.tried = new Set();
-          if (b.tried.has(p)) return;
-          b.tried.add(p);
-          // chance de cortar: bola lenta e bom marcador cortam mais; quem você controla ganha um pouco por se posicionar
-          const ch = (sp > 17 ? .2 : sp > 10 ? .36 : .58) * (.62 + p.st.tk * .09) * (M.human === p.t.side && p === M.ctrl ? 1.15 : 1);
-          if (Math.random() > ch) {
-            // não dominou, mas pode desviar: a bola muda de rumo e fica viva
-            if (d < 1 && b.z < .9 && Math.random() < .45) desvia(p, sp);
-            return;
-          }
+        if (corta) {
+          if (b.tried && b.tried.has(p)) return;
+          const ant = perto.get(p);
+          // ainda chegando mais perto: espera o ponto de maior aproximação (a não ser que já seja no corpo)
+          if (d >= CORPO && (ant == null || d < ant - .02)) { perto.set(p, d); return }
+          const dm = Math.min(d, ant == null ? d : ant);
+          if (!resolveCorte(p, dm, r, sp)) return;
           b.interc = true;
         }
-        got = p; gd = d;
+        if (d < gd) { got = p; gd = d }
       });
       if (got) {
         const ic = b.interc && got.t !== (b.last && b.last.t); b.interc = false;
@@ -1876,9 +1902,29 @@
         if (ic) { emit({ type: 'intercept', team: got.t.side, name: got.name }); dust(got.x, got.y, 2, .8); if (got === M.car) M.cs.desarmes++ }
       } else b.interc = false;
     }
+    // tentativa de corte de um adversário no ponto de maior aproximação (dm). true = dominou
+    function resolveCorte(p, dm, r, sp) {
+      const b = M.ball;
+      if (!b.tried) b.tried = new Set();
+      b.perto.delete(p);
+      if (b.tried.has(p)) return false;
+      b.tried.add(p);
+      // de frente para a bola corta melhor; pego no contrapé, pior
+      const vm = sp || 1, frente = -((b.vx / vm) * p.fx + (b.vy / vm) * p.fy);
+      const fr = frente > .3 ? 1.12 : frente < -.3 ? .82 : 1;
+      const voce = M.human === p.t.side && p === M.ctrl ? 1.12 : 1;
+      const vel = sp > 20 ? .5 : sp > 14 ? .66 : sp > 9 ? .8 : .92;
+      let ch;
+      if (dm < CORPO) ch = clamp((.6 + p.st.tk * .06) * vel * 1.25 * fr * voce, .3, .93);
+      else ch = clamp((1 - (dm - CORPO) / Math.max(.2, r - CORPO)) * vel * (.62 + p.st.tk * .09) * fr * voce, 0, .9);
+      if (Math.random() < ch) return true;
+      // não dominou: bola no corpo sempre desvia; perto do pé, às vezes
+      if (b.z < .9 && (dm < CORPO || (dm < .9 && Math.random() < .45))) desvia(p, sp);
+      return false;
+    }
     function desvia(p, sp) {
       const b = M.ball, a = Math.atan2(b.vy, b.vx) + (Math.random() < .5 ? -1 : 1) * rnd(.45, 1.1), v = sp * rnd(.35, .6);
-      b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; b.vz = rnd(.5, 2.5); b.passTo = null; b.pf = null; b.last = p; b.tried = new Set(); p.cool = .25;
+      b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; b.vz = rnd(.5, 2.5); b.passTo = null; b.pf = null; b.last = p; b.tried = new Set(); b.perto = new Map(); p.cool = .25;
       predSn = -1; dust(p.x, p.y, 1, .6);
       emit({ type: 'deflect', team: p.t.side, name: p.name });
     }
@@ -1963,8 +2009,11 @@
       // 10.3: no lateral a câmera passa um pouco da linha para o cobrador não ficar escondido na borda da tela
       // (embaixo do radar ou dos botões); o resto do tempo, o limite de sempre
       const ex = M.state === 'sp' && M.sp && M.sp.tipo === 'throw' ? Math.min(hy * .45, 9) : 0;
-      if (ex) ty = M.sp.by ? W + MY - hy + ex : -MY + hy - ex;
-      else ty = cl(ty, -MY + hy, W + MY - hy);
+      // 11.0: em paisagem o desenho do campo desce 0,9 m na tela (toS/drawBg); o limite desconta isso para a
+      // câmera não mostrar uma faixa acima da margem de cima
+      const oy = M.portrait ? 0 : .9 / M.ty;
+      if (ex) ty = M.sp.by ? W + MY - hy + ex + oy : -MY + hy - ex + oy;
+      else ty = cl(ty, -MY + hy + oy, W + MY - hy + oy);
       const k = snap ? 1 : .08;
       M.camX += (tx - M.camX) * k; M.camY += (ty - M.camY) * k;
     }
@@ -2027,7 +2076,11 @@
     function drawBg(g) {
       const w = M.cv.width, h = M.cv.height, s = M.s;
       g.setTransform(1, 0, 0, 1, 0, 0);
-      if (M.pitch !== true) { g.fillStyle = '#145c31'; g.fillRect(0, 0, w, h) }
+      /* 11.0: a tela inteira é pintada em todo quadro. O canvas é opaco (alpha: false) e, com zoom (modo jogável),
+         o fundo só era pintado no retângulo do campo + 3 m de margem. O que ficava fora (faixa de cima, porque o
+         desenho desce 0,9 m e o limite da câmera não descontava isso, e as bordas no lateral) nunca era apagado:
+         cabeças e cabelos dos jogadores se acumulavam ali de um quadro para o outro, como um rastro. */
+      g.fillStyle = '#145c31'; g.fillRect(0, 0, w, h);
       if (M.pitch === true) {
         if (M.portrait) g.setTransform(0, -s, s, 0, w / 2 - M.camY * s, h / 2 + M.camX * s);
         else g.setTransform(s, 0, 0, s * M.ty, w / 2 - M.camX * s, h / 2 - M.camY * s * M.ty + s * .9);
