@@ -71,6 +71,14 @@ def patch_manifest(data, code, nome):
                 break
         p += sz
     assert feito == {'code', 'name'}, 'versionCode/versionName não encontrados'
+    # 14.2: a Activity de entrada passa a ser a PadAtividade (filha da MainActivity, em nativo/classes2.dex),
+    # que entrega os controles físicos ao jogo. Mesmo tamanho de nome: troca no lugar dentro do string pool.
+    for i in range(n):
+        txt, o, l, enc = ler(i)
+        if txt == 'com.lucas.soccerdraft27.MainActivity':
+            novo = 'com.lucas.soccerdraft27.PadAtividade'.encode('utf8' if enc == 'utf8' else 'utf-16le')
+            data[o:o + len(novo)] = novo; print('Activity de entrada -> PadAtividade'); feito.add('act')
+    assert 'act' in feito, 'MainActivity não encontrada no manifest'
     return bytes(data)
 
 
@@ -116,6 +124,10 @@ def main():
             novo = zipfile.ZipInfo(nm, date_time=info.date_time)
             novo.compress_type = info.compress_type; novo.external_attr = info.external_attr
             zo.writestr(novo, dados); nomes.add(nm)
+        # 14.2: código nativo dos controles (classes2.dex)
+        dex2 = os.path.join(AQUI, 'nativo', 'classes2.dex')
+        if os.path.exists(dex2) and 'classes2.dex' not in nomes:
+            zo.write(dex2, 'classes2.dex', compress_type=zipfile.ZIP_DEFLATED); print('novo arquivo: classes2.dex (controles)')
         for nm, cam in sorted(www.items()):
             if nm not in nomes:
                 print('novo arquivo:', nm)

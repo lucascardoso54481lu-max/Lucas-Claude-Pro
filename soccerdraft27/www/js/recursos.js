@@ -8,6 +8,50 @@
    ===================================================================== */
 let padConectado = false, padRaf = 0, padPrev = {}, padRep = { dir: null, t: 0 }, padUsado = false;
 function padLista() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected !== false) } catch (e) { return [] } }
+/* ----- 14.2: controle vindo do Android (PadAtividade.java) -----
+   O WebView não tem a Gamepad API. O app nativo manda cada botão (código de tecla do Android) e os eixos
+   (analógicos, gatilhos e direcional) para cá, e aqui vira um controle virtual na ordem padrão, devolvido por
+   navigator.getGamepads(). Assim o menu, a partida, o mapa de botões e o assistente funcionam do mesmo jeito. */
+const PADN = { on: false, id: '', dev: 0, b: {}, ax: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], log: [] };
+// código de tecla do Android → botão padrão (0 baixo, 1 direita, 2 esquerda, 3 cima, 4/5 ombros, 6/7 gatilhos, 8 select, 9 start, 10/11 analógicos, 12-15 direcional, 16 home)
+const PADN_KC = { 96: 0, 97: 1, 99: 2, 100: 3, 102: 4, 103: 5, 104: 6, 105: 7, 109: 8, 108: 9, 106: 10, 107: 11, 19: 12, 20: 13, 21: 14, 22: 15, 110: 16, 4: 1, 23: 0, 66: 0, 98: 17, 101: 18 };
+const padnIdx = kc => PADN_KC[kc] != null ? PADN_KC[kc] : (kc >= 188 && kc <= 203 ? 19 + kc - 188 : 40 + (kc % 20));   // BUTTON_1..16 e outros vão para posições extras (o assistente traduz)
+window.padNativo = function (tipo, a, desce, nome, dev) {
+  const novo = !PADN.on || PADN.dev !== dev;
+  PADN.on = true; PADN.id = nome || 'Controle'; PADN.dev = dev;
+  if (tipo === 'k') { const i = padnIdx(a); PADN.b[i] = !!desce; PADN.log.unshift({ t: 'botão', kc: a, i, d: desce }) }
+  else if (tipo === 'm') { PADN.ax = a; }
+  if (PADN.log.length > 8) PADN.log.length = 8;
+  if (novo) { padUltId = PADN.id; try { padOn = true } catch (e) { } padNovo(PADN.id); window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: padVirtual() })) }
+  padTesteAtualiza();
+};
+function padVirtual() {
+  const A = PADN.ax, n = 60, btn = Array.from({ length: n }, (_, i) => ({ pressed: !!PADN.b[i], value: PADN.b[i] ? 1 : 0 }));
+  // gatilhos analógicos e direcional que chega como eixo (hat)
+  if (A[4] > .4) btn[6] = { pressed: true, value: A[4] }; if (A[5] > .4) btn[7] = { pressed: true, value: A[5] };
+  if (A[6] < -.5) btn[14] = { pressed: true, value: 1 }; if (A[6] > .5) btn[15] = { pressed: true, value: 1 };
+  if (A[7] < -.5) btn[12] = { pressed: true, value: 1 }; if (A[7] > .5) btn[13] = { pressed: true, value: 1 };
+  // analógico direito: alguns controles usam Z/RZ, outros RX/RY
+  const rx = Math.abs(A[8]) > Math.abs(A[2]) ? A[8] : A[2], ry = Math.abs(A[9]) > Math.abs(A[3]) ? A[9] : A[3];
+  return { id: PADN.id, index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: [A[0] || 0, A[1] || 0, rx || 0, ry || 0], buttons: btn, nativo: true };
+}
+{
+  const orig = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : null;
+  try { navigator.getGamepads = () => { let l = []; try { l = orig ? [...orig()].filter(Boolean) : [] } catch (e) { } return PADN.on ? [padVirtual(), ...l] : l } } catch (e) { }
+}
+// painel de teste: o que o controle está mandando agora
+function padTesteHTML() {
+  const gps = padLista(), g = gps[0], nat = PADN.on;
+  const press = g ? g.buttons.map((x, i) => x && x.pressed ? i : null).filter(x => x != null) : [];
+  const eixos = g ? g.axes.map(v => (v || 0).toFixed(2)).join(' · ') : '–';
+  return `<div class='padteste' id='padteste'><b>🧪 Teste do controle</b>
+   <div>Origem: <b>${nat ? 'Android (app)' : g ? 'navegador' : 'nenhum controle'}</b>${g ? ' · ' + esc(String(g.id).slice(0, 50)) : ''}</div>
+   <div>Botões apertados agora: <b>${press.length ? press.map(i => (PAD_NOMES[i] || 'extra') + ' (' + i + ')').join(', ') : '–'}</b></div>
+   <div>Analógicos: ${eixos}</div>
+   <div class='padlog'>${PADN.log.map(x => `<span>${x.d ? '▼' : '▲'} tecla ${x.kc} → ${PAD_NOMES[x.i] || 'extra ' + x.i}</span>`).join('')}</div></div>`;
+}
+function padTesteAtualiza() { const el = document.getElementById('padteste'); if (el) el.outerHTML = padTesteHTML() }
+setInterval(() => { if (document.getElementById('padteste')) padTesteAtualiza() }, 150);
 function padToast(txt) {
   const o = document.querySelector('.padtoast'); if (o) o.remove();
   const d = document.createElement('div'); d.className = 'padtoast'; d.innerHTML = icone('controle') + txt;
@@ -332,6 +376,7 @@ function padTelaMapa(aviso) {
    <div class='card2 padmod'><div><b>${esc(PAD_MOD_NOME[mod])}</b><small>${gp ? esc(String(gp.id).slice(0, 60)) + ' · ' : ''}${modo}</small></div><div class='padult'>Último botão: <b id='padult'>–</b></div></div>
    <div class='oprow'><span class='opl'>Modelo <small>no automático o jogo descobre sozinho</small></span><div class='tac'>${[['auto', 'Automático'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['switch', 'Switch'], ['generico', 'Outro']].map(([k, t]) => `<button class='chip ${(opts.padTipo || 'auto') === k ? 'on' : ''}' data-padtipo='${k}'>${t}</button>`).join('')}</div></div>
    <div class='acts' style='margin:6px 0 10px'><button class='chip on' data-padcal='1'>🔧 Reconhecer meus botões (aperte cada um uma vez)</button></div>
+   ${padTesteHTML()}
    <p class='lbl' style='text-align:left'>Toque em "Mudar" e aperte o botão que você quer no controle (Bluetooth ou fio). Se o botão já era de outra ação, as duas trocam.</p>
    ${PAD_ACOES.map(([k, t]) => `<div class='item2 padrow'><span class='nm'><b>${t}</b></span><span class='padbt'>${padCaptura === k ? '<i>Aperte um botão…</i>' : PAD_NOMES[m[k]] || 'Botão ' + m[k]}</span><button class='chip ${padCaptura === k ? 'on' : ''}' data-padmudar='${k}'>${padCaptura === k ? 'Cancelar' : 'Mudar'}</button></div>`).join('')}
    <div class='acts' style='flex-wrap:wrap;margin-top:8px'><button class='chip' data-padpadrao='1'>↺ Voltar ao padrão</button><button class='chip on' data-padvolta='1'>⚙️ Voltar às opções</button></div>`;
@@ -528,6 +573,9 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 14.2', d: '01/12/2026', s: [
+    ['Controles físicos de verdade (Bluetooth e cabo)', ['Achamos o motivo de os controles não funcionarem direito: o app roda o jogo dentro do WebView do Android, que não entrega os controles para o jogo (os analógicos nem chegavam, e os botões chegavam como teclas sem nome; por isso alguns faziam a coisa errada e o mapeamento não funcionava).', 'Agora o próprio app (parte nativa, em Java) recebe os botões, os analógicos, os gatilhos e o direcional de qualquer controle (Xbox, PlayStation, Switch e controles paralelos, como o BSP-D3) e entrega ao jogo como um controle padrão. Menus, partida, mapeamento de botões e o assistente de reconhecimento passam a funcionar.', 'Novo em Opções → Botões do controle: "Teste do controle", que mostra ao vivo cada botão e analógico que o seu controle manda.']]
+  ] },
   { v: 'Beta 14.1', d: '01/12/2026', s: [
     ['Controle de Xbox e reconhecimento automático', ['O jogo agora descobre sozinho o modelo do controle (Xbox, PlayStation, Switch ou outro) e mostra os nomes dos botões dele: A/B/X/Y, LB/RB e LT/RT no Xbox; X/Bolinha/Quadrado/Triângulo no PlayStation; B/A/Y/X no Switch.', 'Correção: alguns controles (o de Xbox por Bluetooth, principalmente) mandam os botões numa ordem diferente da padrão, e por isso o RB abria as Opções. Quando o controle não chega na ordem padrão, o assistente "Reconhecer meus botões" abre sozinho (fora da partida): é só apertar cada botão pedido uma vez. A tradução fica salva para aquele controle.', 'Em Opções → Botões do controle aparecem o modelo reconhecido, o último botão apertado (para testar) e o botão do assistente. Dá para escolher o modelo na mão se quiser.']]
   ] },
