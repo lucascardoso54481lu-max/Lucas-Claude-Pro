@@ -7,11 +7,11 @@ const VERSAO='Beta 10.3';
 const SFX=(()=>{
   let ctx=null,master=null,limiter=null,musicBus=null,sfxBus=null,crowdBus=null,cfx=null,noiseBuf=null;
   let musicOn=true,sfxOn=true,inMatch=false,visible=true,tension=0,bootWant=false;
-  let musicSrc=null,crowdSrc=null,crowdGain=null,crowdLp=null,loading=null;
+  let musicSrc=null,crowdSrc=null,crowdGain=null,crowdLp=null,loading=null,hinoAtual=null;
   const VOL={geral:85,musica:80,efeitos:100,torcida:90};
   try{Object.assign(VOL,JSON.parse(localStorage.getItem('sd27_vol')||'{}'))}catch(e){}
   const BUF={};
-  const NAMES=['boot','music','crowd','goal','goalopp','sting','oooh','applause','kickoff','cheer','whistle','whistle_long','whistle_end','kick','shot','post','save','click','whoosh','card','coin'];
+  const NAMES=['boot','music','crowd','goal','goalopp','sting','oooh','applause','kickoff','cheer','whistle','whistle_long','whistle_end','kick','shot','post','save','click','whoosh','card','coin','hino'];   // 11.0: 'hino' é opcional (sons/hino.ogg)
   const AC=window.AudioContext||window.webkitAudioContext;
   // curva de volume: o ouvido percebe em escala logarítmica, então o slider segue um quadrado
   const vg=k=>{const v=Math.max(0,Math.min(100,+VOL[k]||0))/100;return v*v};
@@ -176,6 +176,26 @@ const SFX=(()=>{
     save(){if(!sfxReady())return;const t=now();if(!play('save',{gain:.9})){this.kick()}play('applause',{bus:cfx,gain:.7,when:t+.12})||roarSynth(t+.05,1.2,.1)},
     post(){if(!sfxReady())return;if(!play('post',{gain:.75})){const t=now();tone(980,t,.28,'square',.05,sfxBus);tone(620,t+.03,.32,'triangle',.06,sfxBus)}if(inMatch)this.oooh()},
     crowd(){if(!sfxReady())return;play('cheer',{bus:cfx,gain:.7,rate:rnd(.95,1.05)})||roarSynth(now(),.7,.07)},
+    /* 11.0: hino da entrada em campo. Se existir sons/hino.ogg, toca o arquivo (é só colocar o seu áudio na pasta
+       sons com esse nome); senão, uma fanfarra original sintetizada aqui (acordes de metais e melodia, sem música
+       de terceiros). hinoDur() diz quanto tempo os jogadores ficam parados (o arquivo, até 45 s; a fanfarra, 7 s). */
+    hinoDur(){return BUF.hino?Math.min(45,Math.max(3,BUF.hino.duration)):7},
+    hino(){
+      if(!sfxReady())return;this.hinoPara();
+      const t0=now(),hg=ctx.createGain();hg.gain.value=1;hg.connect(sfxBus);
+      const nodes=[];hinoAtual={hg,nodes};
+      if(BUF.hino){const s=ctx.createBufferSource();s.buffer=BUF.hino;s.connect(hg);s.start(t0);nodes.push(s);return}
+      // fanfarra: 8 compassos de ~0,85 s (I–IV–V–I–vi–IV–V7–I em dó) com melodia de trompete por cima
+      const C=[[261.6,329.6,392],[349.2,440,523.3],[392,493.9,587.3],[261.6,329.6,392],[220,261.6,329.6],[349.2,440,523.3],[392,493.9,587.3,698.5],[261.6,329.6,392,523.3]];
+      const MEL=[[523.3,1],[587.3,.5],[659.3,.5],[698.5,1],[659.3,.5],[587.3,.5],[587.3,1],[523.3,1],[440,1],[523.3,.5],[587.3,.5],[659.3,1],[587.3,1],[659.3,.5],[698.5,.5],[784,2]];
+      const B=.85,lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.connect(hg);
+      const nota=(f,t,d,tipo,v,dest)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.06);g.gain.setValueAtTime(v,t+Math.max(.07,d-.12));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05);nodes.push(o)};
+      C.forEach((ac,i)=>ac.forEach(f=>{nota(f,t0+i*B,B*.98,'sawtooth',.012,lp);nota(f/2,t0+i*B,B*.98,'triangle',.02,hg)}));
+      let t=t0;MEL.forEach(([f,d])=>{nota(f,t,d*B*.5*.96,'triangle',.05,hg);nota(f*2,t,d*B*.5*.9,'sine',.008,hg);t+=d*B*.5});
+      // tímpano no começo de cada compasso
+      for(let i=0;i<8;i++)drumKick(t0+i*B,hg,i%4===0?.14:.08);
+    },
+    hinoPara(){if(!hinoAtual||!ctx)return;const {hg,nodes}=hinoAtual;hinoAtual=null;const t=now();try{hg.gain.setTargetAtTime(0,t,.12);setTimeout(()=>{nodes.forEach(n=>{try{n.stop()}catch(e){}});try{hg.disconnect()}catch(e){}},700)}catch(e){}},
     // começo de partida: torcida explode com o apito
     kickoff(){if(!sfxReady())return;play('kickoff',{bus:cfx,gain:1})||roarSynth(now(),2,.16)}
   };
@@ -773,6 +793,7 @@ function teamDef(isMe){
  return {name:opp.name,kit:kitPartida(opp.kit,kit),rows:FORM[opp.form]||[4,4,2],tactic:opp.tac||'bal',gkColor:'#22d3ee',players:opp.players.map(p=>({name:p.name,s:p.s,ref:p}))};
 }
 function engSounds(ev,mine){
+ if(ev.type=='hinoFim'||ev.type=='entradaFim'){SFX.hinoPara();return}
  if(engMute)return;
  if(ev.type=='goal')SFX.goal(ev.team==0);
  else if(ev.type=='save')SFX.save();
@@ -783,8 +804,19 @@ function engSounds(ev,mine){
  else if(ev.type=='half'){SFX.whistle(true);SFX.crowd()}
  else if(ev.type=='whistle')SFX.whistle(false);
  else if(ev.type=='start')SFX.kickoff();
+ else if(ev.type=='hino')SFX.hino();
  else if(ev.type=='end')SFX.whistleEnd();
  else if(ev.type=='tackle'&&mine)SFX.crowd();
+}
+/* 11.0: botão "Pular" da entrada em campo (e tocar no campo também pula). Some sozinho quando a entrada acaba;
+   se a partida for fechada no meio da entrada, o hino para. */
+function entradaUI(){
+ const e=eng;if(!e||!e.emEntrada||!e.emEntrada())return;
+ const cv=e.M.cv,box=cv&&cv.parentElement;if(!box)return;
+ let bt=box.querySelector('.pularEnt');if(!bt){bt=document.createElement('button');bt.className='chip on pularEnt';bt.innerHTML='⏭ Pular';box.appendChild(bt)}
+ const pula=ev=>{if(ev)ev.preventDefault();if(eng===e&&e.emEntrada()){SFX.click();e.pularEntrada()}};
+ bt.onclick=pula;cv.addEventListener('pointerdown',pula);
+ const t=setInterval(()=>{if(eng!==e||!e.emEntrada()){clearInterval(t);bt.remove();cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}},200);
 }
 // cena de partida (torcida) x menus (música)
 function syncMusic(){SFX.setMatch(!!eng||!!SO)}
@@ -901,8 +933,8 @@ function showLive(){
  add(0,'🏁 Começa o jogo!',null,0);
  SFX.whistle(true);
  marcaJogoTorneio();
- eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),onEvent,onEnd:end});
- eng.setSpeed(SP[sp]);eng.start();syncMusic();
+ eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),onEvent,onEnd:end});
+ eng.setSpeed(SP[sp]);eng.start();syncMusic();entradaUI();
  timer=setInterval(()=>{if(!eng)return;crowdTension();$('#clk').textContent=eng.clock();$('#pg').style.width=(eng.M.t/eng.M.dur*100)+'%'},150);
 }
 
@@ -1101,8 +1133,8 @@ function showPlay(){
  SFX.whistle(true);
  eng=Campo.create({canvas:$('#arcv'),human:true,treino:lgCtx&&lgCtx.arena?{modo:lgCtx.modo}:null,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,camera:opts.camCar||'bola',maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),vig:false,zoom:zoomTela(),home:teamDef(true),away:teamDef(false),duration:playMin*60,
  onEvent:ev=>{engSounds(ev,ev.team===0);if(ev.type=='goal'){evs.push({m:ev.min,me:ev.team===0?1:0,n:ev.name,a:ev.ast||null});if(hudCfg.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ev.team===0?[60,40,120]:80)}catch(e){}}else if(ev.type=='kick'&&ev.power<18&&!engMute)SFX.click()},
- onEnd:r=>setTimeout(()=>finish(r),1200)});
- eng.start();syncMusic();
+ onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur()});
+ eng.start();syncMusic();entradaUI();
  };
  let optPrev='intro';
  const backFromOpts=()=>{menu=optPrev;if(optPrev=='pause'){ov(null);pauseMenu()}else intro()};

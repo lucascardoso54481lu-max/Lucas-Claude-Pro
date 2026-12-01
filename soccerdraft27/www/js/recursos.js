@@ -205,7 +205,9 @@ function narraEv(ev) {
   const M = eng.M, mine = ev.team === 0, tA = esc(teamName), tB = esc(opp ? opp.name : ''), sc = M.score;
   const f = (k, o) => pickF(k).replace(/\{(\w+)\}/g, (_, x) => ({ A: teamName, B: opp ? opp.name : '', T: ev.team == null ? '' : mine ? teamName : (opp ? opp.name : ''), s0: sc[0], s1: sc[1], ...o })[x] ?? '');
   switch (ev.type) {
-    case 'start': narraFala(f('start')); break;
+    // 11.0: com a entrada em campo, a narração do começo espera o fim da cerimônia
+    case 'start': if (!(eng && eng.emEntrada && eng.emEntrada())) narraFala(f('start')); break;
+    case 'entradaFim': narraFala(f('start')); break;
     case 'goal': {
       const s = ev.score || sc, viro = (mine && s[0] === s[1] + 1 && s[0] >= 2 && M._antes && M._antes < 0) || (!mine && s[1] === s[0] + 1 && s[1] >= 2 && M._antes > 0);
       const t = ev.own ? f('golContra', { J: nomeCurto(ev.name) }) : f('goal', { J: nomeCurto(ev.name) });

@@ -446,7 +446,7 @@
   function create(o) {
     const M = {
       teams: [], ball: { x: HL, y: HW, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: null, passTo: null, shot: null, tried: null },
-      t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, dur: o.duration || 120, score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
+      t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, dur: o.duration || 120, hinoD: clamp(+o.hino || 7, 3, 45), score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
       prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false, cross: false },
       // buffer de comandos: um toque vale por alguns décimos de segundo (passe/chute de primeira)
       buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, skipRel: false },
@@ -1712,31 +1712,63 @@
       }
       ps.forEach(limita);
     }
-    /* 10.3: entrada em campo. Antes da saída de bola os jogadores entram trotando a partir da lateral (do lado
-       do túnel, no meio do campo) até as posições da saída, aparecendo aos poucos. Dura cerca de 2 s. */
+    /* 11.0: entrada em campo com hino, em três fases:
+       'tunel'   os dois times saem do túnel (meio da lateral de baixo), lado a lado, e caminham até a fila;
+       'hino'    alinhados em frente à tribuna, parados, durante o hino (o.hino segundos; o som é do jogo.js);
+       'posicoes' trotam até as posições da saída de bola, com a bola no meio de campo.
+       Depois disso vem a saída de bola normal. Dá para pular a qualquer momento (api.pularEntrada).
+       A entrada anda em tempo real mesmo com a partida acelerada (ver frame). */
+    const FILA_Y = W - 8.5;
     function entradaInicia() {
-      M.ap.forEach((p, k) => {
-        p.ex = p.x; p.ey = p.y;
-        const oy = Math.min(8, W + .9 - p.y), ox = (HL - p.x) * .14;
-        p.x = p.ex + ox; p.y = p.ey + oy; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y;
-        p.entD = p.t.side * .1 + Math.abs(p.ex - HL) / HL * .3 + (k % 11) * .015;
-        p.alfa = 0;
-      });
-      M.state = 'entrada'; M.entT = 0;
+      if (M.cv) layout();   // precisa saber se a tela está em pé (retrato) antes de montar a fila
+      const ord = T => T.players.slice().sort((a, c) => a.i - c.i);
+      M.teams.forEach(T => ord(T).forEach((p, k) => {
+        p.ex = p.x; p.ey = p.y;                                   // posição da saída (o kickoff já arrumou)
+        // lugar na fila: em paisagem, uma fila só ao longo da lateral; em retrato (celular em pé) duas filas
+        // paralelas, uma de cada time, para caber na largura da tela
+        if (M.portrait) { p.lx = HL + (T.side ? 1.3 : -1.3); p.ly = HW + 10.5 + (k - 5) * 1.45 }
+        else { p.lx = HL + (T.side ? 1 : -1) * (1.7 + k * 1.45); p.ly = FILA_Y }
+        p.x = HL + (T.side ? .8 : -.8); p.y = W + .9; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y;
+        p.entD = k * .15; p.alfa = 0;
+      }));
+      M.state = 'entrada'; M.entF = 'tunel'; M.entT = 0; M.entFT = 0;
+      M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
+    }
+    function entradaFim() {
+      M.ap.forEach(p => { p.x = p.ex; p.y = p.ey; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y; p.fx = p.t.side ? -1 : 1; p.fy = 0; p.alfa = null; p.entD = null });
+      M.state = 'ko'; M.koT = 0; M.entF = null;
+      emit({ type: 'entradaFim' });
     }
     function entradaStep(dt) {
-      M.entT += dt;
+      M.entT += dt; M.entFT += dt;
+      const F = M.entF, t = M.entFT;
       let longe = 0;
       M.ap.forEach(p => {
-        if (M.entT < p.entD) { p.tx = p.x; p.ty = p.y; p.vx = p.vy = 0; longe++ }
-        else { p.tx = p.ex; p.ty = p.ey; p.run = 1.05; if (hyp(p.x - p.ex, p.y - p.ey) > .35) longe++ }
+        if (F === 'tunel') {
+          if (t < p.entD) { p.tx = p.x; p.ty = p.y; p.vx = p.vy = 0; longe++; return }
+          p.tx = p.lx; p.ty = p.ly; p.run = .8;
+        } else if (F === 'hino') { p.tx = p.lx; p.ty = p.ly; p.run = .4 }
+        if (F !== 'posicoes' && hyp(p.x - p.tx, p.y - p.ty) > .3) longe++;
       });
-      moverJogadores(dt, true);
-      M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
-      if (!longe || M.entT > 2.6) {
-        M.ap.forEach(p => { p.x = p.ex; p.y = p.ey; p.vx = p.vy = 0; p.tx = p.x; p.ty = p.y; p.fx = p.t.side ? -1 : 1; p.fy = 0; p.alfa = null });
-        M.state = 'ko'; M.koT = 0;
+      if (F === 'posicoes') {
+        // transição suave e com duração fixa (2,4 s) para todos: quem está longe (goleiro) só corre mais rápido
+        const k = clamp(t / 2.4, 0, 1), e = k * k * (3 - 2 * k);
+        M.ap.forEach(p => {
+          const nx = p.sx + (p.ex - p.sx) * e, ny = p.sy + (p.ey - p.sy) * e;
+          p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt; p.x = nx; p.y = ny;
+          const v = hyp(p.vx, p.vy); if (v > .6) { p.fx = p.vx / v; p.fy = p.vy / v }
+        });
+        if (k >= 1) entradaFim();
+        M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
+        return;
       }
+      moverJogadores(dt, true);
+      if (F === 'hino') M.ap.forEach(p => { p.fx = 0; p.fy = 1 });   // de frente para a tribuna
+      M.ball.x = HL; M.ball.y = HW; M.ball.z = 0;
+      if (F === 'tunel' && (!longe || t > 5.5)) {
+        M.ap.forEach(p => { p.x = p.lx; p.y = p.ly; p.vx = p.vy = 0 });
+        M.entF = 'hino'; M.entFT = 0; emit({ type: 'hino', dur: M.hinoD });
+      } else if (F === 'hino' && t > M.hinoD) { M.entF = 'posicoes'; M.entFT = 0; M.ap.forEach(p => { p.sx = p.x; p.sy = p.y }); emit({ type: 'hinoFim' }) }
     }
     /* 10.3: substituição em campo: quem sai caminha até a lateral e some; quem entra aparece com um destaque
        (anel verde e nome), e uma placa de substituição desce no alto da tela por cerca de 2 s */
@@ -2047,6 +2079,9 @@
       const hx = (M.portrait ? h : w) / 2 / s, hy = (M.portrait ? w / 2 / s : h / 2 / (s * M.ty));
       const lead = M.ctrl && M.human === 0 ? 6 : 3;
       let tx = b.x + (b.owner ? b.owner.fx * lead : b.vx * .25), ty = b.y + (b.owner ? b.owner.fy * lead * .5 : b.vy * .2);
+      // 11.0: na entrada a câmera segue os jogadores (fila em frente à tribuna) e, na transição, volta para a bola
+      if (M.state === 'entrada' && M.entF !== 'posicoes') { tx = HL; ty = M.portrait ? HW + 10.5 : M.entF === 'hino' ? FILA_Y - 3 : (FILA_Y + W) / 2 - 2 }
+      else if (M.state === 'troca' && M.troca) { tx = M.troca.cx; ty = M.troca.cy }
       // carreira com câmera no jogador: segue o seu boneco, olhando um pouco para onde ele corre
       if (M.camJog && M.car && M.human === 0 && M.state !== 'ko') {
         const p = M.car;
@@ -2462,10 +2497,11 @@
         M.needDraw = true;
       }
     }
-    // 10.3: faixa da entrada em campo (nomes dos times), entra e sai deslizando
+    // 11.0: faixas da entrada: nomes dos times (túnel), "♪ HINO" (cerimônia); entram com mola e somem na transição
     function faixaEntrada(g) {
-      const a = M.entT || 0, D = 2.4, w = M.cv.width, h = M.cv.height, fs = Math.round(Math.min(w, h) * .045);
-      const ent = a < .35 ? easeBack(a / .35) : a > D - .35 ? Math.max(0, (D - a) / .35) : 1;
+      const F = M.entF, t = M.entFT || 0, w = M.cv.width, h = M.cv.height, fs = Math.round(Math.min(w, h) * .045);
+      const ent = F === 'posicoes' ? Math.max(0, 1 - t / .4) : t < .35 ? easeBack(t / .35) : 1;
+      if (ent <= 0) return;
       const A = M.teams[0], B = M.teams[1], t0 = A.name || 'Casa', t1 = B.name || 'Visitante';
       g.save(); g.font = `900 italic ${fs}px "Montserrat",system-ui,sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center';
       const wa = g.measureText(t0).width, wb = g.measureText(t1).width, vs = fs * 2.2, tw = wa + wb + vs + fs * 2, hh = fs * 1.9;
@@ -2475,6 +2511,13 @@
       g.fillStyle = A.kit.a; g.fillRect(x0, y0, fs * .3, hh); g.fillStyle = B.kit.a; g.fillRect(x0 + tw - fs * .3, y0, fs * .3, hh);
       g.fillStyle = '#fff'; g.fillText(t0, x0 + fs + wa / 2, y0 + hh / 2); g.fillText(t1, x0 + tw - fs - wb / 2, y0 + hh / 2);
       g.fillStyle = '#fde047'; g.fillText('x', x0 + fs + wa + vs / 2, y0 + hh / 2);
+      if (F !== 'tunel') {
+        // faixa do hino logo abaixo, com notas subindo devagar
+        const f2 = Math.round(fs * .8), txt = '♪  HINO  ♪', tw2 = g.measureText(txt).width * .8 + f2 * 3, y2 = y0 + hh + f2 * .5;
+        g.font = `800 ${f2}px "Montserrat",system-ui,sans-serif`;
+        g.fillStyle = 'rgba(10,12,14,.75)'; g.fillRect(w / 2 - tw2 / 2, y2, tw2, f2 * 1.7);
+        g.fillStyle = '#fde047'; g.fillText(txt, w / 2, y2 + f2 * .85);
+      }
       g.restore();
     }
     const easeBack = x => { const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2) };
@@ -2504,7 +2547,7 @@
       });
       g.fill();
       drawFx(g, 0, true);   // poeira fica embaixo dos jogadores (só desenha; atualiza no fim)
-      const ctrl = M.human === 0 ? M.ctrl : null;
+      const ctrl = M.human === 0 && M.state !== 'entrada' ? M.ctrl : null;   // 11.0: sem anel/nome na cerimônia
       if (ctrl) {
         // jogador controlado: anel no chão e seta apontando para onde ele corre
         // 10.0: a seta segue o analógico na hora (antes seguia para onde o corpo já estava virado)
@@ -2557,7 +2600,7 @@
           g.restore();
           if (sEnt > .5) tagNome(g, x, y0 - r * 4.1, r, '▲ ' + p.name.split(' ')[0], '#4ade80', k2);   // depois que quem sai já se afastou
         } else { if (p.subT0 != null) p.subT0 = null; drawJogador(g, p, x, y0 - celebra, r, fr) }
-        if (p === ctrl || (b.owner === p && r >= 7 && !(ctrl && hyp(ctrl.x - p.x, ctrl.y - p.y) < 4))) {
+        if (M.state !== 'entrada' && (p === ctrl || (b.owner === p && r >= 7 && !(ctrl && hyp(ctrl.x - p.x, ctrl.y - p.y) < 4)))) {
           g.font = `700 ${Math.round(Math.max(10, r * .9))}px system-ui,sans-serif`;
           const nm = (p === ctrl && M.ask > 0 ? '✋ ' : '') + p.name.split(' ')[0], tw = g.measureText(nm).width, bh = Math.max(14, r * 1.2), ty = y0 - celebra - r * 4.1 - bh;
           g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - tw / 2 - 4, ty, tw + 8, bh);
@@ -2576,7 +2619,7 @@
       }
       M.camX = cx0; M.camY = cy0;
       if (M.clima === 'chuva' && !M.demo) chuva(g, dt);
-      if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && M.sp.tipo === 'throw')) drawMini(g);
+      if (M.radar && (M.zoomed || M.human === 0) && !(M.state === 'sp' && M.sp && M.sp.tipo === 'throw') && M.state !== 'entrada') drawMini(g);
       if (M.treino && M.state === 'pen') desenhaPen(g);
       if (M.state === 'ko' && M.human === 0 && M.koSide === 0 && !M.demo && (!M.car || M.koK === M.car)) avisoSaida(g);
       if (M.state === 'entrada') faixaEntrada(g);
@@ -2609,7 +2652,7 @@
       if (M.dead) return;
       const dtR = last ? Math.min(.05, (ts - last) / 1000) : 0; last = ts;
       if (!M.paused) {
-        acc += dtR * M.speed; let n = 0;
+        acc += dtR * (M.state === 'entrada' || M.state === 'troca' ? 1 : M.speed); let n = 0;   // 11.0: entrada e substituição em tempo real
         while (acc >= DT && n < 60) { step(DT); acc -= DT; n++; if (M.ended) break }
         if (n >= 60) acc = 0;
       }
@@ -2638,6 +2681,8 @@
     function result() { return { gm: M.score[0], go: M.score[1], scorers: M.scorers.slice(), cs: M.car ? Object.assign({}, M.cs) : null } }
 
     const api = {
+      pularEntrada() { if (M.state === 'entrada') { entradaFim(); M.needDraw = true } },
+      emEntrada: () => M.state === 'entrada',
       M, start() { kickoff(0); if (M.cv && !M.demo && !M.treino && o.entrada !== false) entradaInicia(); emit({ type: 'start' }); if (M.cv) M.raf = global.requestAnimationFrame(frame); return api },
       setSpeed(k) { M.speed = k },
       setRadar(v) { M.radar = !!v; M.needDraw = true },
