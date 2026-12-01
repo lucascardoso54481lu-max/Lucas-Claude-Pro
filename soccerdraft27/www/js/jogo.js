@@ -1,4 +1,4 @@
-const VERSAO='Beta 12.2';
+const VERSAO='Beta 12.3';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -1858,6 +1858,7 @@ function optionsHTML(inGame){
   optRow('🔊 Efeitos e torcida','sfx',[['1','Ligados'],['0','Desligados']],SFX.sfxOn()?'1':'0')+
   volRow()+
   optRow('🌓 Tema','tema',[['escuro','Escuro'],['claro','Claro']],opts.tema||'escuro')+
+  (typeof temaCoresHTML==='function'?temaCoresHTML():'')+
   optRow('🔤 Fonte','fonte',[['montserrat','Montserrat'],['poppins','Poppins'],['inter','Inter'],['sistema','Do aparelho']],opts.fonte||'montserrat')+
   optRow('📈 Contador de FPS','fps',[['1','Mostrar'],['0','Esconder']],opts.fps?'1':'0')+
   optRow('✨ Gráficos','gfx',[['auto','Automático'],['alta','Alta'],['leve','Leve (mais FPS)']],gfx,'Automático ajusta a resolução ao tamanho da tela e ao desempenho do celular')+

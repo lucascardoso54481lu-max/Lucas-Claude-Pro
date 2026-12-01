@@ -1413,3 +1413,24 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 .padrow{gap:8px;align-items:center}.padbt{font-family:var(--disp);font-weight:800;min-width:84px;text-align:center;padding:5px 8px;border-radius:8px;background:#0f1729;border:1px solid var(--bd);font-size:.78rem}.padbt i{color:#fde047;font-style:normal;font-size:.68rem}.padrow .chip{flex:none}
 .mgftag{position:absolute;top:2px;right:3px;z-index:2;font-size:.52rem;font-weight:900;background:#fde047;color:#111;border-radius:6px;padding:1px 4px;line-height:1.2}.mgfunc{cursor:pointer;gap:8px}.mgfunc .nm small{display:block}.mgfunc .chip{flex:none}
 .ab .abseta,.ab .abseta2,.hud,.narra{will-change:transform}
+/* ===== 12.3: foco do controle em azul (ou na cor do tema), contornando o botão inteiro ===== */
+:root{--foco:#2f9bff}
+.gpfocus,.gpfocus.chip,.gpfocus.btn-play,.gpfocus.icbtn,.gpfocus.modecard,.gpfocus.amchip,.gpfocus.item2{outline:none!important;box-shadow:none!important;filter:brightness(1.14)}
+.chip:focus-visible,.btn-play:focus-visible,.icbtn:focus-visible,.modecard:focus-visible,.amchip:focus-visible,.item2:focus-visible,.zn:focus-visible{outline:none!important;box-shadow:none!important}
+#gpanel{position:fixed;display:none;pointer-events:none;z-index:2147483000;transition:left .08s,top .08s,width .08s,height .08s}
+#gpanel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#gpanel polygon{fill:none;stroke:var(--foco);stroke-width:3.5;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--foco)) drop-shadow(0 0 9px var(--foco))}
+#gpanel.redondo svg{display:none}
+#gpanel.redondo{border:3.5px solid var(--foco);box-shadow:0 0 6px var(--foco),0 0 14px var(--foco),inset 0 0 6px var(--foco)}
+/* ===== 12.3: cores de tema em neon (só a interface) ===== */
+.temacores{display:flex;flex-wrap:wrap;gap:8px}
+.temacor{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;color:var(--fg);cursor:pointer;padding:4px;min-width:58px;font:inherit}
+.temacor i{width:34px;height:34px;border-radius:50%;background:var(--tc);box-shadow:0 0 8px var(--tc),0 0 16px var(--tc);border:3px solid transparent}
+.temacor span{font-size:.62rem;font-weight:700}
+.temacor.on i{border-color:#fff;box-shadow:0 0 0 2px var(--tf),0 0 14px var(--tc),0 0 26px var(--tc)}
+html[data-cor]:not([data-cor="classico"]) .chip.on,html[data-cor]:not([data-cor="classico"]) .btn-play,html[data-cor]:not([data-cor="classico"]) .chip.play{text-shadow:0 0 6px #fff8}
+html[data-cor]:not([data-cor="classico"]) .chip.on:not(.mgtabs .chip),html[data-cor]:not([data-cor="classico"]) .btn-play{background:var(--acc)!important;color:var(--acc-tx)!important}
+html[data-cor]:not([data-cor="classico"]) .mgtabs .chip.on{color:var(--acc)!important;border-bottom-color:var(--acc)!important;box-shadow:0 8px 14px -8px var(--acc);text-shadow:0 0 8px var(--acc)}
+html[data-cor]:not([data-cor="classico"]) .card2{border-color:color-mix(in srgb,var(--acc) 22%,var(--bd))}
+html[data-cor]:not([data-cor="classico"]) .lbl b,html[data-cor]:not([data-cor="classico"]) .big2{text-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent)}
+html[data-cor]:not([data-cor="classico"]) .lt tr.me td{background:color-mix(in srgb,var(--acc) 14%,transparent)}

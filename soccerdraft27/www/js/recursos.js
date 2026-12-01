@@ -47,10 +47,36 @@ function focaveis(root) {
   return l.filter(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' });
 }
 let gpFoco = null;
-function marcaFoco(el) {
+/* 12.3: o foco do controle guarda uma "chave" do elemento (id, atributos data-* e texto) e a posição.
+   Quando a tela é redesenhada (trocar de aba, por exemplo), o foco volta para o mesmo botão em vez de cair na casinha. */
+let gpChave = null, gpRect = null;
+function chaveDe(el) {
+  if (!el) return null;
+  if (el.id) return '#' + el.id;
+  const d = [...el.attributes].filter(a => a.name.startsWith('data-') && a.name !== 'data-st').map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  return { sel: el.tagName.toLowerCase() + d, txt: (el.textContent || '').trim().slice(0, 40) };
+}
+function achaPorChave(root, k) {
+  if (!k || !root) return null;
+  if (typeof k === 'string') { const e = root.querySelector(k) || document.querySelector(k); return e && root.contains(e) ? e : null }
+  let l = []; try { l = [...root.querySelectorAll(k.sel)] } catch (e) { }
+  l = l.filter(e => visivel(e) || e.getBoundingClientRect().height > 4);
+  return l.find(e => (e.textContent || '').trim().slice(0, 40) === k.txt) || (l.length === 1 ? l[0] : l[0]) || null;
+}
+function restauraFoco() {
+  if (gpFoco && gpFoco.isConnected) return gpFoco;
+  const root = camadaAtiva(); if (!root) return null;
+  let el = achaPorChave(root, gpChave);
+  if (!el && gpRect) { const els = focaveis(root); let bs = 1e9; els.forEach(e => { const b = e.getBoundingClientRect(), d = Math.hypot(b.left - gpRect.left, b.top - gpRect.top); if (d < bs) { bs = d; el = e } }) }
+  if (el) { gpFoco = null; marcaFoco(el, true) }
+  return el;
+}
+function marcaFoco(el, semRolar) {
   if (gpFoco && gpFoco !== el) gpFoco.classList.remove('gpfocus');
-  gpFoco = el; if (!el) return;
-  el.classList.add('gpfocus');
+  gpFoco = el; if (!el) { anelFoco(); return }
+  gpChave = chaveDe(el); gpRect = el.getBoundingClientRect();
+  el.classList.add('gpfocus'); anelFoco();
+  if (semRolar) return;
   try { el.focus({ preventScroll: true }) } catch (e) { }
   const r = el.getBoundingClientRect();
   if (r.top < 40 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -58,7 +84,8 @@ function marcaFoco(el) {
 function navega(dir) {
   const root = camadaAtiva(); if (!root) return;
   const els = focaveis(root); if (!els.length) return;
-  if (!gpFoco || !gpFoco.isConnected || !els.includes(gpFoco)) { marcaFoco(els[0]); return }
+  if ((!gpFoco || !gpFoco.isConnected) && restauraFoco() && els.includes(gpFoco)) { }
+  else if (!gpFoco || !gpFoco.isConnected || !els.includes(gpFoco)) { marcaFoco(els[0]); return }
   const a = gpFoco.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
   let best = null, bs = 1e9;
   els.forEach(e => {
@@ -83,8 +110,44 @@ function confirma() {
   if (!el) { el = principal(); if (!el) return; marcaFoco(el) }
   if (el.matches('input[type=range]')) return;
   if (el.matches('input[type=text]')) { el.focus(); return }
+  gpChave = chaveDe(el); gpRect = el.getBoundingClientRect();
   el.click();
+  // a tela pode ter sido redesenhada: volta para o mesmo botão
+  if (!el.isConnected) restauraFoco();
+  setTimeout(() => { if (gpFoco && !gpFoco.isConnected) restauraFoco(); anelFoco() }, 60);
 }
+/* 12.3: L1 e R1 trocam de aba nos menus (Manager e Carreira); no Calendário passam os meses
+   (no último mês, R1 vai para a próxima aba; no primeiro, L1 volta para a anterior). */
+function trocaAba(d) {
+  const root = camadaAtiva(); if (!root || root.id !== 'mgr') return false;
+  const mes = root.querySelector(`[data-md='mes'][data-v='${d}']`);
+  if (mes && !mes.disabled) { mes.click(); SFX.click(); setTimeout(() => { const n = document.querySelector('#mgr .mdmes b'); if (n) padToast(n.textContent) }, 0); return true }
+  const tabs = [...root.querySelectorAll('.mgtabs .chip')]; if (!tabs.length) return false;
+  const i = tabs.findIndex(t => t.classList.contains('on')), j = i + d;
+  if (i < 0 || j < 0 || j >= tabs.length) return false;
+  tabs[j].click();
+  const nova = document.querySelector('#mgr .mgtabs .chip.on'); if (nova) marcaFoco(nova, true);
+  return true;
+}
+/* ----- 12.3: anel de foco por cima da tela, no formato do botão (os botões inclinados cortavam a borda) ----- */
+let anelEl = null;
+function anelFoco() {
+  if (!anelEl) { anelEl = document.createElement('div'); anelEl.id = 'gpanel'; anelEl.innerHTML = `<svg><polygon/></svg>`; document.body.appendChild(anelEl) }
+  const el = gpFoco;
+  if (!el || !el.isConnected || !visivel(el)) { anelEl.style.display = 'none'; return }
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el), m = /polygon\(\s*([\d.]+)px/.exec(cs.clipPath || '');
+  const pad = 3, k = m ? +m[1] : 0, w = r.width, h = r.height;
+  anelEl.style.display = 'block';
+  anelEl.style.left = (r.left - pad) + 'px'; anelEl.style.top = (r.top - pad) + 'px'; anelEl.style.width = (w + pad * 2) + 'px'; anelEl.style.height = (h + pad * 2) + 'px';
+  const pts = k ? [[k, 0], [w, 0], [w - k, h], [0, h]] : [[0, 0], [w, 0], [w, h], [0, h]];
+  anelEl.firstChild.setAttribute('viewBox', `${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}`);
+  anelEl.querySelector('polygon').setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  anelEl.classList.toggle('redondo', !k && parseFloat(cs.borderRadius) > 6);
+  if (!k && parseFloat(cs.borderRadius) > 6) anelEl.style.borderRadius = (parseFloat(cs.borderRadius) + pad) + 'px';
+}
+window.addEventListener('scroll', () => anelFoco(), true);
+window.addEventListener('resize', () => anelFoco());
+setInterval(() => { if (gpFoco) { if (!gpFoco.isConnected) restauraFoco(); anelFoco() } else if (anelEl && anelEl.style.display !== 'none') anelFoco() }, 120);
 // "voltar": mesma lógica do botão voltar do Android
 function voltar() {
   if ($('.lendafx')) return $('.lendafx').click();
@@ -103,9 +166,10 @@ function padLoop() {
   const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
   let dir = b(12) || ay < -.6 ? 'u' : b(13) || ay > .6 ? 'd' : b(14) || ax < -.6 ? 'l' : b(15) || ax > .6 ? 'r' : null;
-  const A = ed(0), B = ed(1), ST = ed(9);
+  const A = ed(0), B = ed(1), ST = ed(9), L1 = ed(4), R1 = ed(5);
   if (A || B || dir) padUsado = true;
   if (emJogo()) { padRep.dir = null; return }   // na partida quem cuida é o laço da própria arena
+  if (L1) trocaAba(-1); if (R1) trocaAba(1);
   const now = performance.now();
   if (dir) {
     if (dir !== padRep.dir) { padRep = { dir, t: now + 380 }; if (!((dir === 'l' || dir === 'r') && ajustaRange(dir === 'r' ? 1 : -1))) navega(dir) }
@@ -158,7 +222,7 @@ function teclaPad(e, sobe) {
     return true;
   }
   if (sobe) return true;
-  if (idx === 0) confirma(); else if (idx === 1) voltar(); else if (idx === 9 && !$('#arena').classList.contains('open')) openOptions();
+  if (idx === 0) confirma(); else if (idx === 1) voltar(); else if (idx === 4) trocaAba(-1); else if (idx === 5) trocaAba(1); else if (idx === 9 && !$('#arena').classList.contains('open')) openOptions();
   return true;
 }
 window.addEventListener('keydown', e => {
@@ -323,6 +387,10 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 12.3', d: '01/12/2026', s: [
+    ['Cores do tema', ['Novo em Opções → Cor do tema: Clássico, Azul, Ciano, Verde, Roxo, Rosa, Vermelho, Laranja, Amarelo e Branco. A cor escolhida vira um neon na interface (botões ativos, abas, destaques e a borda do controle). O campo e os uniformes não mudam. Funciona com o tema escuro e com o claro.']],
+    ['Controle nos menus', ['A borda que mostra onde você está agora é azul (ou da cor do tema), com brilho neon, e contorna o botão inteiro, inclusive os botões inclinados (antes ela aparecia só em parte).', 'Correção: depois de apertar um botão (por exemplo a aba Torneios), o foco voltava para a casinha. Agora ele fica no mesmo botão.', 'L1 e R1 trocam de aba no Manager e na Carreira. No Calendário, L1 e R1 passam os meses (no último mês, R1 vai para a próxima aba).']]
+  ] },
   { v: 'Beta 12.2', d: '01/12/2026', s: [
     ['Controle físico (Bluetooth e cabo)', ['Novo padrão: X passe, Quadrado chute (segure para força; sem a bola, carrinho), Bolinha cruzamento, Triângulo bola enfiada, R2 correr, L1 trocar de jogador e Options pausa. Na Carreira, sem a bola, o L1 pede a bola.', 'Mapeie do seu jeito em Opções → Botões do controle → Mapear botões: toque em "Mudar" e aperte o botão que quiser. Se ele já era de outra ação, as duas trocam. Dá para voltar ao padrão.']],
     ['Funções (Manager)', ['Nova aba Funções dentro de Táticas: escolha o capitão, o batedor de faltas e o batedor de pênaltis. O batedor de faltas cobra as faltas perigosas, perto da área; o de pênaltis cobra os pênaltis no jogo e é o primeiro na disputa de pênaltis. Nas cartas do elenco aparecem as marcas ©, F e P.']],
@@ -629,9 +697,30 @@ function drawSO() {
 render();
 
 /* ===== Beta 8.0: tema claro/escuro e ajustes ===== */
+/* 12.3: cores do tema (só a interface; o campo e os uniformes não mudam). A cor vira um neon: botões ativos,
+   abas, destaques e o anel de foco do controle. No "Clássico" fica o verde de sempre, com o foco em azul. */
+const TEMA_CORES = [['classico', 'Clássico', '#2be07c', '#2f9bff'], ['azul', 'Azul', '#2f9bff'], ['ciano', 'Ciano', '#19e6ff'], ['verde', 'Verde', '#39ff88'], ['roxo', 'Roxo', '#b35cff'], ['rosa', 'Rosa', '#ff3ea5'], ['vermelho', 'Vermelho', '#ff3b4e'], ['laranja', 'Laranja', '#ff8a1f'], ['amarelo', 'Amarelo', '#ffd60a'], ['branco', 'Branco', '#e8eef8']];
+function temaCoresHTML() {
+  const c = opts.cor || 'classico';
+  return `<div class='oprow'><span class='opl'>🎨 Cor do tema <small>muda só a interface, em neon</small></span><div class='temacores'>${TEMA_CORES.map(([k, n, h, f]) => `<button class='temacor ${c === k ? 'on' : ''}' data-cor='${k}' style='--tc:${h};--tf:${f || h}' title='${n}'><i></i><span>${n}</span></button>`).join('')}</div></div>`;
+}
+function aplicaCor() {
+  const c = TEMA_CORES.find(x => x[0] === (opts.cor || 'classico')) || TEMA_CORES[0], R = document.documentElement;
+  R.dataset.cor = c[0];
+  if (c[0] === 'classico') { R.style.removeProperty('--acc'); R.style.removeProperty('--acc-tx'); R.style.setProperty('--foco', c[3]) }
+  else {
+    const h = c[2], n = parseInt(h.slice(1), 16), lum = ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255;
+    R.style.setProperty('--acc', h); R.style.setProperty('--acc-tx', lum > .55 ? '#071018' : '#ffffff'); R.style.setProperty('--foco', h);
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cor]'); if (!b || !b.classList.contains('temacor')) return;
+  SFX.click(); opts.cor = b.dataset.cor; saveOpts(); aplicaCor();
+  document.querySelectorAll('.temacor').forEach(x => x.classList.toggle('on', x.dataset.cor === opts.cor));
+});
 function aplicaTema() {
   const t = opts.tema === 'claro' ? 'claro' : 'escuro';
-  document.documentElement.dataset.tema = t;
+  document.documentElement.dataset.tema = t; aplicaCor();
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'claro' ? '#ffffff' : '#000000';
   const ic = t === 'claro' ? 'lua' : 'sol', txt = t === 'claro' ? 'Tema escuro' : 'Tema claro';
   const b = $('#temaBtn'); if (b) { b.innerHTML = icone(ic); b.title = txt }
