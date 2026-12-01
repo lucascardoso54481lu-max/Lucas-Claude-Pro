@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 12.4 = 34, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 12.4 = 34, Beta 12.5 = 35, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 
@@ -34,3 +34,7 @@ Países, ligas, copas, clubes e prêmios do Manager e da Carreira ficam em `www/
 Ele é gerado por `tools/gerar_mundo.py` a partir de `tools/clubes_fonte.json` (a coluna de inspiração fica só na fonte e não vai para o jogo):
 
     python3 tools/gerar_mundo.py
+
+## Ícone (12.5)
+
+Os PNGs do ícone ficam em `icone/res/` (mesmos nomes dos arquivos `res/` do APK base) e o build troca automaticamente. A arte está em `icone/icone4.svg` (ícone comum e redondo) e `icone/icone4_fg.svg` (frente do ícone adaptável, com o conteúdo na zona segura). `icone/icone_512.png` serve para a Play Store.

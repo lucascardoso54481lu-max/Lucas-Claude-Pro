@@ -387,6 +387,9 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 12.5', d: '01/12/2026', s: [
+    ['Ícone novo', ['O SoccerDraft 27 ganhou ícone novo: o campo visto de cima, com uma bola redesenhada (gomos, volume e brilho) no círculo central e "SD27" embaixo. Funciona no formato redondo, no quadrado e no adaptável do Android.']]
+  ] },
   { v: 'Beta 12.4', d: '01/12/2026', s: [
     ['Tudo na cor do tema', ['O que era verde na interface agora segue a cor do tema: o cartão do Draft na tela inicial, as barras de atributos e de XP da Carreira e o volume nas Opções (a parte cheia na cor do tema e a vazia em preto, para destacar).']],
     ['Tela inicial', ['O fundo da tela inicial ficou transparente: agora dá para ver a partida que rola atrás do menu.']]

@@ -83,7 +83,13 @@ def main():
     ap.add_argument('--key', required=True, help='chave privada PKCS#8 (DER)')
     ap.add_argument('--cert', required=True, help='certificado X.509 (PEM ou DER)')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--res', default=os.path.join(AQUI, 'icone', 'res'), help='PNGs do ícone que substituem os de res/ (mesmo nome)')
     a = ap.parse_args()
+    # 12.5: ícone do app (res/<nome>.png do APK base trocados pelos da pasta icone/res)
+    icones = {}
+    if a.res and os.path.isdir(a.res):
+        for f in os.listdir(a.res):
+            if f.endswith('.png'): icones['res/' + f] = os.path.join(a.res, f)
 
     www = {}
     for raiz, _, arqs in os.walk(a.www):
@@ -105,6 +111,8 @@ def main():
                 dados = patch_manifest(dados, a.code, a.name)
             elif nm in www:
                 dados = open(www[nm], 'rb').read()
+            elif nm in icones:
+                dados = open(icones[nm], 'rb').read(); print('ícone:', nm)
             novo = zipfile.ZipInfo(nm, date_time=info.date_time)
             novo.compress_type = info.compress_type; novo.external_attr = info.external_attr
             zo.writestr(novo, dados); nomes.add(nm)
