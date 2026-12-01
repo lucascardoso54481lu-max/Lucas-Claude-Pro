@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 

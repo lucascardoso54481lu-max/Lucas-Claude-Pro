@@ -412,6 +412,9 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 13.3', d: '01/12/2026', s: [
+    ['Escudo novo no menu', ['O menu inicial ganhou escudo novo: um emblema redondo com SOCCERDRAFT em arco, a bola redesenhada, o 27 e estrelas. O anel, o 27 e as estrelas ficam na cor do tema escolhido, com brilho neon (no Clássico, verde).']]
+  ] },
   { v: 'Beta 13.2', d: '01/12/2026', s: [
     ['Correção: jogadores andando duros', ['Duas causas: quem andava devagar (abaixo de 0,9 m/s) deslizava sem mexer as pernas, e em celulares com menos memória as imagens dos bonecos não cabiam e eles repetiam a mesma pose. Agora a passada começa a 0,35 m/s, as poses de caminhada também são preparadas antes do jogo, e se a memória lotar o jogo passa sozinho para uma pose sim, outra não (as pernas continuam mexendo).']],
     ['Correção: borda do controle', ['A borda azul não fica mais presa num botão de outra tela (aparecia no canto vazio ao sair de um modo, ou por cima de uma janela aberta). Ao abrir uma janela ou trocar de tela, o foco vai sozinho para a tela nova.']],

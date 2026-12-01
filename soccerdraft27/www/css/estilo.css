@@ -1462,3 +1462,6 @@ html[data-tema] #home .home-card{background:transparent!important;border-color:t
 html[data-tema="claro"] #home::before{background:linear-gradient(90deg,#fff8 0%,#fff0 38%,#fff3 52%,#fffa 100%)}
 #home .home-sub,#home .devs,#home .ver{text-shadow:0 1px 3px #000,0 0 10px #000}
 html[data-tema="claro"] #home .home-sub,html[data-tema="claro"] #home .devs{text-shadow:0 1px 3px #fff,0 0 10px #fff}
+/* 13.3: escudo do menu (emblema redondo) na cor do tema, com brilho neon */
+.logo-hero.escudo2 svg{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)) drop-shadow(0 6px 14px #000a)}
+.logo-hero.escudo2 .shine{clip-path:circle(40% at 50% 53.5%)}
