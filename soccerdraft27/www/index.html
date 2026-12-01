@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SoccerDraft 27">
+<meta name="format-detection" content="telephone=no">
+<title>SoccerDraft 27</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<script>/* tema e fonte antes de desenhar a tela (sem piscar) */try{var o=JSON.parse(localStorage.getItem('sd27_opts')||'{}');document.documentElement.dataset.tema=o.tema||'escuro';document.documentElement.dataset.fonte=o.fonte||'montserrat'}catch(e){document.documentElement.dataset.tema='escuro'}</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sdlogo" viewBox="0 0 240 280"><defs>
+<linearGradient id="goldL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+<linearGradient id="navyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3f7a"/><stop offset=".55" stop-color="#0f1f3d"/><stop offset="1" stop-color="#081022"/></linearGradient>
+<linearGradient id="grassL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#0b6b31"/></linearGradient>
+<radialGradient id="bshadeL" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e8edf5"/><stop offset="1" stop-color="#9aa6b8"/></radialGradient>
+<linearGradient id="ribL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient>
+<clipPath id="clipInL"><path d="M120 22 L206 48 V150 C206 202 164 236 120 259 C76 236 34 202 34 150 V48 Z"/></clipPath><clipPath id="clipBallL"><circle cx="120" cy="96" r="42"/></clipPath>
+</defs>
+<path d="M120 8 L220 38 V150 C220 210 172 248 120 274 C68 248 20 210 20 150 V38 Z" fill="url(#goldL)" stroke="#7c4a03" stroke-width="3"/>
+<path d="M120 22 L206 48 V150 C206 202 164 236 120 259 C76 236 34 202 34 150 V48 Z" fill="url(#navyL)"/>
+<g clip-path="url(#clipInL)">
+ <rect x="0" y="160" width="240" height="120" fill="url(#grassL)"/>
+ <g fill="#ffffff10"><rect x="20" y="160" width="20" height="120"/><rect x="60" y="160" width="20" height="120"/><rect x="100" y="160" width="20" height="120"/><rect x="140" y="160" width="20" height="120"/><rect x="180" y="160" width="20" height="120"/><rect x="220" y="160" width="20" height="120"/></g>
+ <path d="M0 162 H240" stroke="#ffffffaa" stroke-width="2.5"/>
+ <path d="M44 70 L66 70 M38 88 L62 88 M44 106 L64 106" stroke="#fcd34d" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+</g>
+<path d="M120 22 L206 48 V150 C206 202 164 236 120 259 C76 236 34 202 34 150 V48 Z" fill="none" stroke="#ffffff30" stroke-width="2"/>
+<path d="M94.00 31.00 L95.85 35.45 L100.66 35.84 L97.00 38.97 L98.11 43.66 L94.00 41.15 L89.89 43.66 L91.00 38.97 L87.34 35.84 L92.15 35.45Z M120.00 25.00 L121.85 29.45 L126.66 29.84 L123.00 32.97 L124.11 37.66 L120.00 35.15 L115.89 37.66 L117.00 32.97 L113.34 29.84 L118.15 29.45Z M146.00 31.00 L147.85 35.45 L152.66 35.84 L149.00 38.97 L150.11 43.66 L146.00 41.15 L141.89 43.66 L143.00 38.97 L139.34 35.84 L144.15 35.45Z" fill="url(#goldL)" stroke="#7c4a03" stroke-width="1.2"/>
+
+<circle cx="120" cy="96" r="42" fill="url(#bshadeL)" stroke="#0b1220" stroke-width="3"/>
+<g clip-path="url(#clipBallL)"><path d="M120.00 80.88 L134.38 91.33 L128.89 108.23 L111.11 108.23 L105.62 91.33Z M136.79 72.89 L131.60 56.93 L145.18 47.06 L158.76 56.93 L153.57 72.89Z M147.16 104.83 L160.74 94.96 L174.32 104.83 L169.14 120.79 L152.35 120.79Z M120.00 124.56 L133.58 134.43 L128.39 150.39 L111.61 150.39 L106.42 134.43Z M92.84 104.83 L87.65 120.79 L70.86 120.79 L65.68 104.83 L79.26 94.96Z M103.21 72.89 L86.43 72.89 L81.24 56.93 L94.82 47.06 L108.40 56.93Z" fill="#13203a"/><path d="M120.00 80.88 L120.00 65.76 M120.00 65.76 L139.26 69.50 M120.00 65.76 L100.74 69.50 M134.38 91.33 L148.76 86.66 M148.76 86.66 L151.16 106.12 M148.76 86.66 L139.26 69.50 M128.89 108.23 L137.77 120.46 M137.77 120.46 L120.00 128.76 M137.77 120.46 L151.16 106.12 M111.11 108.23 L102.23 120.46 M102.23 120.46 L88.84 106.12 M102.23 120.46 L120.00 128.76 M105.62 91.33 L91.24 86.66 M91.24 86.66 L100.74 69.50 M91.24 86.66 L88.84 106.12" stroke="#13203a" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>
+<circle cx="120" cy="96" r="42" fill="none" stroke="#0b1220" stroke-width="3"/>
+<ellipse cx="105" cy="77" rx="12" ry="7" fill="#ffffff" opacity=".55" transform="rotate(-30 105 77)"/>
+<path d="M4 150 L28 150 L28 182 L4 182 L14 166 Z" fill="#7f1d1d"/><path d="M236 150 L212 150 L212 182 L236 182 L226 166 Z" fill="#7f1d1d"/>
+<path d="M18 146 H222 V186 H18 Z" fill="url(#ribL)" stroke="#450a0a" stroke-width="2"/>
+<path d="M18 146 H222" stroke="#fca5a5" stroke-width="1.5" opacity=".6"/>
+<path d="M57.133544921875 172.1953125Q54.191650390625 172.1953125 52.8916015625 170.73046875Q51.591552734375 169.265625 51.591552734375 166.0673828125V163.9677734375H55.839599609375V166.6533203125Q55.839599609375 167.39794921875 56.0654296875 167.819091796875Q56.291259765625 168.240234375 56.852783203125 168.240234375Q57.438720703125 168.240234375 57.66455078125 167.8984375Q57.890380859375 167.556640625 57.890380859375 166.775390625Q57.890380859375 165.78662109375 57.695068359375 165.121337890625Q57.499755859375 164.4560546875 57.017578125 163.851806640625Q56.535400390625 163.24755859375 55.680908203125 162.44189453125L53.752197265625 160.61083984375Q51.591552734375 158.572265625 51.591552734375 155.94775390625Q51.591552734375 153.201171875 52.8671875 151.7607421875Q54.142822265625 150.3203125 56.559814453125 150.3203125Q59.513916015625 150.3203125 60.7529296875 151.89501953125Q61.991943359375 153.4697265625 61.991943359375 156.68017578125H57.621826171875V155.203125Q57.621826171875 154.763671875 57.37158203125 154.51953125Q57.121337890625 154.275390625 56.694091796875 154.275390625Q56.181396484375 154.275390625 55.943359375 154.562255859375Q55.705322265625 154.84912109375 55.705322265625 155.30078125Q55.705322265625 155.75244140625 55.949462890625 156.27734375Q56.193603515625 156.80224609375 56.913818359375 157.48583984375L59.391845703125 159.8662109375Q60.136474609375 160.57421875 60.759033203125 161.361572265625Q61.381591796875 162.14892578125 61.760009765625 163.192626953125Q62.138427734375 164.236328125 62.138427734375 165.73779296875Q62.138427734375 168.76513671875 61.021484375 170.480224609375Q59.904541015625 172.1953125 57.133544921875 172.1953125Z M69.893603515625 172.1953125Q67.317919921875 172.1953125 65.9568359375 170.638916015625Q64.595751953125 169.08251953125 64.595751953125 166.140625V155.935546875Q64.595751953125 153.1767578125 65.94462890625 151.74853515625Q67.293505859375 150.3203125 69.893603515625 150.3203125Q72.493701171875 150.3203125 73.842578125 151.74853515625Q75.191455078125 153.1767578125 75.191455078125 155.935546875V166.140625Q75.191455078125 169.08251953125 73.83037109375 170.638916015625Q72.469287109375 172.1953125 69.893603515625 172.1953125ZM69.930224609375 168.240234375Q70.906787109375 168.240234375 70.906787109375 166.34814453125V155.8623046875Q70.906787109375 154.275390625 69.954638671875 154.275390625Q68.880419921875 154.275390625 68.880419921875 155.89892578125V166.37255859375Q68.880419921875 167.37353515625 69.124560546875 167.806884765625Q69.368701171875 168.240234375 69.930224609375 168.240234375Z M83.129736328125 172.1953125Q80.798193359375 172.1953125 79.37607421875 170.74267578125Q77.953955078125 169.2900390625 77.953955078125 166.677734375V156.765625Q77.953955078125 153.640625 79.19296875 151.98046875Q80.431982421875 150.3203125 83.227392578125 150.3203125Q84.753271484375 150.3203125 85.94345703125 150.8818359375Q87.133642578125 151.443359375 87.817236328125 152.560302734375Q88.500830078125 153.67724609375 88.500830078125 155.3740234375V159.0849609375H84.228369140625V155.9111328125Q84.228369140625 154.94677734375 83.984228515625 154.611083984375Q83.740087890625 154.275390625 83.227392578125 154.275390625Q82.629248046875 154.275390625 82.421728515625 154.708740234375Q82.214208984375 155.14208984375 82.214208984375 155.8623046875V166.61669921875Q82.214208984375 167.5078125 82.47666015625 167.8740234375Q82.739111328125 168.240234375 83.227392578125 168.240234375Q83.776708984375 168.240234375 84.0025390625 167.78857421875Q84.228369140625 167.3369140625 84.228369140625 166.61669921875V162.7470703125H88.549658203125V166.81201171875Q88.549658203125 169.64404296875 87.121435546875 170.919677734375Q85.693212890625 172.1953125 83.129736328125 172.1953125Z M96.18276367187501 172.1953125Q93.85122070312501 172.1953125 92.42910156250001 170.74267578125Q91.00698242187501 169.2900390625 91.00698242187501 166.677734375V156.765625Q91.00698242187501 153.640625 92.24599609375001 151.98046875Q93.48500976562501 150.3203125 96.28041992187501 150.3203125Q97.80629882812501 150.3203125 98.99648437500001 150.8818359375Q100.18666992187501 151.443359375 100.87026367187501 152.560302734375Q101.55385742187501 153.67724609375 101.55385742187501 155.3740234375V159.0849609375H97.28139648437501V155.9111328125Q97.28139648437501 154.94677734375 97.03725585937501 154.611083984375Q96.79311523437501 154.275390625 96.28041992187501 154.275390625Q95.68227539062501 154.275390625 95.47475585937501 154.708740234375Q95.26723632812501 155.14208984375 95.26723632812501 155.8623046875V166.61669921875Q95.26723632812501 167.5078125 95.52968750000001 167.8740234375Q95.79213867187501 168.240234375 96.28041992187501 168.240234375Q96.82973632812501 168.240234375 97.05556640625001 167.78857421875Q97.28139648437501 167.3369140625 97.28139648437501 166.61669921875V162.7470703125H101.60268554687501V166.81201171875Q101.60268554687501 169.64404296875 100.17446289062501 170.919677734375Q98.74624023437501 172.1953125 96.18276367187501 172.1953125Z M104.23090820312501 172.0V150.515625H112.82465820312501V154.666015625H108.60102539062501V158.85302734375H112.65375976562501V162.8935546875H108.60102539062501V167.81298828125H113.10541992187501V172.0Z M115.72143554687501 172.0V150.515625H122.31323242187501Q123.96118164062501 150.515625 124.80346679687501 151.266357421875Q125.64575195312501 152.01708984375 125.93261718750001 153.365966796875Q126.21948242187501 154.71484375 126.21948242187501 156.53369140625Q126.21948242187501 158.29150390625 125.77392578125001 159.34130859375Q125.32836914062501 160.39111328125 124.09545898437501 160.7939453125Q125.10864257812501 161.00146484375 125.51757812500001 161.801025390625Q125.92651367187501 162.6005859375 125.92651367187501 163.8701171875V172.0H121.69067382812501V163.58935546875Q121.69067382812501 162.6494140625 121.30615234375001 162.423583984375Q120.92163085937501 162.19775390625 120.06713867187501 162.19775390625V172.0ZM120.09155273437501 158.474609375H121.12915039062501Q122.02026367187501 158.474609375 122.02026367187501 156.53369140625Q122.02026367187501 155.2763671875 121.82495117187501 154.8857421875Q121.62963867187501 154.4951171875 121.09252929687501 154.4951171875H120.09155273437501Z M128.83549804687502 172.0V150.515625H134.74370117187502Q137.06303710937502 150.515625 138.23491210937502 151.803466796875Q139.40678710937502 153.09130859375 139.40678710937502 155.5693359375V165.6279296875Q139.40678710937502 168.6796875 138.33867187500002 170.33984375Q137.27055664062502 172.0 134.59721679687502 172.0ZM133.15678710937502 168.20361328125H133.90141601562502Q135.08549804687502 168.20361328125 135.08549804687502 167.05615234375V155.97216796875Q135.08549804687502 154.89794921875 134.79863281250002 154.586669921875Q134.51176757812502 154.275390625 133.63286132812502 154.275390625H133.15678710937502Z M142.364599609375 172.0V150.515625H148.956396484375Q150.604345703125 150.515625 151.446630859375 151.266357421875Q152.288916015625 152.01708984375 152.57578125 153.365966796875Q152.862646484375 154.71484375 152.862646484375 156.53369140625Q152.862646484375 158.29150390625 152.41708984375 159.34130859375Q151.971533203125 160.39111328125 150.738623046875 160.7939453125Q151.751806640625 161.00146484375 152.1607421875 161.801025390625Q152.569677734375 162.6005859375 152.569677734375 163.8701171875V172.0H148.333837890625V163.58935546875Q148.333837890625 162.6494140625 147.94931640625 162.423583984375Q147.564794921875 162.19775390625 146.710302734375 162.19775390625V172.0ZM146.734716796875 158.474609375H147.772314453125Q148.663427734375 158.474609375 148.663427734375 156.53369140625Q148.663427734375 155.2763671875 148.468115234375 154.8857421875Q148.272802734375 154.4951171875 147.735693359375 154.4951171875H146.734716796875Z M154.892724609375 172.0 156.967919921875 150.515625H164.255517578125L166.294091796875 172.0H162.229150390625L161.923974609375 168.533203125H159.336083984375L159.067529296875 172.0ZM159.641259765625 165.10302734375H161.594384765625L160.654443359375 154.177734375H160.459130859375Z M168.81245117187498 172.0V150.515625H177.40620117187498V154.70263671875H173.13374023437498V158.12060546875H177.18647460937498V162.2587890625H173.13374023437498V172.0Z M181.82885742187497 172.0V154.6416015625H179.27758789062497V150.515625H188.67700195312497V154.6416015625H186.12573242187497V172.0Z" fill="#ffffff" stroke="#450a0a" stroke-width="1"/>
+<path d="M85.6015625 250.0V247.046875Q85.6015625 242.44140625 87.025390625 238.767578125Q88.44921875 235.09375 90.69921875 231.947265625Q92.94921875 228.80078125 95.4453125 225.77734375Q97.87109375 222.82421875 100.068359375 219.712890625Q102.265625 216.6015625 103.654296875 212.962890625Q105.04296875 209.32421875 105.04296875 204.7890625Q105.04296875 202.609375 104.392578125 201.044921875Q103.7421875 199.48046875 101.703125 199.48046875Q98.609375 199.48046875 98.609375 205.0V212.55859375H85.6015625Q85.56640625 211.75 85.513671875 210.73046875Q85.4609375 209.7109375 85.4609375 208.76171875Q85.4609375 202.08203125 86.8671875 197.423828125Q88.2734375 192.765625 91.841796875 190.322265625Q95.41015625 187.87890625 101.87890625 187.87890625Q109.578125 187.87890625 113.849609375 192.203125Q118.12109375 196.52734375 118.12109375 204.54296875Q118.12109375 209.9921875 116.71484375 214.087890625Q115.30859375 218.18359375 112.98828125 221.541015625Q110.66796875 224.8984375 107.890625 228.23828125Q105.921875 230.59375 104.076171875 233.0546875Q102.23046875 235.515625 100.82421875 238.328125H117.69921875V250.0Z M126.09765625 249.96484375Q126.66015625 241.31640625 128.5234375 233.79296875Q130.38671875 226.26953125 132.8125 219.783203125Q135.23828125 213.296875 137.48828125 207.8828125L140.93359375 199.55078125H123.4609375V188.08984375H154.6796875V194.83984375Q154.6796875 198.56640625 153.44921875 202.36328125Q152.21875 206.16015625 150.21484375 210.73046875Q145.85546875 220.64453125 143.271484375 230.470703125Q140.6875 240.296875 140.08984375 249.96484375Z" fill="url(#goldL)" stroke="#3b1d02" stroke-width="3" paint-order="stroke" stroke-linejoin="round"/>
+</symbol></svg>
+<div id="splash"><div class="sp3"><div class="sp-sky"></div><div class="sp-beam l"></div><div class="sp-beam r"></div><div class="sp-ring"></div><div class="sp-logo"><div class="sp-spin"><div class="dp" style="transform:translateZ(-15.4px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-13.2px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-11.0px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-8.8px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-6.6px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-4.4px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="dp" style="transform:translateZ(-2.2px)"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div><div class="fc"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></div></div></div><div class="sp-flash"></div><div class="sp-word"><span style="animation-delay:1.300s">S</span><span style="animation-delay:1.345s">O</span><span style="animation-delay:1.390s">C</span><span style="animation-delay:1.435s">C</span><span style="animation-delay:1.480s">E</span><span style="animation-delay:1.525s">R</span><span style="animation-delay:1.570s">D</span><span style="animation-delay:1.615s">R</span><span style="animation-delay:1.660s">A</span><span style="animation-delay:1.705s">F</span><span style="animation-delay:1.750s">T</span><span style="animation-delay:1.795s">&nbsp;</span><span style="animation-delay:1.840s" class=n>2</span><span style="animation-delay:1.885s" class=n>7</span></div><div class="sp-sub" id="spVer">CARD DRAFT · MANAGER</div><div class="sp-bar"><i></i></div><div class="sp-skip">Toque para pular</div></div></div>
+
+<!-- ===== TELA INICIAL ===== -->
+<div id="home">
+  <canvas id="homecv"></canvas>
+  <div class="stadium-lines"></div>
+  <div class="spotlights"><span>🏟️</span><span>💡✨💡</span><span>🏆</span></div>
+  <div class="home-card">
+   <div class="hc-l">
+    <div class="logo-hero"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg><i class="shine"></i></div>
+    <div><span class="home-badge">Temporada 2027 · Card Draft</span></div>
+    <h2 class="home-title">SoccerDraft 27</h2>
+    <p class="home-sub">Escolha como quer jogar. A Liga e a Copa continuam no Draft.</p>
+   </div>
+   <div class="hc-r">
+    <div class="home-features">
+      <div class="hf"><b>🃏</b>Draft 1 de 3</div>
+      <div class="hf"><b>🎮</b>Jogue de verdade</div>
+      <div class="hf"><b>📺</b>Simulação em campo</div>
+      <div class="hf"><b>🏆</b>Liga, Copa &amp; Pênaltis</div>
+    </div>
+    <button class="btn-play" id="startBtn" hidden>⚽ Entrar em Campo</button>
+    <div class="modecards">
+      <button class="modecard draft" id="modeDraft"><b>🃏 Draft</b><span>Pacotes e mata-mata</span></button>
+      <button class="modecard mgr" id="modeMgr"><b>🧢 Manager</b><span>Clube, tática e mercado</span></button>
+      <button class="modecard car" id="modeCar"><b>🏃 Carreira</b><span>Seu jogador em campo</span></button>
+      <button class="modecard ami" id="modeAmi"><b>⚽ Amistoso</b><span>Dois times, jogo rápido</span></button>
+      <button class="modecard arena" id="modeArena"><b>🎯 Arena livre</b><span>Chutes e pênaltis contra o goleiro</span></button>
+    </div>
+    <div class="home-sec">
+      <button class="chip" id="homeLoad">📂 Times Salvos</button>
+      <button class="chip" id="homeCoach">🧢 Técnico</button>
+      <button class="chip" id="homeCodes">🔑 Códigos</button>
+      <button class="chip" id="homeOpts">⚙️ Opções</button>
+      <button class="chip temabtn" id="homeTema"></button>
+    </div>
+    <button class="chip novbtn" id="homeNov" style="width:100%;margin-top:8px">📣 Novidades da versão</button>
+    <div>
+      <button class="sound-pill" id="homeMute">🔊 Trilha e Efeitos: Ligados</button>
+    </div>
+    <div class="devs">Desenvolvido por <b>Lukixinin</b> &amp; <b>Fujiwara</b></div>
+   </div>
+  </div>
+  <div class="ver" id="homeVer"></div>
+</div>
+
+<!-- ===== BARRA SUPERIOR ===== -->
+<div class="topbar">
+  <button class="icbtn" id="goHome" title="Tela Inicial">🏟️</button>
+  <h1><span class="tlogo"><svg viewBox="0 0 240 280"><use href="#sdlogo"/></svg></span>Modo Draft</h1>
+  <button class="icbtn" id="temaBtn" title="Tema claro ou escuro"></button>
+  <button class="icbtn" id="optBtn" title="Opções">⚙️</button>
+  <button class="icbtn" id="muteBtn" title="Ativar/Desativar Som">🔊</button>
+</div>
+
+<div id="lgret" class="lg-banner" style="display:none">
+  <span>🏆 <b>Liga em andamento!</b> Ajuste sua escalação ou formação e volte.</span>
+  <button class="chip on" id="backLg" style="flex:none;padding:6px 10px;font-size:.72rem">Voltar à Liga</button>
+</div>
+
+<main class="lay">
+<section class="field">
+<div class="pitch" id="pitch"></div>
+<div class="bhead"><span>🪑 Banco de reservas</span><span id="bcnt">0/9</span></div><div class="bench" id="bench"></div>
+<div id="swaphint">Toque em duas cartas para trocar de lugar. Fora de posição o jogador perde estrelas.</div>
+</section>
+<div class="side">
+<section class="cfg">
+<div class="bar" id="forms"></div>
+<div class="tname"><button class="chip" id="tcrest" title="Trocar escudo"></button><input type="text" id="tn" maxlength="24" placeholder="Nome do seu time"><button class="chip" id="tnr">🎲 Sortear</button></div>
+<div class="bar" id="dif"><span class="dl">🎲 Dificuldade do mata-mata</span><button class="chip" data-d="easy">Fácil</button><button class="chip" data-d="normal">Normal</button><button class="chip" data-d="hard">Difícil</button></div>
+<div id="lockhint" style="display:none">🔒 Dificuldade trava depois da primeira escolha. Você pode trocar livremente jogadores no campo e mudar a formação a qualquer momento!</div>
+<div class="kit"><span>👕 Uniforme:</span><label>Camisa <input type="color" id="k1" value="#dc2626"></label><label>Detalhes <input type="color" id="k2" value="#ffffff"></label><label>Estampa <select id="kitPattern"><option value="liso">Liso</option><option value="listras">Listras</option><option value="faixas">Faixas horizontais</option><option value="diagonal">Diagonal</option><option value="faixa">Faixa central</option></select></label><span id="sw" style="display:flex;gap:6px"></span></div>
+<div id="admtag" class="lbl" style="display:none;margin:0 0 8px;color:#fde047">🛠️ Modo administrador ativo</div>
+</section>
+<section class="ctl">
+<div class="sum"><span>Jogadores: <b id="cnt">0</b>/11</span><span>Média efetiva: <span class="big" id="avg">–</span></span></div>
+<div class="key"><span class="kb t1">★ Bronze</span><span class="kb t2">★★ Prata</span><span class="kb t3">★★★ Ouro</span><span class="kb t4">★★★★ Diamante</span><span class="kb t5">★★★★★ Preta</span><span class="kb t6">★★★★★★ Lenda</span></div>
+<div class="acts"><button class="chip on" id="packBtn">🛒 Pacotes</button><button class="chip" id="colBtn">🗂️ Coleção</button><button class="chip" id="trainingBtn">🏋️ Cartinhas (<span id="cardCount">0</span>)</button><button class="chip" id="clear" hidden>🗑️ Limpar</button></div><div class="lbl" style="margin:6px 0 10px">🪙 Saldo: <b id="coinCount">0</b> moedas</div>
+<button class="chip on" id="match" style="width:100%;margin-top:8px;padding:12px">⚔️ Amistoso · Jogar ou Simular</button>
+<div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="chip on" id="lgbtn" style="flex:1 1 45%;padding:12px">🏆 Mata-mata (3 jogos)</button><button class="chip on" id="lgOld" style="flex:1 1 45%;padding:12px">🏆 Liga + Copa</button><button class="chip" id="svbtn">💾 Salvar time</button><button class="chip" id="ldbtn">📂 Meus times</button><button class="chip" id="coachBtn">🧢 Técnico</button><button class="chip" id="cdbtn" hidden>🔑 Códigos</button><button class="chip" id="hudBtn" hidden>⚙️ Opções</button></div><div id="coachSummary" class="lbl" style="margin:6px 0 10px">🧢 Perfil do técnico ainda não preenchido.</div>
+</section>
+</div>
+</main>
+<div id="lg"></div>
+<div id="mgr"></div>
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="arena"></div>
+<div id="fps"></div>
+<script src="js/campo.js"></script>
+
+<script src="js/jogo.js"></script>
+<script src="js/identidade.js"></script>
+<script src="js/modos.js"></script>
+<script src="js/pacotes.js"></script>
+<script src="js/carreira.js"></script>
+<script src="js/amistoso.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/icones.js"></script>
+<script src="js/recursos.js"></script>
+</body>
+</html>

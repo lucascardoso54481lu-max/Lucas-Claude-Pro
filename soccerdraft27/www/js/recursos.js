@@ -1,0 +1,549 @@
+/* ===== Recursos (Beta 7.3 em diante) =====
+   Controles físicos (Bluetooth e fio) também nos menus, modo de controle, narração das partidas,
+   carta lendária O Rei, novidades da versão, modo administrador com moedas infinitas,
+   regra dos 11 titulares no Draft e pênaltis com goleiro e batedor desenhados. */
+
+/* =====================================================================
+   CONTROLES: gamepad (API do navegador + teclas que o Android manda) e navegação nos menus
+   ===================================================================== */
+let padConectado = false, padRaf = 0, padPrev = {}, padRep = { dir: null, t: 0 }, padUsado = false;
+function padLista() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected !== false) } catch (e) { return [] } }
+function padToast(txt) {
+  const o = document.querySelector('.padtoast'); if (o) o.remove();
+  const d = document.createElement('div'); d.className = 'padtoast'; d.innerHTML = icone('controle') + txt;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 2400);
+}
+// com controle físico (ou escolhido nas opções) os botões da tela saem da partida
+function padModoFisico() { const c = opts.ctrl || 'auto'; return c === 'pad' || (c === 'auto' && padConectado) }
+function padSync() {
+  const A = $('#arena'); if (A) A.classList.toggle('padmode', padModoFisico() || (!isTouch() && padConectado));
+  padOn = padConectado;
+}
+window.padSync = padSync;
+function padNovo(nome) {
+  if (!padConectado) { padConectado = true; padToast('Controle conectado' + (nome ? ' · ' + String(nome).replace(/\(.*?\)/g, '').trim().slice(0, 28) : '')) }
+  padSync(); if (!padRaf) padRaf = requestAnimationFrame(padLoop);
+}
+window.addEventListener('gamepadconnected', e => padNovo(e.gamepad && e.gamepad.id));
+window.addEventListener('gamepaddisconnected', () => { if (!padLista().length) { padConectado = false; padSync(); padToast('Controle desconectado') } });
+// alguns Android só mostram o controle depois do primeiro botão: procura de tempos em tempos
+setInterval(() => { const l = padLista(); if (l.length && !padConectado) padNovo(l[0].id) }, 1500);
+
+/* ----- navegação nos menus (setas/direcional/analógico, A confirma, B volta) ----- */
+const FOCAVEIS = 'button:not([disabled]):not([hidden]),.pc[data-k],.slot[data-k],.pc[data-mk],.slot[data-mk],.pk,input[type=range],select,input[type=text],.modecard,[data-colpick],label.chip';
+function camadaAtiva() {
+  if ($('.lendafx')) return $('.lendafx');
+  if ($('#splash')) return null;
+  if ($('#arena').classList.contains('open')) { const o = $('#aov'); if (o && o.style.display === 'flex') return o; if ($('#hudEd')) return $('#hudEd'); return null }
+  if ($('#modal').classList.contains('open')) return $('#sheet');
+  if (!$('#home').classList.contains('hide')) return $('#home');
+  if ($('#mgr').classList.contains('open')) return $('#mgr');
+  if ($('#lg').classList.contains('open')) return $('#lg');
+  return document.body;
+}
+const visivel = el => { if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth };
+function focaveis(root) {
+  let l = [...root.querySelectorAll(FOCAVEIS)].filter(e => !e.closest('[hidden]') && !(root === document.body && e.closest('#home,#modal,#lg,#mgr,#arena')));
+  return l.filter(e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden' });
+}
+let gpFoco = null;
+function marcaFoco(el) {
+  if (gpFoco && gpFoco !== el) gpFoco.classList.remove('gpfocus');
+  gpFoco = el; if (!el) return;
+  el.classList.add('gpfocus');
+  try { el.focus({ preventScroll: true }) } catch (e) { }
+  const r = el.getBoundingClientRect();
+  if (r.top < 40 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function navega(dir) {
+  const root = camadaAtiva(); if (!root) return;
+  const els = focaveis(root); if (!els.length) return;
+  if (!gpFoco || !gpFoco.isConnected || !els.includes(gpFoco)) { marcaFoco(els[0]); return }
+  const a = gpFoco.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bs = 1e9;
+  els.forEach(e => {
+    if (e === gpFoco) return;
+    const b = e.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
+    const ok = dir === 'r' ? dx > 4 : dir === 'l' ? dx < -4 : dir === 'd' ? dy > 4 : dy < -4;
+    if (!ok) return;
+    const main = dir === 'r' || dir === 'l' ? Math.abs(dx) : Math.abs(dy), off = dir === 'r' || dir === 'l' ? Math.abs(dy) : Math.abs(dx);
+    const sc = main + off * 2.2;
+    if (sc < bs) { bs = sc; best = e }
+  });
+  if (best) { marcaFoco(best); SFX.click() }
+  else if (dir === 'd' || dir === 'u') { const sc = root === document.body ? document.scrollingElement : root; sc.scrollBy({ top: dir === 'd' ? 140 : -140, behavior: 'smooth' }) }
+}
+function principal() {
+  const root = camadaAtiva(); if (!root) return null;
+  const els = focaveis(root);
+  return els.find(e => e.matches('#ago,#ares,#aend,#lgnext,#sogo,.btn-play')) || els.find(e => e.matches('.modecard,.chip.on')) || els[0] || null;
+}
+function confirma() {
+  let el = gpFoco && gpFoco.isConnected && camadaAtiva() && camadaAtiva().contains(gpFoco) ? gpFoco : null;
+  if (!el) { el = principal(); if (!el) return; marcaFoco(el) }
+  if (el.matches('input[type=range]')) return;
+  if (el.matches('input[type=text]')) { el.focus(); return }
+  el.click();
+}
+// "voltar": mesma lógica do botão voltar do Android
+function voltar() {
+  if ($('.lendafx')) return $('.lendafx').click();
+  if ($('#arena').classList.contains('open')) { const A = $('#arena'); if (hudEd) hudEd.cancel(); else if (A._back) A._back(); return }
+  if ($('#modal').classList.contains('open')) { const x = $('#x'); if (x) x.click(); else close(); return }
+  if ($('#lg').classList.contains('open')) { const e = $('#lgedit') || document.querySelector('[data-ko=sair]'); if (e) { e.click(); return } }
+  if ($('#home').classList.contains('hide')) { showHome(); return }
+}
+function ajustaRange(d) { if (gpFoco && gpFoco.matches('input[type=range]')) { gpFoco.value = +gpFoco.value + d * (+gpFoco.step || 1) * 5; gpFoco.dispatchEvent(new Event('input', { bubbles: true })); gpFoco.dispatchEvent(new Event('change', { bubbles: true })); return true } return false }
+function emJogo() { return !!(eng && $('#arena').classList.contains('open') && $('#aov').style.display !== 'flex' && !$('#hudEd')) }
+function padLoop() {
+  padRaf = requestAnimationFrame(padLoop);
+  const gp = padLista()[0]; if (!gp) return;
+  const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
+  const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  let dir = b(12) || ay < -.6 ? 'u' : b(13) || ay > .6 ? 'd' : b(14) || ax < -.6 ? 'l' : b(15) || ax > .6 ? 'r' : null;
+  const A = ed(0), B = ed(1), ST = ed(9);
+  if (A || B || dir) padUsado = true;
+  if (emJogo()) { padRep.dir = null; return }   // na partida quem cuida é o laço da própria arena
+  const now = performance.now();
+  if (dir) {
+    if (dir !== padRep.dir) { padRep = { dir, t: now + 380 }; if (!((dir === 'l' || dir === 'r') && ajustaRange(dir === 'r' ? 1 : -1))) navega(dir) }
+    else if (now > padRep.t) { padRep.t = now + 140; if (!((dir === 'l' || dir === 'r') && ajustaRange(dir === 'r' ? 1 : -1))) navega(dir) }
+  } else padRep.dir = null;
+  if (A) confirma();
+  if (B) voltar();
+  if (ST && !$('#arena').classList.contains('open')) { if ($('#modal').classList.contains('open') && $('#sheet').dataset.opts === '1') close(); else openOptions() }
+}
+// teclas que o Android envia para botões de controle (quando a API de gamepad não está disponível)
+const PAD_TECLAS = { 96: 'A', 97: 'B', 99: 'X', 100: 'Y', 102: 'L1', 103: 'R1', 104: 'L2', 105: 'R2', 108: 'START', 109: 'SELECT', 23: 'A' };
+// padrão PlayStation: X (A) passe, Quadrado (X) chute, Triângulo (Y) trocar, R1 correr, Options pausa
+const PAD_JOGO = { A: 'KeyJ', X: 'KeyK', Y: 'KeyQ', L1: 'KeyL', R1: 'ShiftLeft', START: 'Escape' };
+function teclaPad(e, sobe) {
+  const nm = PAD_TECLAS[e.keyCode]; if (!nm || padConectado && padLista().length) return false;
+  if (!padConectado) { padConectado = true; padSync(); padToast('Controle conectado') }
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (emJogo() || ($('#arena').classList.contains('open') && nm === 'START')) {
+    const code = PAD_JOGO[nm]; if (code) window.dispatchEvent(new KeyboardEvent(sobe ? 'keyup' : 'keydown', { code, key: code, bubbles: true }));
+    return true;
+  }
+  if (sobe) return true;
+  if (nm === 'A') confirma(); else if (nm === 'B') voltar(); else if (nm === 'START' && !$('#arena').classList.contains('open')) openOptions();
+  return true;
+}
+window.addEventListener('keydown', e => {
+  if (teclaPad(e, false)) return;
+  // setas/direcional no menu (fora da partida e fora de campos de texto)
+  if (e.key === 'Escape' && !$('#arena').classList.contains('open') && !$('#splash')) { e.preventDefault(); voltar(); return }
+  const k = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key];
+  if (!k || emJogo() || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') && !(e.target.type === 'range')) return;
+  if ($('#splash')) return;
+  if ((k === 'l' || k === 'r') && gpFoco && gpFoco.matches('input[type=range]')) return;
+  e.preventDefault(); navega(k);
+}, true);
+window.addEventListener('keyup', e => { teclaPad(e, true) }, true);
+document.addEventListener('pointerdown', () => { if (gpFoco) { gpFoco.classList.remove('gpfocus'); gpFoco = null } }, true);
+// a arena nasce com ou sem botões na tela conforme o modo de controle
+{
+  const _sp = showPlay;
+  showPlay = function () { _sp(); padSync(); if (padModoFisico() && !padConectado && isTouch()) padToast('Modo controle físico: conecte um controle (ou troque nas Opções)'); narraMonta($('#arena')); const h = $('.kbhint'); if (h && padConectado) h.innerHTML = '<b>Analógico</b> mover · <b>X</b> passe · <b>Quadrado</b> chute · <b>R1</b> correr · <b>Triângulo</b> trocar · <b>Options</b> pausa' };
+}
+
+/* =====================================================================
+   NARRAÇÃO: frases que acompanham o lance (texto na tela e voz, se o aparelho tiver leitor de texto)
+   ===================================================================== */
+const FR = {
+  start: ['Rola a bola! Começa o jogo entre {A} e {B}.', 'Apita o árbitro e está valendo!', 'Bola em jogo! {A} e {B} já estão em campo.'],
+  goal: ['GOOOOL! É do {T}! {J} balança a rede!', 'GOL! {J} não perdoa e marca para o {T}!', 'Lá dentro! {J} faz o gol do {T}!', 'GOOOL! Que finalização de {J}!'],
+  golContra: ['Gol contra! A bola desvia em {J} e morre no fundo da rede.', 'Que azar! {J} manda contra o próprio gol.'],
+  save: ['Que defesa de {G}!', 'Espalmou! {G} salva o time no chute de {J}.', 'Pegou! {G} estava atento.', 'Defesaça de {G}!'],
+  post: ['Na trave! Passou raspando!', 'Bola no poste! Por muito pouco!', 'Explode na trave!'],
+  wide: ['Pra fora! {J} tentou, mas não acertou o alvo.', 'Isolou! A bola vai longe do gol.', 'Passou perto! {J} quase marca.'],
+  shot: ['{J} arrisca!', 'Chute de {J}!', 'Lá vai o chute de {J}!'],
+  tackle: ['Boa roubada de bola!', 'Desarme limpo!', 'Chegou firme e levou a bola.'],
+  intercept: ['Leu o passe e cortou!', 'Interceptação de {n}!', 'Antecipou e ficou com a bola!'],
+  deflect: ['Desviou no meio do caminho!', '{n} estica a perna e desvia!'],
+  thru: ['Passe em profundidade!', 'Enfiou a bola nas costas da zaga!', 'Que lançamento!'],
+  half: ['Fim do primeiro tempo. {A} {s0} x {s1} {B}.', 'Intervalo! No placar, {A} {s0} x {s1} {B}.'],
+  end: ['Fim de jogo! {A} {s0} x {s1} {B}.', 'Apita o árbitro! Acabou: {A} {s0} x {s1} {B}.'],
+  corner: ['Escanteio para o {T}.', 'Vai ter escanteio. Bola na área!'],
+  goalkick: ['Tiro de meta.', 'Bola com o goleiro, tiro de meta.'],
+  posse: ['{J} conduz pelo meio.', 'Com a bola, {J}.', '{J} procura espaço.', 'O {T} troca passes com calma.', '{J} levanta a cabeça e procura o companheiro.'],
+  ataque: ['{J} avança perigosamente!', 'O {T} chega ao ataque com {J}!', '{J} entra na área!'],
+  virada: ['Que jogo! O {T} vira a partida!'],
+  empata: ['Tudo igual! O {T} empata!']
+};
+let narraEl = [], narraUlt = 0, narraTimer = 0, narraHide = 0, narraIdx = {};
+const pickF = k => { const l = FR[k]; narraIdx[k] = ((narraIdx[k] == null ? Math.random() * l.length | 0 : narraIdx[k]) + 1 + (Math.random() * (l.length - 1) | 0)) % l.length; return l[narraIdx[k]] };
+const nomeCurto = n => String(n || '').replace(/ \(contra\)$/, '').split(' ').slice(0, 2).join(' ');
+function narraMonta(root) {
+  if (!root) return;
+  const alvo = root.id === 'arena' ? root : root.querySelector('.simwrap');
+  if (!alvo || alvo.querySelector('.narra')) return;
+  const d = document.createElement('div'); d.className = 'narra'; d.innerHTML = `<span class='tag'>${icone('microfone')}Narração</span><span class='tx'></span>`;
+  alvo.appendChild(d);
+}
+function narraFala(txt, forte) {
+  if ((opts.narra || 'voz') === 'off') return;
+  narraUlt = performance.now();
+  document.querySelectorAll('.narra').forEach(n => { n.querySelector('.tx').textContent = txt; n.classList.add('on'); n.classList.toggle('gol', !!forte) });
+  clearTimeout(narraHide); narraHide = setTimeout(() => document.querySelectorAll('.narra').forEach(n => n.classList.remove('on')), forte ? 3600 : 2800);
+  if ((opts.narra || 'voz') === 'voz' && window.speechSynthesis && window.SpeechSynthesisUtterance && SFX.sfxOn() && !document.hidden) {
+    try {
+      const ss = speechSynthesis;
+      if (ss.speaking && !forte) return;
+      if (forte) ss.cancel();
+      const u = new SpeechSynthesisUtterance(txt.replace(/GOO+L/g, 'Gooooool'));
+      u.lang = 'pt-BR'; u.rate = forte ? 1.18 : 1.08; u.pitch = forte ? 1.15 : 1; u.volume = Math.min(1, (SFX.vol('geral') || 85) / 100);
+      const v = ss.getVoices().find(v => /pt[-_]BR/i.test(v.lang)) || ss.getVoices().find(v => /^pt/i.test(v.lang)); if (v) u.voice = v;
+      ss.speak(u);
+    } catch (e) { }
+  }
+}
+function narraEv(ev) {
+  if (!eng || engMute || (eng.skipping && eng.skipping())) return;
+  const M = eng.M, mine = ev.team === 0, tA = esc(teamName), tB = esc(opp ? opp.name : ''), sc = M.score;
+  const f = (k, o) => pickF(k).replace(/\{(\w+)\}/g, (_, x) => ({ A: teamName, B: opp ? opp.name : '', T: ev.team == null ? '' : mine ? teamName : (opp ? opp.name : ''), s0: sc[0], s1: sc[1], ...o })[x] ?? '');
+  switch (ev.type) {
+    case 'start': narraFala(f('start')); break;
+    case 'goal': {
+      const s = ev.score || sc, viro = (mine && s[0] === s[1] + 1 && s[0] >= 2 && M._antes && M._antes < 0) || (!mine && s[1] === s[0] + 1 && s[1] >= 2 && M._antes > 0);
+      const t = ev.own ? f('golContra', { J: nomeCurto(ev.name) }) : f('goal', { J: nomeCurto(ev.name) });
+      narraFala(t + (s[0] === s[1] ? ' ' + f('empata') : viro ? ' ' + f('virada') : '') + ` ${teamName} ${s[0]} x ${s[1]} ${opp ? opp.name : ''}.`, true);
+      M._antes = s[0] - s[1]; break;
+    }
+    case 'save': narraFala(f('save', { G: nomeCurto(ev.gk), J: nomeCurto(ev.shooter) })); break;
+    case 'post': narraFala(f('post')); break;
+    case 'wide': narraFala(f('wide', { J: nomeCurto(ev.name) })); break;
+    case 'shot': if (performance.now() - narraUlt > 1200) narraFala(f('shot', { J: nomeCurto(ev.name) })); break;
+    case 'tackle': if (performance.now() - narraUlt > 4000 && Math.random() < .5) narraFala(f('tackle')); break;
+    case 'intercept': case 'deflect': if (performance.now() - narraUlt > 3000 && Math.random() < .6) narraFala(f(ev.type).replace('{n}', (ev.name || '').split(' ')[0])); break;
+    case 'thru': if (performance.now() - narraUlt > 2500) narraFala(f('thru')); break;
+    case 'half': narraFala(f('half')); break;
+    case 'end': narraFala(f('end'), true); break;
+    case 'corner': narraFala(f('corner')); break;
+    case 'goalkick': if (performance.now() - narraUlt > 3000) narraFala(f('goalkick')); break;
+  }
+}
+// sem lance importante por alguns segundos: comenta a posse de bola
+setInterval(() => {
+  if (!eng || !eng.M || eng.isPaused() || engMute || (eng.skipping && eng.skipping()) || eng.M.state !== 'play' || !document.querySelector('.narra')) return;
+  if (performance.now() - narraUlt < 5200) return;
+  const o = eng.M.ball.owner; if (!o) return;
+  const mine = o.t.side === 0, fwdX = mine ? eng.M.ball.x : 105 - eng.M.ball.x;
+  const k = fwdX > 75 ? 'ataque' : 'posse';
+  narraFala(pickF(k).replace('{J}', nomeCurto(o.name)).replace('{T}', mine ? teamName : opp.name));
+}, 1000);
+{
+  const _es = engSounds;
+  engSounds = function (ev, mine) { _es(ev, mine); try { narraEv(ev) } catch (e) { } };
+  const _sl = showLive;
+  showLive = function () { _sl(); narraMonta($('#sheet')); narraUlt = 0; try { narraEv({ type: 'start' }) } catch (e) { } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && window.speechSynthesis) try { speechSynthesis.cancel() } catch (e) { } });
+  const _so = stopEngine;
+  stopEngine = function () { _so(); if (window.speechSynthesis) try { speechSynthesis.cancel() } catch (e) { } };
+}
+
+/* =====================================================================
+   O REI: carta lendária com aviso especial (só no modo Draft)
+   ===================================================================== */
+let reiVistos = null;
+{ const _ed = entrarDraft; entrarDraft = function () { reiVistos = null; _ed() }; $('#modeDraft').onclick = entrarDraft }
+function lendaFx(p, txt) {
+  if (MODO !== 'draft' || !p) return;
+  const o = document.querySelector('.lendafx'); if (o) o.remove();
+  const d = document.createElement('div'); d.className = 'lendafx';
+  d.innerHTML = `<div class='raios'></div><h3>${icone('coroa')} CARTA LENDÁRIA</h3><div class='pc t6'><span class='r'>${p.role}</span><span class='ic'>${face(p, kit)}</span><span class='n'>${esc(p.name)}</span><span class='st'>${stars(p.s)}</span></div><p>${txt}</p><p style='font-weight:600;font-size:.74rem;color:#86efac'>Toque para continuar</p>`;
+  d.onclick = () => { d.remove(); SFX.click() };
+  document.body.appendChild(d);
+  SFX.goal(true); setTimeout(() => SFX.crowd(), 600);
+  setTimeout(() => { if (d.isConnected) d.remove() }, 6000);
+}
+{
+  // pacote com O Rei: aviso depois que as cartas viram
+  const _cp = comprarPacote;
+  comprarPacote = function (id) {
+    const antes = new Set(colecao);
+    _cp(id);
+    const rei = colecao.map(byId).find(p => p && p.s >= 6 && !antes.has(p.id));
+    if (rei) setTimeout(() => lendaFx(rei, 'Você conquistou <b>O Rei</b>! Ele já está na sua coleção.'), 1300);
+  };
+  // O Rei escalado (pela coleção, pelo sorteio do administrador ou carregando time): aviso também
+  const _r = render;
+  render = function () {
+    _r();
+    if (MODO !== 'draft' || mgST) return;
+    const ag = new Set([...Object.values(lineup), ...Object.values(bench)].filter(id => byId(id) && byId(id).s >= 6));
+    if (reiVistos) ag.forEach(id => { if (!reiVistos.has(id)) setTimeout(() => lendaFx(byId(id), '<b>O Rei</b> entrou no seu time! Carta lendária escalada.'), 250) });
+    reiVistos = ag;
+  };
+}
+
+/* =====================================================================
+   NOVIDADES DA VERSÃO (botão na tela inicial)
+   ===================================================================== */
+const NOVIDADES = [
+  { v: 'Beta 10.2', d: '27/11/2026', s: [
+    ['Correções', ['Jogador deslizando no chute: a pose de perna parada (preparar o chute, chutar, passar, defesas do goleiro) aparecia enquanto o corpo seguia correndo a 6–9 m/s. Agora, no chute e nas defesas, o jogador planta o pé e a velocidade cai para menos de 1 m/s durante o golpe. Correndo com o CHUTE apertado ou passando em movimento, ele usa a animação de corrida. A corrida sozinha já tinha sido acertada na 10.0.', 'Sair do jogo no meio do torneio: a Liga + Copa agora fica salva (antes só o mata-mata) e continua de onde parou. Se o jogo for fechado no meio de uma partida de torneio, ela conta como derrota por W.O. (0 x 3, sem moedas nem cartinha). Se fechar depois do apito final, vale o placar real.', 'Liga encerrada não aparece mais como "Liga em andamento!" na tela do Draft.']],
+    ['Substituições', ['Na partida jogável agora dá para substituir: na pausa, toque em Substituições. Abre a tela de tática da partida, com o banco de um lado e o time em campo na formação. Toque em quem entra, depois em quem sai: a troca acontece e o jogo volta. São 3 por partida.', 'O modo Assistir usa a mesma tela. Na Carreira e na Arena livre não aparece.']],
+    ['Draft sem cansaço', ['O cansaço saiu do Draft: não há mais perda de energia depois das partidas, perda de estrelas por cansaço, barras de energia, média de estamina, botão Descansar elenco nem loja de energéticos.', 'As lesões saíram junto, porque o risco delas vinha do cansaço. Jogadores que estavam cansados ou lesionados num save antigo voltam com energia cheia e disponíveis.', 'O Manager continua como estava: lá os jogadores já entravam com energia cheia em toda partida.']]
+  ] },
+  { v: 'Beta 10.1', d: '26/11/2026', s: [
+    ['Resolução dinâmica', ['A resolução da partida agora sai do tamanho da tela: cada celular recebe um orçamento de pixels pela capacidade dele (processador e memória). Celular pequeno usa a densidade toda; celular grande e tablet ficam um pouco abaixo, sempre perto do mesmo peso.', 'No Automático, a resolução também acompanha o desempenho em tempo real: o jogo descobre a taxa da tela (60, 90 ou 120 Hz) e mira nela, até 90 FPS. Se não alcança, a resolução desce; com folga, sobe aos poucos. Acima de 55 FPS ela não desce demais, para não borrar a imagem só para buscar 120.', 'O Alto agora usa até a densidade cheia da tela (antes parava em 2x). O Leve continua em 1x.', 'O enquadramento do campo também segue a tela: celular pequeno vê um pouco mais de perto, tablet vê mais campo, e em tela muito comprida (21:9) sempre aparecem pelo menos 26 m na vertical.']],
+    ['Troca de modos', ['A partida do fundo da tela inicial agora pausa quando você entra num modo e continua de onde parou na volta. Antes ela era destruída e recriada, com os 22 jogadores desenhados de novo, e era isso que mais derrubava o FPS na volta para a tela inicial.', 'A tela inicial some na hora e para de ser processada, em vez de fazer fade com zoom por cima da tela nova.', 'A entrada do Draft ficou mais leve (antes cada um dos 11 cartões animava separado).', 'Arena livre: os rostos dos jogadores ficam guardados, a lista abre com as primeiras linhas e completa o resto nos quadros seguintes, e a busca espera você parar de digitar.']]
+  ] },
+  { v: 'Beta 10.0', d: '26/11/2026', s: [
+    ['Corrida', ['Corrida refeita: a passada agora casa com a velocidade do jogador, então o pé de apoio anda junto com o chão em vez de patinar, mesmo na velocidade nova.', 'Dois tipos de passada: trote, com passos curtos (18 quadros), e sprint, abrindo bem a perna (24 quadros). No sprint isso dá uma pose diferente a cada quadro da tela.', 'Os bonecos agora são desenhados em partes: o corpo é compartilhado entre jogadores do mesmo time com a mesma pele e a cabeça é de cada um. Isso abriu espaço para os quadros novos sem pesar mais.', 'Celular fraco: quando o gráfico automático muda a resolução, os bonecos já desenhados continuam valendo (antes tudo era redesenhado de novo e a partida dava umas engasgadas).']],
+    ['Bola e seta', ['A bola gira na medida da velocidade de quem está com ela: quanto mais rápido o jogador corre, mais rápido ela rola.', 'A seta embaixo do seu jogador segue o analógico na hora, em vez de esperar o corpo virar, e cresce um pouco quando você corre.']],
+    ['Carreira', ['Penteados: toque num corte no editor e aparecem os penteados dele, cada um com a miniatura do rosto. Por exemplo: Degradê (Mid fade, Low fade, High fade, Taper e Navalhado), Cacheado (Volume, Curto, Na régua e Longo), Comprido (Solto, Repartido, Ondulado e Com franja), Curto (Clássico, Social, Franja e Arrepiado), Raspado (Máquina 2, Máquina 0, Militar e Com risquinho), Black (Clássico, Alto e Curto), Dreads (Longos, Curtos e Presos no alto), Rabo de cavalo (Baixo, Alto e Trança), Coque (Alto, Baixo e Meio coque), Topete (Clássico, Pompadour e Baixo), Moicano (Clássico, Falso moicano e Punk) e Careca (Lisa, Calvície e Sombra).']]
+  ] },
+  { v: 'Beta 9.3', d: '26/11/2026', s: [
+    ['Bonecos', ['Visual novo, mais bonitinho: cabeça maior, contorno de desenho, olho com brilho, orelha, bochecha, chuteira com brilho e meia com listra.', 'Corpo com esqueleto: pernas, braços e tronco se mexem separados, e os pés ficam sempre no chão.', 'Tronco reto, sem barriga. Na carreira, a barriga só aparece se o peso for alto para a altura (acima do sobrepeso), e cresce aos poucos com ele.', 'Cabelos refeitos. O comprido, os dreads e o rabo de cavalo caem atrás do pescoço, sem passar por cima dele, e o cacheado virou volume de cachos em cima e atrás. No rosto da carta, o comprido e o cacheado também foram corrigidos.']],
+    ['Animações a 60 FPS', ['Cada animação tem de 3 a 5 poses-chave com quadros intermediários. Chute: puxa a perna para trás, bate, a perna sobe no acompanhamento e volta. Enquanto você segura CHUTE, ele vai armando a perna.', 'A corrida tem 20 quadros por passada (antes 12). Parado, o jogador respira; o goleiro fica na posição de espera.', 'Goleiro: abaixa e pega a bola do chão, sobe para agarrar no alto, mergulha (carga, impulso, voo e queda) e arma o braço antes de repor com a mão.', 'Passe, carrinho, queda e comemoração com pulo e braços para cima.', 'A IA também prepara o chute antes de bater, então dá para chegar no bote nesse instante.']]
+  ] },
+  { v: 'Beta 9.2', d: '26/11/2026', s: [
+    ['Goleiro', ['Posicionamento novo: o goleiro fica na bissetriz entre a bola e as duas traves, adianta quando a jogada está longe e fecha o primeiro pau quando o chute vem de lado.', 'Sai do gol para cortar bola enfiada quando chega antes, inclusive fora da área, como líbero.', 'No mano a mano ele avança para fechar o ângulo e se joga nos pés do atacante para abafar.', 'Decide entre agarrar e espalmar: chute forte e difícil vai para escanteio ou para fora, longe da área.', 'Com a bola nas mãos, repõe com a mão para um companheiro livre (de preferência um zagueiro) ou dá o chutão se ninguém estiver livre.']],
+    ['Defesa', ['Companheiros e adversários marcam a linha de passe: o marcador fica entre o atacante e quem está com a bola, pronto para cortar.', 'O bote sai na hora certa: de frente, logo depois do domínio ou com um companheiro na cobertura. Por trás é mais difícil.', 'Perto da lateral a defesa encurrala o atacante, fechando o lado de dentro.']],
+    ['Arena livre', ['Modo novo na tela inicial: escolha qualquer jogador do jogo (base, Draft, Amistoso ou o seu da carreira) contra qualquer goleiro. No campo ficam só os dois, a bola e o gol.', 'Treino de chutes: a bola aparece em pontos diferentes entre 17 e 28 metros do gol. O placar conta gols, defesas e chutes para fora.', 'Pênalti: mire com o direcional (setinha para a direita ou para a esquerda) e segure CHUTE para carregar a força. Pouca força vai rasteira, força média sobe, muita força vai no alto, e se passar do ponto a bola vai por cima.']],
+    ['Controles', ['O botão PASSE ganhou uma setinha para cima no lugar do texto, para mostrar que dá para arrastar e dar o passe em profundidade.']]
+  ] },
+  { v: 'Beta 9.1', d: '25/11/2026', s: [
+    ['Jogadas', ['Interceptação de verdade: quem está no caminho de um passe estica a perna e corta (bons marcadores cortam mais). Às vezes não domina, mas desvia a bola, que fica viva.', 'Passe em profundidade: arraste o botão PASSE para cima e a bola vai no espaço à frente do companheiro, que dispara atrás dela. No teclado é L; no controle, L1. A IA também usa.', 'Quando um atacante corre em direção ao gol, a defesa fecha os espaços: um pressiona, outro se coloca na frente dele, dois fecham as diagonais e a linha recua e estreita.']],
+    ['Bola', ['A bola anda mais devagar (passes cerca de 30% mais lentos) e rola mais, como na grama. A opção Velocidade do jogo agora acelera só os jogadores.', 'Giro natural: a bola tem 12 gomos e rola no sentido em que anda; no ar continua girando e perde o giro aos poucos.', 'Corrigido: depois do gol a bola atravessava a rede e saía pelo fundo. Agora ela bate no fundo, nas laterais e no teto da rede e cai.']],
+    ['Animações', ['Chute com preparação (enquanto você segura CHUTE), contato, perna subindo no acompanhamento e volta.', 'Goleiro: agacha para pegar a bola rasteira e sobe com ela, agarra chutes no peito ou no alto, mergulha quando a bola vai longe dele e fica com a bola nas mãos até repor. Bola nas mãos do goleiro não pode ser roubada.']],
+    ['Câmera', ['Câmera no seu jogador (carreira): com a bola, ela fica em você; sem a bola, acompanha a jogada sem deixar o seu jogador sair da tela.']]
+  ] },
+  { v: 'Beta 9.0', d: '25/11/2026', s: [
+    ['Carreira', ['Prêmios individuais todo fim de temporada: Bola de Ouro (com 2º e 3º lugares), Artilheiro, Melhor média de gols, Melhor média de atributos e Revelação.', 'A Bola de Ouro olha, nessa ordem, o geral, a nota da temporada, os títulos e os gols, e pesa muito jogar num time de elite (3,8★ a 5,0★). Quem joga num time pequeno só ganha com uma temporada absurda.', 'Sala de troféus no perfil, com os títulos de liga e os prêmios. Histórico dos prêmios na aba Temporada.', 'A liga da carreira agora tem 12 clubes, com 4 de elite. Carreiras antigas ganham 2 clubes grandes na próxima temporada.', 'Câmera na bola ou no seu jogador (no perfil, antes do jogo, ou nas Opções).', 'Seis cabelos novos: Topete, Dreads, Rabo de cavalo, Coque, Cacheado e Degradê.', 'Manga: conforme o clima, sempre comprida ou sempre curta.']],
+    ['Partida', ['Clima em cada jogo (calor, ameno, frio ou chuva, com a temperatura). No frio e na chuva, muitos jogadores entram de manga comprida, e na chuva ela aparece caindo na tela.', 'Chuteira desenhada presa ao pé, acompanhando o ângulo da perna (antes parecia solta).']],
+    ['Correção importante', ['Começar a 2ª temporada da carreira gravava o mundo da carreira por cima do save do Manager. Isso foi corrigido, e se o jogo encontrar um save misturado ele separa os dois sem apagar nada.']]
+  ] },
+  { v: 'Beta 8.3', d: '25/11/2026', s: [
+    ['Partida', ['Saída de bola como na vida real: todos parados no próprio campo, o adversário fora do círculo central e o jogador da bola tocando para trás. Quando a saída é sua, aparece o aviso e o jogo só começa quando você aperta PASSE.', 'Colisão entre os jogadores refeita: quem tem a bola, quem dá carrinho e os mais fortes empurram mais, e os bonecos contornam um ao outro em vez de ficarem tremendo grudados.', 'Radar novo embaixo, no centro, com área e círculo central. Dá para esconder nas Opções.', 'Placar menor no canto superior esquerdo, com a sigla dos times e o relógio.', 'Opção Velocidade do jogo (Normal, Rápida e Turbo): acelera jogadores e bola sem encurtar a partida. O padrão agora é Rápida.']],
+    ['Amistoso', ['Novo modo: escolha seu time e o adversário entre 12 times fixos (de 1,8 a 4,6 estrelas) e jogue, assista ou simule. O jogo guarda seu retrospecto contra cada um.']],
+    ['Carreira', ['Atributos do jogador: velocidade, finalização, passe, drible, defesa e físico. Eles mudam o jogo de verdade (corrida, precisão do passe e do chute, desarme e drible) e formam o geral, com peso diferente para cada posição.', 'Treino da semana: um por rodada, você escolhe o que treinar e o resultado é simulado (fraco, bom ou ótimo).', 'Acessórios: cor da chuteira, faixa no cabelo, munhequeira e luvas.', 'Corrigido o cabelo do rosto no perfil: Curto, Raspado, Comprido e Black cobriam só a testa e deixavam a careca aparecendo. O moicano do boneco em campo também ficou no lugar.']],
+    ['Visual', ['Botões com resposta mais rápida ao toque, leve brilho e efeito de aperto.', 'Tela inicial com os quatro modos em dois por dois.']]
+  ] },
+  { v: 'Beta 8.2', d: '25/11/2026', s: [
+    ['Modo Carreira', ['Novo modo na tela inicial: crie seu jogador e jogue só com ele. Você escolhe nome, posição, número da camisa, cor da pele, cabelo, cor do cabelo, cor dos olhos, barba, altura e peso.', 'Altura e peso mudam o jogo: jogador alto e pesado ganha força nas divididas e perde um pouco de velocidade; baixo e leve é mais rápido.', 'Comece num clube pequeno, dispute a liga de 18 rodadas, ganhe nota a cada jogo, suba o geral com XP e receba propostas no fim da temporada.', 'Em campo, o botão TROCAR vira PEDIR: o companheiro com a bola passa para você (no controle, Triângulo; no teclado, Q).']],
+    ['Animação', ['Corrida dos bonecos com o dobro de quadros, joelho subindo, braço dobrado, corpo balançando no ritmo da passada e inclinação para a frente quando acelera.', 'Número nas costas de todos os jogadores.']]
+  ] },
+  { v: 'Beta 8.1', d: '25/11/2026', s: [
+    ['Visual', ['Cara nova de jogo de futebol de console: botões inclinados, títulos em itálico, abas sublinhadas e placar no estilo transmissão de TV.', 'Tema escuro ficou num preto acinzentado, mais confortável para a vista. O tema claro também ficou num cinza suave, sem branco estourado.', 'Botões como "Jogar a partida" e "Times salvos" não quebram mais em várias linhas.']],
+    ['Por dentro', ['Código do jogo reorganizado em pastas (css, js, fontes e sons), em vez de tudo num arquivo só.', 'Funções, estilos e animações que não eram mais usados foram apagados, e trechos repetidos viraram um só. O jogo ficou mais leve para carregar.']]
+  ] },
+  { v: 'Beta 8.0', d: '25/11/2026', s: [
+    ['Correções', ['Menos risco de o jogo fechar: os bonecos da partida ocupam menos memória de vídeo e saíram camadas gigantes que pesavam no celular (fundo animado dos menus e raios da carta lendária).', 'Riscos na tela ao abrir a coleção: filtros de sombra repetidos em dezenas de cartas foram removidos e as listas longas só desenham o que aparece na tela.', 'O botão PASSE da tela não vira mais TROCAR no meio da partida. Passar sem a bola não troca de jogador; para isso existe o botão TROCAR.']],
+    ['Controle', ['Comandos no padrão PlayStation: X passe, Quadrado chute (segure para força) ou carrinho sem a bola, R1 correr, Triângulo trocar jogador, Options pausa.', 'Nos menus: X confirma e Bola volta.']],
+    ['Visual', ['Botão de tema claro e tema escuro, na tela inicial e no topo da escalação.', 'Tema escuro agora é preto de verdade.', 'Fonte nova: Montserrat nos títulos e botões e Inter nos textos. Nas Opções dá para trocar por Poppins, Inter ou a fonte do aparelho.']]
+  ] },
+  { v: 'Beta 7.3', d: '25/11/2026', s: [
+    ['Visual', ['Abertura nova em 3D, a 60 quadros por segundo, com som próprio (toque para pular).', 'Fontes novas e embutidas no jogo.', 'Ícones desenhados para o jogo no lugar dos emojis.', 'Botões e cartões mais sóbrios, sem brilho de plástico.']],
+    ['Controles', ['Suporte a controle Bluetooth e com fio nas partidas, nos pênaltis e nos menus.', 'Nova opção "Modo de controle": Automático, Joystick virtual ou Controle físico. No automático, os botões da tela somem quando um controle conecta.', 'Com a bola nos pés do seu goleiro, você passa a controlar ele.']],
+    ['Partidas', ['Narração dos lances: gols, defesas, chutes, trave, escanteios, intervalo e fim de jogo, além de comentários sobre a posse de bola. Aparece na tela e, se o aparelho tiver leitor de texto, também em voz.', 'Pênaltis com goleiro e batedor desenhados, com mergulho para o canto e bola em perspectiva.']],
+    ['Modo Draft', ['O Rei virou carta exclusiva: verde-esmeralda com moldura em gradiente colorido girando e selo LENDA.', 'Aviso especial de carta lendária quando você tira O Rei num pacote ou coloca ele no time.', 'O time titular nunca fica com menos de 11: vagas são preenchidas com a coleção, e apagar um titular só é possível se houver substituto.', 'Com uma carta selecionada, dá para trocá-la direto por alguém da coleção.', '"Tirar todos do time" virou "Esvaziar banco" (os 11 titulares ficam).']],
+    ['Correções', ['Botões "Salvar time", "Meus times" e "Técnico" não ficam mais espremidos na lateral; salvar e carregar time conferidos.', 'Modo administrador agora pode ser desligado de verdade, e ganhou a opção de moedas infinitas.']]
+  ] },
+  { v: 'Beta 7.2', d: '25/11/2026', s: [['Novidades', ['Pacotes Bronze, Prata e Ouro comprados com moedas, com escolha de posição.', 'Coleção salva no aparelho e descarte de jogadores em troca de moedas.', 'Pacote inicial grátis com 18 jogadores e 300 moedas.']]] },
+  { v: 'Beta 7.1', d: '25/11/2026', s: [['Novidades', ['Jogadores 2D em pé com as cores do uniforme e a aparência das cartas.', 'Câmera panorâmica com traves em pé.']]] },
+  { v: 'Beta 7.0', d: '25/11/2026', s: [['Novidades', ['Modos Draft (mata-mata de 3 jogos) e Manager (clube, táticas, transferências e liga).', 'Todo time com escudo, paleta de cores e uniforme.']]] },
+  { v: 'Beta 6.3', d: '25/11/2026', s: [['Novidades', ['Apito mais baixo, música e torcida mais altas.', 'Menos poluição visual e versão na tela inicial.']]] },
+  { v: 'Beta 6.2', d: '25/11/2026', s: [['Novidades', ['Sons refeitos do zero e controle de volume por canal.']]] }
+];
+function abrirNovidades() {
+  const [a, ...ant] = NOVIDADES;
+  const sec = x => x.s.map(([t, l]) => `<h4>${t}</h4><ul>${l.map(i => `<li>${i}</li>`).join('')}</ul>`).join('');
+  $('#sheet').innerHTML = `<h2>📣 Novidades <button class='chip' id='x'>Fechar</button></h2><div class='nov'><h3>${a.v}<small>${a.d} · versão instalada</small></h3>${sec(a)}${ant.map(x => `<details><summary>${x.v} · ${x.d}</summary>${sec(x)}</details>`).join('')}</div>`;
+  $('#modal').classList.add('open');
+  try { localStorage.setItem('sd27_novid', VERSAO) } catch (e) { }
+  marcaNov();
+}
+function marcaNov() {
+  let visto = ''; try { visto = localStorage.getItem('sd27_novid') || '' } catch (e) { }
+  const b = $('#homeNov'); if (!b) return;
+  b.innerHTML = `📣 Novidades da ${VERSAO}` + (visto !== VERSAO ? `<span class='bdg'>NOVO</span>` : '');
+}
+$('#homeNov').onclick = () => { SFX.unlock(); SFX.click(); abrirNovidades() };
+marcaNov();
+
+/* =====================================================================
+   MODO ADMINISTRADOR: ligar, desligar e moedas infinitas
+   ===================================================================== */
+let moedasInf = false, moedasReais = null;
+const MOEDAS_INF = 999999;
+try { moedasInf = admin && sessionStorage.getItem('sd27_inf') === '1' } catch (e) { }
+const fmtMoedas = () => moedasInf ? '∞' : String(moedas);
+{
+  const _sm = salvarMoedas;
+  // com moedas infinitas o saldo de verdade fica guardado e volta quando a opção é desligada
+  salvarMoedas = function () { if (moedasInf) { try { localStorage.setItem('sd27_moedas', String(moedasReais == null ? 0 : moedasReais)) } catch (e) { } moedas = MOEDAS_INF; return } _sm() };
+}
+function infLiga(v) {
+  if (v && !moedasInf) { moedasReais = moedas; moedasInf = true; moedas = MOEDAS_INF }
+  else if (!v && moedasInf) { moedasInf = false; moedas = moedasReais == null ? 0 : moedasReais; moedasReais = null; salvarMoedas() }
+  try { sessionStorage.setItem('sd27_inf', moedasInf ? '1' : '0') } catch (e) { }
+  render();
+}
+if (moedasInf) { moedasReais = moedas; moedas = MOEDAS_INF }
+function adminDesliga() {
+  infLiga(false); admin = false;
+  try { sessionStorage.removeItem('sd27_admin'); sessionStorage.removeItem('sd27_inf') } catch (e) { }
+  pickLock = false; render();
+}
+function showCodes() {
+  const box = admin ? `<div class='card2 admbox'><b>${icone('ferramenta')}Modo administrador <span class='adm-on'>ATIVO</span></b><small style='color:var(--mut)'>Toque numa posição vazia para escolher qualquer jogador. Sorteio de cartas pelo botão Admin na coleção.</small>
+     <button class='chip ${moedasInf ? 'on' : ''}' data-adm73='inf'>${icone('infinito')}Moedas infinitas: ${moedasInf ? 'ligadas' : 'desligadas'}</button>
+     <button class='chip' data-adm73='off'>${icone('cadeado')}Desativar modo administrador</button></div>`
+    : `<div class='lbl' style='margin:0 0 8px'>Modo administrador: <b class='adm-off'>desativado</b></div>`;
+  $('#sheet').innerHTML = `<h2>🔑 Códigos <button class='chip' id='x'>Fechar</button></h2>${box}<div class='tname'><input type='text' id='cdin' maxlength='40' placeholder='Digite o código' autocomplete='off' autocapitalize='off'><button class='chip on' id='cdok'>Resgatar</button></div><div id='cdmsg' class='lbl'></div>`;
+  $('#modal').classList.add('open');
+};
+$('#modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-adm73]'); if (!b) return;
+  SFX.click();
+  if (b.dataset.adm73 === 'inf') { if (!admin) return; infLiga(!moedasInf) }
+  else { adminDesliga() }
+  showCodes();
+  if (b.dataset.adm73 === 'off') { const m = $('#cdmsg'); m.style.color = '#fca5a5'; m.textContent = 'Modo administrador desativado.' }
+});
+// ao resgatar o código, a janela já mostra as opções do administrador
+{
+  const _rd = redeem;
+  redeem = async function () { await _rd(); if (admin) { const m = $('#cdmsg').textContent; showCodes(); const n = $('#cdmsg'); n.style.color = '#4ade80'; n.textContent = m } };
+}
+// o saldo mostrado respeita as moedas infinitas
+{
+  const _r = render;
+  render = function () { _r(); if (moedasInf && moedas < MOEDAS_INF / 2) moedas = MOEDAS_INF; $('#coinCount').textContent = fmtMoedas() };
+  const _lp = abrirLojaPacotes; abrirLojaPacotes = function () { _lp(); if (moedasInf) { const p = $('#sheet .lbl'); if (p) p.innerHTML = p.innerHTML.replace(/\d{6,}/, '∞') } };
+}
+
+/* =====================================================================
+   MODO DRAFT: o time titular nunca fica com menos de 11
+   ===================================================================== */
+function livresDaColecao(excl) {
+  const oc = new Set([...Object.values(lineup), ...Object.values(bench)]);
+  return colecao.map(byId).filter(p => p && !oc.has(p.id) && p.id !== excl);
+}
+// preenche vagas de titular: primeiro com quem está livre na coleção, depois com reservas
+function garanteOnze() {
+  if (MODO !== 'draft' || mgST || !drCarregado) return 0;
+  let n = 0;
+  slots(form).forEach(s => {
+    if (lineup[s.k] != null) return;
+    let p = livresDaColecao().sort((a, b) => (b.jogosFora > 0 ? -9 : 0) - (a.jogosFora > 0 ? -9 : 0) || effStars(b, s.role) - effStars(a, s.role))[0];
+    if (!p) { const bk = Object.keys(bench).sort((a, b) => effStars(byId(bench[b]), s.role) - effStars(byId(bench[a]), s.role))[0]; if (bk) { p = byId(bench[bk]); delete bench[bk] } }
+    if (p) { lineup[s.k] = p.id; n++ }
+  });
+  return n;
+}
+{
+  const _r = render;
+  let dentro = false;
+  render = function () {
+    if (!dentro && garanteOnze()) { dentro = true; try { _r() } finally { dentro = false } return }
+    _r();
+    // com uma carta selecionada: trocar direto por alguém da coleção
+    const h = $('#swaphint');
+    if (h && MODO === 'draft' && !mgST) {
+      if (sel && (lineup[sel] != null || bench[sel] != null)) h.innerHTML = `Toque em outra carta para trocar, ou <button class='chip on' id='trocaCol' style='display:inline-flex;min-height:34px;padding:4px 10px;margin-left:4px'>🗂️ Trocar pela coleção</button>`;
+      else h.textContent = 'Toque em duas cartas para trocar de lugar. Fora de posição o jogador perde estrelas.';
+    }
+  };
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#trocaCol') || !sel) return;
+    SFX.click();
+    const k = sel, role = k[0] === 'B' ? BSL[+k.slice(1)] : (slots(form).find(s => s.k === k) || {}).role;
+    sel = null; colFiltro = role; abrirColecao({ slot: k, role, troca: true }); render();
+  });
+  // escolher na coleção para uma vaga já ocupada: troca (o antigo volta para a coleção)
+  const _ac = abrirColecao;
+  abrirColecao = function (ctx) { _ac(ctx); if (ctx && ctx.troca) { $('#sheet').dataset.troca = '1'; const h = $('#sheet h2'); if (h && h.firstChild) h.firstChild.textContent = 'Trocar · ' + ROLE[ctx.role] + ' ' } else $('#sheet').dataset.troca = '' };
+  $('#modal').addEventListener('click', e => {
+    const cp = e.target.closest('[data-colpick]'); if (!cp || $('#sheet').dataset.troca !== '1') return;
+    const ctx = ctxAtual(); if (!ctx) return;
+    e.stopImmediatePropagation();
+    SFX.card(); (ctx.slot[0] === 'B' ? bench : lineup)[ctx.slot] = +cp.dataset.colpick; justPlaced = ctx.slot; colFiltro = 'TODOS';
+    $('#sheet').dataset.troca = ''; close(); render();
+  }, true);
+  // apagar: titular só sai se houver substituto; a coleção nunca fica com menos de 11
+  const _ap = apagarJogador;
+  apagarJogador = function (id, btn) {
+    if (btn.classList.contains('conf')) {
+      if (colecao.length <= 11) { msg('Coleção mínima', 'Você precisa manter pelo menos 11 jogadores na coleção. Abra um pacote antes de apagar.'); return }
+      const tit = Object.values(lineup).includes(id);
+      if (tit && !livresDaColecao(id).length && !Object.keys(bench).length) { msg('Sem substituto', 'Esse jogador é titular e não há ninguém para entrar no lugar dele. Abra um pacote antes de apagar.'); return }
+    }
+    _ap(id, btn);
+  };
+  // "Tirar todos do time" passa a esvaziar só o banco: os 11 titulares ficam
+  $('#modal').addEventListener('click', e => {
+    const ca = e.target.closest('[data-colac=tirar]'); if (!ca) return;
+    e.stopImmediatePropagation(); SFX.click();
+    if (koAtivo()) return msg('Mata-mata em andamento', 'Durante o mata-mata, troque os jogadores tocando nas cartas.');
+    bench = {}; sel = null; render(); abrirColecao();
+  }, true);
+  $('#clear').onclick = () => { if (koAtivo()) return; SFX.click(); bench = {}; sel = null; render() };
+  new MutationObserver(() => { const b = document.querySelector('[data-colac=tirar]'); if (b && !b.dataset.v73) { b.dataset.v73 = 1; b.innerHTML = '↩️ Esvaziar banco' } }).observe($('#sheet'), { childList: true, subtree: true });
+}
+
+/* =====================================================================
+   PÊNALTIS: goleiro e batedor desenhados
+   ===================================================================== */
+function svgGoleiro(lk, cam, det) {
+  const hair = lk.hs === 4 ? `<circle cx='30' cy='15' r='11' fill='${lk.hc}'/>` : '';
+  const topo = [`<path d='M21.5 15.5C21 7 39 7 38.5 15.5C35 11.5 25 11.5 21.5 15.5Z' fill='${lk.hc}'/>`, `<path d='M22 13C23 8.5 37 8.5 38 13C34 11 26 11 22 13Z' fill='${lk.hc}'/>`, `<path d='M21 16C21 6 39 6 39 16C36 10 24 10 21 16Z' fill='${lk.hc}'/><path d='M21 16L20 27L23.5 24ZM39 16L40 27L36.5 24Z' fill='${lk.hc}'/>`, `<rect x='28' y='4.5' width='4' height='9' rx='2' fill='${lk.hc}'/>`, ''][lk.hs] || '';
+  return `<svg viewBox='0 0 60 100'><g class='bracos-r'><path d='M17 36 L5 22' stroke='${cam}' stroke-width='6.5' stroke-linecap='round'/><path d='M43 36 L55 22' stroke='${cam}' stroke-width='6.5' stroke-linecap='round'/><circle cx='4' cy='20' r='5' fill='#f8fafc' stroke='#0006'/><circle cx='56' cy='20' r='5' fill='#f8fafc' stroke='#0006'/></g>
+   <path d='M22 66 L19 90' stroke='${lk.sk}' stroke-width='6.5' stroke-linecap='round'/><path d='M38 66 L41 90' stroke='${lk.sk}' stroke-width='6.5' stroke-linecap='round'/>
+   <path d='M19.5 80 L18.5 90 M40.5 80 L41.5 90' stroke='${cam}' stroke-width='7' stroke-linecap='round'/><ellipse cx='17' cy='93' rx='5' ry='2.6' fill='#111'/><ellipse cx='43' cy='93' rx='5' ry='2.6' fill='#111'/>
+   <path d='M18 58 H42 L44 70 H16 Z' fill='#1f2937'/>
+   <path d='M17 31 Q30 27 43 31 L44 60 H16 Z' fill='${cam}' stroke='#0005' stroke-width='1'/><path d='M17 31 Q30 27 43 31 L43 36 Q30 32 17 36 Z' fill='${det}' opacity='.5'/>
+   <rect x='26.5' y='24' width='7' height='6' fill='${lk.sk}'/>${hair}<circle cx='30' cy='17' r='9' fill='${lk.sk}' stroke='#0004'/>${topo}
+   <circle cx='26.5' cy='17.5' r='1.3' fill='#111'/><circle cx='33.5' cy='17.5' r='1.3' fill='#111'/><path d='M27 21.8 Q30 23.6 33 21.8' stroke='#7a1f1f' stroke-width='1.1' fill='none' stroke-linecap='round'/>${lk.bd ? `<path d='M22 19C23 27 37 27 38 19C35 24 25 24 22 19Z' fill='${lk.hc}' opacity='.85'/>` : ''}</svg>`;
+}
+function svgBatedor(lk, k, num) {
+  const pat = k.pattern === 'listras' ? `<path d='M24 33V60M30 32V60M36 33V60' stroke='${k.b}' stroke-width='2.6'/>` : k.pattern === 'faixas' ? `<path d='M16 42H44M16 50H44' stroke='${k.b}' stroke-width='3'/>` : k.pattern === 'faixa' ? `<rect x='27' y='31' width='6' height='29' fill='${k.b}'/>` : k.pattern === 'diagonal' ? `<path d='M16 56L44 36' stroke='${k.b}' stroke-width='4'/>` : '';
+  return `<svg viewBox='0 0 60 100'><path d='M22 66 L20 90' stroke='${lk.sk}' stroke-width='6.5' stroke-linecap='round'/><path d='M38 66 L42 88' stroke='${lk.sk}' stroke-width='6.5' stroke-linecap='round'/><path d='M20.5 80 L20 90 M41 79 L42 88' stroke='${k.a}' stroke-width='7' stroke-linecap='round'/><ellipse cx='20' cy='93' rx='5' ry='2.6' fill='#111'/><ellipse cx='42' cy='91' rx='5' ry='2.6' fill='#111'/>
+   <path d='M18 58 H42 L44 70 H16 Z' fill='${k.b}'/><path d='M16 31 Q30 27 44 31 L45 60 H15 Z' fill='${k.a}' stroke='#0005'/><clipPath id='bt${num}'><path d='M16 31 Q30 27 44 31 L45 60 H15 Z'/></clipPath><g clip-path='url(#bt${num})'>${pat}</g>
+   <text x='30' y='52' text-anchor='middle' font-family='Anton,Impact,sans-serif' font-size='15' fill='${k.b}' stroke='#0006' stroke-width='.6'>${num}</text>
+   <path d='M16 33 L9 52' stroke='${k.a}' stroke-width='6.5' stroke-linecap='round'/><path d='M44 33 L51 52' stroke='${k.a}' stroke-width='6.5' stroke-linecap='round'/><circle cx='8.5' cy='54' r='3.2' fill='${lk.sk}'/><circle cx='51.5' cy='54' r='3.2' fill='${lk.sk}'/>
+   <rect x='26.5' y='23' width='7' height='7' fill='${lk.sk}'/><circle cx='30' cy='16' r='9' fill='${lk.hs === 3 ? lk.sk : lk.hc}'/>${lk.hs === 3 ? `<rect x='28' y='5' width='4' height='14' rx='2' fill='${lk.hc}'/>` : ''}<circle cx='21.3' cy='17' r='2' fill='${lk.sk}'/><circle cx='38.7' cy='17' r='2' fill='${lk.sk}'/></svg>`;
+}
+const svgBola = `<svg viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='#fff' stroke='#111' stroke-width='1.6'/><path d='M16 10l5 3.6-1.9 5.9h-6.2L11 13.6z' fill='#111'/><path d='M16 2.5V10M21 13.6l6.6-2.4M19.1 19.5l4 5.4M12.9 19.5l-4 5.4M11 13.6L4.4 11.2' stroke='#111' stroke-width='1.3'/></svg>`;
+function drawSO() {
+  const T = soTurn(), ga = sumA(SO.me), gb = sumA(SO.op);
+  const dots = x => Array.from({ length: Math.max(5, x.length) }, (_, i) => `<i class='sdot ${x[i] == null ? '' : x[i] ? 'g' : 'x'}'></i>`).join('');
+  const row = (n, cr, k, x, g, a) => `<div class='sorow ${a ? 'act' : ''}'>${cr ? ID.escudoSVG(cr, 'escudo vsb') : jersey(k)}<b>${esc(n)}</b><span class='dots'>${dots(x)}</span><span class='g'>${g}</span></div>`;
+  const list = T === 'me' ? SO.ms : SO.os, kp = list[(T === 'me' ? SO.me.length : SO.op.length) % list.length];
+  const meuGk = starters().find(p => p.role === 'GOL') || starters()[0];
+  const gkP = T === 'me' ? opp.players[0] : meuGk, gkCor = T === 'me' ? '#22d3ee' : (kit.a.toLowerCase() === '#facc15' ? '#a3e635' : '#facc15');
+  const kitBat = T === 'me' ? kit : kitPartida(opp.kit, kit);
+  const zs = [0, 1, 2, 3, 4, 5].map(i => `<button class='zn' data-z='${i % 3},${i / 3 | 0}' aria-label='Canto'>◎</button>`).join('');
+  const ins = SO.intro ? `🥅 Empate! A vaga será decidida nos pênaltis.<br><small style='color:var(--mut)'>Cobrando: escolha o canto (o goleiro aprende seus hábitos). Defendendo: escolha para onde pular (o batedor evita o que você repete).</small>` : T === 'me' ? `⚽ Sua vez: <b>${esc(kp.name)}</b> vai cobrar. Toque no canto do gol!` : `🧤 Defenda! <b>${esc(kp.name)}</b> vai cobrar. Para onde o goleiro pula?`;
+  const num = (list.indexOf(kp) + 2) % 99 || 9;
+  $('#sheet').innerHTML = `<h2>🥅 Disputa de pênaltis <small style='color:#fde047'>${SO.t >= 10 ? 'MORTE SÚBITA' : ''}</small></h2><div class='sog'><div class='sogL'>${row(teamName, meCrest(), kit, SO.me, ga, !SO.intro && T === 'me')}${row(opp.name, opp.crest, opp.kit, SO.op, gb, !SO.intro && T === 'op')}
+   <div class='sotxt' id='somsg'>${SO.msg ? SO.msg + '<br>' : ''}${ins}</div>` + (SO.intro ? `<button class='chip on' id='sogo' style='width:100%'>▶ Começar</button>` : '') + `<button class='chip' id='soskip' style='width:100%;margin-top:8px'>⏭ Pular disputa</button></div>
+   <div class='sogR'><div class='sopitch'><div class='goal'><div class='zones'>${SO.intro ? '' : zs}</div><div class='gk' id='gk' style='left:50%;top:62%'>${svgGoleiro(aparencia(gkP || { id: 1 }), gkCor, '#111')}</div><div class='ball' id='ball' style='left:50%;top:150%'>${svgBola}</div></div><div class='kicker' id='kicker'>${svgBatedor(aparencia(kp), kitBat, num)}</div></div></div></div>`;
+};
+
+/* =====================================================================
+   Partida do Manager e Draft continuam iguais; só garante a narração no modo assistido
+   ===================================================================== */
+render();
+
+/* ===== Beta 8.0: tema claro/escuro e ajustes ===== */
+function aplicaTema() {
+  const t = opts.tema === 'claro' ? 'claro' : 'escuro';
+  document.documentElement.dataset.tema = t;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'claro' ? '#ffffff' : '#000000';
+  const ic = t === 'claro' ? 'lua' : 'sol', txt = t === 'claro' ? 'Tema escuro' : 'Tema claro';
+  const b = $('#temaBtn'); if (b) { b.innerHTML = icone(ic); b.title = txt }
+  const h = $('#homeTema'); if (h) h.innerHTML = icone(ic) + txt;
+}
+window.aplicaTema = aplicaTema;
+function trocaTema() {
+  SFX.click(); opts.tema = opts.tema === 'claro' ? 'escuro' : 'claro'; saveOpts(); aplicaTema();
+  if ($('#sheet').dataset.opts === '1' && $('#modal').classList.contains('open')) openOptions();
+}
+$('#temaBtn').onclick = trocaTema;
+$('#homeTema').onclick = () => { SFX.unlock(); trocaTema() };
+document.documentElement.dataset.fonte = opts.fonte || 'montserrat';
+aplicaTema();
