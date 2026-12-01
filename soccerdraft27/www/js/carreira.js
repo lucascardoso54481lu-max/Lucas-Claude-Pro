@@ -413,7 +413,7 @@ function crTreinar(k) {
 }
 function crAtribHTML(J) {
   const treinou = CR.treinoR === CR.round, w = CR_PESO[J.pos] || CR_PESO.MEI;
-  return `<div class='card2'><div class='lbl' style='margin:0 0 8px;text-align:left'>📊 Atributos <small>(os que mais pesam no seu geral estão em destaque)</small></div><div class='cratr'>${CR_AT.map(([k, n, ic]) => `<div class='cratl ${w[k] >= .2 ? 'imp' : ''}'><span>${ic} ${n}</span><b>${J.at[k]}</b><i><u style='width:${J.at[k]}%;background:${J.at[k] >= 80 ? '#22c55e' : J.at[k] >= 65 ? '#a3e635' : J.at[k] >= 50 ? '#facc15' : '#f97316'}'></u></i></div>`).join('')}</div></div>
+  return `<div class='card2'><div class='lbl' style='margin:0 0 8px;text-align:left'>📊 Atributos <small>(os que mais pesam no seu geral estão em destaque)</small></div><div class='cratr'>${CR_AT.map(([k, n, ic]) => `<div class='cratl ${w[k] >= .2 ? 'imp' : ''}'><span>${ic} ${n}</span><b>${J.at[k]}</b><i><u style='width:${J.at[k]}%;background:${J.at[k] >= 80 ? 'var(--acc)' : J.at[k] >= 65 ? 'color-mix(in srgb,var(--acc) 60%,#facc15)' : J.at[k] >= 50 ? '#facc15' : '#f97316'}'></u></i></div>`).join('')}</div></div>
   <div class='card2'><div class='lbl' style='margin:0 0 8px;text-align:left'>🏋️ Treino da semana ${treinou ? `<small>· feito. O próximo libera depois do jogo.</small>` : `<small>· escolha um (1 por rodada)</small>`}</div><div class='crtre'>${CR_AT.map(([k, n, ic]) => `<button class='chip crtb' data-c='treino' data-v='${k}' ${treinou ? 'disabled' : ''}><span>${ic} ${CR_TREINO[k]}</span><small>${n} ${J.at[k]}</small></button>`).join('')}</div></div>`;
 }
 function crFimTemporada() {

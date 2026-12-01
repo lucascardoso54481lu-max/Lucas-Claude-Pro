@@ -387,6 +387,10 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 12.4', d: '01/12/2026', s: [
+    ['Tudo na cor do tema', ['O que era verde na interface agora segue a cor do tema: o cartão do Draft na tela inicial, as barras de atributos e de XP da Carreira e o volume nas Opções (a parte cheia na cor do tema e a vazia em preto, para destacar).']],
+    ['Tela inicial', ['O fundo da tela inicial ficou transparente: agora dá para ver a partida que rola atrás do menu.']]
+  ] },
   { v: 'Beta 12.3', d: '01/12/2026', s: [
     ['Cores do tema', ['Novo em Opções → Cor do tema: Clássico, Azul, Ciano, Verde, Roxo, Rosa, Vermelho, Laranja, Amarelo e Branco. A cor escolhida vira um neon na interface (botões ativos, abas, destaques e a borda do controle). O campo e os uniformes não mudam. Funciona com o tema escuro e com o claro.']],
     ['Controle nos menus', ['A borda que mostra onde você está agora é azul (ou da cor do tema), com brilho neon, e contorna o botão inteiro, inclusive os botões inclinados (antes ela aparecia só em parte).', 'Correção: depois de apertar um botão (por exemplo a aba Torneios), o foco voltava para a casinha. Agora ele fica no mesmo botão.', 'L1 e R1 trocam de aba no Manager e na Carreira. No Calendário, L1 e R1 passam os meses (no último mês, R1 vai para a próxima aba).']]

@@ -1434,3 +1434,22 @@ html[data-cor]:not([data-cor="classico"]) .mgtabs .chip.on{color:var(--acc)!impo
 html[data-cor]:not([data-cor="classico"]) .card2{border-color:color-mix(in srgb,var(--acc) 22%,var(--bd))}
 html[data-cor]:not([data-cor="classico"]) .lbl b,html[data-cor]:not([data-cor="classico"]) .big2{text-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent)}
 html[data-cor]:not([data-cor="classico"]) .lt tr.me td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+/* ===== 12.4: o que era verde na interface segue a cor do tema ===== */
+html:root .vrow input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) 0,var(--acc) var(--p),#05070a var(--p))!important;box-shadow:0 0 8px color-mix(in srgb,var(--acc) 45%,transparent)}
+html:root .vrow input::-moz-range-track{background:#05070a}
+html:root .vrow input::-moz-range-progress{background:var(--acc)}
+html:root .vrow input::-webkit-slider-thumb{border-color:var(--acc)!important}
+.crxp i{background:var(--acc)!important;box-shadow:0 0 8px var(--acc)}
+.cratl i u{box-shadow:0 0 6px color-mix(in srgb,currentColor 0%,transparent)}
+html:root .modecard.draft{--mc1:var(--acc);--mc2:color-mix(in srgb,var(--acc) 50%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard.draft{color:var(--acc-tx)}
+html[data-cor]:not([data-cor="classico"]) .modecard.draft span{color:color-mix(in srgb,var(--acc-tx) 80%,transparent)}
+/* ===== 12.4: tela inicial transparente com uma partida rolando ao fundo ===== */
+html[data-tema] #homecv{opacity:1!important;filter:none!important}
+html[data-tema] #home{background:#000}
+html[data-tema="claro"] #home{background:#dfe3e8}
+html[data-tema] #home .home-card{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+#home::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#0009 0%,#0000 38%,#0003 52%,#000a 100%)}
+html[data-tema="claro"] #home::before{background:linear-gradient(90deg,#fff8 0%,#fff0 38%,#fff3 52%,#fffa 100%)}
+#home .home-sub,#home .devs,#home .ver{text-shadow:0 1px 3px #000,0 0 10px #000}
+html[data-tema="claro"] #home .home-sub,html[data-tema="claro"] #home .devs{text-shadow:0 1px 3px #fff,0 0 10px #fff}

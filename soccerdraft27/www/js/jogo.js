@@ -1,4 +1,4 @@
-const VERSAO='Beta 12.3';
+const VERSAO='Beta 12.4';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -1944,7 +1944,7 @@ function startDemo(){
  if(demoEng||!window.Campo)return;
  let a=demoTeam(0),b=demoTeam(1);if(a.kit.a==b.kit.a)b.kit={a:'#f8fafc',b:'#111111'};
  // fundo desfocado e translúcido: resolução 1x basta e poupa a GPU
- demoEng=Campo.create({canvas:$('#homecv'),home:a,away:b,duration:240,demo:true,maxDpr:1,fpsCap:30});
+ demoEng=Campo.create({canvas:$('#homecv'),home:a,away:b,duration:240,demo:true,maxDpr:1.25,fpsCap:30});
  demoEng.start();
  }catch(e){console.warn(e)}
 }
