@@ -239,7 +239,8 @@ let cartinhasTreino=[];
 let moedas=0;
 try{moedas=Math.max(0,Number(localStorage.getItem('sd27_moedas')||0)||0)}catch(e){}
 function salvarMoedas(){try{localStorage.setItem('sd27_moedas',String(moedas))}catch(e){}}
-function ganharMoedasPorJogo(){moedas+=50;salvarMoedas();}
+const moedasJogo=()=>Math.round(50*(MODO==='draft'?multDraft():1));
+function ganharMoedasPorJogo(){moedas+=moedasJogo();salvarMoedas();}
 // 10.2: a loja de energéticos saiu junto com o cansaço do Draft
 function prepararProgressao(j){
  if(!j.tier)j.tier=TIER_POR_ESTRELA[Math.max(1,Math.min(6,j.s||1))]||'BRONZE';
@@ -694,7 +695,15 @@ $('#modal').addEventListener('click',e=>{
 });
 
 /* ===== v2 ===== */
-const DF={easy:[5,17,45,78,.006],normal:[14,38,70,92,.003],hard:[30,62,87,97,.0015]};
+const DF={xeasy:[3,12,38,72,.008],easy:[5,17,45,78,.006],normal:[14,38,70,92,.003],hard:[30,62,87,97,.0015],astro:[40,72,92,99,.001]};
+/* 11.1: nível da IA da partida (1 = Extra fácil ... 5 = Astro mundial). No Draft vem do Nível do Torneio (diff);
+   nos outros modos, das Opções (opts.nivel). A simulação rápida não usa a IA, então não muda nada nela. */
+const NIVEL_DIFF={xeasy:1,easy:2,normal:3,hard:4,astro:5};
+const NIVEL_NOME={1:'Extra fácil',2:'Fácil',3:'Médio',4:'Difícil',5:'Astro mundial'};
+function nivelPartida(){return MODO==='draft'?(NIVEL_DIFF[diff]||3):(+opts.nivel||3)}
+// recompensa extra só para quem joga nos níveis difíceis (nada diminui nos fáceis)
+const multDraft=()=>({hard:1.5,astro:2})[diff]||1;
+const multNivel=n=>({4:1.25,5:1.5})[n]||1;
 let diff='normal',bench={};
 const TAC={off:{n:'⚔️ Ofensiva',a:1.35,o:1.3},bal:{n:'⚖️ Equilibrada',a:1,o:1},def:{n:'🛡️ Defensiva',a:.7,o:.6},cnt:{n:'⚡ Contra-ataque',a:.9,o:.75}};
 let tactic='bal';
@@ -820,6 +829,55 @@ function entradaUI(){
  bt.onclick=pula;cv.addEventListener('pointerdown',pula);
  const t=setInterval(()=>{if(eng!==e||!ativo()){clearInterval(t);bt.remove();cv.removeEventListener('pointerdown',pula);if(eng!==e)SFX.hinoPara()}},200);
 }
+/* 11.1: escolha do nível da IA antes da partida e no menu de pausa. No Draft só mostra o Nível do Torneio (ele é
+   escolhido na tela do Draft e fica travado durante o torneio). */
+let nvUsado=3;
+function nivelChips(){
+ if(MODO==='draft')return `<div class='lbl'>Nível do Torneio</div><div class='lbl' style='margin:0 0 6px;color:var(--fg)'>🏆 ${NIVEL_NOME[nivelPartida()]}</div>`;
+ const n=+opts.nivel||3;
+ return `<div class='lbl'>Nível da IA</div><div class='tac' id='aniv'>${[1,2,3,4,5].map(k=>`<button class='chip ${k===n?'on':''}' data-niv='${k}'>${NIVEL_NOME[k]}</button>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-niv]');if(!b||MODO==='draft')return;
+ SFX.click();opts.nivel=+b.dataset.niv;saveOpts();if(eng&&eng.setNivel)eng.setNivel(opts.nivel);
+ document.querySelectorAll('[data-niv]').forEach(x=>x.classList.toggle('on',+x.dataset.niv===opts.nivel));
+});
+/* 11.1: fila de substituições do jogador. A troca escolhida fica pendente até a próxima parada (o motor faz a troca
+   e avisa com 'subFeita'). Enquanto isso, um aviso discreto no campo mostra "Substituição na próxima parada" com um
+   botão para cancelar. O contador de trocas e o reserva só ficam gastos de vez quando a troca acontece.
+   o = { cur, bn, usados (Set de ids), resta(), gasta(d), feita(txt) } */
+function subFila(o){
+ const pend=[];
+ let el=null;
+ const desenha=()=>{
+  const e=eng,box=e&&e.M.cv&&e.M.cv.parentElement;
+  if(!pend.length){if(el){el.remove();el=null}return}
+  if(!box)return;
+  if(!el||el.parentElement!==box){if(el)el.remove();el=document.createElement('div');el.className='subPend';box.appendChild(el);
+   el.onclick=ev=>{if(ev.target.closest('[data-spx]')){ev.stopPropagation();SFX.click();cancela()}}}
+  const t=pend.length===1?`Entra <b>${esc(pend[0].b.p.name)}</b>, sai <b>${esc(pend[0].old.name)}</b>`:`${pend.length} substituições`;
+  el.innerHTML=`<span>🔄 ${t} · na próxima parada</span><button class='spx' data-spx='1' title='Cancelar'>✕</button>`;
+ };
+ const desfaz=k=>{const x=pend[k];o.cur[x.ci]=x.old;x.b.used=false;o.usados.delete(x.b.p.id);o.gasta(-1);pend.splice(k,1)};
+ const cancela=()=>{while(pend.length){const x=pend[pend.length-1];if(eng)eng.cancelaSub(0,x.ci);desfaz(pend.length-1)}desenha()};
+ return {
+  pedir(bi,ci){
+   const k=pend.findIndex(x=>x.ci===ci);if(k>=0)desfaz(k);   // trocar de novo a mesma posição: vale o último pedido
+   const old=o.cur[ci],b=o.bn[bi],effS=effStars(b.p,old.role);
+   o.cur[ci]={...b.p,role:old.role,base:b.p.s,s:effS};
+   b.used=true;o.usados.add(b.p.id);o.gasta(1);
+   pend.push({ci,b,old});
+   if(eng)eng.sub(0,ci,{name:b.p.name,s:effS,ref:o.cur[ci]});
+   desenha();
+  },
+  feita(ev){
+   if(ev.team!==0)return;const k=pend.findIndex(x=>x.ci===ev.i);if(k<0)return;
+   const x=pend[k];pend.splice(k,1);if(o.feita)o.feita(`🔄 Entra ${esc(x.b.p.name)}, sai ${esc(x.old.name)}`);desenha();
+  },
+  desenha,cancela,pendentes:()=>pend.length,
+  fim(){pend.length=0;if(el){el.remove();el=null}}
+ };
+}
 /* 11.0: substituições da IA. Antes o adversário nunca trocava (nem tinha banco). Agora ele faz de 1 a 3 trocas entre
    os 60 e os 88 minutos, tirando o jogador de linha mais fraco e pondo um reserva da mesma posição.
    Banco: no Manager, o elenco do clube adversário (quem não começou jogando); nos outros modos, reservas gerados com
@@ -841,7 +899,7 @@ function iaSubs(e,aviso){
  const t=setInterval(()=>{
   if(eng!==e||e.ended()){clearInterval(t);return}
   if(feitos>=n){clearInterval(t);return}
-  if(e.minute()<mins[feitos]||e.emTroca()||e.emEntrada()||e.isPaused())return;
+  if(e.minute()<mins[feitos]||e.emEntrada()||e.isPaused()||e.subPendentes(1).length)return;
   const T=e.M.teams[1];
   const cand=T.players.filter(p=>p.role!=='GOL'&&!saiu.has(p.i)).sort((a,b)=>a.st.s-b.st.s);
   const sai=cand[0];if(!sai){clearInterval(t);return}
@@ -849,8 +907,7 @@ function iaSubs(e,aviso){
   const ent=livres.find(b=>b.role===sai.role)||livres.find(b=>b.role!=='GOL');if(!ent){clearInterval(t);return}
   entrou.add(ent);saiu.add(sai.i);feitos++;
   const nomeSai=sai.name;
-  e.sub(1,sai.i,{name:ent.name,s:ent.s,ref:ent});
-  if(aviso)aviso(`🔄 ${esc(opp.name)}: entra ${esc(ent.name)}, sai ${esc(nomeSai)}`);
+  e.sub(1,sai.i,{name:ent.name,s:ent.s,ref:ent});   // 11.1: fica na fila até a próxima parada (o aviso vem do evento subFeita)
  },400);
 }
 // cena de partida (torcida) x menus (música)
@@ -894,6 +951,7 @@ function showLive(){
  let cur=[...meS],subsLeft=3,sp=1,ended=false;
  const usedIds=new Set(meS.map(p=>p.id));
  const bn=Object.values(bench).map(i=>({p:byId(i),used:false}));
+ const fila=subFila({cur,bn,usados:usedIds,gasta:d=>{subsLeft-=d;const sb=$('#subb');if(sb)sb.textContent=`🔄 Substituições (${subsLeft})`},feita:txt=>add(eng?eng.minute():1,`${txt.replace('🔄 ','🔄 '+T(1)+': ')}`,1,0)});
  const T=m=>m?esc(teamName):esc(opp.name);
  const evs=[],SP=[1,2,4,8];
  const add=(m,txt,mine,goal,pl)=>{
@@ -902,10 +960,10 @@ function showLive(){
  const fd=$('#feed');if(fd)fd.insertAdjacentHTML('afterbegin',h);
  };
  const end=r=>{
- if(ended)return;ended=true;clearInterval(timer);
+ if(ended)return;ended=true;clearInterval(timer);fila.fim();
  const sm=r.gm,so=r.go;
  add(90,'🏁 Fim de jogo!',null,0);$('#clk').textContent='FIM DE JOGO';$('#pg').style.width='100%';
- opp.res={gm:sm,go:so,ev:evs,usedIds:[...usedIds]};fimJogoTorneio();$('#tw').style.display='none';
+ opp.res={gm:sm,go:so,ev:evs,usedIds:[...usedIds],nv:nvUsado};fimJogoTorneio();$('#tw').style.display='none';
  const e2=eng;eng=null;syncMusic();setTimeout(()=>e2&&e2.destroy(),400);live=null;
  if(lgCtx){lgFinish();return}
  $('#lc').innerHTML=`<div class='lbl' style='font-size:1rem;width:100%;margin-bottom:6px'>${sm>so?'🏆 Vitória!':sm==so?'🤝 Empate':'😕 Derrota'}</div><div class='modes' style='width:100%'><button class='chip play wide' id='jogar'>🎮 Revanche jogando</button><button class='chip on' id='live'>📺 Revanche em campo</button><button class='chip on' id='play'>⚡ Revanche rápida</button><button class='chip wide' id='newopp'>🎲 Outro adversário</button></div>`;
@@ -913,6 +971,7 @@ function showLive(){
  const onEvent=ev=>{
  const mine=ev.team===0;
  engSounds(ev,mine);
+ if(ev.type=='subFeita'){if(mine)fila.feita(ev);else add(ev.min,`🔄 ${esc(opp.name)}: entra ${esc(ev.name)}, sai ${esc(ev.sai)}`,0,0)}
  if(ev.type=='goal'){const pl=ev.p||{name:ev.name,id:0};evs.push({m:ev.min,me:mine?1:0,n:ev.name});add(ev.min,'',mine?1:0,1,pl);const ls=$('#lsc');ls.textContent=ev.score[0]+' x '+ev.score[1];ls.classList.remove('bump');void ls.offsetWidth;ls.classList.add('bump')}
  else if(ev.type=='save')add(ev.min,`🧤 ${esc(ev.gk)} defende o chute de ${esc(ev.shooter)}!`,mine?1:0,0);
  else if(ev.type=='wide')add(ev.min,`🎯 ${esc(ev.name)} finaliza para fora!`,mine?1:0,0);
@@ -944,12 +1003,7 @@ function showLive(){
  $('#subp').innerHTML=`<div class='card2'><div class='lbl' style='margin:0 0 6px'>Entra ${esc(b.name)}. Quem sai?</div>`+cur.map((p,i)=>({p,i})).map(x=>`<button class='item2 pickb' data-so='${bi}:${x.i}'><span class='nm'><b>${esc(x.p.name)}</b><small>${x.p.role} · ${stars(x.p.s)}</small></span></button>`).join('')+cancel+`</div>`;
  },
  subDo(bi,ci){
- const old=cur[ci],b=bn[bi];
- const effS=effStars(b.p,old.role);
- cur[ci]={...b.p,role:old.role,s:effS};
- if(eng)eng.sub(0,ci,{name:b.p.name,s:effS,ref:cur[ci]});
- b.used=true;usedIds.add(b.p.id);subsLeft--;
- add(eng?eng.minute():1,`🔄 ${T(1)}: entra ${esc(b.p.name)}, sai ${esc(old.name)}`,1,0);
+ fila.pedir(bi,ci);
  $('#subb').textContent=`🔄 Substituições (${subsLeft})`;subClose();
  },
  subClose
@@ -968,7 +1022,7 @@ function showLive(){
  add(0,'🏁 Começa o jogo!',null,0);
  SFX.whistle(true);
  marcaJogoTorneio();
- eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),onEvent,onEnd:end});
+ eng=Campo.create({canvas:$('#simcv'),home:teamDef(true),away:teamDef(false),duration:120,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),hino:SFX.hinoDur(),nivel:nivelPartida(),onEvent,onEnd:r=>{nvUsado=eng&&eng.nivelMin?eng.nivelMin():nivelPartida();end(r)}});
  eng.setSpeed(SP[sp]);eng.start();syncMusic();entradaUI();iaSubs(eng,txt=>add(eng?eng.minute():1,txt,0,0));
  timer=setInterval(()=>{if(!eng)return;crowdTension();$('#clk').textContent=eng.clock();$('#pg').style.width=(eng.M.t/eng.M.dur*100)+'%'},150);
 }
@@ -1141,15 +1195,16 @@ function showPlay(){
  const usedIds=new Set(starters().map(p=>p.id)),evs=[];
  // 10.2: substituições na partida jogável (antes só existiam no modo Assistir)
  const subCur=[...starters()],subBn=Object.values(bench).map(i=>({p:byId(i),used:false}));let subsLeft=3;
+ const filaJ=subFila({cur:subCur,bn:subBn,usados:usedIds,gasta:d=>{subsLeft-=d}});
  const podeSub=()=>!(lgCtx&&(lgCtx.arena||lgCtx.car))&&subBn.length>0;
  const ov=h=>{const o=$('#aov');if(h==null){o.style.display='none';o.innerHTML=''}else{o.style.display='flex';o.innerHTML=`<div class='arcard'>${h}</div>`;o.scrollTop=0}};
  const ctrlHelp=touch?`<div class='ctrlgrid'><b>🕹️ Joystick</b><span>Arraste no lado do joystick (fixo ou flutuante, você escolhe em Controles)</span><b>PASSE</b><span>Toque para passar na direção do joystick. Arraste o botão para cima: cruzamento (bola alta na área). Arraste para a esquerda: bola enfiada, no espaço à frente do companheiro. Apertou antes da bola chegar? Sai de primeira. ${car?'</span><b>PEDIR</b><span>Você controla só o seu jogador. Toque para o companheiro com a bola passar para você':'Para trocar de jogador use TROCAR'}</span><b>CHUTE</b><span>Segure para carregar a força e solte. Sem a bola: carrinho na hora do toque</span><b>CORRER</b><span>Segure para correr mais rápido</span></div>`
  :`<div class='ctrlgrid'><b>WASD / Setas</b><span>Mover</span><b>Shift</b><span>Correr</span><b>J</b><span>Passe (apertou antes da bola chegar: sai de primeira)</span><b>I</b><span>Cruzamento: bola alta para quem está melhor na área</span><b>L</b><span>Bola enfiada: a bola vai no espaço à frente do companheiro</span><b>K / Espaço</b><span>Chute (segure para força) · sem a bola: carrinho</span><b>Q</b><span>${car?'Pedir a bola':'Trocar jogador'}</span><b>Esc / P</b><span>Pausar</span><b>🎮 Controle</b><span>Analógico move · X passe · Bolinha cruzamento · L1 bola enfiada · Quadrado chute (segure) / carrinho · R1 correr · Triângulo ${car?'pede a bola':'trocar'} · Options pausa</span></div>`;
- const intro=()=>ov(`<h3>🎮 Você em campo!</h3><div class='lbl' style='margin:0 0 6px'>${lgCtx?esc(lgCtx.label)+' · ':''}${esc(teamName)} x ${esc(opp.name)} · ${climaTxt(climaAtual)}</div><div class='arcols'><div>${ctrlHelp}</div><div>${lgCtx&&lgCtx.arena?`<div class='lbl'>${lgCtx.modo=='penalti'?'Pênalti':'Treino de chutes'}</div><p class='arhint'>${lgCtx.modo=='penalti'?'Mire com o direcional para a direita ou para a esquerda. Segure CHUTE para carregar a força: fraco vai rasteiro, médio sobe e forte vai no alto. Forte demais vai por cima.':'A bola aparece em lugares diferentes da entrada da área. Chute, veja o resultado e a próxima já vem.'}</p>`:`<div class='lbl'>Duração da partida</div><div class='tac' id='adur'>${PLAYDUR.map(([m,l])=>`<button class='chip ${m==playMin?'on':''}' data-dur='${m}'>${l}</button>`).join('')}</div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div>`}<div class='lbl'>Gráficos</div>${gfxChips()}</div></div><div class='arfoot'><button class='btn-play' id='ago'>${lgCtx&&lgCtx.arena?'🎯 Começar treino':'⚽ Começar partida'}</button><button class='chip' id='aopts'>⚙️ Opções</button><button class='chip' id='aback'>✕ Voltar</button></div>`);
+ const intro=()=>ov(`<h3>🎮 Você em campo!</h3><div class='lbl' style='margin:0 0 6px'>${lgCtx?esc(lgCtx.label)+' · ':''}${esc(teamName)} x ${esc(opp.name)} · ${climaTxt(climaAtual)}</div><div class='arcols'><div>${ctrlHelp}</div><div>${lgCtx&&lgCtx.arena?`<div class='lbl'>${lgCtx.modo=='penalti'?'Pênalti':'Treino de chutes'}</div><p class='arhint'>${lgCtx.modo=='penalti'?'Mire com o direcional para a direita ou para a esquerda. Segure CHUTE para carregar a força: fraco vai rasteiro, médio sobe e forte vai no alto. Forte demais vai por cima.':'A bola aparece em lugares diferentes da entrada da área. Chute, veja o resultado e a próxima já vem.'}</p>`:`<div class='lbl'>Duração da partida</div><div class='tac' id='adur'>${PLAYDUR.map(([m,l])=>`<button class='chip ${m==playMin?'on':''}' data-dur='${m}'>${l}</button>`).join('')}</div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div>${nivelChips()}`}<div class='lbl'>Gráficos</div>${gfxChips()}</div></div><div class='arfoot'><button class='btn-play' id='ago'>${lgCtx&&lgCtx.arena?'🎯 Começar treino':'⚽ Começar partida'}</button><button class='chip' id='aopts'>⚙️ Opções</button><button class='chip' id='aback'>✕ Voltar</button></div>`);
  let started=false,ended=false,menu='intro';
- const finish=r=>{
+ const finish=r=>{filaJ.fim();
  if(ended)return;ended=true;menu='end';
- opp.res={gm:r.gm,go:r.go,ev:evs,usedIds:[...usedIds],cs:eng&&eng.carStats?eng.carStats():null};fimJogoTorneio();
+ opp.res={gm:r.gm,go:r.go,ev:evs,usedIds:[...usedIds],cs:eng&&eng.carStats?eng.carStats():null,nv:eng&&eng.nivelMin?eng.nivelMin():nivelPartida()};fimJogoTorneio();
  const txt=r.gm>r.go?'🏆 Vitória!':r.gm==r.go?'🤝 Empate':'😕 Derrota';
  ov(`<h3>Fim de jogo</h3><div class='score'>${r.gm} x ${r.go}</div><div class='lbl' style='font-size:1.05rem;margin-bottom:8px'>${txt}</div>${evs.length?evs.map(e=>`<div class='ev'>${e.m}º · ⚽ ${esc(e.n)} <small style='color:var(--mut)'>(${e.me?esc(teamName):esc(opp.name)})</small></div>`).join(''):`<div class='ev'>Jogo sem gols.</div>`}<div class='acts' style='margin-top:12px'><button class='btn-play' id='aend'>➡ Continuar</button></div>`);
  };
@@ -1162,13 +1217,13 @@ function showPlay(){
  arenaOff();stopEngine();A.classList.remove('open');A.innerHTML='';
  if(lgCtx){lgCtx=null;renderLeague()}else showMatch();
  };
- const pauseMenu=()=>{if(!eng||ended||!started||menu=='sim'||menu=='sub')return;eng.pause(true);menu='pause';resetTouch();ov(`<h3>⏸ Pausado</h3><div class='lbl' style='margin:0 0 6px'>${eng.clock()} · ${eng.score().join(' x ')}</div><div class='arcols'><div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div><div class='lbl'>Gráficos</div>${gfxChips()}<div class='arfoot'><button class='chip on' id='ares'>▶ Continuar</button>${podeSub()?`<button class='chip' id='asub'>🔄 Substituições (${subsLeft})</button>`:''}${lgCtx&&lgCtx.arena?`<button class='chip' id='aback'>🚪 Sair da arena</button>`:`<button class='chip' id='asim'>⏭ Simular o resto</button>`}<button class='chip' id='aopts'>⚙️ Opções</button></div></div><div>${ctrlHelp}</div></div>`)};
+ const pauseMenu=()=>{if(!eng||ended||!started||menu=='sim'||menu=='sub')return;eng.pause(true);menu='pause';resetTouch();ov(`<h3>⏸ Pausado</h3><div class='lbl' style='margin:0 0 6px'>${eng.clock()} · ${eng.score().join(' x ')}</div><div class='arcols'><div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div>${lgCtx&&lgCtx.arena?'':nivelChips()}<div class='lbl'>Gráficos</div>${gfxChips()}<div class='arfoot'><button class='chip on' id='ares'>▶ Continuar</button>${podeSub()?`<button class='chip' id='asub'>🔄 Substituições (${subsLeft})</button>`:''}${lgCtx&&lgCtx.arena?`<button class='chip' id='aback'>🚪 Sair da arena</button>`:`<button class='chip' id='asim'>⏭ Simular o resto</button>`}<button class='chip' id='aopts'>⚙️ Opções</button></div></div><div>${ctrlHelp}</div></div>`)};
  const begin=()=>{
  started=true;menu=null;ov(null);marcaJogoTorneio();
  SFX.whistle(true);
  eng=Campo.create({canvas:$('#arcv'),human:true,treino:lgCtx&&lgCtx.arena?{modo:lgCtx.modo}:null,clima:climaAtual,ritmo:ritmoAtual(),radar:opts.radar!==false,camera:opts.camCar||'bola',maxDpr:gfxDpr(),autoQ:gfxAuto(),orcPx:gfxOrc(),vig:false,zoom:zoomTela(),home:teamDef(true),away:teamDef(false),duration:playMin*60,
- onEvent:ev=>{engSounds(ev,ev.team===0);if(ev.type=='goal'){evs.push({m:ev.min,me:ev.team===0?1:0,n:ev.name,a:ev.ast||null});if(hudCfg.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ev.team===0?[60,40,120]:80)}catch(e){}}else if(ev.type=='kick'&&ev.power<18&&!engMute)SFX.click()},
- onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur()});
+ onEvent:ev=>{engSounds(ev,ev.team===0);if(ev.type=='subFeita')filaJ.feita(ev);if(ev.type=='goal'){evs.push({m:ev.min,me:ev.team===0?1:0,n:ev.name,a:ev.ast||null});if(hudCfg.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ev.team===0?[60,40,120]:80)}catch(e){}}else if(ev.type=='kick'&&ev.power<18&&!engMute)SFX.click()},
+ onEnd:r=>setTimeout(()=>finish(r),1200),hino:SFX.hinoDur(),nivel:nivelPartida()});
  eng.start();syncMusic();entradaUI();iaSubs(eng);
  };
  let optPrev='intro';
@@ -1193,12 +1248,7 @@ function showPlay(){
  if(t.id=='asub'){SFX.click();menu='sub';ov(null);
   subTela({cur:subCur,bn:subBn,sobra:()=>subsLeft,
    onTatica:k=>{SFX.click();tactic=k;if(eng)eng.setTactic(0,k)},
-   onTroca:(bi,ci)=>{
-    const old=subCur[ci],b=subBn[bi],effS=effStars(b.p,old.role);
-    subCur[ci]={...b.p,role:old.role,base:b.p.s,s:effS};
-    if(eng)eng.sub(0,ci,{name:b.p.name,s:effS,ref:subCur[ci]});
-    b.used=true;usedIds.add(b.p.id);subsLeft--;
-   },
+   onTroca:(bi,ci)=>filaJ.pedir(bi,ci),
    onFechar:()=>{if(ended)return;menu=null;if(eng)eng.pause(false)}});
  }
  if(t.id=='asim'){
@@ -1465,7 +1515,7 @@ function lgAfterMatch(){
  else if(fx.kind=='cup'){lgCupUser(won,oi,r,pen);lgProcessCup();lgSkipByes()}
  else{L.ko.log.push((fx.kind=='semi'?'Semifinal: ':'Final: ')+L1(0,oi,r.gm,r.go,pen?[pen.me,pen.op]:null));lgAfterKO(won,oi)}
  lgCtx=null;close();render();renderLeague();
- {SFX.coin();const extra=['<span class="coinpop">🪙 +50 moedas</span>',...resultadoExtra.avisos.map(x=>'🚑 '+x),...(resultadoExtra.card?['🏋️ Você ganhou uma cartinha de Treino Físico (+30 XP)!']:[])].join('<br>');msg('Pós-jogo',extra);}
+ {SFX.coin();const extra=[`<span class="coinpop">🪙 +${moedasJogo()} moedas</span>`,...resultadoExtra.avisos.map(x=>'🚑 '+x),...(resultadoExtra.card?['🏋️ Você ganhou uma cartinha de Treino Físico (+30 XP)!']:[])].join('<br>');msg('Pós-jogo',extra);}
 }
 
 /* ===== v3: bug das cartas, codigos/admin, penaltis ===== */
@@ -1730,10 +1780,12 @@ const climaTxt=c=>c?({calor:'☀️ Calor',ameno:'⛅ Ameno',frio:'❄️ Frio',
 function sigla3(n){const w=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/\s+/).filter(x=>x.length>2&&!['FC','EC','SC','DE','DA','DO','DOS','DAS','UNITED','CLUBE','FUTEBOL','ATHLETIC','ESPORTE'].includes(x));if(!w.length)return String(n||'???').slice(0,3).toUpperCase();return w.length===1?w[0].slice(0,3):(w[0].slice(0,2)+w[1][0])}
 const OPT_DEF={fps:false,splash:true,mute:false,music:true,sfx:true,ctrl:'auto',narra:'voz',tema:'escuro',fonte:'montserrat',radar:true,ritmo:'rapido',camCar:'bola'};
 // velocidade do jogo em campo: acelera tudo (jogadores, bola e relógio) sem encurtar a partida
-const RITMOS={normal:1,rapido:1.2,turbo:1.4};const ritmoAtual=()=>RITMOS[opts.ritmo]||1;
+// 11.1: a velocidade Turbo saiu e a Rápida ficou um pouco mais lenta (1,2 -> 1,12); save antigo com Turbo vira Rápida
+const RITMOS={normal:1,rapido:1.12};const ritmoAtual=()=>RITMOS[opts.ritmo]||1;
 let opts={...OPT_DEF};
 try{opts={...opts,...JSON.parse(localStorage.getItem('sd27_opts')||'{}')}}catch(e){}
 function saveOpts(){try{localStorage.setItem('sd27_opts',JSON.stringify(opts))}catch(e){}}
+if(opts.ritmo==='turbo'){opts.ritmo='rapido';saveOpts()}
 // contador de FPS: mede os quadros reais da tela e atualiza 2x por segundo
 let fpsRaf=0;
 function fpsSet(on){
@@ -1769,7 +1821,8 @@ function optionsHTML(inGame){
   optRow('📳 Vibração','vib',[['1','Sim'],['0','Não']],hudCfg.vib?'1':'0')+
   optRow('🎮 Modo de controle','ctrl',[['auto','Automático'],['touch','Joystick virtual'],['pad','Controle físico']],opts.ctrl||'auto','Bluetooth ou fio. No automático, os botões da tela somem quando um controle conecta')+
   optRow('🕹️ Joystick','joy',[['float','Flutuante'],['fixed','Fixo']],hudCfg.joyMode)+
-  optRow('⚡ Velocidade do jogo','ritmo',[['normal','Normal'],['rapido','Rápida'],['turbo','Turbo']],opts.ritmo||'rapido','Acelera os jogadores (a bola mantém o ritmo dela)')+
+  optRow('🎯 Nível da IA','nivel',[[1,'Extra fácil'],[2,'Fácil'],[3,'Médio'],[4,'Difícil'],[5,'Astro mundial']],String(+opts.nivel||3),'Manager, Carreira e Amistoso (no Draft vale o Nível do Torneio). Difícil e Astro dão prêmio maior no Manager. Na partida, vale dali em diante')+
+  optRow('⚡ Velocidade do jogo','ritmo',[['normal','Normal'],['rapido','Rápida']],opts.ritmo||'rapido','Acelera os jogadores (a bola mantém o ritmo dela)')+
   optRow('📷 Câmera na carreira','camCar',[['bola','Na bola'],['jogador','No meu jogador']],opts.camCar||'bola','Só no modo Carreira: a câmera segue a bola ou o seu jogador')+
   optRow('🗺️ Radar','radar',[['1','Mostrar'],['0','Esconder']],opts.radar!==false?'1':'0','Mapa do campo embaixo, no centro da tela')+
   optRow('🎙️ Narração','narra',[['voz','Voz e texto'],['texto','Só texto'],['off','Desligada']],opts.narra||'voz','A voz usa o leitor de texto do aparelho, quando ele existe')+
@@ -1791,6 +1844,7 @@ function applyOpt(key,v){
   case 'splash':opts.splash=v==='1';break;
   case 'camCar':opts.camCar=v;if(eng&&eng.setCamera)eng.setCamera(v);break;
   case 'radar':opts.radar=v==='1';if(eng&&eng.setRadar)eng.setRadar(opts.radar);break;
+  case 'nivel':opts.nivel=+v;if(eng&&eng.setNivel&&MODO!=='draft')eng.setNivel(+v);break;
   case 'ritmo':opts.ritmo=v;if(eng&&eng.setRitmo)eng.setRitmo(ritmoAtual());break;
   case 'tema':opts.tema=v;if(window.aplicaTema)aplicaTema();break;
   case 'fonte':opts.fonte=v;document.documentElement.dataset.fonte=v;break;

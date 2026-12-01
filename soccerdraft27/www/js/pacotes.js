@@ -166,7 +166,10 @@ function apagarJogador(id, btn) {
   const _lock = lockUI;
   lockUI = function () {
     _lock();
-    document.querySelectorAll('#dif .chip').forEach(b => { b.disabled = koAtivo() && b.dataset.d !== diff });
+    // 11.1: Nível do Torneio trava durante o mata-mata e a liga (a recompensa depende dele)
+    const trava = koAtivo() || (league && ['league', 'semi', 'final'].includes(league.phase));
+    document.querySelectorAll('#dif .chip').forEach(b => { b.disabled = trava && b.dataset.d !== diff });
+    $('#lockhint').style.display = trava ? 'block' : 'none';
   };
   const _ed = entrarDraft;
   entrarDraft = function () {

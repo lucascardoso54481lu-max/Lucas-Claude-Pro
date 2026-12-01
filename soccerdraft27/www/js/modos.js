@@ -57,7 +57,7 @@ function koTime(t, reg) {
 }
 function koStart() {
   P.forEach(p => { p.jogosFora = 0 }); resetAllStamina();
-  const me = starters(), dOff = { easy: -.4, normal: 0, hard: .45 }[diff] || 0;
+  const me = starters(), dOff = { xeasy: -.7, easy: -.4, normal: 0, hard: .45, astro: .8 }[diff] || 0;
   const reg = ID.Registro([{ name: teamName, crest: draftCrest }]);
   const teams = [{ name: teamName, me: 1, crest: draftCrest, kit: { ...kit }, form, players: me, avg: avgOf(me.map(p => p.s)) }];
   // força crescente: quem você pega nas quartas é o mais fraco; a final tende a ser contra um dos mais fortes
@@ -104,12 +104,12 @@ function koAfterMatch() {
   const fase = KO.r;
   koFecha({ a: 0, b: oi, ga: r.gm, gb: r.go, pen: pen ? [pen.me, pen.op] : null, w: won ? 0 : oi });
   let bonus = 0;
-  if (won) { bonus = KO_BONUS[fase]; moedas += bonus; KO.coins += bonus; salvarMoedas() }
+  if (won) { bonus = Math.round(KO_BONUS[fase] * multDraft()); moedas += bonus; KO.coins += bonus; salvarMoedas() }
   else { KO.alive = false; KO.out = fase; while (KO.champ == null) koFecha(null) }
   if (KO.champ === 0) { tecnico.titulosDraft = (tecnico.titulosDraft || 0) + 1; salvarTecnico() }
   lgCtx = null; close(); render(); $('#lg').classList.add('open'); renderKO();
   SFX.coin();
-  const linhas = ['<span class="coinpop">🪙 +50 moedas pela partida</span>'];
+  const linhas = [`<span class="coinpop">🪙 +${moedasJogo()} moedas pela partida</span>`];
   if (bonus) linhas.push(`🪙 +${bonus} moedas de bônus (${KO_FASE[fase]})`);
   ex.avisos.forEach(x => linhas.push('🚑 ' + x));
   if (ex.card) linhas.push('🏋️ Você ganhou uma cartinha de Treino Físico (+30 XP)');
@@ -479,7 +479,8 @@ function mgAfterMatch() {
   (r.ev || []).forEach(e => mgArt(e.me ? MG.user : oi, e.n));
   const [a, b] = f.casa ? [MG.user, oi] : [oi, MG.user], [ga, gb] = f.casa ? [r.gm, r.go] : [r.go, r.gm];
   mgAplica(a, b, ga, gb);
-  const premio = won ? .3 : 0; mgUser().cash = R2(mgUser().cash + premio);
+  // 11.1: vitória em campo no nível Difícil (+25%) ou Astro mundial (+50%) dá prêmio maior (vale o menor nível usado no jogo)
+  const premio = won ? R2(.3 * multNivel(r.nv)) : 0; mgUser().cash = R2(mgUser().cash + premio);
   if (won) { treino.cartas.push(novaCartaTreino('manager')); treinoSalva() }
   mgUser().squad.forEach(id => { if (Object.values(MG.lineup).includes(id)) mgPl(id).j++ });
   mgFechaRodada([a, b, ga, gb]);

@@ -1286,3 +1286,15 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 /* 11.0: botão de pular a entrada em campo */
 .pularEnt{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;min-height:36px;padding:6px 16px;font-weight:800;box-shadow:0 4px 14px #0008}
 .simwrap .pularEnt{left:auto;right:8px;top:8px;bottom:auto;transform:none;min-height:30px;padding:4px 12px;font-size:.78rem}
+
+/* 11.1: aviso de substituição pendente (feita na próxima parada) */
+.subPend{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;max-width:min(92%,520px);padding:5px 6px 5px 12px;border-radius:999px;background:rgba(10,12,14,.78);color:#e2e8f0;font-size:.78rem;box-shadow:0 4px 14px #0007;pointer-events:auto}
+.subPend span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subPend b{color:#fde047}
+.subPend .spx{flex:none;width:26px;height:26px;border-radius:50%;border:0;background:#ffffff1f;color:#fff;font-weight:800;cursor:pointer}
+.simwrap .subPend{top:8px;font-size:.7rem}
+
+/* 11.1: Nível do Torneio com 5 níveis cabendo na barra */
+#dif{flex-wrap:wrap}
+#dif .dl{flex-basis:100%}
+#dif .chip{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;font-size:.7rem;line-height:1.1;white-space:normal}
