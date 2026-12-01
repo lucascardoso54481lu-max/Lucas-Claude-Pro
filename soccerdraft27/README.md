@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 
@@ -27,3 +27,10 @@ python3 build_apk.py --code 25 --name "Beta 10.3" --key chave.pk8 --cert cert.pe
 ```
 
 Antes, atualize `VERSAO` em `www/js/jogo.js` e as Novidades em `www/js/recursos.js`.
+
+## Mundo (12.0)
+
+Países, ligas, copas, clubes e prêmios do Manager e da Carreira ficam em `www/dados/mundo.json`.
+Ele é gerado por `tools/gerar_mundo.py` a partir de `tools/clubes_fonte.json` (a coluna de inspiração fica só na fonte e não vai para o jogo):
+
+    python3 tools/gerar_mundo.py

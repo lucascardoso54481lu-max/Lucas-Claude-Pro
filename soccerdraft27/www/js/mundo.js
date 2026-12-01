@@ -318,16 +318,16 @@ function mdFimTemporada() {
   const u = MG.clubs[MG.user], tb = mdTabela(lu), pos = tb.findIndex(r => r.c.id === MG.user) + 1, lig = MD.liga(lu), pr = MD.prem(lig.nivel);
   MG.pos = pos; MG.campeao = tb[0].c.id;
   const premio = R2(pr.premio * (1 - (pos - 1) / tb.length));
-  MG.res.prem += premio; MG.res.notas.push(`🏅 ${pos}º lugar na ${lig.nome}: +${din(premio)}`);
+  MG.res.prem += premio; MG.res.notas.push(`🏅 ${pos}º lugar na ${lig.nome}${MG.jog ? '' : ': +' + din(premio)}`);
   if (pos === 1) {
     MG.res.prem += pr.titulo; MG.res.cartas += pr.cTitulo; MG.res.rep += 15;
-    MG.res.notas.push(`🏆 Título da ${lig.nome}: +${din(pr.titulo)} e ${pr.cTitulo} cartinhas de treino`);
+    MG.res.notas.push(`🏆 Título da ${lig.nome}${MG.jog ? '' : `: +${din(pr.titulo)} e ${pr.cTitulo} cartinhas de treino`}`);
     mdTitulo(MG.user, lig.nome, '🏆', 'liga', lu);
     if (typeof tecnico !== 'undefined' && !MG.jog) { tecnico.titulosLiga = (tecnico.titulosLiga || 0) + 1; salvarTecnico() }
   }
   const m = mov.find(x => x.id === MG.user);
-  if (m && m.para === lig.acima) { const pa = MD.prem(lig.nivel); MG.res.prem += pa.acesso; MG.res.cartas += pa.cAcesso; MG.res.rep += 10; MG.res.sobe = m.para; MG.res.notas.push(`⬆️ Acesso para a ${MD.liga(m.para).nome}: +${din(pa.acesso)} e ${pa.cAcesso} cartinha${pa.cAcesso > 1 ? 's' : ''}`); mgNews(`⬆️ ${u.name} conquista o acesso para a ${MD.liga(m.para).nome}!`) }
-  if (m && m.para === lig.abaixo) { MG.res.cai = m.para; MG.res.rep -= 10; MG.res.notas.push(`⬇️ Rebaixado para a ${MD.liga(m.para).nome}: o caixa para contratações cai 30%`); mgNews(`⬇️ ${u.name} é rebaixado para a ${MD.liga(m.para).nome}.`) }
+  if (m && m.para === lig.acima) { const pa = MD.prem(lig.nivel); MG.res.prem += pa.acesso; MG.res.cartas += pa.cAcesso; MG.res.rep += 10; MG.res.sobe = m.para; MG.res.notas.push(`⬆️ Acesso para a ${MD.liga(m.para).nome}${MG.jog ? '' : `: +${din(pa.acesso)} e ${pa.cAcesso} cartinha${pa.cAcesso > 1 ? 's' : ''}`}`); mgNews(`⬆️ ${u.name} conquista o acesso para a ${MD.liga(m.para).nome}!`) }
+  if (m && m.para === lig.abaixo) { MG.res.cai = m.para; MG.res.rep -= 10; MG.res.notas.push(`⬇️ Rebaixado para a ${MD.liga(m.para).nome}${MG.jog ? '' : ': o caixa para contratações cai 30%'}`); mgNews(`⬇️ ${u.name} é rebaixado para a ${MD.liga(m.para).nome}.`) }
   // copas e Supertaça entram na reputação
   (MG.conq || []).forEach(x => { if (x.tipo === 'copa') MG.res.rep += MD.copa(x.chave).tipo === 'principal' ? 20 : 10; if (x.tipo === 'mundial') MG.res.rep += 25 });
   if (!MG.jog) {

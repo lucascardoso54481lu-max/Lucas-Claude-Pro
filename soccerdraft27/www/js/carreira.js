@@ -8,7 +8,8 @@
 const CR_KEY = 'sd27_car';
 const CR_BASES = [56, 59, 62, 65, 68, 71, 74, 77, 80, 83, 86, 89];
 let CR = null, crTab = 'jogador', CRW = null, crConf = 0, crRaf = 0;
-try { const v = JSON.parse(localStorage.getItem(CR_KEY) || 'null'); if (v && v.v === 1 && v.clubs && v.jog) CR = v } catch (e) { }
+try { const v = JSON.parse(localStorage.getItem(CR_KEY) || 'null'); if (v && (v.v === 1 || v.v === 2) && v.clubs && v.jog) CR = v } catch (e) { }
+let crMigF = 'curta', crMigP = 'BRA';
 function crSave() { try { localStorage.setItem(CR_KEY, JSON.stringify(CR)) } catch (e) { } }
 // roda uma função do Manager dentro do mundo da carreira
 // 9.0: mgSave fica desligado enquanto o mundo da carreira está no lugar do MG.
@@ -97,7 +98,7 @@ function crBonecoLoop() {
 
 /* ----- criador / editor do jogador ----- */
 function crNovoRascunho() {
-  return { nome: pick(FN) + ' ' + pick(LN), pos: 'ATA', num: 9, sk: pick(CR_PELE), hs: 0, hc: CR_CABELO[0], ec: CR_OLHOS[0], bd: false, alt: 178, peso: 74, manga: 'auto', ac: { chut: '#111111' } };
+  return { nome: pick(FN) + ' ' + pick(LN), pos: 'ATA', num: 9, sk: pick(CR_PELE), hs: 0, hc: CR_CABELO[0], ec: CR_OLHOS[0], bd: false, alt: 178, peso: 74, manga: 'auto', ac: { chut: '#111111' }, pais: 'BRA', fmt: 'curta' };
 }
 function crEditorHTML(editando) {
   const j = CRW, f = crFisico(j);
@@ -108,7 +109,9 @@ function crEditorHTML(editando) {
   return `<div class='lgcols'><div class='lgc'>
    <div class='card2 crprev'><div class='crprevw'><canvas id='crfig' width='150' height='200'></canvas><span class='crnum' id='crnum'>${j.num}</span></div><div class='crprevd'>${crCarta(j, kit, 'big')}<div class='pnome' id='crnm'>${esc(j.nome || 'Sem nome')}</div><div class='lbl' id='crfis' style='text-align:left'>${crFisTxt(f)}</div></div></div>
    <div class='card2'><span class='opl'>Nome</span><div class='tname' style='margin:0'><input type='text' id='crn' maxlength='22' value='${esc(j.nome)}' placeholder='Nome do jogador'><button class='chip' data-cw='rndnome'>🎲</button></div>
-    ${editando ? '' : `<span class='opl' style='margin-top:10px'>Posição</span>${chips('pos', CR_POS.map(p => p[1]), CR_POS.findIndex(p => p[0] === j.pos))}`}
+    ${editando ? '' : `<span class='opl' style='margin-top:10px'>Posição</span>${chips('pos', CR_POS.map(p => p[1]), CR_POS.findIndex(p => p[0] === j.pos))}
+    <span class='opl' style='margin-top:10px'>País onde começa <small>você estreia num clube pequeno da divisão mais baixa</small></span>${DADOS ? chips('pais', DADOS.paises.map(p => p.bandeira + ' ' + p.nome), DADOS.paises.findIndex(p => p.id === (j.pais || 'BRA'))) : ''}
+    <span class='opl' style='margin-top:10px'>Formato da temporada</span>${chips('fmt', ['Curta · turno único', 'Completa · turno e returno'], j.fmt === 'completa' ? 1 : 0)}`}
     <span class='opl' style='margin-top:10px'>Número da camisa</span><div class='crnumw'><button class='chip' data-cw='num' data-v='-1'>−</button><input type='number' id='crnu' min='1' max='99' value='${j.num}'><button class='chip' data-cw='num' data-v='1'>+</button></div>
     <div id='crerr' class='lbl' style='color:#fca5a5;text-align:left'></div></div>
    <button class='btn-play' data-cw='ok'>${editando ? '✔ Salvar visual' : '⚽ Criar jogador'}</button></div>
@@ -157,34 +160,88 @@ function crWizard() {
 
 /* ----- mundo da carreira ----- */
 function crCriarMundo(j) {
-  const W = { v: 1, season: 1, round: 0, clubs: [], pl: {}, nid: 1, user: -1, form: '4-3-3', tac: { st: 'bal', linha: 1, press: 1, passe: 1, chute: 1 }, lineup: {}, news: [], art: {}, oferta: null, neg: {}, done: false, last: [], livres: [] };
-  const old = MG; MG = W; mgNames = new Set();
+  const W = mdNovoMundo(j.fmt), old = MG; MG = W; mgNames = new Set();
   try {
-    const reg = ID.Registro([]);
-    // 9.0: 12 clubes, do pequeno (~1,6★) à elite (~4,9★)
-    CR_BASES.forEach((b, i) => {
-      const t = ID.novoTime(reg, () => rndTeam(''));
-      W.clubs.push({ id: i, name: t.name, sigla: t.sigla, crest: t.crest, pal: t.pal, kit: t.kit, cash: R2(6 + (b - 55) * 1.6), form: pick(Object.keys(FORM)), squad: [], base: b });
-    });
-    W.clubs.forEach(c => mgElenco(W, c, c.base));
-    W.fx = mgTabelaJogos(W.clubs.length); W.table = mgTabelaZero();
+    const id = W.nid++;
+    const at = { ...(CR_BASE[j.pos] || CR_BASE.MEI) }, ovr0 = crOvr({ pos: j.pos, at });
+    W.pl[id] = { id, nome: j.nome.trim(), pos: j.pos, ovr: ovr0, idade: 18, clube: null, fid: 0, g: 0, j: 0, car: true };
+    W.me = id; W.treinoR = -1; W.contaJ = 1; W.premios = [];
+    W.jog = { manga: j.manga || 'auto', nome: j.nome.trim(), pos: j.pos, num: j.num, sk: j.sk, hs: j.hs, hv: j.hv || 0, hc: j.hc, ec: j.ec, bd: j.bd, alt: j.alt, peso: j.peso, ac: { ...(j.ac || { chut: '#111111' }) }, at, ovr: ovr0, xp: 0, idade: 18, tot: { j: 0, g: 0, a: 0 }, temp: { j: 0, g: 0, a: 0, notas: [] }, hist: [], ultimo: null, trofeus: [], pais: j.pais || 'BRA' };
+    // 12.0: propostas iniciais: os três clubes mais modestos da divisão mais baixa do país escolhido
+    const ligas = DADOS.ligas.filter(l => l.pais === (j.pais || 'BRA')), baixa = ligas.sort((a, b) => b.nivel - a.nivel)[0].id;
+    W.propostas = W.clubs.filter(c => c.lg === baixa).sort((a, b) => a.base - b.base).slice(0, 3).map(c => c.id);
+    W.propostas.forEach(id => mdGaranteElenco(W.clubs[id]));
   } finally { MG = old; mgNames = null }
-  const id = W.nid++;
-  const at = { ...(CR_BASE[j.pos] || CR_BASE.MEI) }, ovr0 = crOvr({ pos: j.pos, at });
-  W.pl[id] = { id, nome: j.nome.trim(), pos: j.pos, ovr: ovr0, idade: 18, clube: null, fid: 0, g: 0, j: 0, car: true };
-  W.me = id; W.treinoR = -1; W.contaJ = 1; W.premios = [];
-  W.jog = { manga: j.manga || 'auto', nome: j.nome.trim(), pos: j.pos, num: j.num, sk: j.sk, hs: j.hs, hv: j.hv || 0, hc: j.hc, ec: j.ec, bd: j.bd, alt: j.alt, peso: j.peso, ac: { ...(j.ac || { chut: '#111111' }) }, at, ovr: ovr0, xp: 0, idade: 18, tot: { j: 0, g: 0, a: 0 }, temp: { j: 0, g: 0, a: 0, notas: [] }, hist: [], ultimo: null };
-  // propostas iniciais: os três clubes mais modestos
-  W.propostas = W.clubs.slice().sort((a, b) => a.base - b.base).slice(0, 3).map(c => c.id);
   CR = W; crSave();
 }
 function crAssina(cid, texto) {
   const p = crMe(), de = p.clube != null ? CR.clubs[p.clube] : null, para = CR.clubs[cid];
-  if (de) de.squad = de.squad.filter(i => i !== p.id);
+  emCR(() => mdGaranteElenco(para));
+  if (de && de.squad) de.squad = de.squad.filter(i => i !== p.id);
   para.squad.push(p.id); p.clube = cid; CR.user = cid;
   emCR(() => mgNews(texto || `✍️ ${p.nome} assina com o ${para.name}!`));
   CR.propostas = null;
+  // primeira assinatura: monta a temporada do mundo inteiro
+  if (!CR.cal || !CR.cal.length) emCR(() => { mdMontaTemporada(); mdAvanca() });
 }
+// "Rumo ao topo": as etapas da carreira, do clube pequeno à Bola de Ouro
+function crTopo() {
+  const J = CR.jog, tr = J.trofeus || [], c = CR.user >= 0 ? crClube() : null, h = J.hist || [];
+  const nv = id => id && MD.liga(id) ? MD.liga(id).nivel : 9;
+  const emCopa = c && CR.copas && DADOS.copas.some(cp => CR.copas[cp.id] && CR.copas[cp.id].ids.includes(c.id));
+  return [
+    ['Estrear como profissional', CR.user >= 0 || h.length > 0],
+    ['Jogar a 1ª divisão do país', (c && nv(c.lg) === 1) || h.some(x => nv(x.lg) === 1)],
+    ['Disputar uma copa continental', emCopa || h.some(x => x.copa)],
+    ['Ser campeão de uma 1ª divisão', tr.some(x => x.tipo === 'liga' && nv(x.chave) === 1)],
+    ['Ganhar a copa continental principal', tr.some(x => x.tipo === 'copa' && MD.copa(x.chave).tipo === 'principal')],
+    [`Ganhar a ${DADOS.mundial.nome}`, tr.some(x => x.tipo === 'mundial')],
+    ['Ganhar a Bola de Ouro', tr.some(x => /Bola de Ouro/.test(x.t) && !/º/.test(x.t))]
+  ];
+}
+function crTopoHTML() {
+  const t = crTopo(), n = t.filter(x => x[1]).length;
+  return `<div class='card2'><div class='lbl' style='margin:0 0 4px'>🚀 Rumo ao topo · ${n}/${t.length}</div><div class='crbar'><i style='width:${n / t.length * 100}%'></i></div><div class='crtopo'>${t.map(([txt, ok]) => `<div class='${ok ? 'ok' : ''}'><b>${ok ? '✅' : '⬜'}</b><span>${txt}</span></div>`).join('')}</div></div>`;
+}
+// títulos do clube do jogador viram troféus dele
+function crConq() {
+  const J = CR.jog; J.trofeus = J.trofeus || [];
+  (CR.conq || []).forEach(x => { if (!J.trofeus.some(y => y.s === CR.season && y.t === x.t)) J.trofeus.unshift({ s: CR.season, t: x.t, ic: x.ic, tipo: x.tipo, chave: x.chave, c: crClube().name }) });
+}
+// 12.0: carreira antiga (11.x) entra no mundo novo com o jogador, a história e os troféus
+function crMigra(pais, fmt) {
+  try { localStorage.setItem('sd27_car_bak11', JSON.stringify(CR)) } catch (e) { }
+  const velho = CR, J = velho.jog, me = velho.pl[velho.me], W = mdNovoMundo(fmt), old = MG; MG = W; mgNames = new Set();
+  try {
+    const id = W.nid++;
+    W.pl[id] = { ...me, id, clube: null, g: 0, j: 0, car: true };
+    W.me = id; W.jog = J; W.premios = velho.premios || []; W.treinoR = -1; W.season = (velho.season || 1) + 1; W.contaJ = W.season;
+    W.news = (velho.news || []).slice(0, 8); W.migrado = 11;
+    J.temp = { j: 0, g: 0, a: 0, notas: [] }; J.ultimo = null; J.trofeus = J.trofeus || []; J.pais = pais;
+    W.propostas = W.clubs.filter(c => c.lg && c.lg.slice(0, 3) === pais).sort((a, b) => Math.abs(a.base + 3 - J.ovr) - Math.abs(b.base + 3 - J.ovr)).slice(0, 3).map(c => c.id);
+    W.propostas.forEach(i => mdGaranteElenco(W.clubs[i]));
+    mgNews(`🌍 ${J.nome} chega ao novo mundo do SoccerDraft.`);
+  } finally { MG = old; mgNames = null }
+  CR = W; crSave();
+}
+function crTelaMigra() {
+  const M = $('#mgr'), J = CR.jog; M.classList.add('open');
+  if (!DADOS) { M.innerHTML = `<div class='lgw'><div class='card2'>Carregando o mundo…</div></div>`; return setTimeout(crRender, 300) }
+  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>Atualização 12.0 · o mundo do SoccerDraft</small></div></div></div>
+   <div class='card2'><div class='big2'>🌍 Chegou o mundo novo!</div><p>Agora são <b>10 países</b>, <b>17 ligas com acesso e rebaixamento</b>, quatro copas continentais e a ${DADOS.mundial.nome}.</p>
+   <p><b>${esc(J.nome)}</b> continua com tudo: geral ${J.ovr}, atributos, visual, história, prêmios e troféus. Os clubes da liga antiga ficam para trás e você escolhe em que país quer jogar agora: três clubes do seu nível vão fazer propostas.</p>
+   <p class='lbl' style='text-align:left'>Uma cópia da carreira antiga fica guardada no aparelho.</p>
+   <span class='opl'>País</span><div class='tac wz'>${DADOS.paises.map(p => `<button class='chip ${crMigP === p.id ? 'on' : ''}' data-crmp='${p.id}'>${p.bandeira} ${p.nome}</button>`).join('')}</div>
+   <span class='opl' style='margin-top:10px'>Formato da temporada</span><div class='tac wz'>${[['curta', 'Curta · turno único'], ['completa', 'Completa · turno e returno']].map(([k, t]) => `<button class='chip ${crMigF === k ? 'on' : ''}' data-crmf='${k}'>${t}</button>`).join('')}</div>
+   <button class='btn-play' data-crmig='1' style='margin-top:12px'>🌍 Ver as propostas</button></div></div>`;
+}
+$('#mgr').addEventListener('click', e => {
+  if (MODO !== 'carreira' || !CR || CR.v !== 1) return;
+  const p = e.target.closest('[data-crmp]'), f = e.target.closest('[data-crmf]'), ok = e.target.closest('[data-crmig]');
+  if (p) { SFX.click(); crMigP = p.dataset.crmp; return crTelaMigra() }
+  if (f) { SFX.click(); crMigF = f.dataset.crmf; return crTelaMigra() }
+  if (ok) { SFX.goal(true); crMigra(crMigP, crMigF); crEscolheClube() }
+});
 function crXI() {
   return emCR(() => {
     const c = crClube(), sl = slots(c.form), xi = mgMelhorXI(c, c.form), me = crMe();
@@ -212,15 +269,15 @@ function crPlay(mode) {
   };
   emCR(() => { slots(form).forEach(s => { const p = mgPl(xi[s.k]); if (p) lineup[s.k] = mk(p) }) });
   const ps = emCR(() => mgTimeJogo(o));
-  opp = { name: o.name, crest: o.crest, kit: kitPartida(o.kit, kit), form: o.form, players: ps, avg: avgOf(ps.map(p => p.s)) + (f.casa ? 0 : .15), res: null, cid: o.id };
-  lgCtx = { kind: 'league', car: true, label: f.label + (f.casa ? ' · em casa' : ' · fora'), oi: f.oi };
+  opp = { name: o.name, crest: o.crest, kit: kitPartida(o.kit, kit), form: o.form, players: ps, avg: avgOf(ps.map(p => p.s)) + (f.casa || f.neutro ? 0 : .15), res: null, cid: o.id };
+  lgCtx = { kind: f.ko ? 'copa' : 'league', car: true, label: f.label + (f.neutro ? ' · campo neutro' : f.casa ? ' · em casa' : ' · fora'), oi: f.oi };
   if (mode === 'play') showPlay();
   else if (mode === 'live') showLive();
   else { SFX.whistle(); const u = new Set(); play(u); opp.res.usedIds = [...u]; if (opp.res.gm > opp.res.go) SFX.goal(true); else SFX.whistleEnd(); lgQuick() }
 }
 function crAfterMatch() {
   const r = opp.res, oi = lgCtx.oi, f = crFixture(), J = CR.jog, me = crMe(), nome = me.nome, xiUser = Object.values(crXI());
-  const won = r.gm > r.go, emp = r.gm === r.go, cs = r.cs;
+  const pen = r.pen, won = r.gm > r.go || (r.gm === r.go && !!pen && pen.w === 1), emp = r.gm === r.go && !pen, cs = r.cs;
   let g = 0, a = 0, nota;
   if (cs) {
     g = cs.gols; a = cs.ast;
@@ -233,17 +290,16 @@ function crAfterMatch() {
   nota = Math.round(Math.max(3, Math.min(10, nota)) * 10) / 10;
   J.temp.j++; J.temp.g += g; J.temp.a += a; J.temp.notas.push(nota);
   J.tot.j++; J.tot.g += g; J.tot.a += a;
-  emCR(() => { crConta(oi); xiUser.forEach(id => { const p = mgPl(id); if (p) p.j = (p.j || 0) + 1 }) });
-  // tabela, artilharia e o resto da rodada
+  emCR(() => { mdJogou(mgClub(oi)); xiUser.forEach(id => { const p = mgPl(id); if (p) p.j = (p.j || 0) + 1 }) });
+  // 12.0: tabela, artilharia e o resto do calendário do mundo
   emCR(() => {
-    (r.ev || []).forEach(e => mgArt(e.me ? MG.user : oi, e.n));
+    const art = f.comp === 'L' ? MG.ligas[mdUserLg()].art : f.copa ? MG.copas[f.copa].art : null;
+    (r.ev || []).forEach(e => { const c = mgClub(e.me ? MG.user : oi), p = c.squad && c.squad.map(mgPl).find(q => q && q.nome === e.n); if (p) mdGol(p, art) });
     const [x, y, gx, gy] = f.casa ? [MG.user, oi, r.gm, r.go] : [oi, MG.user, r.go, r.gm];
-    mgAplica(x, y, gx, gy);
-    const out = [];
-    MG.fx[MG.round].forEach(([p1, p2]) => { if (p1 === MG.user || p2 === MG.user) out.push([x, y, gx, gy]); else { out.push(mgSimJogo(p1, p2)); crConta(p1); crConta(p2) } });
-    MG.last = out; MG.round++;
-    mgIAMercado();
-    if (MG.oferta) { MG.news.shift(); MG.oferta = null }   // proposta por companheiro não faz sentido na carreira
+    const res = [x, y, gx, gy, pen ? (f.casa ? [pen.me, pen.op] : [pen.op, pen.me]) : null];
+    if (f.copa) res.copa = f.copa; if (f.mundial) res.mundial = true;
+    mdFechaEvento(res); mdAvanca();
+    if (MG.oferta) MG.oferta = null;   // proposta por companheiro não faz sentido na carreira
     if (g >= 3) mgNews(`🎩 Hat-trick de ${nome}!`);
     else if (nota >= 8.5) mgNews(`⭐ ${nome} é eleito o melhor em campo (nota ${crNota(nota)}).`);
   });
@@ -259,14 +315,18 @@ function crAfterMatch() {
   subiu = J.ovr - ovrAntes;
   me.ovr = J.ovr;
   J.ultimo = { nota, g, a, gm: r.gm, go: r.go, op: CR.clubs[oi].name };
-  if (CR.round >= CR.fx.length) crFimTemporada();
+  crConq();
+  const camp = emCR(() => mdConquistasHTML());
+  if (CR.done && CR.fimFeito !== CR.season) crFimTemporada();
   crSave();
   mgDevolve(); lgCtx = null; close(); crTab = 'jogador'; crRender();
   SFX.coin();
-  const ln = [`${won ? '🏆 Vitória' : emp ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}`, `⭐ Sua nota: <b>${crNota(nota)}</b>${g ? ` · ⚽ ${g} gol${g > 1 ? 's' : ''}` : ''}${a ? ` · 🎯 ${a} assistência${a > 1 ? 's' : ''}` : ''}`];
+  if (camp) SFX.goal(true);
+  const ln = [`${camp}${won ? '🏆 Vitória' : emp ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}${pen ? ` (pênaltis ${pen.me}–${pen.op})` : ''}`, `⭐ Sua nota: <b>${crNota(nota)}</b>${g ? ` · ⚽ ${g} gol${g > 1 ? 's' : ''}` : ''}${a ? ` · 🎯 ${a} assistência${a > 1 ? 's' : ''}` : ''}`];
   if (cs) ln.push(`<small style='color:var(--mut)'>Passes certos ${cs.passOk}/${cs.passes} · chutes ${cs.chutes} · desarmes ${cs.desarmes}</small>`);
   const gtxt = Object.entries(ganhos).map(([k, n]) => `${CR_AT.find(a => a[0] === k)[1]} +${n}`).join(' · ');
   ln.push(`✨ +${ganho} XP${gtxt ? ` · ${gtxt}` : ''}${subiu > 0 ? ` · <b style='color:#4ade80'>Geral subiu para ${J.ovr}!</b>` : ''}`);
+  if (f.copa && !won && (f.ko || CR.copas[f.copa].fora.includes(CR.user))) ln.push(`❌ Fim da linha na ${esc(MD.copa(f.copa).nome)}.`);
   if (CR.done) ln.push(`🏁 Fim da temporada! Veja as propostas na aba Jogador.<div class='lbl' style='margin:10px 0 4px;text-align:left'>🏅 Prêmios da temporada ${CR.premios[0].s}</div>${crPremiosHTML(CR.premios[0])}`);
   msg('Pós-jogo', ln.join('<br>'));
 }
@@ -279,11 +339,12 @@ const crRuido = (id, s) => { const v = Math.sin(id * 12.9898 + s * 78.233) * 437
    a temporada seja absurda (nota 8,2+ com 1 gol ou mais por jogo, ou geral 90+). */
 function crPremios() {
   return emCR(() => {
-    const tb = mgTabela(), J = CR.jog, camp = tb[0].c.id, S = MG.season, est = {}, ppg = {}, tj = {};
-    MG.clubs.forEach(c => est[c.id] = Math.min(5, mgForca(c)));
-    tb.forEach(x => { ppg[x.c.id] = x.j ? x.p / x.j : 1.3; tj[x.c.id] = x.j });
+    const J = CR.jog, S = MG.season, est = {}, ppg = {}, tj = {}, camps = new Set();
+    DADOS.ligas.forEach(l => { const tb = mdTabela(l.id); if (tb[0]) camps.add(tb[0].c.id); tb.forEach(x => { ppg[x.c.id] = x.j ? x.p / x.j : 1.3; tj[x.c.id] = x.j }) });
+    MG.clubs.forEach(c => { if (c.squad && c.lg) est[c.id] = Math.min(5, mgForca(c)) });
     const cand = [];
     MG.clubs.forEach(c => {
+      if (!c.squad || !c.lg) return;
       const xi = new Set(Object.values(mgMelhorXI(c, c.form)));
       c.squad.forEach(id => {
         const p = mgPl(id); if (!p) return;
@@ -294,7 +355,7 @@ function crPremios() {
         const g = p.g || 0, gpg = g / j, ovr = eu ? J.ovr : p.ovr;
         const nota = eu && J.temp.notas.length ? crMedia(J.temp.notas)
           : Math.max(4.5, Math.min(9.5, 6 + (ovr - 68) * .045 + gpg * ({ ATA: 1.4, MEI: 1.7, DEF: 2.2, GOL: 0 }[p.pos] || 1.5) + (ppg[c.id] - 1.4) * .45 + crRuido(id, S) * .5));
-        const star = est[c.id], tit = p.tit || 0, campeao = c.id === camp;
+        const star = est[c.id], tit = p.tit || 0, campeao = camps.has(c.id);
         const absurdo = (nota >= 8.2 && gpg >= 1) || ovr >= 90;
         const elite = star >= 3.8 ? 8 + (star - 3.8) * 4 : -(3.8 - star) * 14 * (absurdo ? .25 : 1);
         const score = (ovr - 60) + (nota - 6) * 7 + tit * 1.5 + (campeao ? 4 : 0) + g * .25 + elite + crRuido(id * 3, S) * .3;
@@ -349,14 +410,15 @@ function crAtribHTML(J) {
   <div class='card2'><div class='lbl' style='margin:0 0 8px;text-align:left'>🏋️ Treino da semana ${treinou ? `<small>· feito. O próximo libera depois do jogo.</small>` : `<small>· escolha um (1 por rodada)</small>`}</div><div class='crtre'>${CR_AT.map(([k, n, ic]) => `<button class='chip crtb' data-c='treino' data-v='${k}' ${treinou ? 'disabled' : ''}><span>${ic} ${CR_TREINO[k]}</span><small>${n} ${J.at[k]}</small></button>`).join('')}</div></div>`;
 }
 function crFimTemporada() {
-  CR.done = true;
-  const tb = emCR(() => mgTabela()), J = CR.jog, c = crClube();
-  CR.campeao = tb[0].c.id; CR.pos = tb.findIndex(x => x.c.id === CR.user) + 1;
-  // título da liga para todo o elenco campeão (inclusive você)
-  emCR(() => mgClub(CR.campeao).squad.forEach(id => { const p = mgPl(id); if (p) p.tit = (p.tit || 0) + 1 }));
+  CR.fimFeito = CR.season;
+  const J = CR.jog, c = crClube();
+  // título para todo o elenco campeão (de cada liga e de cada copa), inclusive você
+  emCR(() => {
+    const ids = [...DADOS.ligas.map(l => MG.ligas[l.id].camp), ...DADOS.copas.map(cp => MG.copas[cp.id].camp)].filter(x => x != null);
+    ids.forEach(cid => (mgClub(cid).squad || []).forEach(id => { const p = mgPl(id); if (p) p.tit = (p.tit || 0) + 1 }));
+  });
+  crConq();
   const pr = crPremios(); CR.premios = CR.premios || []; CR.premios.unshift(pr); CR.premios = CR.premios.slice(0, 12);
-  J.trofeus = J.trofeus || [];
-  if (CR.campeao === CR.user) J.trofeus.unshift({ s: CR.season, t: '🏆 Campeão da liga', c: c.name });
   [['bola', '🥇 Bola de Ouro'], ['art', '👟 Artilheiro'], ['med', '📈 Melhor média de gols'], ['atr', '⭐ Melhor média de atributos'], ['rev', '🌱 Revelação']].forEach(([k, t]) => {
     const w = k === 'bola' ? pr.bola[0] : pr[k];
     if (w && w.id === CR.me) J.trofeus.unshift({ s: CR.season, t, c: c.name });
@@ -364,25 +426,18 @@ function crFimTemporada() {
   if (pr.bola[1] && pr.bola[1].id === CR.me) J.trofeus.unshift({ s: CR.season, t: '🥈 2º na Bola de Ouro', c: c.name });
   else if (pr.bola[2] && pr.bola[2].id === CR.me) J.trofeus.unshift({ s: CR.season, t: '🥉 3º na Bola de Ouro', c: c.name });
   emCR(() => mgNews(`🥇 ${pr.bola[0].nome} (${pr.bola[0].clube}) ganha a Bola de Ouro da temporada ${CR.season}!`));
-  J.hist.unshift({ s: CR.season, clube: c.name, cid: c.id, j: J.temp.j, g: J.temp.g, a: J.temp.a, n: crMedia(J.temp.notas), pos: CR.pos, camp: CR.campeao === CR.user });
-  // propostas: clubes do nível do jogador
-  const outros = CR.clubs.filter(x => x.id !== CR.user).sort((a, b) => Math.abs(a.base + 2 - J.ovr) - Math.abs(b.base + 2 - J.ovr));
-  CR.propostas = shuf(outros.slice(0, 5)).slice(0, J.ovr >= 64 ? 3 : 2).map(x => x.id);
-  emCR(() => mgNews(`🏆 ${tb[0].c.name} é campeão da temporada ${CR.season}! O ${c.name} terminou em ${CR.pos}º.`));
+  const copa = DADOS.copas.find(cp => CR.copas[cp.id].ids.includes(c.id));
+  J.hist.unshift({ s: CR.season, clube: c.name, cid: c.id, lg: c.lg, copa: copa ? copa.id : null, j: J.temp.j, g: J.temp.g, a: J.temp.a, n: crMedia(J.temp.notas), pos: CR.pos, camp: CR.campeao === CR.user });
+  // propostas do mundo inteiro, do nível do jogador (um pouco acima, para subir)
+  const ok = CR.clubs.filter(x => x.lg && x.id !== CR.user && x.base >= J.ovr - 9 && x.base <= J.ovr + 3);
+  const cand = (ok.length >= 3 ? ok : CR.clubs.filter(x => x.lg && x.id !== CR.user).sort((a, b) => Math.abs(a.base + 3 - J.ovr) - Math.abs(b.base + 3 - J.ovr)).slice(0, 8)).sort((a, b) => b.base - a.base).slice(0, 8);
+  CR.propostas = shuf(cand).slice(0, J.ovr >= 64 ? 3 : 2).sort((a, b) => b.base - a.base).map(x => x.id);
 }
 function crNovaTemporada(destino) {
   const J = CR.jog, me = crMe();
   if (destino != null && destino !== CR.user) crAssina(destino, `✍️ ${me.nome} troca o ${crClube().name} pelo ${CR.clubs[destino].name}!`);
   CR.propostas = null;
-  const ov = me.ovr; me.idade = 20;   // o jogador da carreira não se aposenta junto com os outros
-  // carreiras da 8.2/8.3 tinham 10 clubes sem elite: entram 2 clubes grandes
-  if (CR.clubs.length < 12) emCR(() => {
-    const reg = ID.Registro(MG.clubs);
-    [86, 89].slice(0, 12 - MG.clubs.length).forEach(b => {
-      const t = ID.novoTime(reg, () => rndTeam('')), c = { id: MG.clubs.length, name: t.name, sigla: t.sigla, crest: t.crest, pal: t.pal, kit: t.kit, cash: R2(6 + (b - 55) * 1.6), form: pick(Object.keys(FORM)), squad: [], base: b };
-      MG.clubs.push(c); mgElenco(MG, c, b); mgNews(`🆕 ${c.name} entra na liga.`);
-    });
-  });
+  const ov = me.ovr;
   emCR(() => mgNovaTemporada());
   CR.contaJ = CR.season;
   J.idade++; me.idade = J.idade; me.ovr = ov; me.g = 0; me.j = 0;
@@ -394,27 +449,28 @@ function crNovaTemporada(destino) {
 /* ----- telas ----- */
 function crHeader() {
   const c = crClube(), J = CR.jog, f = CR.user >= 0 ? crFixture() : null;
-  const tabs = [['jogador', '👤 Jogador'], ['temporada', '🏆 Temporada'], ['visual', '🎨 Visual']];
-  return `<div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, c ? c.kit : null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>${CR_POSN[J.pos]} · ${J.idade} anos · ${c ? esc(c.name) : 'sem clube'} · temporada ${CR.season}</small></div></div>${f ? `<button class='chip on mgnext' data-c='tab' data-v='temporada'>⚽ Próximo jogo</button>` : ''}</div>
+  const tabs = [['jogador', '👤 Jogador'], ['temporada', '🏆 Temporada'], ['copas', '🌟 Copas'], ['mundo', '🌍 Mundo'], ['visual', '🎨 Visual']];
+  return `<div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, c ? c.kit : null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>${CR_POSN[J.pos]} · ${J.idade} anos · ${c ? esc(c.name) + ' · ' + esc(MD.liga(c.lg).curto) : 'sem clube'} · temporada ${CR.season}</small></div></div>${admin ? `<button class='icbtn' data-md='admin' title='Teste do mundo'>🛠️</button>` : ''}${f ? `<button class='chip on mgnext' data-c='tab' data-v='temporada'>⚽ Próximo jogo</button>` : ''}</div>
   <div class='tac mgtabs'>${tabs.map(([k, t]) => `<button class='chip ${crTab === k ? 'on' : ''}' data-c='tab' data-v='${k}'>${t}</button>`).join('')}</div>`;
 }
 function crRender() {
   const M = $('#mgr'); M.classList.add('open');
   cancelAnimationFrame(crRaf);
   if (!CR) return crWizard();
+  if (CR.v !== 2) return crTelaMigra();
   if (CR.user < 0) return crEscolheClube();
   if (crTab === 'visual' && !CRW) CRW = { ...CR.jog };
   if (crTab !== 'visual') CRW = null;
   let h = `<div class='lgw'>` + crHeader();
-  h += ({ jogador: crTelaJogador, temporada: crTelaTemporada, visual: () => crEditorHTML(true) }[crTab] || crTelaJogador)();
+  h += ({ jogador: crTelaJogador, temporada: crTelaTemporada, copas: () => emCR(() => mdTelaCopas('c')), mundo: () => emCR(() => mdMundoHTML('c')), visual: () => crEditorHTML(true) }[crTab] || crTelaJogador)();
   const sc = M.dataset.tab === 'c' + crTab ? M.scrollTop : 0;
   M.innerHTML = h + `</div>`; M.dataset.tab = 'c' + crTab; M.scrollTop = sc;
   if (crTab === 'visual') crLigaEditor(true);
 }
 function crEscolheClube() {
   const M = $('#mgr'), J = CR.jog;
-  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>${CR_POSN[J.pos]} · 18 anos · geral ${J.ovr}</small></div></div></div>
-  <div class='card2'><div class='lbl' style='margin:0 0 8px'>📨 Três clubes querem você. Escolha onde começar.</div><div class='crofs'>${CR.propostas.map(id => { const c = CR.clubs[id]; return `<button class='item2 crof' data-c='assina' data-v='${id}'>${ID.escudoSVG(c.crest, 'escudo vsb')}<span class='nm'><b>${esc(c.name)}</b><small>Força ${emCR(() => mgForca(c)).toFixed(1)} ★ <i class='sw2' style='background:${c.kit.a}'></i><i class='sw2' style='background:${c.kit.b}'></i></small></span></button>` }).join('')}</div>
+  M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>${CR_POSN[J.pos]} · ${J.idade} anos · geral ${J.ovr}</small></div></div></div>
+  <div class='card2'><div class='lbl' style='margin:0 0 8px'>📨 Três clubes querem você. Escolha onde começar.</div><div class='crofs'>${CR.propostas.map(id => { const c = CR.clubs[id]; return `<button class='item2 crof' data-c='assina' data-v='${id}'>${ID.escudoSVG(c.crest, 'escudo vsb')}<span class='nm'><b>${esc(c.name)}</b><small>${esc(MD.liga(c.lg).nome)} · força ${emCR(() => mdForca(c)).toFixed(1)} ★ <i class='sw2' style='background:${c.kit.a}'></i><i class='sw2' style='background:${c.kit.b}'></i></small></span></button>` }).join('')}</div>
   <div class='acts' style='margin-top:10px'><button class='chip' data-c='reset'>${crConf ? 'Toque de novo para apagar' : '🗑️ Recomeçar'}</button></div></div></div>`;
   M.classList.add('open');
 }
@@ -427,31 +483,40 @@ function crTelaJogador() {
   if (J.ultimo) { const u = J.ultimo; h += `<div class='card2'><div class='lbl' style='margin:0 0 4px;text-align:left'>Último jogo · ${u.gm} x ${u.go} contra ${esc(u.op)}</div><div class='ev'>⭐ Nota ${crNota(u.nota)}${u.g ? ` · ⚽ ${u.g}` : ''}${u.a ? ` · 🎯 ${u.a}` : ''}</div></div>` }
   if (f) {
     const o = CR.clubs[f.oi];
-    h += `<div class='card2'><div class='lbl' style='margin:0 0 8px'>${f.label}${f.casa ? ' · em casa' : ' · fora'}</div><div class='vs'><div class='tm'>${mgCrest(c, 'vsb')}<b>${esc(c.name)}</b></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${emCR(() => mgForca(o)).toFixed(1)} ★</span></div></div>
+    h += `<div class='card2'><div class='lbl' style='margin:0 0 8px'>${esc(f.label)}${f.neutro ? ' · campo neutro' : f.casa ? ' · em casa' : ' · fora'}${f.ko ? ' · se empatar, pênaltis' : ''}</div><div class='vs'><div class='tm'>${mgCrest(c, 'vsb')}<b>${esc(c.name)}</b></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${emCR(() => mdForca(o)).toFixed(1)} ★</span></div></div>
     <div class='modes'><button class='chip play wide' data-c='jogar' data-v='play'>🏃 Jogar com meu jogador</button><button class='chip on' data-c='jogar' data-v='quick'>⚡ Simular</button></div>
     <div class='tac crcam'><span class='lbl' style='margin:0'>📷 Câmera</span><button class='chip ${(opts.camCar || 'bola') === 'bola' ? 'on' : ''}' data-c='cam' data-v='bola'>Na bola</button><button class='chip ${opts.camCar === 'jogador' ? 'on' : ''}' data-c='cam' data-v='jogador'>No meu jogador</button></div></div>`;
   } else if (CR.done) {
     if (CR.premios && CR.premios[0] && CR.premios[0].s === CR.season) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px;text-align:left'>🏅 Prêmios da temporada ${CR.season}</div>${crPremiosHTML(CR.premios[0])}</div>`;
+    h += emCR(() => mdResumoHTML());
     h += `<div class='card2'><div class='lbl' style='margin:0 0 6px;text-align:left'>🏁 Temporada ${CR.season} encerrada · ${esc(c.name)} em ${CR.pos}º${CR.campeao === CR.user ? ' · CAMPEÃO! 🏆' : ''}</div><div class='lbl' style='margin:0 0 8px;text-align:left'>📨 Propostas para a próxima temporada</div>
     <button class='item2 crof' data-c='fica'>${mgCrest(c, 'vsb')}<span class='nm'><b>Ficar no ${esc(c.name)}</b><small>Renovar contrato</small></span></button>
-    ${(CR.propostas || []).map(id => { const x = CR.clubs[id]; return `<button class='item2 crof' data-c='muda' data-v='${id}'>${mgCrest(x, 'vsb')}<span class='nm'><b>${esc(x.name)}</b><small>Força ${emCR(() => mgForca(x)).toFixed(1)} ★</small></span></button>` }).join('')}</div>`;
+    ${(CR.propostas || []).map(id => { const x = CR.clubs[id]; return `<button class='item2 crof' data-c='muda' data-v='${id}'>${mgCrest(x, 'vsb')}<span class='nm'><b>${esc(x.name)}</b><small>${esc(MD.liga(x.lg).nome)} · força ${emCR(() => mdForca(x)).toFixed(1)} ★</small></span></button>` }).join('')}</div>`;
   }
+  h += crTopoHTML();
   h += `</div><div class='lgc'>` + crAtribHTML(J);
-  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>📜 Carreira · ${J.tot.j} jogos · ${J.tot.g} gols · ${J.tot.a} assistências</div>${J.hist.length ? `<div class='tw'><table class='lt'><tr><th>Temp.</th><th style='text-align:left'>Clube</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>Pos.</th></tr>${J.hist.map(x => `<tr><td>${x.s}</td><td class='tn'>${esc(x.clube)}${x.camp ? ' 🏆' : ''}</td><td>${x.j}</td><td>${x.g}</td><td>${x.a}</td><td>${crNota(x.n)}</td><td>${x.pos}º</td></tr>`).join('')}</table></div>` : `<div class='ev'>Primeira temporada. A história começa agora.</div>`}</div>`;
+  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>📜 Carreira · ${J.tot.j} jogos · ${J.tot.g} gols · ${J.tot.a} assistências</div>${J.hist.length ? `<div class='tw'><table class='lt'><tr><th>Temp.</th><th style='text-align:left'>Clube</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>Pos.</th></tr>${J.hist.map(x => `<tr><td>${x.s}</td><td class='tn'>${esc(x.clube)}${x.lg ? ' <small>' + esc(MD.liga(x.lg).curto) + '</small>' : ''}${x.camp ? ' 🏆' : ''}</td><td>${x.j}</td><td>${x.g}</td><td>${x.a}</td><td>${crNota(x.n)}</td><td>${x.pos}º</td></tr>`).join('')}</table></div>` : `<div class='ev'>Primeira temporada. A história começa agora.</div>`}</div>`;
   const tr = J.trofeus || [], nt = crMe().tit || 0;
-  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>🏆 Sala de troféus · ${nt} título${nt === 1 ? '' : 's'} de liga</div>${tr.length ? `<div class='crtrof'>${tr.map(x => `<div><b>${x.t}</b><small>Temporada ${x.s} · ${esc(x.c)}</small></div>`).join('')}</div>` : `<div class='ev'>Nenhum troféu ainda. A Bola de Ouro olha primeiro o geral, depois a nota da temporada, os títulos e os gols, e quase sempre vai para quem joga num time de elite (3,8★ ou mais).</div>`}</div>`;
+  h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>🏆 Sala de troféus · ${nt} título${nt === 1 ? '' : 's'} de liga</div>${tr.length ? `<div class='crtrof'>${tr.map(x => `<div><b>${x.ic ? x.ic + ' ' : ''}${esc(x.t)}</b><small>Temporada ${x.s} · ${esc(x.c)}</small></div>`).join('')}</div>` : `<div class='ev'>Nenhum troféu ainda. A Bola de Ouro olha primeiro o geral, depois a nota da temporada, os títulos e os gols, e quase sempre vai para quem joga num time de elite (3,8★ ou mais).</div>`}</div>`;
   h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>📰 Notícias</div>${CR.news.slice(0, 8).map(n => `<div class='ev'><small style='color:var(--mut)'>T${n.s} · R${n.r}</small> ${esc(n.t)}</div>`).join('')}</div>`;
   h += `<div class='acts'><button class='chip' data-c='reset'>${crConf ? 'Toque de novo para apagar' : '🗑️ Nova carreira'}</button>${J.idade >= 34 ? `<button class='chip' data-c='aposenta'>👴 Pendurar as chuteiras</button>` : ''}</div></div></div>`;
   return h;
 }
 function crTelaTemporada() {
-  // mesma tela da liga do Manager, com os botões trocados para a carreira
-  const h = emCR(() => mgTelaLiga());
-  return h.replace(/data-a='jogar' data-v='play'>[^<]*</, "data-c='jogar' data-v='play'>🏃 Jogar com meu jogador<")
-    .replace(/data-a='/g, "data-c='")
-    .replace(/<button class='chip on' data-c='novatemp'[^>]*>[^<]*<\/button>/, `<button class='chip on' data-c='tab' data-v='jogador' style='width:100%'>📨 Ver propostas e seguir carreira</button>`)
-    .replace(/<p class='lbl'>Você terminou em [^<]*<\/p>/, '')
-    + (CR.premios && CR.premios.length ? `<div class='card2'><div class='lbl' style='margin:0 0 6px'>🏅 Prêmios individuais</div>${CR.premios.slice(0, 5).map(p => `<div class='lbl' style='margin:8px 0 4px;text-align:left'>Temporada ${p.s}</div>${crPremiosHTML(p)}`).join('')}</div>` : '');
+  const h = emCR(() => {
+    const lu = mdUserLg(), L = MG.ligas[lu], lg = MD.liga(lu), f = mgFixture(), u = mgClub(MG.user);
+    let h = `<div class='lgcols'><div class='lgc'>`;
+    if (f) {
+      const o = mgClub(f.oi);
+      h += `<div class='card2'><div class='lbl' style='margin:0 0 8px'>${esc(f.label)}${f.neutro ? ' · campo neutro' : f.casa ? ' · em casa' : ' · fora'}</div><div class='vs'><div class='tm'>${mgCrest(u, 'vsb')}<b>${esc(u.name)}</b></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${mdForca(o).toFixed(1)} ★</span></div></div>
+      <div class='modes'><button class='chip play wide' data-c='jogar' data-v='play'>🏃 Jogar com meu jogador</button><button class='chip on' data-c='jogar' data-v='quick'>⚡ Simular</button></div></div>`;
+    } else if (MG.done) h += mdResumoHTML() + `<div class='card2'><button class='chip on' data-c='tab' data-v='jogador' style='width:100%'>📨 Ver propostas e seguir carreira</button></div>`;
+    if (MG.last.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Última rodada da liga</div>${MG.last.map(x => mdLinhaJogo(x, x[0] === MG.user || x[1] === MG.user)).join('')}</div>`;
+    h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${mdArtHTML(L.art, 10)}</div>` + mdCalendarioHTML();
+    h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>${esc(lg.nome)} · ${MG.fmt === 'completa' ? 'turno e returno' : 'turno único'} · rodada ${L.r}/${L.fx.length}</div>${mdTabelaHTML(lu)}</div></div></div>`;
+    return h;
+  });
+  return h + (CR.premios && CR.premios.length ? `<div class='card2'><div class='lbl' style='margin:0 0 6px'>🏅 Prêmios individuais</div>${CR.premios.slice(0, 5).map(p => `<div class='lbl' style='margin:8px 0 4px;text-align:left'>Temporada ${p.s}</div>${crPremiosHTML(p)}`).join('')}</div>` : '');
 }
 
 /* ----- cliques ----- */
@@ -463,6 +528,8 @@ $('#mgr').addEventListener('click', e => {
     SFX.click();
     if (k === 'cor') CRW[w.dataset.k] = v;
     else if (k === 'pos') CRW.pos = CR_POS[+v][0];
+    else if (k === 'pais') CRW.pais = DADOS.paises[+v].id;
+    else if (k === 'fmt') CRW.fmt = +v ? 'completa' : 'curta';
     else if (k === 'hs') { if (CRW.hs !== +v) CRW.hv = 0; CRW.hs = +v }
     else if (k === 'hv') CRW.hv = +v;
     else if (k === 'barba') CRW.bd = !CRW.bd;
@@ -481,7 +548,7 @@ $('#mgr').addEventListener('click', e => {
         crMe().nome = J.nome;
         if (nomeAntigo !== J.nome) emCR(() => mgNews(`📝 ${nomeAntigo} agora é ${J.nome}.`));
         crSave(); CRW = null; crTab = 'jogador'; SFX.coin(); crRender();
-      } else { crCriarMundo(CRW); CRW = null; SFX.goal(true); crEscolheClube() }
+      } else { if (!DADOS) { $('#crerr').textContent = 'Carregando o mundo… toque de novo.'; return } crCriarMundo(CRW); CRW = null; SFX.goal(true); crEscolheClube() }
       return;
     }
     return crRedesenhaEditor(editando);
