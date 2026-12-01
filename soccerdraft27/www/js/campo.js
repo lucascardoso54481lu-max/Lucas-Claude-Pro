@@ -476,7 +476,7 @@
       charge: 0, flash: '', flashT: 0, cv: o.canvas || null, ctx: null, pitch: null, pw: 0, ph: 0, raf: 0, dead: false, demo: !!o.demo,
       scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 60, lastDraw: 0, dAcc: 0, emaD: 1 / 60, lentoT: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
     };
-    { const mem = (global.navigator && navigator.deviceMemory) || 4; M.sprMB = o.sprMB || (mem >= 8 ? 140 : mem >= 6 ? 100 : mem >= 4 ? 72 : 44); M.animModo = o.anim || 'auto'; M.passoMin = M.sprMB < 60 ? 2 : 1; M.passo = M.animModo === 'leve' ? 2 : M.passoMin; M.animT = 0 }   // pouca memória ou modo leve: uma pose sim, outra não (~30/s)
+    { const mem = (global.navigator && navigator.deviceMemory) || 4; M.sprMB = o.sprMB || (mem >= 8 ? 140 : mem >= 6 ? 110 : mem >= 4 ? 90 : 52); M.animModo = o.anim || 'auto'; M.passoMin = M.sprMB < 60 ? 2 : 1; M.passo = M.animModo === 'leve' ? 2 : M.passoMin; M.animT = 0 }   // pouca memória ou modo leve: uma pose sim, outra não (~30/s)
     const emit = ev => { ev.min = minute(); if (o.onEvent) try { o.onEvent(ev) } catch (e) { console.error(e) } };
     const minute = () => Math.max(1, Math.min(90, Math.ceil(M.t / M.dur * 90)));
 
@@ -2767,7 +2767,7 @@
         M.ap.forEach(p => {
           if (!p._key || vistos.has(p._key)) return; vistos.add(p._key);
           const qs = [];
-          [0, 1].forEach(aL => { for (let q = 0; q < NRA[aL]; q += M.passo) qs.push('r' + aL + ':' + q) });
+          [0, 1, 2].forEach(aL => { for (let q = 0; q < NRA[aL]; q += M.passo) qs.push('r' + aL + ':' + q) });   // 13.2: a caminhada (2) também
           for (let q = 0; q < NI; q += M.passo) qs.push((p.role === 'GOL' ? 'g' : 'i') + q);
           qs.forEach(fr => M.fila.push([p, fr]));
         });
@@ -2800,7 +2800,15 @@
       const kC = p._key + '|' + R4 + '|' + fr, kT = p._keyH + '|' + R4 + '|t', kF = p._keyH + '|' + R4 + '|f';
       let L0 = p._lay, P;
       const falta = !M.spr.has(kC) + !M.spr.has(kT) + !M.spr.has(kF);
-      if (falta && M.sprNovos + falta > (M.state === "entrada" || M.state === "ko" ? 8 : 2) && L0 && L0.R === R4) P = L0.P;   // orçamento do quadro acabou: repete o anterior (11.2: 2 por quadro no jogo, 8 nas cutscenes e na espera da saída)
+      let alt = null;
+      if (falta && M.sprNovos + falta > (M.state === "entrada" || M.state === "ko" ? 8 : 2) && L0 && L0.R === R4) {
+        // 13.2: o orçamento de desenhos do quadro acabou. Em vez de repetir a pose anterior (o boneco travava e "andava duro"),
+        // usa a pose já pronta mais próxima da mesma passada/ação, e a perna continua mexendo.
+        const m = /^(r\d:|A\w+@)(\d+)$/.exec(fr);
+        if (m && M.spr.has(kT) && M.spr.has(kF)) for (const st of [2, 3, 4, 6, 8, 12]) { const f2 = m[1] + (m[2] - m[2] % st), k2 = p._key + '|' + R4 + '|' + f2; if (M.spr.has(k2)) { alt = f2; break } }
+        if (alt) { P = poseDe(alt); L0 = p._lay = { R: R4, P, c: sprite(p._key + '|' + R4 + '|' + alt, () => null), t: sprite(kT, () => null), f: sprite(kF, () => null) } }
+        else { P = L0.P; M.repete = (M.repete || 0) + 1 }
+      }   // orçamento do quadro acabou: repete o anterior (11.2: 2 por quadro no jogo, 8 nas cutscenes e na espera da saída)
       else {
         P = poseDe(fr);
         L0 = p._lay = {
@@ -3026,7 +3034,8 @@
       let bolaFeita = false;
       ps.forEach(p => {
         const v = hyp(p.vx, p.vy);
-        p.corre = p.corre ? v > .45 : v > .9;
+        // 13.2: passada a partir de 0,35 m/s (antes 0,9): quem se reposicionava devagar deslizava parado, "andando duro"
+        p.corre = p.corre ? v > .18 : v > .35;
         // 10.0: a amplitude da passada cresce com a velocidade (trote → sprint) e a cadência sai do
         // comprimento da passada, para o pé de apoio andar junto com o chão (sem patinar)
         const ampAlvo = clamp(.3 + v * .09, .38, 1);   // 11.1: até ~2 m/s é caminhada
@@ -3157,6 +3166,15 @@
         const dD = M.lastDraw ? Math.min(.1, (ts - M.lastDraw) / 1000) : dtR;
         draw(M.paused ? 0 : dD); M.lastDraw = ts;
         if (w0) M.work += ((performance.now() - w0) / 1000 - M.work) * .06;
+        /* 13.2: se a memória de imagens dos bonecos lota e eles começam a travar (repetir a pose), passa a usar
+           uma pose sim, outra não: metade das imagens, e as pernas continuam mexendo. */
+        if (!M.demo && M.state !== 'entrada') {
+          M.memQ = (M.memQ || 0) + 1;
+          if (M.memQ >= 120) {
+            const taxa = ((M.repete || 0) - (M.repAnt || 0)) / M.memQ; M.repAnt = M.repete || 0; M.memQ = 0;
+            if (taxa > .25 && M.passo === 1 && M.spr.size >= (M.sprCap || 300) * .9) { M.passo = 2; M.passoMin = 2; M.fila = null }
+          }
+        }
         if (M.autoQ && !M.paused && dD > 0 && M.state !== 'entrada') {
           M.emaD += (dD - M.emaD) * .06; M.ema = M.emaD; M.qT += dD;
           if (M.qT > 1) {

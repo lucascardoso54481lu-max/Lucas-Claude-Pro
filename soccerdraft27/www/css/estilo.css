@@ -1441,9 +1441,18 @@ html:root .vrow input::-moz-range-progress{background:var(--acc)}
 html:root .vrow input::-webkit-slider-thumb{border-color:var(--acc)!important}
 .crxp i{background:var(--acc)!important;box-shadow:0 0 8px var(--acc)}
 .cratl i u{box-shadow:0 0 6px color-mix(in srgb,currentColor 0%,transparent)}
-html:root .modecard.draft{--mc1:var(--acc);--mc2:color-mix(in srgb,var(--acc) 50%,#000)}
-html[data-cor]:not([data-cor="classico"]) .modecard.draft{color:var(--acc-tx)}
-html[data-cor]:not([data-cor="classico"]) .modecard.draft span{color:color-mix(in srgb,var(--acc-tx) 80%,transparent)}
+/* 13.2: no tema Clássico os cartões voltam às cores originais; nos outros temas todos seguem a cor do tema,
+   cada um num tom (do mais claro ao mais escuro) para continuar dando para diferenciar */
+html[data-cor]:not([data-cor="classico"]) .modecard.draft{--mc1:var(--acc);--mc2:color-mix(in srgb,var(--acc) 55%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard.mgr{--mc1:color-mix(in srgb,var(--acc) 82%,#000);--mc2:color-mix(in srgb,var(--acc) 42%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard.car{--mc1:color-mix(in srgb,var(--acc) 70%,#fff);--mc2:color-mix(in srgb,var(--acc) 60%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard.ami{--mc1:color-mix(in srgb,var(--acc) 65%,#000);--mc2:color-mix(in srgb,var(--acc) 30%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard.arena{--mc1:color-mix(in srgb,var(--acc) 90%,#fff);--mc2:color-mix(in srgb,var(--acc) 48%,#000)}
+html[data-cor]:not([data-cor="classico"]) .modecard{color:var(--acc-tx)}
+html[data-cor]:not([data-cor="classico"]) .modecard span{color:color-mix(in srgb,var(--acc-tx) 82%,transparent)}
+html[data-cor]:not([data-cor="classico"]) .modecard.mgr,html[data-cor]:not([data-cor="classico"]) .modecard.ami{color:#fff}
+html[data-cor]:not([data-cor="classico"]) .modecard.mgr span,html[data-cor]:not([data-cor="classico"]) .modecard.ami span{color:#ffffffd0}
+html[data-cor]:not([data-cor="classico"]) #home .chip .ico,html[data-cor]:not([data-cor="classico"]) #home .sound-pill .ico,html[data-cor]:not([data-cor="classico"]) #home .temabtn .ico{color:var(--acc);filter:drop-shadow(0 0 4px var(--acc))}
 /* ===== 12.4: tela inicial transparente com uma partida rolando ao fundo ===== */
 html[data-tema] #homecv{opacity:1!important;filter:none!important}
 html[data-tema] #home{background:#000}

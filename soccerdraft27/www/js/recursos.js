@@ -58,7 +58,7 @@ function chaveDe(el) {
 }
 function achaPorChave(root, k) {
   if (!k || !root) return null;
-  if (typeof k === 'string') { const e = root.querySelector(k) || document.querySelector(k); return e && root.contains(e) ? e : null }
+  if (typeof k === 'string') { const e = root.querySelector(k); return e && root.contains(e) ? e : null }
   let l = []; try { l = [...root.querySelectorAll(k.sel)] } catch (e) { }
   l = l.filter(e => visivel(e) || e.getBoundingClientRect().height > 4);
   return l.find(e => (e.textContent || '').trim().slice(0, 40) === k.txt) || (l.length === 1 ? l[0] : l[0]) || null;
@@ -81,24 +81,36 @@ function marcaFoco(el, semRolar) {
   const r = el.getBoundingClientRect();
   if (r.top < 40 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
+/* 13.2: navegação em qualquer direção (360°). dir pode ser 'u','d','l','r' ou um vetor {x, y} do analógico.
+   A distância é medida até a borda do botão (não até o centro), então botões de tamanhos diferentes
+   (como TÉCNICO entre TIMES SALVOS e CÓDIGOS) são escolhidos certo; quem está na mesma linha ou coluna tem preferência. */
 function navega(dir) {
   const root = camadaAtiva(); if (!root) return;
   const els = focaveis(root); if (!els.length) return;
-  if ((!gpFoco || !gpFoco.isConnected) && restauraFoco() && els.includes(gpFoco)) { }
+  if ((!gpFoco || !gpFoco.isConnected || !root.contains(gpFoco)) && restauraFoco() && els.includes(gpFoco)) { }
   else if (!gpFoco || !gpFoco.isConnected || !els.includes(gpFoco)) { marcaFoco(els[0]); return }
+  const V = typeof dir === 'string' ? { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[dir] : [dir.x, dir.y];
+  const m = Math.hypot(V[0], V[1]) || 1, ux = V[0] / m, uy = V[1] / m;
   const a = gpFoco.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
   let best = null, bs = 1e9;
   els.forEach(e => {
-    if (e === gpFoco) return;
-    const b = e.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, dx = bx - ax, dy = by - ay;
-    const ok = dir === 'r' ? dx > 4 : dir === 'l' ? dx < -4 : dir === 'd' ? dy > 4 : dy < -4;
-    if (!ok) return;
-    const main = dir === 'r' || dir === 'l' ? Math.abs(dx) : Math.abs(dy), off = dir === 'r' || dir === 'l' ? Math.abs(dy) : Math.abs(dx);
-    const sc = main + off * 2.2;
+    if (e === gpFoco || e.contains(gpFoco) || gpFoco.contains(e)) return;
+    const b = e.getBoundingClientRect();
+    const cx = b.left + b.width / 2 - ax, cy = b.top + b.height / 2 - ay;
+    if (cx * ux + cy * uy <= 4) return;                       // tem que estar à frente
+    // ponto do candidato mais perto do atual (de borda a borda)
+    const gx = b.left > a.right ? b.left - a.right : a.left > b.right ? b.right - a.left : 0;
+    const gy = b.top > a.bottom ? b.top - a.bottom : a.top > b.bottom ? b.bottom - a.top : 0;
+    const dx = gx || cx * .25, dy = gy || cy * .25;
+    const proj = dx * ux + dy * uy, perp = Math.abs(-dx * uy + dy * ux);
+    if (proj < 0 && Math.abs(cx * ux + cy * uy) < 20) return;
+    if (perp > Math.max(40, Math.abs(proj)) * 2.4) return;    // fora do cone da direção
+    const mesmaFaixa = Math.abs(ux) > .9 ? (b.bottom > a.top + 4 && b.top < a.bottom - 4) : Math.abs(uy) > .9 ? (b.right > a.left + 4 && b.left < a.right - 4) : false;
+    const sc = Math.abs(proj) + perp * (mesmaFaixa ? .3 : 1.8) - (mesmaFaixa ? 15 : 0);
     if (sc < bs) { bs = sc; best = e }
   });
   if (best) { marcaFoco(best); SFX.click() }
-  else if (dir === 'd' || dir === 'u') { const sc = root === document.body ? document.scrollingElement : root; sc.scrollBy({ top: dir === 'd' ? 140 : -140, behavior: 'smooth' }) }
+  else if (Math.abs(uy) > .7) { const sc = root === document.body ? document.scrollingElement : root; sc.scrollBy({ top: uy > 0 ? 140 : -140, behavior: 'smooth' }) }
 }
 function principal() {
   const root = camadaAtiva(); if (!root) return null;
@@ -114,7 +126,7 @@ function confirma() {
   el.click();
   // a tela pode ter sido redesenhada: volta para o mesmo botão
   if (!el.isConnected) restauraFoco();
-  setTimeout(() => { if (gpFoco && !gpFoco.isConnected) restauraFoco(); anelFoco() }, 60);
+  setTimeout(() => { if (gpFoco && !gpFoco.isConnected) restauraFoco(); padUsado = true; focoNaTela(); anelFoco() }, 60);
 }
 /* 12.3: L1 e R1 trocam de aba nos menus (Manager e Carreira); no Calendário passam os meses
    (no último mês, R1 vai para a próxima aba; no primeiro, L1 volta para a anterior). */
@@ -133,8 +145,9 @@ function trocaAba(d) {
 let anelEl = null;
 function anelFoco() {
   if (!anelEl) { anelEl = document.createElement('div'); anelEl.id = 'gpanel'; anelEl.innerHTML = `<svg><polygon/></svg>`; document.body.appendChild(anelEl) }
-  const el = gpFoco;
-  if (!el || !el.isConnected || !visivel(el)) { anelEl.style.display = 'none'; return }
+  const el = gpFoco, root = camadaAtiva();
+  // 13.2: só mostra se o botão focado está na tela ativa agora (antes ficava preso em botão de outra tela)
+  if (!el || !el.isConnected || !root || !root.contains(el) || !visivel(el)) { anelEl.style.display = 'none'; return }
   const r = el.getBoundingClientRect(), cs = getComputedStyle(el), m = /polygon\(\s*([\d.]+)px/.exec(cs.clipPath || '');
   const pad = 3, k = m ? +m[1] : 0, w = r.width, h = r.height;
   anelEl.style.display = 'block';
@@ -147,7 +160,14 @@ function anelFoco() {
 }
 window.addEventListener('scroll', () => anelFoco(), true);
 window.addEventListener('resize', () => anelFoco());
-setInterval(() => { if (gpFoco) { if (!gpFoco.isConnected) restauraFoco(); anelFoco() } else if (anelEl && anelEl.style.display !== 'none') anelFoco() }, 120);
+// 13.2: trocou de tela (abriu janela, voltou para a tela inicial, entrou num modo): o foco vai para a tela nova
+function focoNaTela() {
+  if (!gpFoco || !padUsado) return;
+  const root = camadaAtiva(); if (!root || $('#splash')) return;
+  if (gpFoco.isConnected && root.contains(gpFoco) && visivel(gpFoco)) return;
+  if (!restauraFoco() || !root.contains(gpFoco)) { const el = principal(); if (el) marcaFoco(el, true) }
+}
+setInterval(() => { if (gpFoco) { focoNaTela(); anelFoco() } else if (anelEl && anelEl.style.display !== 'none') anelFoco() }, 120);
 // "voltar": mesma lógica do botão voltar do Android
 function voltar() {
   if ($('.lendafx')) return $('.lendafx').click();
@@ -165,15 +185,20 @@ function padLoop() {
   if (padCaptura) { for (let i = 0; i < gp.buttons.length; i++) { const v = !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)); if (v && !padCapPrev[i]) { padCapPrev = {}; padAtribui(padCaptura, i); break } padCapPrev[i] = v } return }
   const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
   const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-  let dir = b(12) || ay < -.6 ? 'u' : b(13) || ay > .6 ? 'd' : b(14) || ax < -.6 ? 'l' : b(15) || ax > .6 ? 'r' : null;
+  // 13.2: direção em 360°: analógico (qualquer ângulo) ou direcional (com diagonais, apertando dois)
+  let vx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), vy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+  if (!vx && !vy && Math.hypot(ax, ay) > .6) { vx = ax; vy = ay }
+  let dir = null;
+  if (vx || vy) { const ang = Math.atan2(vy, vx), set = Math.round(ang / (Math.PI / 8)); dir = { x: Math.cos(set * Math.PI / 8), y: Math.sin(set * Math.PI / 8), k: 's' + set } }
   const A = ed(0), B = ed(1), ST = ed(9), L1 = ed(4), R1 = ed(5);
   if (A || B || dir) padUsado = true;
   if (emJogo()) { padRep.dir = null; return }   // na partida quem cuida é o laço da própria arena
   if (L1) trocaAba(-1); if (R1) trocaAba(1);
   const now = performance.now();
   if (dir) {
-    if (dir !== padRep.dir) { padRep = { dir, t: now + 380 }; if (!((dir === 'l' || dir === 'r') && ajustaRange(dir === 'r' ? 1 : -1))) navega(dir) }
-    else if (now > padRep.t) { padRep.t = now + 140; if (!((dir === 'l' || dir === 'r') && ajustaRange(dir === 'r' ? 1 : -1))) navega(dir) }
+    const lado = Math.abs(dir.x) > .9 ? (dir.x > 0 ? 1 : -1) : 0;
+    if (dir.k !== padRep.dir) { padRep = { dir: dir.k, t: now + 380 }; if (!(lado && ajustaRange(lado))) navega(dir) }
+    else if (now > padRep.t) { padRep.t = now + 140; if (!(lado && ajustaRange(lado))) navega(dir) }
   } else padRep.dir = null;
   if (A) confirma();
   if (B) voltar();
@@ -387,6 +412,12 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 13.2', d: '01/12/2026', s: [
+    ['Correção: jogadores andando duros', ['Duas causas: quem andava devagar (abaixo de 0,9 m/s) deslizava sem mexer as pernas, e em celulares com menos memória as imagens dos bonecos não cabiam e eles repetiam a mesma pose. Agora a passada começa a 0,35 m/s, as poses de caminhada também são preparadas antes do jogo, e se a memória lotar o jogo passa sozinho para uma pose sim, outra não (as pernas continuam mexendo).']],
+    ['Correção: borda do controle', ['A borda azul não fica mais presa num botão de outra tela (aparecia no canto vazio ao sair de um modo, ou por cima de uma janela aberta). Ao abrir uma janela ou trocar de tela, o foco vai sozinho para a tela nova.']],
+    ['Controle: navegação em 360°', ['O analógico agora navega em qualquer direção, inclusive nas diagonais (o direcional também, apertando dois botões). E a escolha do próximo botão ficou mais precisa: ela mede a distância até a borda de cada botão, então botões de tamanhos diferentes (como TÉCNICO) são acertados de primeira.']],
+    ['Tela inicial na cor do tema', ['Com uma cor de tema escolhida, os cartões dos modos (Draft, Manager, Carreira, Amistoso e Arena) e os ícones dos botões ficam na cor do tema, cada cartão num tom. No tema Clássico voltam as cores originais.']]
+  ] },
   { v: 'Beta 13.1', d: '01/12/2026', s: [
     ['Ícone novo', ['O SoccerDraft 27 ganhou ícone novo: o campo visto de cima, com uma bola redesenhada (gomos, volume e brilho) no círculo central e "SD27" embaixo. Funciona no formato redondo, no quadrado e no adaptável do Android.']]
   ] },
