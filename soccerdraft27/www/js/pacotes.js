@@ -5,11 +5,12 @@ const DR_KEY = 'sd27_draft';
 let colecao = [];               // ids (em P) dos jogadores que você tem
 let colFiltro = 'TODOS', pacPos = 'any', drCarregado = false, drSalvaRq = 0, drWO = null;
 const RAR = ['', 'Bronze', 'Prata', 'Ouro', 'Diamante', 'Preta', 'Lenda'];
-const DESCARTE = { 1: 15, 2: 40, 3: 100, 4: 250, 5: 600, 6: 1500 };
+const DESCARTE = { 1: 15, 2: 40, 3: 100, 4: 250, 5: 600, 6: 25000 };
 const PACOTES = [
-  { id: 'bronze', nome: 'Bronze', preco: 150, n: 3, cor: 't1', odds: [60, 30, 9, 1, 0, 0] },
-  { id: 'prata', nome: 'Prata', preco: 400, n: 4, cor: 't2', odds: [25, 45, 24, 5, 1, 0] },
-  { id: 'ouro', nome: 'Ouro', preco: 900, n: 5, cor: 't3', odds: [0, 30, 45, 19, 5.5, .5], garante: 3 }
+  // 14.0: pacotes mais caros e a Lenda quase impossível: 0,02% por carta só no Ouro (~1 a cada 1.000 pacotes Ouro)
+  { id: 'bronze', nome: 'Bronze', preco: 300, n: 3, cor: 't1', odds: [62, 30, 7.5, .5, 0, 0] },
+  { id: 'prata', nome: 'Prata', preco: 900, n: 4, cor: 't2', odds: [28, 46, 22, 3.6, .4, 0] },
+  { id: 'ouro', nome: 'Ouro', preco: 2400, n: 5, cor: 't3', odds: [0, 34, 46, 17, 2.98, .02], garante: 3 }
 ];
 const POS_PESO = [['GOL', 12], ['DEF', 30], ['MEI', 30], ['ATA', 28]];
 const precoPac = pk => Math.round(pk.preco * (pacPos === 'any' ? 1 : 1.25));
@@ -300,3 +301,114 @@ $('#modal').addEventListener('click', e => {
   // carregar um time salvo: entra no Draft antes, e os jogadores do time vão para a coleção
   $('#homeLoad').onclick = () => { SFX.unlock(); if (MODO !== 'draft') entrarDraft(); showSaved() };
 }
+
+/* =====================================================================
+   14.0 · COLEÇÃO AO LADO DO CAMPO (estilo eFootball)
+   O botão Coleção abre um painel no lugar da coluna da direita, com todas as cartas que NÃO estão no time
+   (titulares e banco não aparecem). Arraste uma carta para uma posição do campo ou do banco; se a posição
+   estiver ocupada, quem estava lá volta para a coleção. Também dá para tocar na carta e depois na posição
+   (é assim com o controle e com o celular em pé). Filtros por posição, ordem e modo de apagar por moedas.
+   ===================================================================== */
+let colSel = null, colOrd = 'estrelas', colApagar = false, colConfirma = null;
+const colAberta = () => document.body.classList.contains('colaberta');
+function abrirColPainel() {
+  document.body.classList.add('colaberta'); const c = $('#colside'); c.hidden = false; colSel = null; colApagar = false;
+  renderColPainel(); c.scrollTop = 0;
+}
+function fecharColPainel() { document.body.classList.remove('colaberta'); $('#colside').hidden = true; colSel = null; colApagar = false; render() }
+function renderColPainel() {
+  const c = $('#colside'); if (!c || c.hidden) return;
+  const oc = ocupado(), ord = { GOL: 0, DEF: 1, MEI: 2, ATA: 3 };
+  let ps = colecao.map(byId).filter(p => p && !oc.has(p.id));
+  const livres = ps.length;
+  if (colFiltro !== 'TODOS') ps = ps.filter(p => p.role === colFiltro);
+  ps.sort(colOrd === 'posicao' ? (a, b) => ord[a.role] - ord[b.role] || b.s - a.s : colOrd === 'nome' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => b.s - a.s || ord[a.role] - ord[b.role]);
+  const fil = ['TODOS', 'GOL', 'DEF', 'MEI', 'ATA'].map(r => `<button class='chip ${colFiltro === r ? 'on' : ''}' data-cpf='${r}'>${r === 'TODOS' ? 'Todos' : r}</button>`).join('');
+  const ords = [['estrelas', '★ Estrelas'], ['posicao', 'Posição'], ['nome', 'Nome']].map(([k, t]) => `<button class='chip ${colOrd === k ? 'on' : ''}' data-cpo='${k}'>${t}</button>`).join('');
+  const sel = colSel != null && byId(colSel);
+  const dica = colApagar ? `<div class='coldica apagar'>🗑️ Modo apagar: toque numa carta para trocar por moedas (toque de novo para confirmar).</div>`
+    : sel ? `<div class='coldica sel'>Agora toque na posição do campo ou do banco onde <b>${esc(sel.name)}</b> vai jogar. <button class='chip' data-cpa='cancela'>Cancelar</button></div>`
+    : `<div class='coldica'>Arraste uma carta para o campo ou o banco, ou toque na carta e depois na posição.</div>`;
+  const cartas = ps.map(p => `<div class='pc ${tier(p.s)} colcard ${colSel === p.id ? 'sel' : ''} ${colConfirma === p.id ? 'conf' : ''}' data-colcard='${p.id}' tabindex='0' role='button'>${colApagar ? `<span class='colmoeda'>${colConfirma === p.id ? 'Apagar?' : '🪙 +' + DESCARTE[Math.min(6, p.s)]}</span>` : ''}<span class='r'>${p.role}</span><span class='ic'>${face(p, kit)}</span><span class='n'>${esc(nomeCarta(p.name, 14))}</span><span class='st'>${stars(p.s)}</span></div>`).join('');
+  c.innerHTML = `<div class='colhead'><b>🗂️ Coleção</b><small>${livres} fora do time · ${colecao.length} no total</small><button class='chip' data-cpa='fechar'>✕ Fechar</button></div>
+   <div class='tac'>${fil}</div><div class='tac colord'>${ords}</div>
+   <div class='tac colacts'><button class='chip on' data-cpa='melhores'>⭐ Escalar os melhores</button><button class='chip' data-cpa='tirar'>↩️ Tirar todos</button><button class='chip' data-pac='abrir'>🛒 Pacotes</button><button class='chip ${colApagar ? 'on' : ''}' data-cpa='apagar'>🗑️ ${colApagar ? 'Sair do modo apagar' : 'Apagar'}</button></div>
+   ${dica}<div class='colgrid'>${cartas || `<p class='lbl' style='grid-column:1/-1;margin:14px 0'>Nenhuma carta livre aqui. Todas estão no time, ou abra um pacote.</p>`}</div>`;
+}
+// coloca a carta da coleção numa posição (campo ou banco); quem estava lá volta para a coleção
+function colocarDaColecao(pid, k) {
+  if (pid == null || !k || !byId(pid)) return;
+  [lineup, bench].forEach(o => Object.keys(o).forEach(x => { if (o[x] === pid) delete o[x] }));
+  (k[0] === 'B' && /^B\d$/.test(k) ? bench : lineup)[k] = pid;
+  colSel = null; justPlaced = k; SFX.card();
+  render(); renderColPainel(); draftSalvaLogo();
+}
+function colApaga(id) {
+  const p = byId(id); if (!p) return;
+  if (colConfirma !== id) { colConfirma = id; SFX.click(); return renderColPainel() }
+  colConfirma = null;
+  const ganho = DESCARTE[Math.min(6, p.s)];
+  colecao = colecao.filter(x => x !== id); naColecao.delete(id);
+  moedas += ganho; salvarMoedas(); draftSalvar(); render(); SFX.coin(); renderColPainel();
+}
+$('#colBtn').onclick = () => { SFX.click(); colFiltro = 'TODOS'; colAberta() ? fecharColPainel() : abrirColPainel() };
+{
+  const _ct = cardTap;
+  cardTap = function (el) { if (colAberta() && colSel != null) return colocarDaColecao(colSel, el.dataset.k); return _ct(el) };
+  const _r = render;
+  render = function () { const r = _r.apply(this, arguments); if (colAberta()) renderColPainel(); return r };
+}
+// cliques e arrastar
+$('#colside').addEventListener('click', e => {
+  const t = e.target, f = t.closest('[data-cpf]'), o = t.closest('[data-cpo]'), a = t.closest('[data-cpa]');
+  if (f) { SFX.click(); colFiltro = f.dataset.cpf; return renderColPainel() }
+  if (o) { SFX.click(); colOrd = o.dataset.cpo; return renderColPainel() }
+  if (a) {
+    SFX.click(); const v = a.dataset.cpa;
+    if (v === 'fechar') return fecharColPainel();
+    if (v === 'cancela') { colSel = null; return renderColPainel() }
+    if (v === 'apagar') { colApagar = !colApagar; colSel = null; colConfirma = null; return renderColPainel() }
+    if (koAtivo()) return msg('Mata-mata em andamento', 'Durante o mata-mata, troque os jogadores arrastando ou tocando nas cartas.');
+    if (v === 'melhores') { escalarMelhores(); render(); return }
+    if (v === 'tirar') { lineup = {}; bench = {}; sel = null; render(); return }
+  }
+  if (t.closest('[data-pac]')) { SFX.click(); return abrirLojaPacotes() }
+  const cc = t.closest('[data-colcard]'); if (!cc || colDrag.moveu) return;
+  const id = +cc.dataset.colcard;
+  if (colApagar) return colApaga(id);
+  SFX.click(); colSel = colSel === id ? null : id; renderColPainel();
+});
+const colDrag = { id: null, x0: 0, y0: 0, ghost: null, moveu: false, pid: null };
+$('#colside').addEventListener('pointerdown', e => {
+  const cc = e.target.closest('[data-colcard]'); if (!cc || colApagar) return;
+  colDrag.id = +cc.dataset.colcard; colDrag.x0 = e.clientX; colDrag.y0 = e.clientY; colDrag.moveu = false; colDrag.pid = e.pointerId; colDrag.el = cc;
+});
+window.addEventListener('pointermove', e => {
+  if (colDrag.id == null || e.pointerId !== colDrag.pid) return;
+  const dx = e.clientX - colDrag.x0, dy = e.clientY - colDrag.y0;
+  if (!colDrag.moveu) {
+    if (Math.hypot(dx, dy) < 9) return;
+    colDrag.moveu = true;
+    const r = colDrag.el.getBoundingClientRect(), g = colDrag.el.cloneNode(true);
+    g.classList.add('colghost'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px'; document.body.appendChild(g); colDrag.ghost = g; colDrag.w = r.width; colDrag.h = r.height;
+    colDrag.el.classList.add('arrastando'); SFX.click();
+  }
+  e.preventDefault();
+  colDrag.ghost.style.transform = `translate(${e.clientX - colDrag.w / 2}px,${e.clientY - colDrag.h * .6}px) rotate(-4deg) scale(1.06)`;
+  document.querySelectorAll('.colalvo').forEach(x => x.classList.remove('colalvo'));
+  colDrag.ghost.style.display = 'none'; const alvo = document.elementFromPoint(e.clientX, e.clientY); colDrag.ghost.style.display = '';
+  const sl = alvo && alvo.closest('#pitch [data-k],#bench [data-k]'); if (sl) sl.classList.add('colalvo');
+}, { passive: false });
+const colFimDrag = e => {
+  if (colDrag.id == null || (e && e.pointerId !== colDrag.pid)) return;
+  const id = colDrag.id, moveu = colDrag.moveu;
+  document.querySelectorAll('.colalvo').forEach(x => x.classList.remove('colalvo'));
+  if (colDrag.ghost) colDrag.ghost.remove(); if (colDrag.el) colDrag.el.classList.remove('arrastando');
+  colDrag.id = null; colDrag.ghost = null;
+  if (moveu && e && e.type === 'pointerup') {
+    const alvo = document.elementFromPoint(e.clientX, e.clientY), sl = alvo && alvo.closest('#pitch [data-k],#bench [data-k]');
+    if (sl) colocarDaColecao(id, sl.dataset.k);
+  }
+  setTimeout(() => { colDrag.moveu = false }, 0);
+};
+window.addEventListener('pointerup', colFimDrag); window.addEventListener('pointercancel', colFimDrag);

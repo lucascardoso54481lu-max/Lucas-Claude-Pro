@@ -464,6 +464,9 @@
       st.tk = sAt(at.def); st.dr = sAt(at.dri);
       st.forca += (at.fis - 60) * .003;
     }
+    // 14.0: a Lenda (6 estrelas) é absurda: mais rápida, quase não erra passe nem chute, dribla e desarma
+    // como ninguém, ganha as divididas e lê o jogo melhor
+    if ((p.s || 0) >= 6) { st.spd *= 1.12; st.passErr *= .45; st.shotErr *= .4; st.tk += 1.2; st.dr += 1.6; st.forca += .12; st.iq += .15; st.lenda = true }
     return st;
   };
   function create(o) {

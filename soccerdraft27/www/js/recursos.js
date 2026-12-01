@@ -30,7 +30,7 @@ window.addEventListener('gamepaddisconnected', () => { if (!padLista().length) {
 setInterval(() => { const l = padLista(); if (l.length && !padConectado) padNovo(l[0].id) }, 1500);
 
 /* ----- navegação nos menus (setas/direcional/analógico, A confirma, B volta) ----- */
-const FOCAVEIS = 'button:not([disabled]):not([hidden]),.pc[data-k],.slot[data-k],.pc[data-mk],.slot[data-mk],.pk,input[type=range],select,input[type=text],.modecard,[data-colpick],label.chip';
+const FOCAVEIS = 'button:not([disabled]):not([hidden]),.pc[data-k],.slot[data-k],[data-mk],.pk,input[type=range],select,input[type=text],.modecard,[data-colpick],[data-colcard],label.chip';   // 14.0: [data-mk] inteiro (não relacionados do Manager) e cartas da coleção
 function camadaAtiva() {
   if ($('.lendafx')) return $('.lendafx');
   if ($('#splash')) return null;
@@ -89,6 +89,8 @@ function navega(dir) {
   const els = focaveis(root); if (!els.length) return;
   if ((!gpFoco || !gpFoco.isConnected || !root.contains(gpFoco)) && restauraFoco() && els.includes(gpFoco)) { }
   else if (!gpFoco || !gpFoco.isConnected || !els.includes(gpFoco)) { marcaFoco(els[0]); return }
+  // o botão focado saiu da tela (rolou ou ficou atrás da barra): recomeça do visível mais perto do meio da tela
+  if (coberto(gpFoco)) { const vis = els.filter(e => !coberto(e)); let bs = 1e9, el = null; vis.forEach(e => { const b = e.getBoundingClientRect(), d = Math.hypot(b.left + b.width / 2 - innerWidth / 2, b.top + b.height / 2 - innerHeight / 2); if (d < bs) { bs = d; el = e } }); if (el) { marcaFoco(el); SFX.click(); return } }
   const V = typeof dir === 'string' ? { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[dir] : [dir.x, dir.y];
   const m = Math.hypot(V[0], V[1]) || 1, ux = V[0] / m, uy = V[1] / m;
   const a = gpFoco.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
@@ -143,11 +145,16 @@ function trocaAba(d) {
 }
 /* ----- 12.3: anel de foco por cima da tela, no formato do botão (os botões inclinados cortavam a borda) ----- */
 let anelEl = null;
+// 14.0: o botão está escondido atrás de outra coisa (ex.: rolou para baixo da barra superior do Draft)?
+function coberto(el) {
+  const r = el.getBoundingClientRect(), pts = [[.5, .5], [.2, .3], [.8, .7]];
+  return pts.every(([fx, fy]) => { const x = r.left + r.width * fx, y = r.top + r.height * fy; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true; const h = document.elementFromPoint(x, y); return h && !el.contains(h) && !h.contains(el) && h.id !== 'gpanel' });
+}
 function anelFoco() {
   if (!anelEl) { anelEl = document.createElement('div'); anelEl.id = 'gpanel'; anelEl.innerHTML = `<svg><polygon/></svg>`; document.body.appendChild(anelEl) }
   const el = gpFoco, root = camadaAtiva();
   // 13.2: só mostra se o botão focado está na tela ativa agora (antes ficava preso em botão de outra tela)
-  if (!el || !el.isConnected || !root || !root.contains(el) || !visivel(el)) { anelEl.style.display = 'none'; return }
+  if (!el || !el.isConnected || !root || !root.contains(el) || !visivel(el) || coberto(el)) { anelEl.style.display = 'none'; return }
   const r = el.getBoundingClientRect(), cs = getComputedStyle(el), m = /polygon\(\s*([\d.]+)px/.exec(cs.clipPath || '');
   const pad = 3, k = m ? +m[1] : 0, w = r.width, h = r.height;
   anelEl.style.display = 'block';
@@ -412,6 +419,12 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 14.0', d: '01/12/2026', s: [
+    ['Coleção nova no Draft', ['O botão Coleção agora abre um painel ao lado do campo, com todas as suas cartas que não estão no time (titulares e banco não aparecem), como no eFootball. Filtre por posição e ordene por estrelas, posição ou nome.', 'Arraste uma carta direto para uma posição do campo ou do banco. Se a posição estiver ocupada, quem estava lá volta para a coleção. Também dá para tocar na carta e depois na posição (assim funciona com o controle e com o celular em pé). O modo Apagar troca cartas por moedas.']],
+    ['Lenda: a coisa mais rara do jogo', ['Os pacotes ficaram mais caros (Bronze 300, Prata 900, Ouro 2.400) e a Lenda só sai no Pacote Ouro, com 0,02% por carta: em média, uma a cada mil pacotes Ouro. Apagar uma Lenda vale 25.000 moedas.', 'E a Lenda ganhou um buff de verdade em campo: mais rápida, quase não erra passe nem chute, dribla e desarma como ninguém e ganha as divididas.']],
+    ['Controle', ['Correção: com o controle não dava para chegar nos não relacionados do Elenco do Manager. Agora dá, e nas cartas da Coleção do Draft também. A borda do controle não aparece mais por cima da barra superior quando o botão rola para baixo dela.']],
+    ['Tela inicial', ['Com uma cor de tema, todos os cartões dos modos ficam na mesma cor. Os nomes dos desenvolvedores ficam na cor do tema.']]
+  ] },
   { v: 'Beta 13.3', d: '01/12/2026', s: [
     ['Escudo novo no menu', ['O menu inicial ganhou escudo novo: um emblema redondo com SOCCERDRAFT em arco, a bola redesenhada, o 27 e estrelas. O anel, o 27 e as estrelas ficam na cor do tema escolhido, com brilho neon (no Clássico, verde).']]
   ] },
