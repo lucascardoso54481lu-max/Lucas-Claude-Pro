@@ -275,8 +275,10 @@ function crPlay(mode) {
   else if (mode === 'live') showLive();
   else { SFX.whistle(); const u = new Set(); play(u); opp.res.usedIds = [...u]; if (opp.res.gm > opp.res.go) SFX.goal(true); else SFX.whistleEnd(); lgQuick() }
 }
-function crAfterMatch() {
-  const r = opp.res, oi = lgCtx.oi, f = crFixture(), J = CR.jog, me = crMe(), nome = me.nome, xiUser = Object.values(crXI());
+// 12.1: o pós-jogo virou duas partes: crProcessa (tabela, nota, XP, calendário) e a tela.
+// A simulação pelo calendário usa só a primeira.
+function crProcessa(r, oi, f) {
+  const J = CR.jog, me = crMe(), nome = me.nome, xiUser = Object.values(crXI());
   const pen = r.pen, won = r.gm > r.go || (r.gm === r.go && !!pen && pen.w === 1), emp = r.gm === r.go && !pen, cs = r.cs;
   let g = 0, a = 0, nota;
   if (cs) {
@@ -319,16 +321,21 @@ function crAfterMatch() {
   const camp = emCR(() => mdConquistasHTML());
   if (CR.done && CR.fimFeito !== CR.season) crFimTemporada();
   crSave();
-  mgDevolve(); lgCtx = null; close(); crTab = 'jogador'; crRender();
-  SFX.coin();
-  if (camp) SFX.goal(true);
-  const ln = [`${camp}${won ? '🏆 Vitória' : emp ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}${pen ? ` (pênaltis ${pen.me}–${pen.op})` : ''}`, `⭐ Sua nota: <b>${crNota(nota)}</b>${g ? ` · ⚽ ${g} gol${g > 1 ? 's' : ''}` : ''}${a ? ` · 🎯 ${a} assistência${a > 1 ? 's' : ''}` : ''}`];
+  const ln = [`${won ? '🏆 Vitória' : emp ? '🤝 Empate' : '😕 Derrota'} · ${r.gm} x ${r.go}${pen ? ` (pênaltis ${pen.me}–${pen.op})` : ''}`, `⭐ Sua nota: <b>${crNota(nota)}</b>${g ? ` · ⚽ ${g} gol${g > 1 ? 's' : ''}` : ''}${a ? ` · 🎯 ${a} assistência${a > 1 ? 's' : ''}` : ''}`];
   if (cs) ln.push(`<small style='color:var(--mut)'>Passes certos ${cs.passOk}/${cs.passes} · chutes ${cs.chutes} · desarmes ${cs.desarmes}</small>`);
   const gtxt = Object.entries(ganhos).map(([k, n]) => `${CR_AT.find(a => a[0] === k)[1]} +${n}`).join(' · ');
   ln.push(`✨ +${ganho} XP${gtxt ? ` · ${gtxt}` : ''}${subiu > 0 ? ` · <b style='color:#4ade80'>Geral subiu para ${J.ovr}!</b>` : ''}`);
   if (f.copa && !won && (f.ko || CR.copas[f.copa].fora.includes(CR.user))) ln.push(`❌ Fim da linha na ${esc(MD.copa(f.copa).nome)}.`);
   if (CR.done) ln.push(`🏁 Fim da temporada! Veja as propostas na aba Jogador.<div class='lbl' style='margin:10px 0 4px;text-align:left'>🏅 Prêmios da temporada ${CR.premios[0].s}</div>${crPremiosHTML(CR.premios[0])}`);
-  msg('Pós-jogo', ln.join('<br>'));
+  return { ln, camp, won, nota, g, a };
+}
+function crAfterMatch() {
+  const r = opp.res, oi = lgCtx.oi, f = crFixture();
+  const x = crProcessa(r, oi, f);
+  mgDevolve(); lgCtx = null; close(); crTab = 'jogador'; crRender();
+  SFX.coin();
+  if (x.camp) SFX.goal(true);
+  msg(x.camp ? '🏆 Campeão!' : 'Pós-jogo', x.camp + x.ln.join('<br>'));
 }
 // jogos de cada jogador: soma 1 para os 11 do time que entrou em campo
 function crConta(cid) { const c = mgClub(cid), xi = mgMelhorXI(c, c.form); Object.values(xi).forEach(id => { const p = mgPl(id); if (p) p.j = (p.j || 0) + 1 }) }
@@ -449,7 +456,7 @@ function crNovaTemporada(destino) {
 /* ----- telas ----- */
 function crHeader() {
   const c = crClube(), J = CR.jog, f = CR.user >= 0 ? crFixture() : null;
-  const tabs = [['jogador', '👤 Jogador'], ['temporada', '🏆 Temporada'], ['copas', '🌟 Copas'], ['mundo', '🌍 Mundo'], ['visual', '🎨 Visual']];
+  const tabs = [['jogador', '👤 Jogador'], ['temporada', '🏆 Temporada'], ['torneios', '🌟 Torneios'], ['calendario', '📅 Calendário'], ['visual', '🎨 Visual']];
   return `<div class='mgtop'><button class='icbtn' data-c='home' title='Tela inicial'>🏠</button><div class='mgid'>${crCarta(J, c ? c.kit : null, 'mini')}<div><b>${esc(J.nome)} · ${J.num}</b><small>${CR_POSN[J.pos]} · ${J.idade} anos · ${c ? esc(c.name) + ' · ' + esc(MD.liga(c.lg).curto) : 'sem clube'} · temporada ${CR.season}</small></div></div>${admin ? `<button class='icbtn' data-md='admin' title='Teste do mundo'>🛠️</button>` : ''}${f ? `<button class='chip on mgnext' data-c='tab' data-v='temporada'>⚽ Próximo jogo</button>` : ''}</div>
   <div class='tac mgtabs'>${tabs.map(([k, t]) => `<button class='chip ${crTab === k ? 'on' : ''}' data-c='tab' data-v='${k}'>${t}</button>`).join('')}</div>`;
 }
@@ -462,7 +469,7 @@ function crRender() {
   if (crTab === 'visual' && !CRW) CRW = { ...CR.jog };
   if (crTab !== 'visual') CRW = null;
   let h = `<div class='lgw'>` + crHeader();
-  h += ({ jogador: crTelaJogador, temporada: crTelaTemporada, copas: () => emCR(() => mdTelaCopas('c')), mundo: () => emCR(() => mdMundoHTML('c')), visual: () => crEditorHTML(true) }[crTab] || crTelaJogador)();
+  h += ({ jogador: crTelaJogador, temporada: crTelaTemporada, torneios: () => emCR(() => mdTorneiosHTML('c')), copas: () => emCR(() => mdTorneiosHTML('c')), mundo: () => emCR(() => mdTorneiosHTML('c')), calendario: () => emCR(() => mdCalTela()), visual: () => crEditorHTML(true) }[crTab] || crTelaJogador)();
   const sc = M.dataset.tab === 'c' + crTab ? M.scrollTop : 0;
   M.innerHTML = h + `</div>`; M.dataset.tab = 'c' + crTab; M.scrollTop = sc;
   if (crTab === 'visual') crLigaEditor(true);
@@ -512,7 +519,7 @@ function crTelaTemporada() {
       <div class='modes'><button class='chip play wide' data-c='jogar' data-v='play'>🏃 Jogar com meu jogador</button><button class='chip on' data-c='jogar' data-v='quick'>⚡ Simular</button></div></div>`;
     } else if (MG.done) h += mdResumoHTML() + `<div class='card2'><button class='chip on' data-c='tab' data-v='jogador' style='width:100%'>📨 Ver propostas e seguir carreira</button></div>`;
     if (MG.last.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Última rodada da liga</div>${MG.last.map(x => mdLinhaJogo(x, x[0] === MG.user || x[1] === MG.user)).join('')}</div>`;
-    h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${mdArtHTML(L.art, 10)}</div>` + mdCalendarioHTML();
+    h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${mdArtHTML(L.art, 10)}</div>`;
     h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>${esc(lg.nome)} · ${MG.fmt === 'completa' ? 'turno e returno' : 'turno único'} · rodada ${L.r}/${L.fx.length}</div>${mdTabelaHTML(lu)}</div></div></div>`;
     return h;
   });

@@ -1,4 +1,4 @@
-const VERSAO='Beta 12.0';
+const VERSAO='Beta 12.1';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -649,7 +649,7 @@ function lgEndLeague(){
  L.champ=f.w;L.phase='out';L.elim=`Você terminou em ${pos}º e ficou fora do mata-mata.`;
 }
 function lgTableHTML(){
- const rows=lgTable().map((r,n)=>`<tr class='${r.i==0?'me':''}${n<4?' q':''}'><td>${n+1}</td><td class='tn'><span class='mj' style='background:linear-gradient(135deg,${r.t.kit.a} 50%,${r.t.kit.b} 50%)'></span>${esc(r.t.name)}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.sg>0?'+':''}${r.sg}</td><td><b>${r.p}</b></td></tr>`).join('');
+ const rows=lgTable().map((r,n)=>`<tr class='${r.i==0?'me':''}${n<4?' q':''}'><td>${n+1}</td><td class='tn'>${r.t.crest?ID.escudoSVG(r.t.crest,'escudo mini'):`<span class='mj' style='background:linear-gradient(135deg,${r.t.kit.a} 50%,${r.t.kit.b} 50%)'></span>`}${esc(r.t.name)}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.sg>0?'+':''}${r.sg}</td><td><b>${r.p}</b></td></tr>`).join('');
  return `<div class='tw'><table class='lt'><tr><th>#</th><th style='text-align:left'>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>Pts</th></tr>${rows}</table></div>`;
 }
 function lgFinish(){

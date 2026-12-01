@@ -562,7 +562,7 @@ $('#mgr').addEventListener('click', e => {
   SFX.click();
   if (a === 'pais') { mdVer.pais = v; mdVer.liga = null }
   else if (a === 'liga') mdVer.liga = v;
-  else if (a === 'copa') { mdVer.copa = v; if (MODO === 'carreira') crTab = 'copas'; else mgTab = 'copas' }
+  else if (a === 'copa') { mdVer.copa = v; mdVer.tor = 'copas'; if (MODO === 'carreira') crTab = 'torneios'; else mgTab = 'torneios' }
   else if (a === 'sub') mdVer.sub = v;
   else if (a === 'admin') return mdAdmin();
   if (MODO === 'carreira') crRender(); else mgRender();
@@ -596,3 +596,204 @@ $('#modal').addEventListener('click', e => {
   if (MODO === 'carreira') { if (CR.done && !CR.propostas) crFimTemporada(); crSave(); close(); crRender() }
   else { mgSave(); close(); mgRender() }
 });
+
+/* =====================================================================
+   12.1 · TORNEIOS (copas + ligas do mundo no mesmo lugar) e CALENDÁRIO no estilo FIFA/PES
+   O calendário mostra o mês em grade (seg a dom) com os seus jogos: escudo do adversário, casa/fora,
+   resultado dos que já foram. Tocando num dia: detalhes, jogar, ou simular até ali.
+   A simulação pelo calendário usa o mesmo pós-jogo das partidas (prêmios, cartinhas, nota, XP).
+   ===================================================================== */
+const MD_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const MD_DS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+function mdTorneiosHTML(A) {
+  const t = mdVer.tor || 'copas';
+  const topo = `<div class='card2'><div class='tac'><button class='chip ${t === 'copas' ? 'on' : ''}' data-md='tor' data-v='copas'>🌟 Copas continentais</button><button class='chip ${t === 'ligas' ? 'on' : ''}' data-md='tor' data-v='ligas'>🌍 Ligas do mundo</button></div></div>`;
+  return topo + (t === 'ligas' ? mdMundoHTML(A) : mdTelaCopas(A));
+}
+// data de cada evento do calendário: liga aos sábados, copa às quartas, a partir de agosto
+function mdDatas() {
+  const Y = 2025 + MG.season;
+  let d = new Date(Y, 7, 8);
+  return MG.cal.map(ev => {
+    const x = new Date(d); const wd = ev.t === 'C' ? 3 : 6;
+    while (x.getDay() !== wd) x.setDate(x.getDate() + 1);
+    d = new Date(x); d.setDate(d.getDate() + 1);
+    return x;
+  });
+}
+const mdChaveDia = x => x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate();
+// o que o usuário tem num evento do calendário (passado, atual ou futuro)
+function mdInfo(k) {
+  const ev = MG.cal[k], u = MG.user; if (!ev) return null;
+  const feito = k < MG.ci, x = MG.meus && MG.meus[k];
+  if (feito && !x) return null;
+  const vs = id => ({ oi: id });
+  if (ev.t === 'L') {
+    const lu = mdUserLg(), L = MG.ligas[lu], p = L.fx[ev.i] && L.fx[ev.i].find(q => q.includes(u)); if (!p) return null;
+    return { k, ev, comp: 'L', oi: p[0] === u ? p[1] : p[0], casa: p[0] === u, nome: `${MD.liga(lu).curto} · Rodada ${ev.i + 1}`, x, feito };
+  }
+  if (ev.t === 'C') {
+    const cp = DADOS.copas.find(c => MG.copas[c.id].ids.includes(u)); if (!cp) return null;
+    const C = MG.copas[cp.id], nome = `${cp.curto} · ${MD_FASES[ev.d]}`;
+    if (feito) return { k, ev, comp: 'C', copa: cp.id, oi: x[0] === u ? x[1] : x[0], casa: x[0] === u, nome, x, feito };
+    if (C.fora.includes(u)) return null;
+    if (ev.d < 3 || C.d === ev.d) { const p = mdJogosCopa(C, ev.d).find(q => q.includes(u)); if (p) return { k, ev, comp: 'C', copa: cp.id, oi: p[0] === u ? p[1] : p[0], casa: p[0] === u, neutro: ev.d === 5, nome, feito } }
+    return { k, ev, comp: 'C', copa: cp.id, oi: null, nome, feito };
+  }
+  if (feito) return { k, ev, comp: 'M', oi: x[0] === u ? x[1] : x[0], casa: true, neutro: true, nome: DADOS.mundial.nome, x, feito };
+  const cont = DADOS.copas.find(c => c.tipo === 'principal' && MG.copas[c.id].ids.includes(u));
+  if (!cont || MG.copas[cont.id].fora.includes(u)) return null;
+  const f = mdJogoDoUser(ev);
+  return { k, ev, comp: 'M', oi: f ? f.oi : null, casa: true, neutro: true, nome: `${DADOS.mundial.nome} · Final`, feito, cond: !f };
+}
+function mdResTxt(x) { const u = MG.user, eu = x[0] === u ? 0 : 1, a = x[2 + eu], b = x[3 - eu], w = mdVence(x); return { a, b, cls: w === u ? 'v' : w == null ? 'e' : 'd', pen: x[4] ? ` (${x[4][eu]}–${x[4][1 - eu]} pên.)` : '' } }
+function mdCalTela() {
+  if (MG.user < 0) return '';
+  const dts = mdDatas(), infos = MG.cal.map((_, k) => mdInfo(k)), porDia = {};
+  dts.forEach((d, k) => { (porDia[mdChaveDia(d)] = porDia[mdChaveDia(d)] || []).push(k) });
+  const atual = Math.min(MG.ci, MG.cal.length - 1);
+  if (mdVer.calS !== MG.season || mdVer.k == null) { mdVer.calS = MG.season; mdVer.k = atual; mdVer.mes = null }
+  const dk = dts[mdVer.k] || dts[atual];
+  if (mdVer.mes == null) mdVer.mes = dk.getFullYear() * 12 + dk.getMonth();
+  const m0 = dts[0].getFullYear() * 12 + dts[0].getMonth(), m1 = dts[dts.length - 1].getFullYear() * 12 + dts[dts.length - 1].getMonth();
+  mdVer.mes = Math.max(m0, Math.min(m1, mdVer.mes));
+  const ano = Math.floor(mdVer.mes / 12), mes = mdVer.mes % 12, ini = new Date(ano, mes, 1), dias = new Date(ano, mes + 1, 0).getDate(), off = (ini.getDay() + 6) % 7;
+  let cel = '';
+  for (let i = 0; i < off; i++) cel += `<div class='mdcd vazio'></div>`;
+  for (let dia = 1; dia <= dias; dia++) {
+    const ks = porDia[ano * 10000 + (mes + 1) * 100 + dia] || [];
+    let inner = `<span class='mdcn'>${dia}</span>`, cls = '', k = null;
+    ks.forEach(kk => {
+      const I = infos[kk];
+      if (!I) { if (MG.cal[kk].t !== 'L') { inner += `<span class='mdcx'>🌟</span>`; cls += ' outros' } return }
+      k = kk; cls += ' jogo c' + I.comp;
+      if (kk === MG.ci && !MG.done) cls += ' agora';
+      if (I.feito) { const r = mdResTxt(I.x); cls += ' r' + r.cls; inner += `${mdEsc(MG.clubs[I.oi])}<b class='mdcs'>${r.a}-${r.b}</b>` }
+      else inner += (I.oi != null ? mdEsc(MG.clubs[I.oi]) : `<span class='mdcq'>?</span>`) + `<small>${I.neutro ? 'N' : I.casa ? 'C' : 'F'}</small>`;
+    });
+    if (k === mdVer.k) cls += ' sel';
+    cel += `<div class='mdcd${cls}' ${k != null ? `data-md='dia' data-v='${k}'` : ''}>${inner}</div>`;
+  }
+  // detalhe do dia escolhido
+  const I = infos[mdVer.k], dsel = dts[mdVer.k];
+  let det = `<div class='lbl' style='margin:0 0 6px;text-align:left'>📅 ${MD_DS[(dsel.getDay() + 6) % 7]}, ${dsel.getDate()} de ${MD_MESES[dsel.getMonth()]} de ${dsel.getFullYear()}</div>`;
+  if (!I) det += `<div class='ev'>Sem jogo seu neste dia${MG.cal[mdVer.k].t === 'C' ? ' (rodada das copas continentais)' : ''}.</div>`;
+  else {
+    const o = I.oi != null ? MG.clubs[I.oi] : null, u = MG.clubs[MG.user];
+    det += `<div class='mdcomp c${I.comp}'>${I.comp === 'L' ? '🏆' : I.comp === 'C' ? MD.copa(I.copa).icone : DADOS.mundial.icone} ${esc(I.nome)}${I.neutro ? ' · campo neutro' : o ? (I.casa ? ' · em casa' : ' · fora') : ''}</div>`;
+    if (I.feito) det += mdLinhaJogo(I.x, true);
+    else if (o) det += `<div class='vs'><div class='tm'>${mgCrest(u, 'vsb')}<b>${esc(u.name)}</b></div><div class='vsx'>VS</div><div class='tm'>${mgCrest(o, 'vsb')}<b>${esc(o.name)}</b><span>${esc(MD.liga(o.lg) ? MD.liga(o.lg).curto : '')} · ${mdForca(o).toFixed(1)} ★</span></div></div>`;
+    else det += `<div class='ev'>${I.cond ? `Só se o seu clube for campeão da copa continental principal.` : 'Adversário a definir pelos resultados das fases anteriores.'}</div>`;
+    if (!I.feito && !MG.done) {
+      if (mdVer.k === MG.ci) det += `<div class='modes'><button class='chip play wide' data-md='jogar' data-v='play'>${MODO === 'carreira' ? '🏃 Jogar com meu jogador' : '🎮 Jogar a partida'}</button>${MODO === 'carreira' ? '' : `<button class='chip on' data-md='jogar' data-v='live'>📺 Assistir</button>`}<button class='chip on' data-md='jogar' data-v='quick'>⚡ Simular</button></div>`;
+      else det += `<div class='acts' style='flex-wrap:wrap'><button class='chip on' data-md='simate' data-v='${mdVer.k}' style='flex-basis:100%'>⏩ Simular até este jogo</button><button class='chip' data-md='simate' data-v='${mdVer.k + 1}' style='flex-basis:100%'>⏭️ Simular este jogo também</button></div>`;
+    }
+  }
+  // agenda à direita: próximos e últimos (como no PES)
+  const prox = infos.filter(I => I && !I.feito).slice(0, 5), ult = infos.filter(I => I && I.feito).slice(-5).reverse();
+  const linhaAg = I => { const d = dts[I.k], o = I.oi != null ? MG.clubs[I.oi] : null; let r = ''; if (I.feito) { const t = mdResTxt(I.x); r = `<b class='mdag ${t.cls}'>${t.a}-${t.b}${t.pen}</b>` } return `<div class='mdagl ${I.k === MG.ci && !MG.done ? 'agora' : ''}' data-md='dia' data-v='${I.k}'><span class='mdagd'>${d.getDate()}/${d.getMonth() + 1}</span><span class='mdagc c${I.comp}'></span>${o ? mdEsc(o) : '<span class="mdcq">?</span>'}<span class='nm'>${o ? esc(o.name) : 'A definir'}<small>${esc(I.nome)}${o ? (I.neutro ? ' · neutro' : I.casa ? ' · casa' : ' · fora') : ''}</small></span>${r}</div>` };
+  const fim = MG.done ? '' : `<div class='acts' style='flex-wrap:wrap'><button class='chip on' data-md='simprox' style='flex-basis:100%'>⏭️ Simular o próximo jogo</button><button class='chip' data-md='simfim' style='flex-basis:100%'>${mdVer.conf ? 'Toque de novo para simular a temporada' : '🏁 Simular até o fim da temporada'}</button></div>`;
+  return `<div class='lgcols'><div class='lgc'><div class='card2 mdcal2'>
+    <div class='mdmes'><button class='icbtn' data-md='mes' data-v='-1' ${mdVer.mes <= m0 ? 'disabled' : ''}>‹</button><b>${MD_MESES[mes]} ${ano}</b><button class='icbtn' data-md='mes' data-v='1' ${mdVer.mes >= m1 ? 'disabled' : ''}>›</button></div>
+    <div class='mdgrid'>${MD_DS.map(d => `<div class='mdcw'>${d}</div>`).join('')}${cel}</div>
+    <div class='zleg'><span class='zl zs'>Liga</span><span class='zl zc'>Copa</span><span class='zl zm'>Supertaça</span><span>C casa · F fora · N neutro</span></div></div>
+    <div class='card2'>${det}</div></div>
+   <div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>⏭️ Próximos jogos</div>${prox.length ? prox.map(linhaAg).join('') : `<div class='ev'>${MG.done ? 'Temporada encerrada.' : 'Nenhum jogo marcado.'}</div>`}${fim}</div>
+    <div class='card2'><div class='lbl' style='margin:0 0 6px'>✅ Últimos resultados</div>${ult.length ? ult.map(linhaAg).join('') : `<div class='ev'>Nenhum jogo ainda.</div>`}</div></div></div>`;
+}
+// resultado simulado de um jogo do usuário, no mesmo formato do motor (gm, go, ev, pen)
+function mdResUser(f, xi) {
+  const o = MG.clubs[f.oi], ps = xi.map(mgPl).filter(Boolean);
+  const fu = ps.length ? avgOf(ps.map(p => estr(p.ovr))) : 1;
+  const d = fu - mdForca(o) + (f.neutro ? 0 : f.casa ? .15 : -.15);
+  let gm = poisson(Math.max(.3, 1.35 + d * .6)), go = poisson(Math.max(.3, 1.35 - d * .6)), pen = null;
+  if (f.ko && gm === go) {
+    gm += poisson(Math.max(.1, .35 + d * .15)); go += poisson(Math.max(.1, .35 - d * .15));
+    if (gm === go) { const x = 3 + rint(0, 2), w = Math.random() < Math.min(.7, Math.max(.3, .5 + d * .06)); pen = { me: w ? x + 1 : x, op: w ? x : x + 1, w: w ? 1 : 0 } }
+  }
+  const quem = lista => { const w = lista.map(p => ({ GOL: 0, DEF: 1, MEI: 2, ATA: 4 }[p.pos] || 1) * estr(p.ovr)), t = w.reduce((a, b) => a + b, 0) || 1; let r = Math.random() * t; for (let i = 0; i < lista.length; i++) { r -= w[i]; if (r <= 0) return lista[i] } return lista[lista.length - 1] };
+  const ev = [], os = mdXI(o);
+  for (let i = 0; i < gm; i++) if (ps.length) ev.push({ m: rint(1, 90), n: quem(ps).nome, me: true });
+  for (let i = 0; i < go; i++) if (os.length) ev.push({ m: rint(1, 90), n: quem(os).nome, me: false });
+  ev.sort((a, b) => a.m - b.m);
+  return { gm, go, ev, pen };
+}
+// simula os seus jogos até o evento 'alvo' (não incluso) ou até o fim da temporada
+function mdSimCal(alvo) {
+  const car = MODO === 'carreira', W = () => (car ? CR : MG);
+  const linhas = [], camp = [];
+  let n = 0, caixa0 = car ? 0 : mgUser().cash, cart0 = treino.cartas.length, ovr0 = car ? CR.jog.ovr : 0, gols = 0;
+  const nomeT = teamName;
+  while (!W().done && W().ci < alvo && n < 80) {
+    const f = car ? crFixture() : mgFixture(); if (!f) break;
+    let x;
+    if (car) {
+      const r = emCR(() => mdResUser(f, Object.values(crXI())));
+      x = crProcessa(r, f.oi, f); gols += x.g;
+      linhas.push(`${esc(f.label)} · ${r.gm} x ${r.go} ${esc(CR.clubs[f.oi].name)}${r.pen ? ` (pên. ${r.pen.me}–${r.pen.op})` : ''} · nota ${crNota(x.nota)}${x.g ? ' · ⚽' + x.g : ''}`);
+    } else {
+      mgConsertaXI(); teamName = mgUser().name;
+      const r = mdResUser(f, Object.values(MG.lineup));
+      x = mgProcessa(r, f.oi, f);
+      linhas.push(`${esc(f.label)} · ${r.gm} x ${r.go} ${esc(MG.clubs[f.oi].name)}${r.pen ? ` (pên. ${r.pen.me}–${r.pen.op})` : ''}`);
+    }
+    if (x.camp) camp.push(x.camp);
+    n++;
+  }
+  teamName = nomeT;
+  if (!n) return;
+  const resumo = car ? `⚽ ${gols} gol${gols === 1 ? '' : 's'} · geral ${ovr0} → <b>${CR.jog.ovr}</b>` : `💰 Caixa: ${din(caixa0)} → <b>${din(mgUser().cash)}</b>${treino.cartas.length > cart0 ? ` · 🏋️ +${treino.cartas.length - cart0} cartinhas` : ''}`;
+  if (camp.length) SFX.goal(true); else SFX.coin();
+  mdVer.k = null;
+  msg(camp.length ? '🏆 Campeão!' : `⏩ ${n} jogo${n > 1 ? 's' : ''} simulado${n > 1 ? 's' : ''}`, camp.join('') + `<div class='mdsimres'>${linhas.map(l => `<div class='ev'>${l}</div>`).join('')}</div>` + resumo + (W().done ? `<br>🏁 Fim da temporada! ${car ? 'Veja as propostas na aba Jogador.' : 'Veja o resumo na aba Liga.'}` : ''));
+}
+$('#mgr').addEventListener('click', e => {
+  const b = e.target.closest('[data-md]'); if (!b) return;
+  const a = b.dataset.md, v = b.dataset.v, car = MODO === 'carreira';
+  if (!['tor', 'dia', 'mes', 'simate', 'simprox', 'simfim', 'jogar'].includes(a)) return;
+  e.stopImmediatePropagation();
+  SFX.click();
+  const W = car ? CR : MG, run = fn => car ? emCR(fn) : fn();
+  if (a !== 'simfim') mdVer.conf = 0;
+  if (a === 'tor') mdVer.tor = v;
+  else if (a === 'dia') { mdVer.k = +v; run(() => { const d = mdDatas()[+v]; mdVer.mes = d.getFullYear() * 12 + d.getMonth() }) }
+  else if (a === 'mes') { mdVer.mes += +v }
+  else if (a === 'jogar') return car ? crPlay(v) : mgPlay(v);
+  else if (a === 'simate') { mdSimCal(+v) }
+  else if (a === 'simprox') { mdSimCal(W.ci + 1) }
+  else if (a === 'simfim') { if (!mdVer.conf) mdVer.conf = 1; else { mdVer.conf = 0; mdSimCal(1e9) } }
+  if (car) crRender(); else mgRender();
+}, true);
+
+/* ---------- 12.1: os clubes do mundo como adversários do Draft (mata-mata, Liga + Copa e amistoso) ----------
+   O elenco e a força continuam sorteados como antes; muda o nome, o escudo e o uniforme, que passam a ser
+   de um clube do mundo com força parecida. */
+function mdClubeDraft(alvo, tem) {
+  if (!DADOS) return null;
+  const cand = DADOS.clubes.filter(c => !tem(c.nome) && ID.normNome(c.nome) !== ID.normNome(teamName))
+    .map(c => ({ c, d: Math.abs(Math.max(1, Math.min(5, estr(c.forca + 3))) - alvo) + Math.random() * .7 })).sort((a, b) => a.d - b.d);
+  if (!cand.length) return null;
+  const c = mdClubeDados(cand[0].c, cand[0].c.id);
+  if (c.kit.a === kit.a) c.kit = { a: c.kit.b, b: c.kit.a, pattern: c.kit.pattern };
+  return c;
+}
+{
+  const _mkTeam = mkTeam;
+  mkTeam = function (used) {
+    const t = _mkTeam(used), c = mdClubeDraft(t.avg, n => used.has(n));
+    if (c) { used.add(c.name); Object.assign(t, { name: c.name, kit: { ...c.kit }, crest: c.crest, pal: c.pal }) }
+    return t;
+  };
+  const _koTime = koTime;
+  koTime = function (t, reg) {
+    const x = _koTime(t, reg), c = mdClubeDraft(x.avg, n => reg.temNome(n) && ID.normNome(n) !== ID.normNome(x.name));
+    if (c) { reg.add({ name: c.name, crest: c.crest }); Object.assign(x, { name: c.name, crest: c.crest, pal: c.pal, kit: c.kit }) }
+    return x;
+  };
+  const _mkOpp = mkOpp;
+  mkOpp = function () {
+    _mkOpp();
+    const c = mdClubeDraft(opp.avg, () => false);
+    if (c) Object.assign(opp, { name: c.name, crest: c.crest, pal: c.pal, kit: { ...c.kit } });
+  };
+}

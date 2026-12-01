@@ -432,8 +432,9 @@ function mgPlay(mode) {
   else if (mode === 'play') showPlay();
   else { SFX.whistle(); const u = new Set(); play(u); opp.res.usedIds = [...u]; if (opp.res.gm > opp.res.go) SFX.goal(true); else SFX.whistleEnd(); lgQuick() }
 }
-function mgAfterMatch() {
-  const r = opp.res, oi = lgCtx.oi, f = mgFixture(), pen = r.pen, u = mgUser();
+// 12.1: processamento separado da tela (a simulação pelo calendário usa só esta parte)
+function mgProcessa(r, oi, f) {
+  const pen = r.pen, u = mgUser();
   const won = r.gm > r.go || (r.gm === r.go && !!pen && pen.w === 1);
   const comp = f.comp === 'L' ? 'Manager' : f.comp === 'M' ? DADOS.mundial.nome : MD.copa(f.copa).curto;
   registrarJogoTecnico(r, won, pen, mgClub(oi).name, comp);
@@ -450,8 +451,6 @@ function mgAfterMatch() {
   const caixa = u.cash, lu = mdUserLg();
   mdFechaEvento(x); mdAvanca(); mgSave();
   const entrou = R2(u.cash - caixa);
-  mgDevolve(); lgCtx = null; close(); mgTab = 'liga'; mgRender();
-  SFX.coin();
   const res = r.gm > r.go ? '🏆 Vitória' : r.gm < r.go ? '😕 Derrota' : pen ? (pen.w ? `🏆 Vitória nos pênaltis (${pen.me}–${pen.op})` : `😕 Derrota nos pênaltis (${pen.me}–${pen.op})`) : '🤝 Empate';
   const ln = [`${res} · ${r.gm} x ${r.go}`, `💰 ${f.comp === 'L' ? 'Receita da rodada' : 'Prêmio da copa'}: +${din(Math.max(0, entrou))}${premio ? ` · prêmio por vitória: +${din(premio)}` : ''}`];
   if (won) ln.push(`🏋️ Você ganhou uma cartinha de treino (agora tem ${treino.cartas.length}). Use em Elenco → Treino.`);
@@ -459,8 +458,15 @@ function mgAfterMatch() {
   if (MG.oferta) ln.push(`📨 Proposta recebida por ${esc(mgPl(MG.oferta.pid).nome)}. Veja no Clube.`);
   if (MG.done) ln.push(`🏁 Fim da temporada! Veja o resumo na aba Liga.`);
   const camp = mdConquistasHTML();
-  if (camp) SFX.goal(true);
-  msg(camp ? '🏆 Campeão!' : 'Pós-jogo', camp + ln.join('<br>'));
+  return { ln, camp, won };
+}
+function mgAfterMatch() {
+  const r = opp.res, oi = lgCtx.oi, f = mgFixture();
+  const x = mgProcessa(r, oi, f);
+  mgDevolve(); lgCtx = null; close(); mgTab = 'liga'; mgRender();
+  SFX.coin();
+  if (x.camp) SFX.goal(true);
+  msg(x.camp ? '🏆 Campeão!' : 'Pós-jogo', x.camp + x.ln.join('<br>'));
 }
 {
   const _am = lgAfterMatch;
@@ -482,7 +488,7 @@ function mgAfterMatch() {
 const mgCrest = (c, cls) => ID.escudoSVG(c.crest, 'escudo ' + (cls || 'mini'));
 function mgHeader() {
   const u = mgUser(), f = mgFixture();
-  const tabs = [['clube', '🏟️ Clube'], ['elenco', '📋 Elenco'], ['taticas', '🧠 Táticas'], ['mercado', '💸 Transferências'], ['liga', '🏆 Liga'], ['copas', '🌟 Copas'], ['mundo', '🌍 Mundo']];
+  const tabs = [['clube', '🏟️ Clube'], ['elenco', '📋 Elenco'], ['taticas', '🧠 Táticas'], ['mercado', '💸 Transferências'], ['liga', '🏆 Liga'], ['torneios', '🌟 Torneios'], ['calendario', '📅 Calendário']];
   const lg = MD.liga(mdUserLg());
   return `<div class='mgtop'><button class='icbtn' data-a='home' title='Tela inicial'>🏠</button><div class='mgid'>${mgCrest(u, 'mgcrest')}<div><b>${esc(u.name)}</b><small>Temporada ${MG.season} · ${esc(lg.curto)}${MG.done ? ' · encerrada' : ''} · ${din(u.cash)}</small></div></div>${admin ? `<button class='icbtn' data-md='admin' title='Teste do mundo'>🛠️</button>` : ''}${f ? `<button class='chip on mgnext' data-a='irliga'>⚽ Próximo jogo</button>` : ''}</div>
   <div class='tac mgtabs'>${tabs.map(([k, t]) => `<button class='chip ${mgTab === k ? 'on' : ''}' data-a='tab' data-v='${k}'>${t}</button>`).join('')}</div>`;
@@ -493,7 +499,7 @@ function mgRender() {
   if (!DADOS) return msg('Carregando', 'Os dados do mundo ainda estão carregando. Tente de novo em um instante.');
   const M = $('#mgr'); M.classList.add('open');
   let h = `<div class='lgw'>` + mgHeader();
-  h += ({ clube: mgTelaClube, elenco: mgTelaElenco, taticas: mgTelaTaticas, mercado: mgTelaMercado, liga: mgTelaLiga, copas: () => mdTelaCopas('a'), mundo: () => mdMundoHTML('a') }[mgTab] || mgTelaClube)();
+  h += ({ clube: mgTelaClube, elenco: mgTelaElenco, taticas: mgTelaTaticas, mercado: mgTelaMercado, liga: mgTelaLiga, torneios: () => mdTorneiosHTML('a'), copas: () => mdTorneiosHTML('a'), mundo: () => mdTorneiosHTML('a'), calendario: mdCalTela }[mgTab] || mgTelaClube)();
   const sc = M.dataset.tab === mgTab ? M.scrollTop : 0;
   M.innerHTML = h + `</div>`; M.dataset.tab = mgTab; M.scrollTop = sc;
 }
@@ -626,7 +632,6 @@ function mgTelaLiga() {
   }
   if (MG.last.length) h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>Última rodada da liga</div>${MG.last.map(x => mdLinhaJogo(x, x[0] === MG.user || x[1] === MG.user)).join('')}</div>`;
   h += `<div class='card2'><div class='lbl' style='margin:0 0 6px'>⚽ Artilharia</div>${mdArtHTML(L.art, 10)}</div>`;
-  h += mdCalendarioHTML();
   h += `</div><div class='lgc'><div class='card2'><div class='lbl' style='margin:0 0 6px'>${esc(lg.nome)} · ${MG.fmt === 'completa' ? 'turno e returno' : 'turno único'} · rodada ${L.r}/${L.fx.length}</div>${mdTabelaHTML(lu)}<div class='lbl lgrule'>Vitória 3 · empate 1 · ${lg.acima ? `os ${MD.liga(lg.acima).trocas} primeiros sobem` : 'o primeiro é campeão'}${lg.abaixo ? ` · os ${lg.trocas} últimos caem` : ''}</div></div></div></div>`;
   return h;
 }

@@ -10,7 +10,7 @@ const AM_DEF = [
   ['Racing Dragões', 3.4, '4-2-4'], ['Olímpico Titãs', 3.1, '5-3-2'], ['Alvorada Falcões', 2.8, '4-3-3'],
   ['Ferroviário Trovão', 2.5, '3-4-3'], ['Santa Cruz Capivaras', 2.2, '4-4-2'], ['Vila Nova Pamonha EC', 1.8, '4-2-4']
 ];
-let AM_T = null, AM = { a: 0, b: 1, rec: {} }, amMenu = null;
+let AM_T = null, AM = { a: 0, b: 1, rec: {} }, amMenu = null, amFiltro = null;
 try { const v = JSON.parse(localStorage.getItem(AM_KEY) || 'null'); if (v && typeof v.a === 'number') AM = { rec: {}, ...v } } catch (e) { }
 const amSave = () => { try { localStorage.setItem(AM_KEY, JSON.stringify(AM)) } catch (e) { } };
 
@@ -28,8 +28,14 @@ function amTimes() {
     return AM_DEF.map(([nome, forca, f], i) => {
       const t = ID.novoTime(reg, () => nome);
       const players = slots(f).map((s, k) => ({ id: 90000 + i * 100 + k, fid: 9000 + i * 40 + k, name: uname(), role: s.role, s: Math.max(1, Math.min(5, Math.round(forca + (Math.random() * 1.6 - .8) + (s.role === 'ATA' ? .2 : 0)))) }));
-      return { i, name: t.name, crest: t.crest, kit: t.kit, form: f, forca, players, avg: avgOf(players.map(p => p.s)) };
+      return { i, name: t.name, crest: t.crest, kit: t.kit, form: f, forca, players, avg: avgOf(players.map(p => p.s)), pais: 'CLA' };
     });
+  });
+  // 12.1: os 226 clubes do mundo também entram no amistoso (elenco sorteado com semente fixa por clube)
+  if (typeof DADOS !== 'undefined' && DADOS) DADOS.clubes.forEach(d => {
+    const c = mdClubeDados(d, d.id), f = c.form, forca = Math.round(Math.max(1, Math.min(5, estr(d.forca + 3))) * 10) / 10, i = AM_T.length;
+    const players = amSemente(5000 + d.id, () => slots(f).map((s, k) => ({ id: 200000 + d.id * 20 + k, fid: 20000 + d.id * 20 + k, name: uname(), role: s.role, s: Math.max(1, Math.min(5, Math.round(forca + (Math.random() * 1.6 - .8) + (s.role === 'ATA' ? .2 : 0)))) })));
+    AM_T.push({ i, name: c.name, crest: c.crest, kit: c.kit, form: f, forca, players, avg: avgOf(players.map(p => p.s)), pais: d.liga.slice(0, 3), liga: d.liga });
   });
   return AM_T;
 }
@@ -46,10 +52,14 @@ function amRender() {
   const M = $('#mgr'), T = amTimes();
   if (AM.a === AM.b) AM.b = (AM.a + 1) % T.length;
   const A = T[AM.a], B = T[AM.b];
+  if (!amFiltro) amFiltro = B.pais || 'CLA';
+  const grupos = [['CLA', '⭐ Clássicos SoccerDraft'], ...(typeof DADOS !== 'undefined' && DADOS ? DADOS.paises.map(p => [p.id, p.bandeira + ' ' + p.nome]) : [])];
+  const lista = T.filter(t => (t.pais || 'CLA') === amFiltro).sort((a, b) => (a.liga || '').localeCompare(b.liga || '') || b.forca - a.forca);
   M.innerHTML = `<div class='lgw'><div class='mgtop'><button class='icbtn' data-am='home' title='Tela inicial'>🏠</button><div class='mgid'><div><b>Amistoso</b><small>Escolha os dois times e entre em campo. Não vale pontos.</small></div></div><button class='chip' data-am='sorteia'>🎲 Sortear</button></div>
   <div class='amvs'>${amCartao(A, 'a', 'Seu time')}<div class='amx'>VS</div>${amCartao(B, 'b', 'Adversário')}</div>
   <div class='modes amacts'><button class='chip play wide' data-am='jogar' data-v='play'>🎮 Jogar</button><button class='chip' data-am='jogar' data-v='live'>📺 Assistir</button><button class='chip on' data-am='jogar' data-v='quick'>⚡ Simular</button></div>
-  <div class='amgrid'>${T.map(t => `<button class='amchip ${t.i === AM.a ? 'ea' : t.i === AM.b ? 'eb' : ''}' data-am='pega' data-v='${t.i}' title='${esc(t.name)}'>${ID.escudoSVG(t.crest, 'escudo')}<span>${esc(t.name)}</span><small>${t.forca.toFixed(1)}★</small></button>`).join('')}</div>
+  <div class='card2'><div class='tac amfil'>${grupos.map(([k, n]) => `<button class='chip ${amFiltro === k ? 'on' : ''}' data-am='fil' data-v='${k}'>${n}</button>`).join('')}</div></div>
+  <div class='amgrid'>${lista.map(t => `<button class='amchip ${t.i === AM.a ? 'ea' : t.i === AM.b ? 'eb' : ''}' data-am='pega' data-v='${t.i}' title='${esc(t.name)}'>${ID.escudoSVG(t.crest, 'escudo')}<span>${esc(t.name)}</span><small>${t.liga ? esc(MD.liga(t.liga).curto) + ' · ' : ''}${t.forca.toFixed(1)}★</small></button>`).join('')}</div>
   <p class='lbl' style='margin-top:8px'>Toque num escudo da lista: o primeiro toque troca o seu time, o seguinte troca o adversário.</p></div>`;
   M.classList.add('open');
 }
@@ -82,6 +92,7 @@ $('#mgr').addEventListener('click', e => {
   if (a === 'home') return showHome();
   if (a === 'seta') { const k = b.dataset.l, o = k === 'a' ? 'b' : 'a'; let x = AM[k]; do { x = (x + +v + n) % n } while (x === AM[o]); AM[k] = x; amMenu = null }
   else if (a === 'pega') { const i = +v; if (i === AM.a || i === AM.b) { [AM.a, AM.b] = [AM.b, AM.a] } else if (amMenu !== 'b') { AM.a = i; amMenu = 'b' } else { AM.b = i; amMenu = null } }
+  else if (a === 'fil') { amFiltro = v; return amRender() }
   else if (a === 'sorteia') { AM.a = rint(0, n - 1); do { AM.b = rint(0, n - 1) } while (AM.b === AM.a) }
   else if (a === 'jogar') { amSave(); return amPlay(v) }
   amSave(); amRender();
