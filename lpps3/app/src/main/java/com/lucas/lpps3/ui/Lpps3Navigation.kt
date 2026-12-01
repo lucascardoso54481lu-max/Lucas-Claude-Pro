@@ -45,6 +45,8 @@ fun Lpps3Navigation(
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
+    LaunchedEffect(viewModel) { viewModel.updateNotices.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() } }
+
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { xmbViewModel.setRomFolder(it.toString()) }
     }
@@ -94,6 +96,7 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
                         request.item.id == XmbCatalog.SETTINGS_MIUI -> screen = Screen.Miui
                         request.item.id == XmbCatalog.SETTINGS_MANAGER -> screen = Screen.Manager
+                        request.item.id == XmbCatalog.SETTINGS_SELF_UPDATE -> viewModel.selfUpdate { toast(it) }
                         request.item.id == XmbCatalog.SETTINGS_BACKUP ->
                             createBackup.launch("lpps3-backup-${java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())}.json")
                         request.item.id == XmbCatalog.SETTINGS_RESTORE -> openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))

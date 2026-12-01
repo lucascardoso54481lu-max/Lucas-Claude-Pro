@@ -42,6 +42,8 @@ import com.lucas.lpps3.feature.library.saf.SafRomTree
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import com.swordfish.libretrodroid.ShaderConfig
+import com.swordfish.libretrodroid.Variable
+import com.lucas.lpps3.feature.emulators.cores.CoreCatalog
 import com.swordfish.libretrodroid.VirtualFile
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -100,6 +102,8 @@ class PlayerActivity : ComponentActivity() {
             systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
             savesDirectory = File(filesDir, "saves").apply { mkdirs() }.absolutePath
             saveRAMState = saveFile.takeIf { it.exists() }?.readBytes()
+            // Opções do núcleo (ex.: DS com as telas lado a lado).
+            variables = CoreCatalog.byId(coreId)?.variables.orEmpty().map { (k, v) -> Variable(k, v) }.toTypedArray()
             shader = ShaderConfig.Default
             preferLowLatencyAudio = true
             rumbleEventsEnabled = true

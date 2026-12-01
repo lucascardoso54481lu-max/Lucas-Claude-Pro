@@ -42,4 +42,14 @@ class CoreCatalogTest {
         assertEquals(Fit.Partial, CoreCatalog.byId("mednafen_saturn")!!.fit)
         assertEquals(Fit.Good, CoreCatalog.byId("snes9x")!!.fit)
     }
+
+    // DS na horizontal (telas lado a lado), com as chaves conferidas no código de cada núcleo.
+    @Test fun dsCoresStartSideBySide() {
+        assertEquals(
+            mapOf("melonds_number_of_screen_layouts" to "1", "melonds_screen_layout1" to "left-right"),
+            CoreCatalog.byId("melondsds")!!.variables,
+        )
+        assertEquals(mapOf("melonds_screen_layout" to "Left/Right"), CoreCatalog.byId("melonds")!!.variables)
+        assertEquals(emptyMap<String, String>(), CoreCatalog.byId("snes9x")!!.variables)
+    }
 }

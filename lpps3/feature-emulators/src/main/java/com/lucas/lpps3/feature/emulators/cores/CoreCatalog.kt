@@ -14,6 +14,8 @@ data class CoreDef(
     val fit: Fit,
     val notes: String,
     private val bios: Map<String, List<BiosReq>> = emptyMap(),
+    /** Opções do núcleo passadas ao abrir o jogo (chaves conferidas no código-fonte do núcleo). */
+    val variables: Map<String, String> = emptyMap(),
 ) {
     val url: String = "$BUILDBOT/${id}_libretro_android.so.zip"
     val fileName: String = "${id}_libretro_android.so"
@@ -48,12 +50,14 @@ object CoreCatalog {
             mapOf("GBA" to listOf(BiosReq("gba_bios.bin", false, "Opcional; o mGBA tem BIOS própria"))),
         ),
         CoreDef(
-            "melondsds", "melonDS DS", listOf("NDS"), Fit.Good, "Versão nova do melonDS para libretro, com melhor tela dupla.",
+            "melondsds", "melonDS DS", listOf("NDS"), Fit.Good, "Versão nova do melonDS para libretro. Abre com as duas telas lado a lado (horizontal).",
             mapOf("NDS" to listOf(BiosReq("bios7.bin", false, "Opcional (funciona com BIOS livre)"), BiosReq("bios9.bin", false, "Opcional"), BiosReq("firmware.bin", false, "Opcional"))),
+            variables = mapOf("melonds_number_of_screen_layouts" to "1", "melonds_screen_layout1" to "left-right"),
         ),
         CoreDef(
-            "melonds", "melonDS", listOf("NDS"), Fit.Good, "Núcleo clássico do melonDS.",
+            "melonds", "melonDS", listOf("NDS"), Fit.Good, "Núcleo clássico do melonDS. Abre com as duas telas lado a lado (horizontal).",
             mapOf("NDS" to listOf(BiosReq("bios7.bin", false, "Opcional"), BiosReq("bios9.bin", false, "Opcional"), BiosReq("firmware.bin", false, "Opcional"))),
+            variables = mapOf("melonds_screen_layout" to "Left/Right"),
         ),
         CoreDef("citra", "Citra", listOf("N3DS"), Fit.Partial, "3DS pesado: no Snapdragon 855 só parte dos jogos roda bem. Jogos precisam estar descriptografados. Para mais desempenho, use o app Azahar."),
         CoreDef("mupen64plus_next_gles3", "Mupen64Plus-Next", listOf("N64"), Fit.Good, "O núcleo de N64 mais completo do libretro."),

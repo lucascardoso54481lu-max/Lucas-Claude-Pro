@@ -43,6 +43,7 @@ object XmbCatalog {
     const val SETTINGS_RESCAN = "settings-rescan"
     const val SETTINGS_EMULATORS = "settings-emulators"
     const val SETTINGS_MANAGER = "settings-manager"
+    const val SETTINGS_SELF_UPDATE = "settings-self-update"
     const val EMULATOR_PREFIX = "emu-"
     const val SETTINGS_COLOR = "settings-color"
     const val SETTINGS_SOUNDS = "settings-sounds"
@@ -134,6 +135,7 @@ object XmbCatalog {
         XmbItem(SETTINGS_MIUI, "Assistente da MIUI", "Permissões para a launcher funcionar bem", kind = ItemKind.Setting),
         XmbItem(SETTINGS_BACKUP, "Fazer backup", "Salva favoritos, tempo jogado e configurações", kind = ItemKind.Setting),
         XmbItem(SETTINGS_RESTORE, "Restaurar backup", "Volta um backup salvo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SELF_UPDATE, "Atualizar LPPS3", "Procura a versão nova e atualiza sem perder nada", kind = ItemKind.Setting),
     )
 
     /** Opções de cada configuração que abre um seletor. */
