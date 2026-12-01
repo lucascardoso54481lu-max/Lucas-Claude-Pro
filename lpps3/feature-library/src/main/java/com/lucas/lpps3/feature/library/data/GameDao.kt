@@ -69,6 +69,9 @@ interface GameDao {
         uri: String, favorite: Boolean, playTimeMs: Long, lastPlayedAt: Long?, emulatorOverride: String?, customCover: String?,
     )
 
+    @Query("UPDATE games SET matchedCoverUrl = :url WHERE uri = :uri")
+    suspend fun setMatchedCover(uri: String, url: String?)
+
     @Query("UPDATE games SET emulatorOverride = :id WHERE uri = :uri")
     suspend fun setEmulatorOverride(uri: String, id: String?)
 }

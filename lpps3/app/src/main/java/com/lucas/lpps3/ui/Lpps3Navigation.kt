@@ -91,6 +91,7 @@ fun Lpps3Navigation(
                         request.item.kind == ItemKind.Game -> onLaunchGame(request.item)
                         request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
                         request.item.id == XmbCatalog.SETTINGS_RESCAN -> xmbViewModel.rescan()
+                        request.item.id == XmbCatalog.SETTINGS_COVERS -> xmbViewModel.findCovers()
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()

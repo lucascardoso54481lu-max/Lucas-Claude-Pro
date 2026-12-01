@@ -70,6 +70,16 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun rescan(): String = runCatching { message(repository.rescan()) }.getOrElse { READ_ERROR }
 
+    override suspend fun findCovers(): String = runCatching {
+        val r = repository.matchCovers(all = true) ?: return@runCatching "Não consegui procurar capas."
+        buildString {
+            append("${r.found} capas encontradas")
+            if (r.missing > 0) append(", ${r.missing} jogos sem capa no catálogo")
+            if (r.unavailableSystems > 0) append(". Sem internet ou limite do GitHub em ${r.unavailableSystems} sistemas; tente mais tarde")
+            append(".")
+        }
+    }.getOrElse { "Não consegui procurar capas." }
+
     override fun refresh() = repository.refreshFolderState()
 
     override suspend fun emulatorSummary(): List<SystemEmulatorInfo> {
@@ -129,7 +139,8 @@ class LibraryCatalogSource @Inject constructor(
         systemId = system.name,
         systemName = system.displayName,
         favorite = favorite,
-        coverUri = customCoverUri ?: CoverUrls.boxart(system, fileName),
+        // Capa manual > capa achada pelo nome > tentativa pelo nome exato do arquivo.
+        coverUri = customCoverUri ?: matchedCoverUrl?.ifEmpty { null } ?: CoverUrls.boxart(system, fileName),
         sortTitle = sortTitle,
     )
 }

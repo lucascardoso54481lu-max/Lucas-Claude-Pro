@@ -21,7 +21,9 @@ object LibraryModule {
 
     @Provides @Singleton
     fun provideDatabase(@ApplicationContext context: Context): LibraryDatabase =
-        Room.databaseBuilder(context, LibraryDatabase::class.java, "library.db").build()
+        Room.databaseBuilder(context, LibraryDatabase::class.java, "library.db")
+            .addMigrations(LibraryDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideGameDao(db: LibraryDatabase): GameDao = db.games()
@@ -34,5 +36,8 @@ object LibraryModule {
         @ApplicationContext context: Context,
         dao: GameDao,
         folderStore: RomFolderStore,
-    ): LibraryRepository = LibraryRepository(context, dao, folderStore, LibraryScanner(DaoGameStore(dao)))
+    ): LibraryRepository = LibraryRepository(
+        context, dao, folderStore, LibraryScanner(DaoGameStore(dao)),
+        com.lucas.lpps3.feature.library.covers.CoverService(dao, com.lucas.lpps3.feature.library.covers.ThumbnailIndex(java.io.File(context.filesDir, "thumb-index"))),
+    )
 }

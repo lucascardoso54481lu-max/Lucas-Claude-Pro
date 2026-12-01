@@ -4,12 +4,22 @@ import com.lucas.lpps3.feature.library.domain.GameSystem
 import com.lucas.lpps3.feature.library.domain.TitleCleaner
 import java.net.URLEncoder
 
-/** Capas dos servidores do libretro (grátis, procuradas pelo nome do arquivo). */
+/**
+ * Capas oficiais do libretro, servidas pelo GitHub (repositórios libretro-thumbnails).
+ * O servidor thumbnails.libretro.com respondia 404 (conferido em 2026-12-01).
+ */
 object CoverUrls {
-    private const val BASE = "https://thumbnails.libretro.com"
+    private const val BASE = "https://raw.githubusercontent.com/libretro-thumbnails"
 
-    fun boxart(system: GameSystem, fileName: String): String =
-        "$BASE/${encode(system.libretroPlaylist)}/Named_Boxarts/${encode(TitleCleaner.thumbnailName(fileName))}.png"
+    /** Nome do repositório: o nome da playlist com espaços trocados por "_". */
+    fun repo(system: GameSystem): String = system.libretroPlaylist.replace(' ', '_')
+
+    /** Capa pelo nome exato do arquivo (padrão No-Intro/Redump). */
+    fun boxart(system: GameSystem, fileName: String): String = boxartByName(system, TitleCleaner.thumbnailName(fileName))
+
+    /** Capa por um nome da lista de capas (sem ".png"). */
+    fun boxartByName(system: GameSystem, name: String): String =
+        "$BASE/${repo(system)}/master/Named_Boxarts/${encode(name)}.png"
 
     private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 }

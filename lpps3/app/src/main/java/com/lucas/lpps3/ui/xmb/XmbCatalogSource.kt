@@ -11,6 +11,8 @@ interface XmbCatalogSource {
     /** Pasta escolhida no seletor do Android (uri da árvore). Devolve a mensagem para o usuário. */
     suspend fun setRomFolder(treeUri: String): String
     suspend fun rescan(): String
+    /** Procura de novo a capa de todos os jogos pelo nome. Devolve a mensagem. */
+    suspend fun findCovers(): String = ""
     /** Confere de novo o acesso à pasta (ao voltar para o app). */
     fun refresh()
 

@@ -42,6 +42,7 @@ data class CatalogInput(
 object XmbCatalog {
     const val SETTINGS_ROM_FOLDER = "settings-rom-folder"
     const val SETTINGS_RESCAN = "settings-rescan"
+    const val SETTINGS_COVERS = "settings-covers"
     const val SETTINGS_EMULATORS = "settings-emulators"
     const val SETTINGS_MANAGER = "settings-manager"
     const val SETTINGS_SELF_UPDATE = "settings-self-update"
@@ -124,7 +125,8 @@ object XmbCatalog {
             },
             kind = ItemKind.Setting,
         ),
-        XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta LPPS3 de novo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting),
         XmbItem(SETTINGS_EMULATORS, "Emuladores", "Escolha o emulador de cada sistema", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),

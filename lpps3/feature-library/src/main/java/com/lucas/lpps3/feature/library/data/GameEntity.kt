@@ -25,6 +25,8 @@ data class GameEntity(
     val playTimeMs: Long = 0,
     val customCoverUri: String? = null,
     val emulatorOverride: String? = null,
+    /** Capa achada pelo nome do jogo ("" = procurada e não achada). */
+    val matchedCoverUrl: String? = null,
 )
 
 class Converters {

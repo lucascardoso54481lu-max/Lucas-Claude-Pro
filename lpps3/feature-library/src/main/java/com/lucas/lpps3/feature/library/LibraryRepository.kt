@@ -32,7 +32,11 @@ class LibraryRepository(
     private val dao: GameDao,
     private val folderStore: RomFolderStore,
     private val scanner: LibraryScanner,
+    private val covers: com.lucas.lpps3.feature.library.covers.CoverService? = null,
 ) {
+
+    /** Procura capas pelo nome (depois de cada escaneamento e pelo botão). */
+    suspend fun matchCovers(all: Boolean = false) = covers?.matchCovers(all)
     private val scanLock = Mutex()
 
     val games: Flow<List<GameEntity>> = dao.observeAll()
@@ -67,6 +71,7 @@ class LibraryRepository(
             // Cria LPPS3/<Sistema> (organização opcional) e lê a pasta escolhida inteira.
             folderStore.ensureFolders(uri)
             scanner.scan(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri))
+                .also { runCatching { covers?.matchCovers() } }
         }
     }
 
