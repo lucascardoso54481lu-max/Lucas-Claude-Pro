@@ -1079,7 +1079,8 @@
           const ux = gdx / gdd, uy = gdy / gdd, k = Math.min(9, gdd * .35), cx = o2.x + ux * k, cy = o2.y + uy * k;
           fecha = { o2, ux, uy };
           const pts = [[cx - uy * 3.4, cy + ux * 3.4], [cx + uy * 3.4, cy - ux * 3.4]];
-          const livres = T.players.filter(p => free(p) && p !== chaser && p !== cover);
+          // 11.1: quem fecha as diagonais são os meias; a linha de defesa fica inteira (antes saíam zagueiros dela)
+          const livres = T.players.filter(p => free(p) && p !== chaser && p !== cover && (p.row > 0 || T.lastRow === 0));
           pts.forEach(([px, py]) => {
             let mp = null, md = 1e9;
             livres.forEach(p => { if (fechaPos.has(p)) return; const d = hyp(p.x - px, p.y - py); if (d < md && d < 22) { md = d; mp = p } });
@@ -1198,7 +1199,7 @@
           const spread = att ? 1.15 : .95;
           p.tx = wx(T, f);
           p.ty = clamp(HW + (p.by - HW) * spread + (b.y - HW) * (att ? .18 : .32), 2, W - 2);
-          if (fecha && p.row <= 1) p.ty = p.ty * .6 + (b.y * .6 + HW * .4) * .4;   // linha mais estreita
+          if (fecha && p.row <= 1) p.ty = p.ty * .82 + (b.y * .6 + HW * .4) * .18;   // linha um pouco mais estreita (11.1: era 40%, amontoava)
           const q = mark.get(p);
           if (q) {
             // fica entre o atacante e o gol...
@@ -1214,7 +1215,8 @@
               mx = mx * (1 - wl) + lx * wl; my = my * (1 - wl) + ly * wl;
             }
             // 11.0: quanto mais perto do nosso gol, mais colado no atacante
-            const mk = clamp(.5 + p.st.tk * .06 + (fwd(T, q.x) < 30 ? .18 : 0) + nvDe(T).marca, .15, .95); p.tx = p.tx * (1 - mk) + mx * mk; p.ty = p.ty * (1 - mk) + my * mk;
+            // 11.1: zagueiro marca no máximo a 70% (segura a linha); meias podem colar mais
+            const mk = clamp(.5 + p.st.tk * .06 + (fwd(T, q.x) < 30 ? .18 : 0) + nvDe(T).marca, .15, p.row === 0 ? .7 : .95); p.tx = p.tx * (1 - mk) + mx * mk; p.ty = p.ty * (1 - mk) + my * mk;
           } else if (lane.has(p) && b.owner && b.owner.t !== T) {
             // 11.0: fecha a linha de passe: fica no caminho entre o portador e o atacante livre, sem sair da linha dele
             const q2 = lane.get(p), o2 = b.owner, k = .55, lx = o2.x + (q2.x - o2.x) * k, ly = o2.y + (q2.y - o2.y) * k;
@@ -1227,11 +1229,37 @@
         let rx = 0, ry = 0;
         T.players.forEach(q => {
           if (q === p || q.role === 'GOL') return;
-          const dx = p.tx - q.x, dy = p.ty - q.y, d = hyp(dx, dy), lim = q === b.owner ? 6 : 5;
+          const dx = p.tx - q.x, dy = p.ty - q.y, d = hyp(dx, dy), lim = q === b.owner ? 6 : q.row === p.row && !att ? 7 : 5;
           if (d < lim && d > .01) { rx += dx / d * (lim - d) * .5; ry += dy / d * (lim - d) * .5 }
         });
         p.tx = clamp(p.tx + rx, 1, L - 1); p.ty = clamp(p.ty + ry, 1, W - 1);
       });
+      if (!att) espacaLinhas(T, chaser, cover, fechaPos);
+    }
+    /* 11.1: sem a bola, cada linha (defesa e meio) mantém uma distância mínima entre vizinhos. Antes, com um atacante
+       vindo para o gol, o "fechar espaços", as diagonais e a marcação puxavam todos para o lado da bola: dois zagueiros
+       ficavam a menos de 4 m em ~80% do tempo e a linha de 4 encolhia para ~20 m. Agora a ordem da linha é mantida e o
+       espaço é aberto a partir do mais perto da bola, sem sair do campo. Quem está na bola (pressão e cobertura) fica de fora. */
+    function espacaLinhas(T, chaser, cover, fechaPos) {
+      const b = M.ball;
+      for (let row = 0; row <= Math.min(1, T.lastRow - 1); row++) {
+        const ln = T.players.filter(p => p.row === row && p.role !== 'GOL' && p !== chaser && p !== cover && !fechaPos.has(p) && p.stun <= 0 && p !== b.owner && !(M.human === T.side && p === M.ctrl));
+        if (ln.length < 2) continue;
+        const G = row === 0 ? Math.min(9, 44 / (ln.length - 1)) : Math.min(7, 40 / (ln.length - 1));
+        // os lugares (alvos) em ordem; quem está mais em cima no campo fica com o lugar de cima: ninguém cruza o caminho
+        // do vizinho (antes a marcação trocava os lados e dois zagueiros se encontravam no meio da linha)
+        const y = ln.map(p => p.ty).sort((a, c) => a - c);
+        ln.sort((a, c) => a.y - c.y);
+        // abre a partir do jogador mais perto da bola, para os dois lados
+        let k = 0, bd = 1e9; y.forEach((v, i) => { const d = Math.abs(v - b.y); if (d < bd) { bd = d; k = i } });
+        for (let i = k + 1; i < y.length; i++) y[i] = Math.max(y[i], y[i - 1] + G);
+        for (let i = k - 1; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] - G);
+        // não passa das laterais: desliza a linha toda para dentro
+        const lo = 3, hi = W - 3;
+        if (y[0] < lo) { const d = lo - y[0]; for (let i = 0; i < y.length; i++) y[i] += d }
+        if (y[y.length - 1] > hi) { const d = y[y.length - 1] - hi; for (let i = 0; i < y.length; i++) y[i] -= d }
+        ln.forEach((p, i) => { p.ty = clamp(y[i], 2, W - 2) });
+      }
     }
     /* 9.2: IA do goleiro, por ordem de prioridade:
        1) chute vindo: vai ao ponto decidido (o mergulho é posado em saves());
