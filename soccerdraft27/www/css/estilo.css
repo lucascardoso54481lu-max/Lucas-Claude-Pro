@@ -1277,3 +1277,8 @@ html[data-tema="claro"] #subtela{background:#e4e7ebf2}
 .mgtr-info{font-size:.8rem;color:var(--mut);margin:0 0 8px;line-height:1.35}
 .mgtr-g{font-weight:800;color:#4ade80;min-width:3.2em;text-align:right}
 .mgtr-g.baixo{color:#facc15}
+
+/* 11.0: gestos do PASSE (cima = cruzamento, esquerda = bola enfiada): a seta do ícone já aponta para o lado */
+.ab.thru>i,.ab.cruz>i{transform:none}
+.ab.cruz{filter:brightness(1.18)}
+.ab.cruz>span{font-size:.8em}

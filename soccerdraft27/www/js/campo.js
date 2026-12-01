@@ -447,9 +447,9 @@
     const M = {
       teams: [], ball: { x: HL, y: HW, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: null, passTo: null, shot: null, tried: null },
       t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, dur: o.duration || 120, score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
-      prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false },
+      prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false, cross: false },
       // buffer de comandos: um toque vale por alguns décimos de segundo (passe/chute de primeira)
-      buf: { pass: 0, press: 0, shot: 0, thru: 0, pw: 0, skipRel: false },
+      buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, skipRel: false },
       charge: 0, flash: '', flashT: 0, cv: o.canvas || null, ctx: null, pitch: null, pw: 0, ph: 0, raf: 0, dead: false, demo: !!o.demo,
       scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 0, lastDraw: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
     };
@@ -801,7 +801,8 @@
           open = Math.min(open, hyp(r.x - tx, r.y - ty));
           // quanto mais longe na linha do passe, mais tempo o defensor tem para chegar
           const vx = tx - p.x, vy = ty - p.y, s = clamp(((r.x - p.x) * vx + (r.y - p.y) * vy) / (d * d || 1), 0, 1);
-          const ds = hyp(p.x + vx * s - r.x, p.y + vy * s - r.y), reach = 1 + s * d * .06;
+          // 11.0: folga maior (o corte agora depende de quão perto a bola passa do defensor)
+          const ds = hyp(p.x + vx * s - r.x, p.y + vy * s - r.y), reach = 1.3 + s * d * .06;
           if (s > .05 && ds < reach) blocked = true;
           margin = Math.min(margin, ds - reach);
         });
@@ -936,6 +937,29 @@
         return s2 > .06 && s2 < .97 && hyp(p.x + (tx - p.x) * s2 - r.x, p.y + (ty - p.y) * s2 - r.y) < (folga || 1) + s2 * d * .05;
       });
     }
+    /* 11.0: cruzamento pedido pelo jogador: bola alta para o companheiro mais bem colocado na área adversária
+       (livre, mais perto do gol e, se o analógico estiver apontado, na direção dele). Ninguém na área: a bola vai
+       para a marca do pênalti, para quem chegar. */
+    function cruzar(p, dx, dy) {
+      const T = p.t, gx = T.side === 0 ? L : 0;
+      let best = null;
+      T.players.forEach(q => {
+        if (q === p || q.role === 'GOL' || q.stun > 0) return;
+        const fq = fwd(T, q.x), lq = Math.abs(q.y - HW), d = hyp(q.x - p.x, q.y - p.y);
+        if (fq < 80 || lq > 20 || d < 6 || d > 50) return;
+        const tx = clamp(q.x + q.vx * .45 + (gx - q.x) * .05, 2, L - 2), ty = clamp(q.y + q.vy * .45, 4, W - 4);
+        let sc = Math.min(livreEm(T, tx, ty), 6) + (fq > 88 ? 1.5 : 0) + (lq < 9 ? 1 : 0) - d * .02;
+        if (dx != null) sc += (((tx - p.x) * dx + (ty - p.y) * dy) / (hyp(tx - p.x, ty - p.y) || 1)) * 2.5;
+        if (!best || sc > best.sc) best = { q, tx, ty, sc };
+      });
+      if (best) passTo(p, best.q, true, best.tx, best.ty);
+      else {
+        const tx = wx(T, 94), ty = HW + (p.y < HW ? 3 : -3), d = hyp(tx - p.x, ty - p.y), vz = clamp(d * .22, 3.2, 8);
+        kick(p, tx - p.x, ty - p.y, clamp(d * .82 / (2 * vz / 9.8), 6, 21), vz);
+        if (p === M.car) M.cs.passes++;
+      }
+      M.ball.cruz = true; emit({ type: 'cross', team: T.side, name: p.name });
+    }
     function jogadaBorda(p, pressured, pr) {
       const T = p.t, fp = fwd(T, p.x), lat = Math.abs(p.y - HW), gx = T.side === 0 ? L : 0;
       const fundo = fp > 90 && lat > 8.5, lado = (p.y < 6 || p.y > W - 6) && fp > 50;
@@ -1019,6 +1043,9 @@
         let p1 = null, d1 = 1e9, p2 = null, d2 = 1e9;
         T.players.forEach(p => { if (!free(p)) return; const d = hyp(p.x - o2.x, p.y - o2.y); if (d < d1) { p2 = p1; d2 = d1; p1 = p; d1 = d } else if (d < d2) { p2 = p; d2 = d } });
         if (!(humanHere && !M.car && hyp(M.ctrl.x - o2.x, M.ctrl.y - o2.y) < 9)) { chaser = p1; cover = p2 } else cover = p1;
+        // 11.0: no máximo dois na bola, e o segundo só no nosso terço defensivo; longe do gol, ele segura a posição
+        // (antes o segundo mais perto sempre ia junto, e com o 'fecha' chegavam a ir quatro)
+        if (fb > 42 && cover !== p1) cover = null;
         /* 9.1: atacante correndo para o gol -> a defesa fecha os espaços:
            o mais perto pressiona, outro fica na frente dele (entre ele e o gol) e mais dois
            fecham as diagonais; a linha recua e estreita para o lado da bola. */
@@ -1039,8 +1066,8 @@
       // marcação e apoio mudam devagar: recalcula a cada 8 passos (ou quando a posse muda) e reaproveita
       const refresh = !T.mark || T.lastAtt !== att || T.lastOwner !== b.owner || (M.sn + T.side * 4) % 8 === 0;
       T.lastAtt = att; T.lastOwner = b.owner;
-      const mark = T.mark || (T.mark = new Map()), sup = T.sup || (T.sup = new Map()), area = T.area || (T.area = new Map());
-      if (refresh) { mark.clear(); sup.clear() }
+      const mark = T.mark || (T.mark = new Map()), sup = T.sup || (T.sup = new Map()), area = T.area || (T.area = new Map()), lane = T.lane || (T.lane = new Map());
+      if (refresh) { mark.clear(); sup.clear(); lane.clear() }
       if (!att) area.clear();
       if (!att && refresh) {
         const markers = T.players.filter(p => free(p) && p !== chaser && p !== cover && (p.row < T.lastRow || T.tac === 'def'));
@@ -1053,6 +1080,16 @@
         pairs.sort((a, c) => a[0] - c[0]);
         const used = new Set();
         pairs.forEach(([, p, q]) => { if (mark.has(p) || used.has(q)) return; mark.set(p, q); used.add(q) });
+        /* 11.0: quem ficou sem marcação fecha a linha de passe do portador para o atacante livre mais perigoso
+           (o mais perto do nosso gol), em vez de só voltar para a posição da formação */
+        const o2 = b.owner && b.owner.t !== T ? b.owner : null;
+        if (o2) {
+          const livres = targets.filter(q => !used.has(q)).sort((a, c) => fwd(T, a.x) - fwd(T, c.x));
+          markers.filter(p => !mark.has(p)).forEach(p => {
+            const q = livres.shift(); if (!q) return;
+            lane.set(p, q);
+          });
+        }
       }
       // apoio ao portador: dois companheiros oferecem linha de passe
       if (att && b.owner && b.owner.role !== 'GOL') {
@@ -1130,6 +1167,8 @@
           if (att && p.row === T.lastRow) f += 5;
           if (att && p.row > 0) f = Math.min(f, Math.max(line + .5, fb));
           if (!att && p.row === 0) f = Math.min(f, fb - (fecha ? 6 : 3));
+          // 11.0: sem a bola, meio-campo a no máximo 14 m da linha de defesa (time compacto, sem buraco entre as linhas)
+          if (!att && p.row > 0) { const fd = clamp(Math.min(15 + (fb - 45) * .55 + tac.push - 2, fb - (fecha ? 6 : 3)), 7, 99); f = Math.min(f, fd + 14 * p.row) }
           f = clamp(f, 7, 99);
           const spread = att ? 1.15 : .95;
           p.tx = wx(T, f);
@@ -1149,7 +1188,13 @@
               const wl = clamp((fwd(T, q.x) - 20) / 30, .25, .75);
               mx = mx * (1 - wl) + lx * wl; my = my * (1 - wl) + ly * wl;
             }
-            const mk = .5 + p.st.tk * .06; p.tx = p.tx * (1 - mk) + mx * mk; p.ty = p.ty * (1 - mk) + my * mk;
+            // 11.0: quanto mais perto do nosso gol, mais colado no atacante
+            const mk = clamp(.5 + p.st.tk * .06 + (fwd(T, q.x) < 30 ? .18 : 0), 0, .95); p.tx = p.tx * (1 - mk) + mx * mk; p.ty = p.ty * (1 - mk) + my * mk;
+          } else if (lane.has(p) && b.owner && b.owner.t !== T) {
+            // 11.0: fecha a linha de passe: fica no caminho entre o portador e o atacante livre, sem sair da linha dele
+            const q2 = lane.get(p), o2 = b.owner, k = .55, lx = o2.x + (q2.x - o2.x) * k, ly = o2.y + (q2.y - o2.y) * k;
+            const fl = Math.min(fwd(T, lx), fwd(T, p.tx) + 6);
+            p.tx = wx(T, clamp(fl, 6, 99)) * .7 + p.tx * .3; p.ty = ly * .7 + p.ty * .3;
           }
           p.run = hyp(p.tx - p.x, p.ty - p.y) > 6 ? .85 : .6;
         }
@@ -1223,8 +1268,8 @@
     }
     function clearInput(keepHeld) {
       const I = M.input, B = M.buf;
-      I.pass = I.shoot = I.shootPress = I.sw = I.thru = false;
-      B.pass = B.press = B.shot = B.thru = 0; M.charge = 0;
+      I.pass = I.shoot = I.shootPress = I.sw = I.thru = I.cross = false;
+      B.pass = B.press = B.shot = B.thru = B.cross = 0; M.charge = 0;
       // se o dedo ainda está no CHUTE, a próxima soltura não deve disparar um chute
       B.skipRel = keepHeld ? !!I.shootHeld : false;
     }
@@ -1257,6 +1302,7 @@
       // toques viram pedidos com validade curta
       if (I.pass) { I.pass = false; B.pass = .32 }
       if (I.thru) { I.thru = false; B.thru = .32 }
+      if (I.cross) { I.cross = false; B.cross = .32 }
       if (I.shootPress) { I.shootPress = false; B.press = .32 }
       if (I.shoot) {
         I.shoot = false;
@@ -1288,6 +1334,13 @@
       }
       if (has) {
         B.press = 0;
+        if (B.cross > 0) {
+          // 11.0: cruzamento (botão PASSE arrastado para cima / tecla I / Bolinha no controle)
+          B.cross = 0; B.pass = 0; B.thru = 0; B.shot = 0; M.charge = 0;
+          if (I.shootHeld) B.skipRel = true;
+          cruzar(p, im > .25 ? ix : null, im > .25 ? iy : null);
+          return;
+        }
         if (B.thru > 0) {
           B.thru = 0; B.pass = 0; B.shot = 0; M.charge = 0;
           if (I.shootHeld) B.skipRel = true;
@@ -1329,6 +1382,7 @@
         // passe sem a bola não troca mais de jogador (para isso existe o TROCAR); fica guardado só se a bola estiver chegando
         if (B.pass > 0 && !incoming) B.pass = 0;
         if (B.thru > 0 && !incoming) B.thru = 0;
+        if (B.cross > 0 && !incoming) B.cross = 0;
         if (B.press > 0 && !incoming) {
           B.press = 0;
           // carrinho só quando o adversário está com a bola; sai no toque, não na soltura
@@ -1342,6 +1396,7 @@
       }
       if (B.pass > 0) B.pass -= decay;
       if (B.thru > 0) B.thru -= decay;
+      if (B.cross > 0) B.cross -= decay;
       if (B.press > 0) B.press -= decay;
       if (B.shot > 0) B.shot -= decay;
     }
@@ -1545,9 +1600,10 @@
       if (S.human) {
         if (M.human === 0) { M.ctrl = p; I.sw = false }
         const im = hyp(I.x, I.y), dx = im > .25 ? I.x / im : null, dy = im > .25 ? I.y / im : null;
+        if (espera > .35 && I.cross) { I.cross = false; return spCobra(dx, dy, S.tipo === 'corner') }
         if (espera > .35 && (I.pass || I.thru)) { I.pass = I.thru = false; return spCobra(dx, dy, false) }
         if (espera > .35 && (I.shoot || I.shootPress)) { I.shoot = I.shootPress = false; return spCobra(dx, dy, S.tipo === 'corner') }
-        I.pass = I.thru = I.shoot = I.shootPress = false;
+        I.pass = I.thru = I.cross = I.shoot = I.shootPress = false;
         if (espera > 9) return spCobra(null, null, false);
         return;
       }
@@ -1700,7 +1756,7 @@
         M.penAim = clamp(M.penAim + (I.x || 0) * dt * 1.5, -1.3, 1.3);   // ±1 = colado na trave; além disso, pra fora
         if (I.shootHeld) M.charge = Math.min(1, M.charge + dt / 1.1);
         if (I.shoot) { I.shoot = false; if (M.charge > .02) penKick() }
-        I.pass = I.thru = I.sw = I.shootPress = false;
+        I.pass = I.thru = I.cross = I.sw = I.shootPress = false;
         all().forEach(p => { p.vx = p.vy = 0 });
         return;
       }

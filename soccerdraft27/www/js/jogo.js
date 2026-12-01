@@ -1066,7 +1066,7 @@ function showPlay(){
  <button class='ab' data-hud='bspr' id='bspr' style='--c:#0891b2'><i>»</i><span>CORRER</span></button>
  <button class='ab' data-hud='bpass' id='bpass' style='--c:#16a34a'><i>➜</i><span>PASSE</span><em class='abseta' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M5 15.5l7-7 7 7'/></svg></em></button>
  <button class='ab shot' data-hud='bshot' id='bshot' style='--c:#dc2626'><i>⚽</i><span>CHUTE</span></button>`
- :`<div class='kbhint'><b>WASD/Setas</b> mover · <b>Shift</b> correr · <b>J</b> passe · <b>L</b> em profundidade · <b>K/Espaço</b> chute (segure) / carrinho · <b>Q</b> trocar · <b>Esc</b> pausa</div>`.replace('<b>Q</b> trocar',car?'<b>Q</b> pedir a bola':'<b>Q</b> trocar')}
+ :`<div class='kbhint'><b>WASD/Setas</b> mover · <b>Shift</b> correr · <b>J</b> passe · <b>I</b> cruzamento · <b>L</b> enfiada · <b>K/Espaço</b> chute (segure) / carrinho · <b>Q</b> trocar · <b>Esc</b> pausa</div>`.replace('<b>Q</b> trocar',car?'<b>Q</b> pedir a bola':'<b>Q</b> trocar')}
  <div class='arov' id='aov'></div>`;
  A.classList.add('open');
  A.classList.toggle('arenaLivre',!!(lgCtx&&lgCtx.arena));A.classList.toggle('arenaPen',!!(lgCtx&&lgCtx.arena&&lgCtx.modo==='penalti'));
@@ -1076,8 +1076,8 @@ function showPlay(){
  const subCur=[...starters()],subBn=Object.values(bench).map(i=>({p:byId(i),used:false}));let subsLeft=3;
  const podeSub=()=>!(lgCtx&&(lgCtx.arena||lgCtx.car))&&subBn.length>0;
  const ov=h=>{const o=$('#aov');if(h==null){o.style.display='none';o.innerHTML=''}else{o.style.display='flex';o.innerHTML=`<div class='arcard'>${h}</div>`;o.scrollTop=0}};
- const ctrlHelp=touch?`<div class='ctrlgrid'><b>🕹️ Joystick</b><span>Arraste no lado do joystick (fixo ou flutuante, você escolhe em Controles)</span><b>PASSE</b><span>Toque para passar na direção do joystick. Arraste o botão para cima: passe em profundidade, no espaço à frente do companheiro. Apertou antes da bola chegar? Sai de primeira. ${car?'</span><b>PEDIR</b><span>Você controla só o seu jogador. Toque para o companheiro com a bola passar para você':'Para trocar de jogador use TROCAR'}</span><b>CHUTE</b><span>Segure para carregar a força e solte. Sem a bola: carrinho na hora do toque</span><b>CORRER</b><span>Segure para correr mais rápido</span></div>`
- :`<div class='ctrlgrid'><b>WASD / Setas</b><span>Mover</span><b>Shift</b><span>Correr</span><b>J</b><span>Passe (apertou antes da bola chegar: sai de primeira)</span><b>L</b><span>Passe em profundidade: a bola vai no espaço à frente do companheiro</span><b>K / Espaço</b><span>Chute (segure para força) · sem a bola: carrinho</span><b>Q</b><span>${car?'Pedir a bola':'Trocar jogador'}</span><b>Esc / P</b><span>Pausar</span><b>🎮 Controle</b><span>Analógico move · X passe · L1 passe em profundidade · Quadrado chute (segure) / carrinho · R1 correr · Triângulo ${car?'pede a bola':'trocar'} · Options pausa</span></div>`;
+ const ctrlHelp=touch?`<div class='ctrlgrid'><b>🕹️ Joystick</b><span>Arraste no lado do joystick (fixo ou flutuante, você escolhe em Controles)</span><b>PASSE</b><span>Toque para passar na direção do joystick. Arraste o botão para cima: cruzamento (bola alta na área). Arraste para a esquerda: bola enfiada, no espaço à frente do companheiro. Apertou antes da bola chegar? Sai de primeira. ${car?'</span><b>PEDIR</b><span>Você controla só o seu jogador. Toque para o companheiro com a bola passar para você':'Para trocar de jogador use TROCAR'}</span><b>CHUTE</b><span>Segure para carregar a força e solte. Sem a bola: carrinho na hora do toque</span><b>CORRER</b><span>Segure para correr mais rápido</span></div>`
+ :`<div class='ctrlgrid'><b>WASD / Setas</b><span>Mover</span><b>Shift</b><span>Correr</span><b>J</b><span>Passe (apertou antes da bola chegar: sai de primeira)</span><b>I</b><span>Cruzamento: bola alta para quem está melhor na área</span><b>L</b><span>Bola enfiada: a bola vai no espaço à frente do companheiro</span><b>K / Espaço</b><span>Chute (segure para força) · sem a bola: carrinho</span><b>Q</b><span>${car?'Pedir a bola':'Trocar jogador'}</span><b>Esc / P</b><span>Pausar</span><b>🎮 Controle</b><span>Analógico move · X passe · Bolinha cruzamento · L1 bola enfiada · Quadrado chute (segure) / carrinho · R1 correr · Triângulo ${car?'pede a bola':'trocar'} · Options pausa</span></div>`;
  const intro=()=>ov(`<h3>🎮 Você em campo!</h3><div class='lbl' style='margin:0 0 6px'>${lgCtx?esc(lgCtx.label)+' · ':''}${esc(teamName)} x ${esc(opp.name)} · ${climaTxt(climaAtual)}</div><div class='arcols'><div>${ctrlHelp}</div><div>${lgCtx&&lgCtx.arena?`<div class='lbl'>${lgCtx.modo=='penalti'?'Pênalti':'Treino de chutes'}</div><p class='arhint'>${lgCtx.modo=='penalti'?'Mire com o direcional para a direita ou para a esquerda. Segure CHUTE para carregar a força: fraco vai rasteiro, médio sobe e forte vai no alto. Forte demais vai por cima.':'A bola aparece em lugares diferentes da entrada da área. Chute, veja o resultado e a próxima já vem.'}</p>`:`<div class='lbl'>Duração da partida</div><div class='tac' id='adur'>${PLAYDUR.map(([m,l])=>`<button class='chip ${m==playMin?'on':''}' data-dur='${m}'>${l}</button>`).join('')}</div><div class='lbl'>Tática dos companheiros</div><div id='atac'>${tacChips()}</div>`}<div class='lbl'>Gráficos</div>${gfxChips()}</div></div><div class='arfoot'><button class='btn-play' id='ago'>${lgCtx&&lgCtx.arena?'🎯 Começar treino':'⚽ Começar partida'}</button><button class='chip' id='aopts'>⚙️ Opções</button><button class='chip' id='aback'>✕ Voltar</button></div>`);
  let started=false,ended=false,menu='intro';
  const finish=r=>{
@@ -1182,14 +1182,23 @@ function showPlay(){
   b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u);
   b._rel=()=>{if(pid!=null){pid=null;b.classList.remove('on')}};
  };
- // 9.1: PASSE: toque = passe; arrastar para cima = passe em profundidade
- {const b=$('#bpass');btns.push(b);let pid=null,y0=0,usado=false,tm=null;const lab=b.querySelector(':scope>span');
-  const fim=()=>{pid=null;b.classList.remove('on','thru');if(lab)lab.textContent='PASSE';clearTimeout(tm)};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(pid!=null)return;pid=e.pointerId;y0=e.clientY;usado=false;try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');buzz(12);
-   // segurou parado: passa sem esperar soltar (não perde o tempo do passe de primeira)
-   tm=setTimeout(()=>{if(pid!=null&&!usado){usado=true;I().pass=true}},230)});
-  b.addEventListener('pointermove',e=>{if(e.pointerId!==pid||usado)return;if(y0-e.clientY>26){usado=true;clearTimeout(tm);I().thru=true;b.classList.add('thru');if(lab)lab.textContent='PROFUNDA';buzz(18)}});
-  const u=e=>{if(pid==null||(e&&e.pointerId!==pid))return;if(!usado)I().pass=true;setTimeout(fim,usado?160:0)};
+ /* 11.0: PASSE: toque = passe; arrastar para CIMA = cruzamento; arrastar para a ESQUERDA = bola enfiada.
+    A partir de 12 px de arrasto o botão já mostra o que vai sair (seta e texto) e soltar ali vale esse gesto; a 30 px
+    ele dispara na hora, na direção que predominar. O passe automático por segurar parado (para o passe de primeira) só vale com o dedo parado,
+    para não disparar um passe no meio de um arrasto lento. */
+ {const b=$('#bpass');btns.push(b);let pid=null,x0=0,y0=0,usado=false,tm=null,mexeu=false,prev=null;const lab=b.querySelector(':scope>span'),ic=b.querySelector(':scope>i');
+  const vis=k=>{b.classList.toggle('cruz',k==='cruz');b.classList.toggle('thru',k==='thru');if(lab)lab.textContent=k==='cruz'?'CRUZAR':k==='thru'?'ENFIADA':'PASSE';if(ic)ic.textContent=k==='cruz'?'↑':k==='thru'?'←':'➜'};
+  const fim=()=>{pid=null;b.classList.remove('on');vis(null);clearTimeout(tm)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(pid!=null)return;pid=e.pointerId;x0=e.clientX;y0=e.clientY;usado=false;mexeu=false;prev=null;try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');buzz(12);
+   tm=setTimeout(()=>{if(pid!=null&&!usado&&!mexeu){usado=true;I().pass=true}},230)});
+  b.addEventListener('pointermove',e=>{if(e.pointerId!==pid||usado)return;
+   const dx=e.clientX-x0,dy=e.clientY-y0,m=Math.hypot(dx,dy);
+   if(m>10)mexeu=true;
+   const k=-dy>=Math.abs(dx)&&dy<0?'cruz':-dx>Math.abs(dy)&&dx<0?'thru':null;
+   prev=m>12?k:null;vis(prev);
+   if(m>=30&&k){usado=true;clearTimeout(tm);if(k==='cruz')I().cross=true;else I().thru=true;buzz(18)}});
+  // soltou antes dos 30 px: vale o que a seta estava mostrando; sem seta (toque ou arrasto para a direita/baixo): passe normal
+  const u=e=>{if(pid==null||(e&&e.pointerId!==pid))return;if(!usado){if(prev==='cruz')I().cross=true;else if(prev==='thru')I().thru=true;else I().pass=true}setTimeout(fim,usado?160:0)};
   b.addEventListener('pointerup',u);b.addEventListener('pointercancel',e=>{if(e.pointerId===pid)fim()});
   b._rel=fim;}
  hold('bsw',()=>{I().sw=true});
@@ -1211,15 +1220,16 @@ function showPlay(){
  if(e.repeat)return;
  keys.add(e.code);kv();
  const i=eng.input;
- if(e.code=='ShiftLeft'||e.code=='ShiftRight'||e.code=='KeyL')i.sprint=true;
+ if(e.code=='ShiftLeft'||e.code=='ShiftRight')i.sprint=true;
  if(e.code=='KeyJ'||e.code=='KeyX')i.pass=true;
  if(e.code=='KeyL')i.thru=true;
+ if(e.code=='KeyI')i.cross=true;   // 11.0: cruzamento
  if(SHK.includes(e.code)){i.shootHeld=true;i.shootPress=true}
  if(e.code=='KeyQ')i.sw=true;
  };
  const ku=e=>{
  keys.delete(e.code);kv();if(!eng)return;const i=eng.input;
- if(e.code=='ShiftLeft'||e.code=='ShiftRight'||e.code=='KeyL')i.sprint=false;
+ if(e.code=='ShiftLeft'||e.code=='ShiftRight')i.sprint=false;
  if(SHK.includes(e.code)&&i.shootHeld){i.shootHeld=false;i.shoot=true}
  };
  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
@@ -1239,6 +1249,7 @@ function showPlay(){
  const i=eng.input;
  if(edge(0))i.pass=true;
  if(edge(4))i.thru=true;   // L1: passe em profundidade
+ if(edge(1))i.cross=true;   // 11.0: Bolinha/B: cruzamento
  if(edge(3))i.sw=true;
  i.sprint=b(5)||keys.has('ShiftLeft')||keys.has('ShiftRight')||(touch&&$('#bspr')&&$('#bspr').classList.contains('on'));
  const sh=b(2);if(sh&&!pv.sh){i.shootHeld=true;i.shootPress=true}if(!sh&&pv.sh){i.shootHeld=false;i.shoot=true}pv.sh=sh;
