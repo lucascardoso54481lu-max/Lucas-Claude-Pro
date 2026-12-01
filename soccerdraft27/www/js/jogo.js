@@ -1,4 +1,4 @@
-const VERSAO='Beta 14.0';
+const VERSAO='Beta 14.1';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -1397,7 +1397,7 @@ function showPlay(){
  const pad=()=>{
  arenaPadRaf=requestAnimationFrame(pad);
  if(shotBtn&&eng){const p=Math.round(eng.M.charge*20)/20;if(p!==lastP){lastP=p;shotBtn.style.setProperty('--p',p)}}
- const gp=padOn&&navigator.getGamepads?[...navigator.getGamepads()].find(g=>g):null;
+ let gp=padOn&&navigator.getGamepads?[...navigator.getGamepads()].find(g=>g):null;if(gp&&window.padStdGp)gp=padStdGp(gp);   // 14.1: botões na ordem padrão, qualquer modelo de controle
  if(!gp||!eng||$('#aov').style.display=='flex')return;
  const ax=gp.axes[0]||0,ay=gp.axes[1]||0,m=Math.hypot(ax,ay);
  padX=m>.2?ax:0;padY=m>.2?ay:0;

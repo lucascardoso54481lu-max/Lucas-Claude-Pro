@@ -187,7 +187,11 @@ function ajustaRange(d) { if (gpFoco && gpFoco.matches('input[type=range]')) { g
 function emJogo() { return !!(eng && $('#arena').classList.contains('open') && $('#aov').style.display !== 'flex' && !$('#hudEd')) }
 function padLoop() {
   padRaf = requestAnimationFrame(padLoop);
-  const gp = padLista()[0]; if (!gp) return;
+  const gp0 = padLista()[0]; if (!gp0) return;
+  // 14.1: assistente de reconhecimento: lê os botões crus do controle
+  if (padCal) return padCalPasso(gp0);
+  const gp = padStdGp(gp0);
+  padUltimo(gp);
   // 12.2: mapeando um botão: o primeiro que for apertado vale
   if (padCaptura) { for (let i = 0; i < gp.buttons.length; i++) { const v = !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)); if (v && !padCapPrev[i]) { padCapPrev = {}; padAtribui(padCaptura, i); break } padCapPrev[i] = v } return }
   const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
@@ -216,14 +220,119 @@ function padLoop() {
    Padrão: X passe, Quadrado chute, Bolinha cruzamento, Triângulo enfiada, R2 correr, L1 trocar (na Carreira, sem a bola: pedir). */
 const PAD_ACOES = [['pass', 'Passe'], ['shoot', 'Chute (segure para força) · sem a bola: carrinho'], ['cross', 'Cruzamento'], ['thru', 'Bola enfiada'], ['sprint', 'Correr'], ['sw', 'Trocar jogador · na Carreira: pedir a bola'], ['pause', 'Pausar']];
 const PAD_PADRAO = { pass: 0, shoot: 2, cross: 1, thru: 3, sprint: 7, sw: 4, pause: 9 };
-const PAD_NOMES = ['X', 'Bolinha', 'Quadrado', 'Triângulo', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'];
+/* ----- 14.1: reconhecimento automático do modelo do controle -----
+   O jogo lê o nome que o controle informa e descobre o modelo (Xbox, PlayStation, Switch ou outro). Os nomes dos
+   botões na tela seguem o modelo. Por dentro, tudo usa a ordem padrão (0 = botão de baixo, 1 = direita, 2 = esquerda,
+   3 = cima, 4/5 = ombros, 6/7 = gatilhos, 8 = select, 9 = start/menu). Alguns controles (o de Xbox por Bluetooth,
+   principalmente) chegam numa ordem diferente: aí o jogo traduz pela tabela do modelo, e o assistente
+   "Reconhecer meus botões" pede para apertar cada botão uma vez e guarda a tradução daquele controle. */
+const PAD_NOMES_MOD = {
+  ps: ['X', 'Bolinha', 'Quadrado', 'Triângulo', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'],
+  xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', '↑', '↓', '←', '→', 'Xbox'],
+  switch: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'LS', 'RS', '↑', '↓', '←', '→', 'Home'],
+  generico: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'LS', 'RS', '↑', '↓', '←', '→', 'Home']
+};
+const PAD_MOD_NOME = { ps: 'PlayStation', xbox: 'Xbox', switch: 'Nintendo Switch', generico: 'Controle genérico' };
+let padUltId = '';
+function padModelo(gp) {
+  const f = opts.padTipo || 'auto'; if (f !== 'auto') return f;
+  const id = String((gp || padLista()[0] || {}).id || padUltId || '').toLowerCase();
+  if (/xbox|xinput|microsoft|045e|x-box/.test(id)) return 'xbox';
+  if (/playstation|dualshock|dualsense|sony|054c|ps[345]|wireless controller/.test(id)) return 'ps';
+  if (/nintendo|057e|pro controller|joy-?con|switch/.test(id)) return 'switch';
+  return id ? 'generico' : 'ps';
+}
+const PAD_NOMES = new Proxy([], { get: (t, k) => { const l = PAD_NOMES_MOD[padModelo()] || PAD_NOMES_MOD.ps; return l[k] } });
+// tabelas conhecidas de controles que não chegam na ordem padrão (cru → padrão); eixos dos gatilhos e do direcional
+const PAD_TAB = {
+  xbox: { b: { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 8, 7: 9, 8: 16, 9: 10, 10: 11 }, gat: [2, 5], hat: [6, 7] },
+  ps: { b: { 0: 2, 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 16 }, hat: [6, 7] }
+};
+function padStdGp(gp) {
+  const cal = (opts.padCal || {})[gp.id];
+  if (!cal && gp.mapping === 'standard') return gp;
+  const tab = cal || PAD_TAB[padModelo(gp)];
+  if (!tab) return gp;
+  const btn = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+  Object.entries(tab.b).forEach(([r, st]) => { const x = gp.buttons[r]; if (x && (x.pressed || x.value > .5)) btn[st] = { pressed: true, value: x.value || 1 } });
+  (tab.gat || []).forEach((ax, i) => { if (ax == null) return; const v = gp.axes[ax], rep = tab.gatRepouso ? tab.gatRepouso[i] : -1; if (v != null && Math.abs(v - (rep == null ? -1 : rep)) > .6) btn[6 + i] = { pressed: true, value: 1 } });
+  if (tab.hat) { const hx = gp.axes[tab.hat[0]], hy = gp.axes[tab.hat[1]]; if (hx != null && hy != null) { if (hx < -.5) btn[14] = { pressed: true, value: 1 }; if (hx > .5) btn[15] = { pressed: true, value: 1 }; if (hy < -.5) btn[12] = { pressed: true, value: 1 }; if (hy > .5) btn[13] = { pressed: true, value: 1 } } }
+  return { id: gp.id, mapping: 'standard', axes: gp.axes, buttons: btn, index: gp.index, connected: true };
+}
+window.padStdGp = padStdGp;
+let padUlt = { k: null };
+function padUltimo(gp) { for (let i = 0; i < gp.buttons.length; i++) { const x = gp.buttons[i]; if (x && x.pressed) { if (padUlt.k !== i) { padUlt = { k: i }; const el = document.getElementById('padult'); if (el) el.textContent = (PAD_NOMES[i] || 'Botão ' + i) } return } } padUlt.k = null }
+/* ----- assistente: aperte cada botão uma vez ----- */
+const PAD_CAL_DICA = ['o botão de BAIXO dos quatro da direita', 'o botão da DIREITA dos quatro', 'o botão da ESQUERDA dos quatro', 'o botão de CIMA dos quatro', 'o ombro ESQUERDO (o de cima)', 'o ombro DIREITO (o de cima)', 'o gatilho ESQUERDO (o de baixo)', 'o gatilho DIREITO (o de baixo)', 'o botão pequeno da ESQUERDA do meio (Select / View / Share / −)', 'o botão pequeno da DIREITA do meio (Start / Menu / Options / +)'];
+let padCal = null;
+function padCalInicia() {
+  const gp = padLista()[0];
+  if (!gp) { padToast('Conecte o controle primeiro'); return }
+  padCal = { id: gp.id, i: 0, b: {}, gat: [], gatRepouso: [], prevB: [], repA: gp.axes.slice(), solto: false };
+  padCalTela();
+}
+function padCalTela(ok) {
+  const m = padModelo(), nome = PAD_NOMES_MOD[m][padCal.i];
+  $('#sheet').innerHTML = `<h2>🎮 Reconhecer meus botões <button class='chip' data-padcalx='1'>Cancelar</button></h2>
+   <p class='lbl' style='text-align:left'>Controle: <b>${esc(PAD_MOD_NOME[m])}</b>. Aperte cada botão pedido uma vez (${padCal.i + 1} de 10).</p>
+   ${ok ? `<p class='lbl' style='color:#4ade80;text-align:left'>✅ ${ok}</p>` : ''}
+   <div class='padcal'><b>${esc(nome)}</b><span>${PAD_CAL_DICA[padCal.i]}</span></div>
+   <div class='acts' style='margin-top:10px'><button class='chip' data-padcalpula='1'>Meu controle não tem esse botão</button></div>`;
+  $('#modal').classList.add('open'); $('#sheet').dataset.opts = '';
+}
+function padCalPasso(gp) {
+  const C = padCal; if (!C || gp.id !== C.id) return;
+  const bs = gp.buttons.map(x => !!(x && (x.pressed || x.value > .5)));
+  // espera soltar tudo antes do próximo botão
+  if (!C.solto) { if (!bs.some(Boolean) && gp.axes.every((v, i) => i < 2 || Math.abs(v - C.repA[i]) < .3)) C.solto = true; C.prevB = bs; return }
+  let cru = null, eixo = null;
+  for (let i = 0; i < bs.length; i++) if (bs[i] && !C.prevB[i] && C.b[i] == null) { cru = i; break }
+  if (cru == null && (C.i === 6 || C.i === 7)) for (let a = 2; a < gp.axes.length; a++) if (Math.abs(gp.axes[a] - C.repA[a]) > .6 && !C.gat.includes(a)) { eixo = a; break }
+  C.prevB = bs;
+  if (cru == null && eixo == null) return;
+  if (cru != null) C.b[cru] = C.i; else { C.gat[C.i - 6] = eixo; C.gatRepouso[C.i - 6] = C.repA[eixo] }
+  SFX.click(); padCalProx(`${PAD_NOMES_MOD[padModelo()][C.i]} reconhecido`);
+}
+function padCalProx(ok) {
+  const C = padCal; C.i++; C.solto = false;
+  if (C.i < 10) return padCalTela(ok);
+  const gp = padLista()[0], b = { ...C.b };
+  // direcional: botões crus 12–15 (se o controle tiver) ou eixos 6/7
+  if (gp && gp.buttons.length >= 16) [12, 13, 14, 15].forEach(i => { if (b[i] == null) b[i] = i });
+  opts.padCal = opts.padCal || {};
+  opts.padCal[C.id] = { b, gat: C.gat, gatRepouso: C.gatRepouso, hat: gp && gp.axes.length >= 8 ? [6, 7] : null };
+  saveOpts(); padCal = null; SFX.coin();
+  padToast('Controle reconhecido: ' + PAD_MOD_NOME[padModelo()]);
+  padTelaMapa(`<p class='lbl' style='color:#4ade80;text-align:left'>✅ Pronto! O jogo agora usa os botões do seu controle.</p>`);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-padcal]')) { SFX.click(); return padCalInicia() }
+  if (e.target.closest('[data-padcalx]')) { SFX.click(); padCal = null; return padTelaMapa() }
+  if (e.target.closest('[data-padcalpula]')) { SFX.click(); return padCalProx('Pulado') }
+  const tp = e.target.closest('[data-padtipo]'); if (tp) { SFX.click(); opts.padTipo = tp.dataset.padtipo; saveOpts(); return padTelaMapa() }
+});
+// controle novo: avisa o modelo; se ele não chega na ordem padrão e não há tabela, abre o assistente (fora da partida)
+window.addEventListener('gamepadconnected', e => {
+  const gp = e.gamepad; if (!gp) return; padUltId = gp.id;
+  setTimeout(() => {
+    const m = padModelo(gp);
+    padToast('Controle reconhecido: ' + PAD_MOD_NOME[m]);
+    if (gp.mapping !== 'standard' && !(opts.padCal || {})[gp.id] && !$('#arena').classList.contains('open')) { padTelaMapa(); padCalInicia() }
+  }, 2600);
+});
 const PAD_TECLA_ACAO = { pass: 'KeyJ', shoot: 'KeyK', cross: 'KeyI', thru: 'KeyL', sprint: 'ShiftLeft', sw: 'KeyQ', pause: 'Escape' };
 function padMapa() { return { ...PAD_PADRAO, ...(opts.padMapa || {}) } }
 function padResumo(car) { const m = padMapa(), n = i => PAD_NOMES[i] || ('Botão ' + i); return `${n(m.pass)} passe · ${n(m.shoot)} chute · ${n(m.cross)} cruzamento · ${n(m.thru)} enfiada · ${n(m.sprint)} correr · ${n(m.sw)} ${car ? 'pedir a bola' : 'trocar'} · ${n(m.pause)} pausa` }
 let padCaptura = null, padCapPrev = {};
 function padTelaMapa(aviso) {
   const m = padMapa();
-  $('#sheet').innerHTML = `<h2>🎮 Botões do controle <button class='chip' id='x'>Fechar</button></h2>${aviso || ''}<p class='lbl' style='text-align:left'>Toque em "Mudar" e aperte o botão que você quer no controle (Bluetooth ou fio). Se o botão já era de outra ação, as duas trocam.</p>
+  const gp = padLista()[0], mod = padModelo(gp), cal = gp && (opts.padCal || {})[gp.id];
+  const modo = !gp ? 'nenhum controle conectado agora' : cal ? 'botões reconhecidos pelo assistente' : gp.mapping === 'standard' ? 'botões na ordem padrão' : PAD_TAB[mod] ? 'traduzido pela tabela do modelo' : 'ordem desconhecida: use o assistente';
+  $('#sheet').innerHTML = `<h2>🎮 Botões do controle <button class='chip' id='x'>Fechar</button></h2>${aviso || ''}
+   <div class='card2 padmod'><div><b>${esc(PAD_MOD_NOME[mod])}</b><small>${gp ? esc(String(gp.id).slice(0, 60)) + ' · ' : ''}${modo}</small></div><div class='padult'>Último botão: <b id='padult'>–</b></div></div>
+   <div class='oprow'><span class='opl'>Modelo <small>no automático o jogo descobre sozinho</small></span><div class='tac'>${[['auto', 'Automático'], ['xbox', 'Xbox'], ['ps', 'PlayStation'], ['switch', 'Switch'], ['generico', 'Outro']].map(([k, t]) => `<button class='chip ${(opts.padTipo || 'auto') === k ? 'on' : ''}' data-padtipo='${k}'>${t}</button>`).join('')}</div></div>
+   <div class='acts' style='margin:6px 0 10px'><button class='chip on' data-padcal='1'>🔧 Reconhecer meus botões (aperte cada um uma vez)</button></div>
+   <p class='lbl' style='text-align:left'>Toque em "Mudar" e aperte o botão que você quer no controle (Bluetooth ou fio). Se o botão já era de outra ação, as duas trocam.</p>
    ${PAD_ACOES.map(([k, t]) => `<div class='item2 padrow'><span class='nm'><b>${t}</b></span><span class='padbt'>${padCaptura === k ? '<i>Aperte um botão…</i>' : PAD_NOMES[m[k]] || 'Botão ' + m[k]}</span><button class='chip ${padCaptura === k ? 'on' : ''}' data-padmudar='${k}'>${padCaptura === k ? 'Cancelar' : 'Mudar'}</button></div>`).join('')}
    <div class='acts' style='flex-wrap:wrap;margin-top:8px'><button class='chip' data-padpadrao='1'>↺ Voltar ao padrão</button><button class='chip on' data-padvolta='1'>⚙️ Voltar às opções</button></div>`;
   $('#modal').classList.add('open'); $('#sheet').dataset.opts = '';
@@ -237,7 +346,7 @@ function padAtribui(acao, idx) {
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-padmapa]')) { SFX.click(); padCaptura = null; return padTelaMapa() }
-  const mu = t.closest('[data-padmudar]'); if (mu) { SFX.click(); padCaptura = padCaptura === mu.dataset.padmudar ? null : mu.dataset.padmudar; padCapPrev = {}; const gp = padLista()[0]; if (gp) gp.buttons.forEach((x, i) => padCapPrev[i] = !!(x && x.pressed)); return padTelaMapa() }
+  const mu = t.closest('[data-padmudar]'); if (mu) { SFX.click(); padCaptura = padCaptura === mu.dataset.padmudar ? null : mu.dataset.padmudar; padCapPrev = {}; const gp0 = padLista()[0]; if (gp0) padStdGp(gp0).buttons.forEach((x, i) => padCapPrev[i] = !!(x && x.pressed)); return padTelaMapa() }
   if (t.closest('[data-padpadrao]')) { SFX.click(); opts.padMapa = { ...PAD_PADRAO }; saveOpts(); padCaptura = null; return padTelaMapa(`<p class='lbl' style='color:#4ade80;text-align:left'>✅ Botões de volta ao padrão.</p>`) }
   if (t.closest('[data-padvolta]')) { SFX.click(); padCaptura = null; return openOptions() }
 });
@@ -419,6 +528,9 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 14.1', d: '01/12/2026', s: [
+    ['Controle de Xbox e reconhecimento automático', ['O jogo agora descobre sozinho o modelo do controle (Xbox, PlayStation, Switch ou outro) e mostra os nomes dos botões dele: A/B/X/Y, LB/RB e LT/RT no Xbox; X/Bolinha/Quadrado/Triângulo no PlayStation; B/A/Y/X no Switch.', 'Correção: alguns controles (o de Xbox por Bluetooth, principalmente) mandam os botões numa ordem diferente da padrão, e por isso o RB abria as Opções. Quando o controle não chega na ordem padrão, o assistente "Reconhecer meus botões" abre sozinho (fora da partida): é só apertar cada botão pedido uma vez. A tradução fica salva para aquele controle.', 'Em Opções → Botões do controle aparecem o modelo reconhecido, o último botão apertado (para testar) e o botão do assistente. Dá para escolher o modelo na mão se quiser.']]
+  ] },
   { v: 'Beta 14.0', d: '01/12/2026', s: [
     ['Coleção nova no Draft', ['O botão Coleção agora abre um painel ao lado do campo, com todas as suas cartas que não estão no time (titulares e banco não aparecem), como no eFootball. Filtre por posição e ordene por estrelas, posição ou nome.', 'Arraste uma carta direto para uma posição do campo ou do banco. Se a posição estiver ocupada, quem estava lá volta para a coleção. Também dá para tocar na carta e depois na posição (assim funciona com o controle e com o celular em pé). O modo Apagar troca cartas por moedas.']],
     ['Lenda: a coisa mais rara do jogo', ['Os pacotes ficaram mais caros (Bronze 300, Prata 900, Ouro 2.400) e a Lenda só sai no Pacote Ouro, com 0,02% por carta: em média, uma a cada mil pacotes Ouro. Apagar uma Lenda vale 25.000 moedas.', 'E a Lenda ganhou um buff de verdade em campo: mais rápida, quase não erra passe nem chute, dribla e desarma como ninguém e ganha as divididas.']],
