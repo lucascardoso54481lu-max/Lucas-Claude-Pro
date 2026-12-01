@@ -1382,7 +1382,12 @@
       let ix = I.x, iy = I.y; const im = hyp(ix, iy);
       if (im > 1) { ix /= im; iy /= im }
       if (p.slide > 0) { B.pass = B.press = B.shot = 0; return }
-      const sp = p.st.spd * (I.sprint ? 1.22 : .95) * (has ? .93 : 1);
+      let sp = p.st.spd * (I.sprint ? 1.22 : .95) * (has ? .93 : 1);
+      // 11.3: goleiro com a bola nas mãos só caminha; segurou mais de 6 s, ele mesmo repõe (a IA faz a reposição)
+      if (has && p.role === 'GOL') {
+        p.hold = (p.hold || 0) + dt;
+        if (p.gkMao) { sp *= .4; if (p.hold > 6) { M.ctrl = nearestOwn(T, b.x, b.y) || p; p.hold = 1.3; return } }
+      }
       p.hvx = ix * sp; p.hvy = iy * sp;
       // assistência de recepção: o receptor vai ao ponto onde alcança a bola.
       // analógico solto = assistência total; analógico empurrado = mistura (o jogador ainda manda)
@@ -1875,7 +1880,14 @@
        fora do campo chegava a dominar a bola que já tinha saído antes de a saída ser marcada) */
     function limita(p) {
       const b = M.ball;
-      if (b.owner === p && M.state === 'play') { p.x = clamp(p.x, .8, L - .8); p.y = clamp(p.y, .8, W - .8) }
+      if (b.owner === p && M.state === 'play') {
+        p.x = clamp(p.x, .8, L - .8); p.y = clamp(p.y, .8, W - .8);
+        // 11.3: goleiro com a bola controlado por você não sai da área (antes dava para atravessar o campo com ele)
+        if (p.role === 'GOL' && M.human === p.t.side && p === M.ctrl) {
+          const T = p.t; if (fwd(T, p.x) > AREA - .4) { p.x = wx(T, AREA - .4); p.vx = 0 }
+          p.y = clamp(p.y, HW - AREAW + .4, HW + AREAW - .4);
+        }
+      }
       else { p.x = clamp(p.x, -1, L + 1); p.y = clamp(p.y, -1, W + 1) }
     }
     function moverJogadores(dt, parado) {

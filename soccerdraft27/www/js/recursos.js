@@ -291,6 +291,9 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 11.3', d: '01/12/2026', s: [
+    ['Correção: goleiro saindo da área', ['Quando o seu goleiro ficava com a bola, o controle passava para ele e dava para sair correndo da área e atravessar o campo com ele. Agora, com a bola e controlado por você, ele não passa da linha da área.', 'Com a bola nas mãos ele só caminha, e se você segurar por mais de 6 segundos ele mesmo faz a reposição. Passe, chute e lançamento continuam com você.']]
+  ] },
   { v: 'Beta 11.2', d: '01/12/2026', s: [
     ['Animações a 60 quadros', ['Os bonecos agora trocam de pose a cada quadro: a passada tem 56 poses no trote, 36 no sprint e 46 na caminhada (antes 18, 24 e 16), e chute, passe, defesas e lançamento do goleiro têm 60 poses por segundo de duração. A respiração parado, o goleiro pronto e a comemoração também ficaram mais suaves.', 'Para isso o jogo guarda mais imagens dos bonecos, com a memória ajustada à do aparelho. Em aparelho com pouca memória (menos de 4 GB) ele usa uma pose sim, outra não (cerca de 30 por segundo), para não perder FPS.']],
     ['Cutscene dos escudos', ['Antes da entrada em campo aparece uma faixa com o escudo dos dois times, frente a frente. Time sem escudo (alguns adversários do Draft) ganha um, feito com as cores do uniforme e a sigla do nome.', 'Ordem: escudos, entrada em campo, hino, transição para a saída de bola e partida. O PULAR pula tudo de uma vez.']],
