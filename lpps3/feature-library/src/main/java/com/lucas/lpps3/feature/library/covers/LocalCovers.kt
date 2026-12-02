@@ -7,7 +7,7 @@ import java.io.File
  * Imagem no celular que pode ser capa: caminho (ou link content:// da pasta escolhida), nome sem extensão
  * e o console da pasta (se a pasta tiver nome de console).
  */
-data class LocalImage(val path: String, val baseName: String, val system: GameSystem?)
+data class LocalImage(val path: String, val baseName: String, val system: GameSystem?, val stamp: Long = 0)
 
 /** Capas das pastas do celular (Download e subpastas), casadas pelo nome do jogo. Nada da internet. */
 object LocalCovers {
@@ -24,7 +24,7 @@ object LocalCovers {
                 if (f.isDirectory) {
                     if (depth < MAX_DEPTH && f.name.lowercase() !in SKIPPED) walk(f, depth + 1, GameSystem.byAlias(f.name) ?: system)
                 } else if (f.extension.lowercase() in IMAGE_EXTENSIONS) {
-                    out += LocalImage(f.absolutePath, f.nameWithoutExtension, system)
+                    out += LocalImage(f.absolutePath, f.nameWithoutExtension, system, f.length() * 31 + f.lastModified())
                 }
             }
         }
@@ -41,7 +41,7 @@ object LocalCovers {
                 if (e.isDirectory) {
                     if (depth < MAX_DEPTH && e.name.lowercase() !in SKIPPED) walk(e.id, depth + 1, GameSystem.byAlias(e.name) ?: system)
                 } else if (e.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS) {
-                    out += LocalImage(e.uri, e.name.substringBeforeLast('.'), system)
+                    out += LocalImage(e.uri, e.name.substringBeforeLast('.'), system, e.size * 31 + e.lastModified)
                 }
             }
         }

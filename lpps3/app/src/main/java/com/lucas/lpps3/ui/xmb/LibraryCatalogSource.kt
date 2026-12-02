@@ -146,6 +146,7 @@ class LibraryCatalogSource @Inject constructor(
         if (r.noAccess) return@runCatching "Sem acesso à pasta de capas. Escolha a pasta de novo em Configurações do Sistema → Pasta de capas."
         buildString {
             append("${r.found} capas encontradas (${r.images} imagens na pasta de capas)")
+            if (r.byReading > 0) append(", ${r.byReading} reconhecidas lendo a imagem")
             if (r.missing > 0) append(", ${r.missing} jogos sem imagem com o mesmo nome (ficam com o disco)")
             append(".")
         }
