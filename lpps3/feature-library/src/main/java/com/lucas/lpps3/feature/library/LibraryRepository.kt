@@ -47,6 +47,12 @@ class LibraryRepository(
 ) {
     fun lastScanLog(): com.lucas.lpps3.feature.library.scan.ScanLog? = scanLogs?.last()
 
+    /**
+     * Procurar capas depois da busca de jogos só quando as capas estão ligadas: a procura carrega
+     * listas grandes (milhares de nomes por console) na memória. O app define pelo que está nas Configurações.
+     */
+    @Volatile var coversEnabled: suspend () -> Boolean = { true }
+
     private val fileTree = FileRomTree()
     @Volatile private var lastScanAt = 0L
     @Volatile private var lastScanHadDownloads = false
@@ -169,7 +175,7 @@ class LibraryRepository(
                     packsExtracted = extracted,
                 ),
             )
-            report.also { runCatching { covers?.matchCovers() } }
+            report.also { if (runCatching { coversEnabled() }.getOrDefault(false)) runCatching { covers?.matchCovers() } }
         }
     }
 

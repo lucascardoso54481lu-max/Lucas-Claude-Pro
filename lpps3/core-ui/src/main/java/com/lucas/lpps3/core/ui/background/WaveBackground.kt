@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -69,10 +70,12 @@ fun WaveBackground(
         }
     } else {
         val path = remember { Path() }
-        // Gradiente e traço criados uma vez por cor, não a cada frame.
+        // Gradiente criado uma vez por cor; degradês das folhas e traços, uma vez por tamanho de tela.
         val gradient = remember(animatedColor) { Brush.verticalGradient(listOf(animatedColor, lerpDark(animatedColor))) }
-        val stroke = remember { Stroke(width = 1.6f) }
-        Modifier.drawBehind { drawCanvasWaves(path, gradient, stroke, time.floatValue) }
+        Modifier.drawWithCache {
+            val cache = WaveCache(size.width, size.height)
+            onDrawBehind { drawCanvasWaves(path, gradient, cache, time.floatValue) }
+        }
     }
 
     Box(modifier.fillMaxSize().then(drawModifier))
@@ -93,17 +96,35 @@ private val Sheets = listOf(
 /** Brilho falso da borda: traço largo e fraco, médio, e fino forte (larguras numa tela de 1170 px). */
 private val EdgeLayers = listOf(14f to 0.025f, 6f to 0.05f, 1.4f to 0.45f)
 
+/** Objetos de desenho que só dependem do tamanho da tela (nada é criado a cada quadro). */
+private class WaveCache(w: Float, h: Float) {
+    private val scale = w / 1170f
+    val glowCenter = androidx.compose.ui.geometry.Offset(w * 0.3f, h * 0.1f)
+    val glowRadius = w * 0.6f
+    val sheetFills: List<Brush> = Sheets.map { sh ->
+        val mid = sh.c * h
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.13f * sh.o),
+            0.5f to Color.White.copy(alpha = 0.05f * sh.o),
+            1f to Color.Transparent,
+            startY = mid - sh.a * h,
+            endY = mid + (sh.a + 0.15f) * h,
+        )
+    }
+    val edgeStrokes: List<Stroke> = EdgeLayers.map { (width, _) -> Stroke(width * scale, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+    val edgeColors: List<List<Color>> = Sheets.map { sh -> EdgeLayers.map { (_, alpha) -> Color.White.copy(alpha = alpha * sh.o) } }
+}
+
 /**
  * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): três folhas de luz translúcidas
  * que ondulam devagar e se cruzam; cada uma acende na borda de cima e some para baixo.
  */
-private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, @Suppress("UNUSED_PARAMETER") stroke: Stroke, t: Float) {
+private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, cache: WaveCache, t: Float) {
     val w = size.width
     val h = size.height
-    val scale = w / 1170f
     drawRect(gradient)
-    drawCircle(Glow, radius = w * 0.6f, center = androidx.compose.ui.geometry.Offset(w * 0.3f, h * 0.1f))
-    for (sh in Sheets) {
+    drawCircle(Glow, radius = cache.glowRadius, center = cache.glowCenter)
+    Sheets.forEachIndexed { si, sh ->
         // Corpo da folha.
         path.reset()
         for (i in 0..POINTS) {
@@ -115,26 +136,14 @@ private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, @Suppress("UN
             path.lineTo(u * w, h * (topY(sh, u, t) + sh.th + 0.03f * sin(u * 1.7f + t * 0.12f + sh.p * 1.3f)))
         }
         path.close()
-        val mid = sh.c * h
-        drawPath(
-            path,
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.13f * sh.o),
-                0.5f to Color.White.copy(alpha = 0.05f * sh.o),
-                1f to Color.Transparent,
-                startY = mid - sh.a * h,
-                endY = mid + (sh.a + 0.15f) * h,
-            ),
-        )
+        drawPath(path, cache.sheetFills[si])
         // Borda de cima com brilho.
         path.reset()
         for (i in 0..POINTS) {
             val u = i / POINTS.toFloat()
             if (i == 0) path.moveTo(0f, h * topY(sh, u, t)) else path.lineTo(u * w, h * topY(sh, u, t))
         }
-        for ((width, alpha) in EdgeLayers) {
-            drawPath(path, Color.White.copy(alpha = alpha * sh.o), style = Stroke(width * scale, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-        }
+        for (k in EdgeLayers.indices) drawPath(path, cache.edgeColors[si][k], style = cache.edgeStrokes[k])
     }
 }
 

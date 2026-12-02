@@ -16,6 +16,8 @@ class BackgroundMusic(private val context: Context) {
     private var player: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var volume = 0f
+    /** Onde a música parou (o player é liberado ao sair da tela inicial e recriado ao voltar). */
+    private var resumeAt = 0
     private var target = 0f
 
     var enabled: Boolean = true
@@ -50,7 +52,7 @@ class BackgroundMusic(private val context: Context) {
                 R.raw.lpps3_ambient,
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
                 0,
-            )?.apply { isLooping = true; setVolume(0f, 0f) }
+            )?.apply { isLooping = true; setVolume(0f, 0f); if (resumeAt > 0) seekTo(resumeAt) }
         }.getOrNull().also { player = it } ?: return
         if (!p.isPlaying) runCatching { p.start() }
     }
@@ -63,7 +65,12 @@ class BackgroundMusic(private val context: Context) {
             runCatching { p.setVolume(volume, volume) }
             when {
                 volume != target -> handler.postDelayed(this, TICK_MS)
-                volume == 0f -> runCatching { if (p.isPlaying) p.pause() }
+                // Calou: libera o decodificador (a RAM fica para o jogo); volta do mesmo ponto depois.
+                volume == 0f -> {
+                    resumeAt = runCatching { p.currentPosition }.getOrDefault(0)
+                    runCatching { p.release() }
+                    player = null
+                }
             }
         }
     }
