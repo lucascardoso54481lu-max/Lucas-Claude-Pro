@@ -36,7 +36,9 @@ class BackupService(
                     "sounds" to s.sounds.toString(),
                     "music" to s.music.toString(),
                     "showCovers" to s.showCovers.toString(),
-                    "bootScreen" to s.bootScreen.toString(),
+                    "bootStyle" to s.bootStyle.name,
+                    "bootVolume" to s.bootVolume.toString(),
+                    "pressAnyButton" to s.pressAnyButton.toString(),
                     "gameModeDnd" to s.gameModeDnd.toString(),
                     "deadzone" to inputSettings.deadzone.first().toString(),
                 ),
@@ -77,7 +79,12 @@ class BackupService(
                 sounds = backup.settings["sounds"]?.toBooleanStrictOrNull() ?: cur.sounds,
                 music = backup.settings["music"]?.toBooleanStrictOrNull() ?: cur.music,
                 showCovers = backup.settings["showCovers"]?.toBooleanStrictOrNull() ?: cur.showCovers,
-                bootScreen = backup.settings["bootScreen"]?.toBooleanStrictOrNull() ?: cur.bootScreen,
+                // Backups antigos guardavam só liga/desliga ("bootScreen").
+                bootStyle = backup.settings["bootStyle"]?.let { n -> com.lucas.lpps3.feature.settings.BootStyle.entries.firstOrNull { it.name == n } }
+                    ?: backup.settings["bootScreen"]?.toBooleanStrictOrNull()?.let { if (it) com.lucas.lpps3.feature.settings.BootStyle.Full else com.lucas.lpps3.feature.settings.BootStyle.Off }
+                    ?: cur.bootStyle,
+                bootVolume = backup.settings["bootVolume"]?.toIntOrNull() ?: cur.bootVolume,
+                pressAnyButton = backup.settings["pressAnyButton"]?.toBooleanStrictOrNull() ?: cur.pressAnyButton,
                 gameModeDnd = backup.settings["gameModeDnd"]?.toBooleanStrictOrNull() ?: cur.gameModeDnd,
             )
         }

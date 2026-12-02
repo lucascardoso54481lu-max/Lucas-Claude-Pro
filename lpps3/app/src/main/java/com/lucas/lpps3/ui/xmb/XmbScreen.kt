@@ -29,7 +29,6 @@ fun XmbScreen(
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) { viewModel.collectInput() }
-    LaunchedEffect(viewModel) { viewModel.collectLibrary() }
     LaunchedEffect(viewModel) { viewModel.requests.collect(onRequest) }
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()

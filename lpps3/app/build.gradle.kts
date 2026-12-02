@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.lucas.lpps3"
-        versionCode = 18
-        versionName = "0.9.0"
+        versionCode = 19
+        versionName = "0.9.1"
     }
 
     // Chave fixa do projeto: cada APK novo instala por cima do anterior sem apagar dados.
@@ -42,6 +42,7 @@ android {
 
 dependencies {
     implementation(project(":core-ui"))
+    implementation(project(":feature-boot"))
     implementation(project(":core-input"))
     implementation(project(":feature-library"))
     implementation(project(":feature-emulators"))

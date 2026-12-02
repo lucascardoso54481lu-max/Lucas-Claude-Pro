@@ -86,7 +86,18 @@ class MainActivity : ComponentActivity() {
                     WaveBackground(background)
                     Lpps3Navigation(
                         onExitConsole = { ExitConsole.exit(this@MainActivity) },
-                        skipBoot = settings?.bootScreen == false,
+                        onBootFinished = { music.bootFinished = true },
+                        boot = settings?.let {
+                            com.lucas.lpps3.ui.BootConfig(
+                                mode = when (it.bootStyle) {
+                                    com.lucas.lpps3.feature.settings.BootStyle.Full -> com.lucas.lpps3.feature.boot.BootMode.Full
+                                    com.lucas.lpps3.feature.settings.BootStyle.Short -> com.lucas.lpps3.feature.boot.BootMode.Short
+                                    com.lucas.lpps3.feature.settings.BootStyle.Off -> com.lucas.lpps3.feature.boot.BootMode.Off
+                                },
+                                volume = it.bootVolume / 100f,
+                                pressAnyButton = it.pressAnyButton,
+                            )
+                        },
                         onLaunchGame = { item -> launchGame(item.id) },
                     )
                     ControllerToast(gamepadManager)

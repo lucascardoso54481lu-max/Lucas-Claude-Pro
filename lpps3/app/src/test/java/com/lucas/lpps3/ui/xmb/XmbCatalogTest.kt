@@ -63,13 +63,15 @@ class XmbCatalogTest {
     @Test fun settingsShowCurrentValues() {
         val input = CatalogInput(
             emptyList(), emptyList(), emptyList(), FolderStatus.Ok,
-            settings = SettingsSummary(colorLabel = "Roxo", sounds = false, music = true, bootScreen = true, deadzonePercent = 25, gameModeDnd = false),
+            settings = SettingsSummary(colorLabel = "Roxo", sounds = false, music = true, bootStyle = "Short", bootVolume = 40, pressAnyButton = true, deadzonePercent = 25, gameModeDnd = false),
         )
         val items = XmbCatalog.build(input).first { it.id == CategoryId.Settings }.items.associateBy { it.id }
         assertEquals("Roxo", items.getValue(XmbCatalog.SETTINGS_COLOR).subtitle)
         assertEquals("Desligados", items.getValue(XmbCatalog.SETTINGS_SOUNDS).subtitle)
         assertEquals("Ligada", items.getValue(XmbCatalog.SETTINGS_MUSIC).subtitle)
-        assertEquals("Ligada", items.getValue(XmbCatalog.SETTINGS_BOOT).subtitle)
+        assertEquals("Curta (~2 s)", items.getValue(XmbCatalog.SETTINGS_BOOT).subtitle)
+        assertEquals("40%", items.getValue(XmbCatalog.SETTINGS_BOOT_VOLUME).subtitle)
+        assertEquals("Ligada", items.getValue(XmbCatalog.SETTINGS_PRESS_ANY).subtitle)
         assertEquals("25%", items.getValue(XmbCatalog.SETTINGS_DEADZONE).subtitle)
         assertEquals("Desligado", items.getValue(XmbCatalog.SETTINGS_DND).subtitle)
         listOf(XmbCatalog.SETTINGS_HOME, XmbCatalog.SETTINGS_MIUI, XmbCatalog.SETTINGS_BACKUP, XmbCatalog.SETTINGS_RESTORE)

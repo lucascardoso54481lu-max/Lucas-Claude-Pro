@@ -28,7 +28,10 @@ data class SettingsSummary(
     val showCovers: Boolean = false,
     /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
     val downloadsAccess: Boolean = false,
-    val bootScreen: Boolean = true,
+    /** Nome de BootStyle: Full, Short ou Off. */
+    val bootStyle: String = "Full",
+    val bootVolume: Int = 70,
+    val pressAnyButton: Boolean = false,
     val deadzonePercent: Int = 25,
     val gameModeDnd: Boolean = false,
     val fastForwardSpeed: Int = 2,
@@ -57,6 +60,8 @@ object XmbCatalog {
     const val SETTINGS_SOUNDS = "settings-sounds"
     const val SETTINGS_MUSIC = "settings-music"
     const val SETTINGS_BOOT = "settings-boot"
+    const val SETTINGS_BOOT_VOLUME = "settings-boot-volume"
+    const val SETTINGS_PRESS_ANY = "settings-press-any"
     const val SETTINGS_DND = "settings-dnd"
     const val SETTINGS_DEADZONE = "settings-deadzone"
     const val SETTINGS_FAST_FORWARD = "settings-fast-forward"
@@ -144,7 +149,9 @@ object XmbCatalog {
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_MUSIC, "Música de fundo", onOff(s.music, female = true), kind = ItemKind.Setting),
-        XmbItem(SETTINGS_BOOT, "Tela de abertura", onOff(s.bootScreen, female = true), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_BOOT, "Tela de abertura", bootChoices.firstOrNull { it.value == s.bootStyle }?.label ?: "Completa (~6 s)", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_BOOT_VOLUME, "Volume da abertura", "${s.bootVolume}%", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_PRESS_ANY, "Tela \"Pressione qualquer botão\"", onOff(s.pressAnyButton, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DND, "Modo jogo: Não Perturbe", onOff(s.gameModeDnd), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}%", kind = ItemKind.Setting),
         XmbItem(SETTINGS_FAST_FORWARD, "Velocidade do avanço rápido", "${s.fastForwardSpeed}x · Select + R1 no jogo", kind = ItemKind.Setting),
@@ -164,6 +171,8 @@ object XmbCatalog {
     )
     val onOffChoices = listOf(ChoiceEntry("on", "Ligar"), ChoiceEntry("off", "Desligar"))
     val deadzoneChoices = listOf(10, 15, 20, 25, 30, 40).map { ChoiceEntry(it.toString(), "$it%") }
+    val bootChoices = listOf(ChoiceEntry("Full", "Completa (~6 s)"), ChoiceEntry("Short", "Curta (~2 s)"), ChoiceEntry("Off", "Desligada"))
+    val bootVolumeChoices = listOf(0, 25, 50, 70, 100).map { ChoiceEntry(it.toString(), "$it%") }
     val gameImageChoices = listOf(ChoiceEntry("discs", "Discos"), ChoiceEntry("covers", "Capas"))
     val fastForwardChoices = listOf(2, 3, 4).map { ChoiceEntry(it.toString(), "${it}x") }
 }

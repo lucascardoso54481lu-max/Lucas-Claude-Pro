@@ -23,6 +23,10 @@ class BackgroundMusic(private val context: Context) {
 
     private var visible = false
 
+    /** Só depois da abertura (o som dela não briga com a música). */
+    var bootFinished: Boolean = false
+        set(value) { field = value; refresh() }
+
     fun onVisible() { visible = true; refresh() }
     fun onHidden() { visible = false; refresh() }
 
@@ -33,7 +37,7 @@ class BackgroundMusic(private val context: Context) {
     }
 
     private fun refresh() {
-        target = if (enabled && visible) MAX_VOLUME else 0f
+        target = if (enabled && visible && bootFinished) MAX_VOLUME else 0f
         if (target > 0f) ensurePlaying()
         handler.removeCallbacks(fadeStep)
         handler.post(fadeStep)

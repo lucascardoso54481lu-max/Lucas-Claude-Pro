@@ -23,8 +23,11 @@ class SettingsStoreTest {
 
     @Test fun updatePersists() = runTest(UnconfinedTestDispatcher()) {
         val ds = store()
-        SettingsStore(ds).update { it.copy(color = BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true, fastForwardSpeed = 4) }
-        assertEquals(Settings(BackgroundColor.Purple, sounds = false, bootScreen = false, gameModeDnd = true, fastForwardSpeed = 4), SettingsStore(ds).settings.first())
+        SettingsStore(ds).update { it.copy(color = BackgroundColor.Purple, sounds = false, bootStyle = BootStyle.Short, bootVolume = 40, pressAnyButton = true, gameModeDnd = true, fastForwardSpeed = 4) }
+        assertEquals(
+            Settings(BackgroundColor.Purple, sounds = false, bootStyle = BootStyle.Short, bootVolume = 40, pressAnyButton = true, gameModeDnd = true, fastForwardSpeed = 4),
+            SettingsStore(ds).settings.first(),
+        )
     }
 
     @Test fun unknownColorFallsBackToAuto() = runTest(UnconfinedTestDispatcher()) {
@@ -52,6 +55,19 @@ class SettingsStoreTest {
         SettingsStore(ds).update { it.copy(fastForwardSpeed = 4) }
         SettingsStore(ds).update { it.copy(sounds = false) }
         assertEquals(4, SettingsStore(ds).settings.first().fastForwardSpeed)
+    }
+
+    @Test fun oldBootOffBecomesOff() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        ds.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("boot_screen")] = false }
+        assertEquals(BootStyle.Off, SettingsStore(ds).settings.first().bootStyle)
+    }
+
+    @Test fun bootDefaults() = runTest(UnconfinedTestDispatcher()) {
+        val s = SettingsStore(store()).settings.first()
+        assertEquals(BootStyle.Full, s.bootStyle)
+        assertEquals(70, s.bootVolume)
+        assertEquals(false, s.pressAnyButton)
     }
 
     @Test fun fastForwardDefaultsTo2x() = runTest(UnconfinedTestDispatcher()) {

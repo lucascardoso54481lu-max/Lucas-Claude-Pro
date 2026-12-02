@@ -5,6 +5,7 @@ import com.lucas.lpps3.core.input.InputSettingsStore
 import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
 import com.lucas.lpps3.feature.emulators.launch.SessionStore
 import com.lucas.lpps3.feature.settings.BackgroundColor
+import com.lucas.lpps3.feature.settings.BootStyle
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlin.math.roundToInt
 import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
@@ -37,7 +38,9 @@ class LibraryCatalogSource @Inject constructor(
             music = s.music,
             showCovers = s.showCovers,
             downloadsAccess = downloads,
-            bootScreen = s.bootScreen,
+            bootStyle = s.bootStyle.name,
+            bootVolume = s.bootVolume,
+            pressAnyButton = s.pressAnyButton,
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
             fastForwardSpeed = s.fastForwardSpeed,
@@ -115,7 +118,9 @@ class LibraryCatalogSource @Inject constructor(
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
             XmbCatalog.SETTINGS_GAME_IMAGE -> settingsStore.update { it.copy(showCovers = value == "covers") }
             XmbCatalog.SETTINGS_MUSIC -> settingsStore.update { it.copy(music = on) }
-            XmbCatalog.SETTINGS_BOOT -> settingsStore.update { it.copy(bootScreen = on) }
+            XmbCatalog.SETTINGS_BOOT -> BootStyle.entries.firstOrNull { it.name == value }?.let { b -> settingsStore.update { it.copy(bootStyle = b) } }
+            XmbCatalog.SETTINGS_BOOT_VOLUME -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(bootVolume = v) } }
+            XmbCatalog.SETTINGS_PRESS_ANY -> settingsStore.update { it.copy(pressAnyButton = on) }
             XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
             XmbCatalog.SETTINGS_DEADZONE -> value.toIntOrNull()?.let { inputSettings.setDeadzone(it / 100f) }
             XmbCatalog.SETTINGS_FAST_FORWARD -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(fastForwardSpeed = v) } }

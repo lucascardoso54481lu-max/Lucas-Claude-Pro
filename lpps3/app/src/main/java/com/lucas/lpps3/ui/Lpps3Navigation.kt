@@ -14,7 +14,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lucas.lpps3.manager.ManagerScreen
-import com.lucas.lpps3.ui.boot.BootScreen
+import com.lucas.lpps3.feature.boot.BootMode
+import com.lucas.lpps3.feature.boot.BootScreen
+import com.lucas.lpps3.feature.boot.PressAnyButtonScreen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.lucas.lpps3.ui.controllertest.ControllerTestScreen
 import com.lucas.lpps3.ui.miui.MiuiAssistantScreen
 import com.lucas.lpps3.ui.remap.RemapScreen
@@ -25,14 +32,19 @@ import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
 import com.lucas.lpps3.ui.xmb.XmbViewModel
 
-private enum class Screen { Boot, Xmb, ControllerTest, Remap, Miui, Manager }
+private enum class Screen { Boot, PressAny, Xmb, ControllerTest, Remap, Miui, Manager }
+
+/** Como abrir: modo da abertura, volume (0–1) e se mostra "Pressione qualquer botão". */
+data class BootConfig(val mode: BootMode, val volume: Float, val pressAnyButton: Boolean)
 
 /** Boot → tela em cruz; Configurações abre pasta de ROMs, teste e remapeamento do controle. */
 @Composable
 fun Lpps3Navigation(
     onExitConsole: () -> Unit,
     onLaunchGame: (XmbItem) -> Unit,
-    skipBoot: Boolean,
+    /** Null enquanto as configurações carregam (alguns milissegundos): tela preta. */
+    boot: BootConfig?,
+    onBootFinished: () -> Unit = {},
     viewModel: NavViewModel = hiltViewModel(),
     xmbViewModel: XmbViewModel = hiltViewModel(),
 ) {
@@ -41,7 +53,10 @@ fun Lpps3Navigation(
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
     var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
 
-    LaunchedEffect(skipBoot) { if (skipBoot && screen == Screen.Boot) screen = Screen.Xmb }
+    LaunchedEffect(screen) { if (screen != Screen.Boot) onBootFinished() }
+
+    // A biblioteca começa a carregar já durante a abertura: a XMB abre pronta.
+    LaunchedEffect(xmbViewModel) { xmbViewModel.collectLibrary() }
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
@@ -77,7 +92,14 @@ fun Lpps3Navigation(
     }
 
     when (screen) {
-        Screen.Boot -> BootScreen(actions = viewModel.actions, onDone = { screen = Screen.Xmb })
+        Screen.Boot -> if (boot == null) {
+            Box(Modifier.fillMaxSize().background(Color.Black))
+        } else {
+            BootScreen(boot.mode, boot.volume, viewModel.actions) { skipped ->
+                screen = if (boot.pressAnyButton && !skipped) Screen.PressAny else Screen.Xmb
+            }
+        }
+        Screen.PressAny -> PressAnyButtonScreen(viewModel.actions) { screen = Screen.Xmb }
         Screen.Xmb -> XmbScreen(
             viewModel = xmbViewModel,
             onRequest = { request ->

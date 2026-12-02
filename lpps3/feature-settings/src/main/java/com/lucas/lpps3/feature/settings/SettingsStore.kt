@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.map
 /** Cor do fundo: Auto acompanha a hora do dia. */
 enum class BackgroundColor { Auto, Blue, Teal, Purple, Amber, Green, Red }
 
+/** Abertura: completa (~6 s), curta (~2 s) ou desligada. */
+enum class BootStyle { Full, Short, Off }
+
 data class Settings(
     val color: BackgroundColor = BackgroundColor.Auto,
     val sounds: Boolean = true,
@@ -21,7 +24,11 @@ data class Settings(
     val music: Boolean = true,
     /** false = todos os jogos aparecem como disco; true = capas achadas pelo nome. */
     val showCovers: Boolean = false,
-    val bootScreen: Boolean = true,
+    val bootStyle: BootStyle = BootStyle.Full,
+    /** Volume do som da abertura, 0 a 100. */
+    val bootVolume: Int = 70,
+    /** Tela "Pressione qualquer botão" depois da abertura. */
+    val pressAnyButton: Boolean = false,
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
     val fastForwardSpeed: Int = 2,
@@ -33,7 +40,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     private val colorKey = stringPreferencesKey("color")
     private val soundsKey = booleanPreferencesKey("sounds")
+    /** Chave antiga (liga/desliga); só lida para migrar. */
     private val bootKey = booleanPreferencesKey("boot_screen")
+    private val bootStyleKey = stringPreferencesKey("boot_style")
+    private val bootVolumeKey = intPreferencesKey("boot_volume")
+    private val pressAnyKey = booleanPreferencesKey("press_any_button")
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
@@ -44,7 +55,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         sounds = p[soundsKey] ?: true,
         music = p[musicKey] ?: true,
         showCovers = p[coversKey] ?: false,
-        bootScreen = p[bootKey] ?: true,
+        bootStyle = p[bootStyleKey]?.let { n -> BootStyle.entries.firstOrNull { it.name == n } }
+            ?: if (p[bootKey] == false) BootStyle.Off else BootStyle.Full,
+        bootVolume = (p[bootVolumeKey] ?: 70).coerceIn(0, 100),
+        pressAnyButton = p[pressAnyKey] ?: false,
         gameModeDnd = p[dndKey] ?: false,
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
     )
@@ -58,7 +72,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             p[soundsKey] = next.sounds
             p[musicKey] = next.music
             p[coversKey] = next.showCovers
-            p[bootKey] = next.bootScreen
+            p[bootStyleKey] = next.bootStyle.name
+            p[bootVolumeKey] = next.bootVolume.coerceIn(0, 100)
+            p[pressAnyKey] = next.pressAnyButton
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)
         }
