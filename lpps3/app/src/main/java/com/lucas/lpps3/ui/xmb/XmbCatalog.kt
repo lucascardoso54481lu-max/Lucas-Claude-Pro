@@ -205,7 +205,7 @@ object XmbCatalog {
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_SCAN_LOG, "Relatório da última busca", "Por que um arquivo não virou jogo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_GAME_IMAGE, "Imagem dos jogos", if (s.showCovers) "Capas" else "Discos", kind = ItemKind.Setting),
-        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting).takeIf { s.showCovers },
+        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Usa as imagens da pasta Download com o nome do jogo", kind = ItemKind.Setting).takeIf { s.showCovers },
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_SPEED, "Velocidade das ondas", speedText(s.waveSpeed), kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_PAUSE, "Pausar ondas", onOff(s.wavesPaused), kind = ItemKind.Setting),

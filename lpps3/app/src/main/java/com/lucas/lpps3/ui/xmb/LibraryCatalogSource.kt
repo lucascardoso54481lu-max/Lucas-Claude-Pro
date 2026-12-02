@@ -18,7 +18,6 @@ import com.lucas.lpps3.feature.emulators.select.Resolution
 import com.lucas.lpps3.feature.library.FolderState
 import com.lucas.lpps3.feature.library.domain.GameSystem
 import com.lucas.lpps3.feature.library.LibraryRepository
-import com.lucas.lpps3.feature.library.covers.CoverUrls
 import com.lucas.lpps3.feature.library.data.GameEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -110,11 +109,10 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun findCovers(): String = runCatching {
         val r = repository.matchCovers(all = true) ?: return@runCatching "Não consegui procurar capas."
+        if (r.noAccess) return@runCatching "Sem acesso à pasta Download: ligue Configurações do Sistema → Jogos da pasta Download."
         buildString {
-            append("${r.found} capas encontradas")
-            if (r.titleScreens > 0) append(", ${r.titleScreens} com a tela de título")
-            if (r.missing > 0) append(", ${r.missing} jogos sem capa no catálogo")
-            if (r.unavailableSystems > 0) append(". Sem internet ou limite do GitHub em ${r.unavailableSystems} sistemas; tente mais tarde")
+            append("${r.found} capas encontradas na pasta Download (${r.images} imagens)")
+            if (r.missing > 0) append(", ${r.missing} jogos sem imagem com o mesmo nome (ficam com o disco)")
             append(".")
         }
     }.getOrElse { "Não consegui procurar capas." }
@@ -210,7 +208,7 @@ class LibraryCatalogSource @Inject constructor(
         systemName = system.displayName,
         favorite = favorite,
         // Capa manual > capa achada pelo nome > tentativa pelo nome exato do arquivo.
-        coverUri = if (!showCovers) null else customCoverUri ?: matchedCoverUrl?.ifEmpty { null } ?: CoverUrls.boxart(system, fileName),
+        coverUri = if (!showCovers) null else customCoverUri ?: matchedCoverUrl?.takeIf { it.startsWith("file:") || it.startsWith("content:") },
         sortTitle = sortTitle,
     )
 }

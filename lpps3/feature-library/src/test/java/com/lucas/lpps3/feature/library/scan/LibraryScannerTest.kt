@@ -222,7 +222,7 @@ class LibraryScannerTest {
         val report = scanner.scan(tree, "root")
         assertEquals(
             mapOf(
-                "foto.jpg" to IgnoreReason.NotAGame,
+                "foto.jpg" to IgnoreReason.CoverImage,
                 "Corrida.iso" to IgnoreReason.DiscNeedsSystemFolder,
                 "misterio.zip" to IgnoreReason.ZipWithoutGame,
                 "Pacote.7z" to IgnoreReason.SevenZipOutsideFolder,

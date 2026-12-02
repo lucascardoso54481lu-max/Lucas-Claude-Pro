@@ -38,11 +38,10 @@ object LibraryModule {
         folderStore: RomFolderStore,
     ): LibraryRepository = LibraryRepository(
         context, dao, folderStore, LibraryScanner(DaoGameStore(dao)),
-        com.lucas.lpps3.feature.library.covers.CoverService(
-            dao,
-            com.lucas.lpps3.feature.library.covers.ThumbnailIndex(java.io.File(context.filesDir, "thumb-index")),
-            java.io.File(context.filesDir, "thumb-index"),
-        ),
+        // Capas: imagens da pasta Download do celular (usa o acesso aos arquivos que já existe).
+        com.lucas.lpps3.feature.library.covers.CoverService(dao) {
+            listOf(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS))
+        },
         com.lucas.lpps3.feature.library.files.PackExtractor(java.io.File(context.filesDir, "packs")),
         com.lucas.lpps3.feature.library.scan.ScanLogStore(java.io.File(context.filesDir, "scan-log")),
     )

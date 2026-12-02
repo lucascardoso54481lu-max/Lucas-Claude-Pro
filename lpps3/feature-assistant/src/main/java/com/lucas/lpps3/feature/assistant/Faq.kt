@@ -32,7 +32,7 @@ object Faq {
         FaqEntry(
             "covers", "Como ligo as capas dos jogos?",
             listOf("capa", "capas", "disco no lugar", "imagem dos jogos", "imagem do jogo"),
-            "Em Configurações → Imagem dos jogos, escolha Capas (ou Discos). Com capas ligadas, use \"Procurar capas agora\"; no menu do jogo (Start) dá para escolher uma capa sua.",
+            "As capas vêm das imagens da pasta Download (e subpastas) com o mesmo nome do jogo, ex.: \"Super Mario World (USA).png\". Uma pasta com nome de console (Download/SNES) tem prioridade. Depois, use Configurações do Sistema → Procurar capas agora; sem imagem, o jogo fica com o disco.",
         ),
         FaqEntry(
             "boot", "Como pulo ou desligo a abertura?",

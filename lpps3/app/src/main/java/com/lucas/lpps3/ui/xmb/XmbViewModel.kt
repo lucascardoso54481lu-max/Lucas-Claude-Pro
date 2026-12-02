@@ -156,7 +156,7 @@ class XmbViewModel @Inject constructor(
     }
 
     fun findCovers() = viewModelScope.launch {
-        _requests.tryEmit(XmbRequest.Message("Procurando capas pelo nome dos jogos…"))
+        _requests.tryEmit(XmbRequest.Message("Procurando capas na pasta Download…"))
         _requests.tryEmit(XmbRequest.Message(source.findCovers()))
     }
 

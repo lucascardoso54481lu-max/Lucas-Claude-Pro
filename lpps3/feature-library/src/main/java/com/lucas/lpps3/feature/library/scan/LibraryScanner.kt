@@ -129,10 +129,12 @@ class LibraryScanner(private val store: GameStore) {
     private fun reasonFor(name: String, folderSystem: GameSystem?): IgnoreReason {
         val ext = name.substringAfterLast('.', "").lowercase()
         return when {
+            ext in com.lucas.lpps3.feature.library.covers.LocalCovers.IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
             folderSystem != null -> IgnoreReason.NotForThisSystem
             ext == "zip" -> IgnoreReason.ZipWithoutGame
             ext == "7z" -> IgnoreReason.SevenZipOutsideFolder
             ext in DISC_EXTENSIONS -> IgnoreReason.DiscNeedsSystemFolder
+            ext in com.lucas.lpps3.feature.library.covers.LocalCovers.IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
             else -> IgnoreReason.NotAGame
         }
     }
