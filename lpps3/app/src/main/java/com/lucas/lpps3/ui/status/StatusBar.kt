@@ -67,8 +67,8 @@ fun ButtonHints(confirmLabel: String, backLabel: String, modifier: Modifier = Mo
 @Composable
 private fun Hint(glyph: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(glyph, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-        Text(label, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+        com.lucas.lpps3.core.ui.components.GlyphBadge(glyph)
+        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

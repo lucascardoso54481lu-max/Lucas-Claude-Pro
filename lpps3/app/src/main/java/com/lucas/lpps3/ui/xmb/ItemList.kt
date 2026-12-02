@@ -82,10 +82,16 @@ fun ItemList(
     key(listKey) {
         val position = remember { Animatable(focused.toFloat()) }
         LaunchedEffect(focused) {
-            position.animateTo(focused.toFloat(), spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow * 2))
+            position.animateTo(focused.toFloat(), spring(dampingRatio = 0.92f, stiffness = Spring.StiffnessMediumLow * 1.6f))
         }
+        // Entrada da lista ao trocar de categoria: os itens descem de leve e acendem.
+        val appear = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { appear.animateTo(1f, tween(MOVE_MS + 120, easing = XmbEasing)) }
 
-        Box(modifier.fillMaxSize()) {
+        Box(modifier.fillMaxSize().graphicsLayer {
+            alpha = appear.value
+            translationY = (1f - appear.value) * -18.dp.toPx()
+        }) {
             for (index in ItemLayout.visibleRange(focused, category.items.size, VISIBLE_ABOVE, VISIBLE_BELOW)) {
                 val item = category.items[index]
                 key(item.id) {
@@ -118,7 +124,7 @@ private fun ItemRow(
     maxTextWidth: Dp,
     onTap: () -> Unit,
 ) {
-    val focus = animateFloatAsState(if (isFocused) 1f else 0f, tween(MOVE_MS, easing = FastOutSlowInEasing), label = "itemFocus")
+    val focus = animateFloatAsState(if (isFocused) 1f else 0f, tween(MOVE_MS, easing = XmbEasing), label = "itemFocus")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -127,9 +133,12 @@ private fun ItemRow(
             .graphicsLayer {
                 translationY = ItemLayout.offset(index, position.value, ItemHeight.toPx(), gapAbove.toPx())
                 val f = focus.value
-                scaleX = 1f + 0.15f * f
+                scaleX = 1f + 0.22f * f
                 scaleY = scaleX
-                alpha = 0.55f + 0.45f * f
+                // Itens acima da barra ficam mais apagados; os de baixo, um pouco menos.
+                val rel = index - position.value
+                val dim = if (rel < 0) 0.38f else 0.55f
+                alpha = (dim + (1f - dim) * f) * (1f - (kotlin.math.abs(rel) - 3f).coerceIn(0f, 4f) * 0.15f)
                 // Escala a partir do centro do ícone: ele continua alinhado com a categoria.
                 transformOrigin = TransformOrigin(ItemIconHalf.toPx() / size.width.coerceAtLeast(1f), 0.5f)
             }

@@ -34,9 +34,11 @@ class XmbCatalogTest {
         XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).map { it.id },
     )
 
-    @Test fun settingsHasEmulatorsEntry() {
-        val cats = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))
-        assertTrue(cats.first { it.id == CategoryId.Settings }.items.any { it.id == XmbCatalog.SETTINGS_EMULATORS })
+    // O padrão de cada console é escolhido no Gerenciador de Emuladores; o item antigo "Emuladores" saiu.
+    @Test fun settingsUseManagerInsteadOfEmulatorsEntry() {
+        val items = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).first { it.id == CategoryId.Settings }.items
+        assertTrue(items.none { it.id == XmbCatalog.SETTINGS_EMULATORS })
+        assertTrue(items.first().id == XmbCatalog.SETTINGS_MANAGER)
     }
 
     @Test fun settingsListsEmulatorsPerSystem() {

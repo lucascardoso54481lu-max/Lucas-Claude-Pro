@@ -127,7 +127,6 @@ object XmbCatalog {
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting),
-        XmbItem(SETTINGS_EMULATORS, "Emuladores", "Escolha o emulador de cada sistema", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_BOOT, "Tela de abertura", onOff(s.bootScreen, female = true), kind = ItemKind.Setting),

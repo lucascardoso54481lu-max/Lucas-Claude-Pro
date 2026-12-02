@@ -37,6 +37,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.lucas.lpps3.core.ui.components.MenuPill
+import com.lucas.lpps3.core.ui.components.lpps3Panel
 import com.lucas.lpps3.feature.emulators.cores.CoreManager
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlinx.coroutines.flow.first
@@ -123,7 +125,7 @@ class PlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             view.getGLRetroEvents().collect { if (it is GLRetroView.GLRetroEvents.FrameRendered) emulationStarted = true }
         }
-        val menu = ComposeView(this).apply { setContent { MenuOverlay() } }
+        val menu = ComposeView(this).apply { setContent { com.lucas.lpps3.core.ui.theme.Lpps3Theme { MenuOverlay() } } }
         setContentView(
             FrameLayout(this).apply {
                 addView(view, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
@@ -339,22 +341,12 @@ class PlayerActivity : ComponentActivity() {
         if (!menuOpen) return
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.width(320.dp).background(Color(0xF0101420), RoundedCornerShape(14.dp)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.width(360.dp).lpps3Panel().padding(horizontal = 18.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("Jogo pausado", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                Text("Jogo pausado", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 21.dp, bottom = 6.dp))
                 menuItems.forEachIndexed { i, label ->
-                    val focused = i == menuIndex
-                    Text(
-                        label,
-                        color = Color.White,
-                        fontSize = 19.sp,
-                        fontWeight = if (focused) FontWeight.Medium else FontWeight.Light,
-                        modifier = Modifier
-                            .background(if (focused) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(8.dp))
-                            .clickable { menuIndex = i; choose(i) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
+                    MenuPill(label, i == menuIndex, onClick = { menuIndex = i; choose(i) })
                 }
             }
         }

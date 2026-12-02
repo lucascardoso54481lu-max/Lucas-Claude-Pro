@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lucas.lpps3.core.ui.components.SidePanelMenu
+import com.lucas.lpps3.core.ui.components.lpps3Panel
 
 /** Fundo escurecido; tocar fora fecha. */
 @Composable
@@ -33,9 +35,9 @@ fun OverlayHost(overlay: Overlay?, onTapEntry: (Int) -> Unit, onDismiss: () -> U
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
     ) {
         when (overlay) {
-            is Overlay.Options -> SidePanel(overlay.item.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
-            is Overlay.Choice -> SidePanel(overlay.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
-            is Overlay.EmulatorPicker -> SidePanel("Emulador", overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.Options -> SidePanelMenu(overlay.item.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.Choice -> SidePanelMenu(overlay.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
+            is Overlay.EmulatorPicker -> SidePanelMenu("Emulador", overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.Letters -> LettersBar(overlay, onTapEntry, Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -73,7 +75,7 @@ private fun SidePanel(title: String, labels: List<String>, focusedIndex: Int, on
 @Composable
 private fun LettersBar(letters: Overlay.Letters, onTapEntry: (Int) -> Unit, modifier: Modifier) {
     Row(
-        modifier.padding(bottom = 36.dp).background(Color(0xE6101420), RoundedCornerShape(14.dp)).padding(8.dp),
+        modifier.padding(bottom = 36.dp).lpps3Panel().padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Overlay.Letters.LETTERS.forEachIndexed { index, c ->

@@ -152,24 +152,13 @@ fun ManagerScreen(onBack: () -> Unit, vm: ManagerViewModel = hiltViewModel()) {
         // Ações do item focado
         ui.actions?.let { acts ->
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable { vm.closeActions() }) {
-                Column(
-                    Modifier.align(Alignment.CenterEnd).width(300.dp).fillMaxHeight().background(Panel).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-                ) {
-                    acts.forEachIndexed { i, a ->
-                        val label = if (ui.rowIndex >= options.size) "Escolher arquivo" else a.label
-                        Text(
-                            label,
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = if (i == ui.actionIndex) FontWeight.Medium else FontWeight.Light,
-                            modifier = Modifier
-                                .background(if (i == ui.actionIndex) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(8.dp))
-                                .clickable { vm.tapAction(i) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                        )
-                    }
-                }
+                com.lucas.lpps3.core.ui.components.SidePanelMenu(
+                    title = if (ui.rowIndex < options.size) options[ui.rowIndex].name else "BIOS",
+                    entries = acts.map { a -> if (ui.rowIndex >= options.size) "Escolher arquivo" else a.label },
+                    focusedIndex = ui.actionIndex,
+                    onTap = vm::tapAction,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
         }
     }

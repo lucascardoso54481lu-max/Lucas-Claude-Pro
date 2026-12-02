@@ -49,44 +49,58 @@ fun WaveBackground(color: Color, modifier: Modifier = Modifier) {
         val path = remember { Path() }
         // Gradiente e traço criados uma vez por cor, não a cada frame.
         val gradient = remember(animatedColor) { Brush.verticalGradient(listOf(animatedColor, lerpDark(animatedColor))) }
-        val stroke = remember { Stroke(width = 2.5f) }
+        val stroke = remember { Stroke(width = 1.6f) }
         Modifier.drawBehind { drawCanvasWaves(path, gradient, stroke, time.floatValue) }
     }
 
     Box(modifier.fillMaxSize().then(drawModifier))
 }
 
-private const val STEP_PX = 8f
-private val LineColor = Color.White.copy(alpha = 0.30f)
-private val FillColor = Color.White.copy(alpha = 0.035f)
+private const val STEP_PX = 10f
+private const val STRANDS = 9
+private val FillColor = Color.White.copy(alpha = 0.03f)
+private val Glow = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent))
 
-/** Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro). */
+/**
+ * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): uma "fita" de fios finos que
+ * ondulam juntos com leve defasagem, mais uma faixa translúcida — visual original, não copiado.
+ */
 private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, stroke: Stroke, t: Float) {
     val w = size.width
     val h = size.height
     drawRect(gradient)
-    for (i in 0 until 3) {
-        val base = 0.52f + 0.09f * i
-        val freq1 = 4f + i * 1.7f
-        val speed = 0.30f + 0.12f * i
-        val phase = i * 2.1f
+    // Brilho suave no alto à esquerda.
+    drawCircle(Glow, radius = w * 0.6f, center = androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.15f))
+    // Faixas largas e lentas ao fundo.
+    for (i in 0 until 2) {
         path.reset()
         var x = 0f
-        path.moveTo(0f, h * waveY(0f, base, freq1, speed, phase, t, i))
-        while (x <= w) {
-            path.lineTo(x, h * waveY(x / w, base, freq1, speed, phase, t, i))
-            x += STEP_PX
-        }
-        drawPath(path, LineColor, style = stroke)
-        path.lineTo(w, h)
-        path.lineTo(0f, h)
-        path.close()
+        path.moveTo(0f, h * band(0f, i, t))
+        while (x <= w) { path.lineTo(x, h * band(x / w, i, t)); x += STEP_PX * 2 }
+        path.lineTo(w, h); path.lineTo(0f, h); path.close()
         drawPath(path, FillColor)
+    }
+    // A fita: fios próximos, o do meio mais forte.
+    for (k in 0 until STRANDS) {
+        val d = (k - STRANDS / 2f) / STRANDS
+        val alpha = 0.10f + 0.32f * (1f - kotlin.math.abs(d) * 2f).coerceAtLeast(0f)
+        path.reset()
+        var x = 0f
+        path.moveTo(0f, h * strand(0f, d, t))
+        while (x <= w) { path.lineTo(x, h * strand(x / w, d, t)); x += STEP_PX }
+        drawPath(path, Color.White.copy(alpha = alpha), style = stroke)
     }
 }
 
-private fun waveY(u: Float, base: Float, freq: Float, speed: Float, phase: Float, t: Float, i: Int): Float =
-    base + 0.045f * sin(u * freq + t * speed + phase) + 0.020f * sin(u * (9f + i) - t * 0.5f)
+private fun band(u: Float, i: Int, t: Float): Float =
+    0.58f + 0.08f * i + 0.05f * sin(u * (3f + i) + t * (0.18f + 0.07f * i) + i * 2f)
+
+/** Cada fio segue a mesma onda; a defasagem [d] abre e fecha a fita ao longo da tela. */
+private fun strand(u: Float, d: Float, t: Float): Float {
+    val main = 0.60f + 0.07f * sin(u * 4.2f + t * 0.35f) + 0.025f * sin(u * 9f - t * 0.55f)
+    val spread = 0.035f + 0.025f * sin(u * 2.6f - t * 0.25f)
+    return main + d * spread + 0.01f * sin(u * 7f + t * 0.8f + d * 6f)
+}
 
 private fun lerpDark(c: Color) = Color(c.red * 0.45f, c.green * 0.45f, c.blue * 0.45f, 1f)
 

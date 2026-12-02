@@ -24,6 +24,7 @@ fun Lpps3Theme(content: @Composable () -> Unit) {
             onBackground = Lpps3Colors.TextPrimary,
             onSurface = Lpps3Colors.TextPrimary,
         ),
+        typography = Lpps3Typography,
         content = content,
     )
 }
