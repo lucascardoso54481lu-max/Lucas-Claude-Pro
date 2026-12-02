@@ -63,6 +63,15 @@ class SettingsStoreTest {
         assertEquals(BootStyle.Off, SettingsStore(ds).settings.first().bootStyle)
     }
 
+    @Test fun weatherByLocationByDefaultAndCityPersists() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        assertEquals(WeatherMode.Location, SettingsStore(ds).settings.first().weatherMode)
+        SettingsStore(ds).update { it.copy(weatherMode = WeatherMode.City, weatherCity = "Campinas") }
+        val s = SettingsStore(ds).settings.first()
+        assertEquals(WeatherMode.City, s.weatherMode)
+        assertEquals("Campinas", s.weatherCity)
+    }
+
     @Test fun bootDefaults() = runTest(UnconfinedTestDispatcher()) {
         val s = SettingsStore(store()).settings.first()
         assertEquals(BootStyle.Full, s.bootStyle)

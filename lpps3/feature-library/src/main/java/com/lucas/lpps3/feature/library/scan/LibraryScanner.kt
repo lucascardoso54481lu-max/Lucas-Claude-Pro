@@ -12,13 +12,17 @@ data class ScanReport(
     val updated: Int,
     val removed: Int,
     val unchanged: Int,
-    val ignored: Int = 0,
     /** .zip com vários jogos dentro: quem chamou extrai e lê de novo. */
     val packs: List<PackFound> = emptyList(),
-)
+    /** Arquivos que não viraram jogo, com o motivo (vai para o log). */
+    val ignoredFiles: List<IgnoredFile> = emptyList(),
+    val foldersRead: Int = 0,
+) {
+    val ignored: Int get() = ignoredFiles.size
+}
 
 /** Uma pasta a ler (escolhida pelo SAF, a Download, os jogos tirados de pacotes…). */
-data class ScanRoot(val tree: RomTree, val rootId: String)
+data class ScanRoot(val tree: RomTree, val rootId: String, val label: String = "")
 
 data class PackFound(val tree: RomTree, val entry: TreeEntry)
 
@@ -36,7 +40,8 @@ class LibraryScanner(private val store: GameStore) {
     private class Walk(val existing: Map<String, GameEntity>, val knownPacks: Set<String>) {
         val found = mutableListOf<Found>()
         val packs = mutableListOf<PackFound>()
-        var ignored = 0
+        val ignored = mutableListOf<IgnoredFile>()
+        var folders = 0
     }
 
     suspend fun scan(tree: RomTree, rootId: String): ScanReport = scan(listOf(ScanRoot(tree, rootId)))
@@ -49,7 +54,7 @@ class LibraryScanner(private val store: GameStore) {
     suspend fun scan(roots: List<ScanRoot>, keep: (String) -> Boolean = { false }, knownPacks: Set<String> = emptySet()): ScanReport {
         val existing = store.snapshot().associateBy { it.uri }
         val w = Walk(existing, knownPacks)
-        roots.forEach { walk(it.tree, it.rootId, folderSystem = null, depth = 0, w = w) }
+        roots.forEach { walk(it.tree, it.rootId, folderSystem = null, depth = 0, w = w, path = it.label) }
         val seenPaths = HashSet<String>()
         val found = w.found.filter { f -> f.tree.realPath(f.entry)?.let(seenPaths::add) ?: true }
 
@@ -78,18 +83,21 @@ class LibraryScanner(private val store: GameStore) {
             updated = updated.size,
             removed = removed.size,
             unchanged = scanned.size - added.size - updated.size,
-            ignored = w.ignored,
             packs = w.packs,
+            ignoredFiles = w.ignored,
+            foldersRead = w.folders,
         )
     }
 
-    private fun walk(tree: RomTree, dirId: String, folderSystem: GameSystem?, depth: Int, w: Walk) {
+    private fun walk(tree: RomTree, dirId: String, folderSystem: GameSystem?, depth: Int, w: Walk, path: String) {
+        w.folders++
         for (entry in tree.children(dirId)) {
+            val here = if (path.isEmpty()) entry.name else "$path/${entry.name}"
             if (entry.name.startsWith(".")) continue
             if (entry.isDirectory) {
                 if (depth >= MAX_DEPTH || entry.name.lowercase() in SKIPPED_FOLDERS) continue
                 if (entry.name.equals(GameSystem.BIOS_FOLDER, ignoreCase = true)) continue
-                walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, w)
+                walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, w, here)
                 continue
             }
             var system = RomClassifier.classify(folderSystem?.folder, entry.name)
@@ -100,10 +108,21 @@ class LibraryScanner(private val store: GameStore) {
                 }
             }
             if (system == null) {
-                w.ignored++
+                w.ignored += IgnoredFile(here, reasonFor(entry.name, folderSystem))
                 continue
             }
             w.found += Found(tree, entry, RomFile(entry.uri, system.folder, entry.name, entry.size, entry.lastModified), system)
+        }
+    }
+
+    private fun reasonFor(name: String, folderSystem: GameSystem?): IgnoreReason {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return when {
+            folderSystem != null -> IgnoreReason.NotForThisSystem
+            ext == "zip" -> IgnoreReason.ZipWithoutGame
+            ext == "7z" -> IgnoreReason.SevenZipOutsideFolder
+            ext in DISC_EXTENSIONS -> IgnoreReason.DiscNeedsSystemFolder
+            else -> IgnoreReason.NotAGame
         }
     }
 
@@ -149,6 +168,8 @@ class LibraryScanner(private val store: GameStore) {
             .trim().lowercase()
 
         private const val PACK_PEEK = 500
+        /** Extensões usadas por vários consoles de disco: precisam de pasta com o nome do console. */
+        private val DISC_EXTENSIONS = setOf("cue", "chd", "iso", "bin", "img", "cso", "pbp", "gdi", "cdi", "m3u", "ccd", "mds")
         private const val MAX_DEPTH = 6
 
         /** Pastas do sistema que não têm ROMs (e algumas o Android 11 nem deixa ler). */

@@ -4,6 +4,8 @@
 
     <!-- Baixar capas do libretro. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Clima da barra: só localização aproximada (cidade), pedida quando o usuário escolhe. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Assistente da MIUI e modo jogo. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />

@@ -28,6 +28,9 @@ data class SettingsSummary(
     val showCovers: Boolean = false,
     /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
     val downloadsAccess: Boolean = false,
+    /** Nome de WeatherMode: Location, City ou Off. */
+    val weatherMode: String = "Location",
+    val weatherCity: String = "",
     /** Nome de BootStyle: Full, Short ou Off. */
     val bootStyle: String = "Full",
     val bootVolume: Int = 70,
@@ -50,6 +53,10 @@ object XmbCatalog {
     const val SETTINGS_ROM_FOLDER = "settings-rom-folder"
     const val SETTINGS_RESCAN = "settings-rescan"
     const val SETTINGS_DOWNLOADS = "settings-downloads"
+    const val SETTINGS_SCAN_LOG = "settings-scan-log"
+    const val SETTINGS_WEATHER = "settings-weather"
+    /** Valor = nome da cidade (vem da caixa de texto, não de uma escolha). */
+    const val SETTINGS_WEATHER_CITY = "settings-weather-city"
     const val SETTINGS_COVERS = "settings-covers"
     const val SETTINGS_GAME_IMAGE = "settings-game-image"
     const val SETTINGS_EMULATORS = "settings-emulators"
@@ -144,9 +151,20 @@ object XmbCatalog {
             kind = ItemKind.Setting,
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SCAN_LOG, "Relatório da última busca", "Por que um arquivo não virou jogo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_GAME_IMAGE, "Imagem dos jogos", if (s.showCovers) "Capas" else "Discos", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting).takeIf { s.showCovers },
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
+        XmbItem(
+            SETTINGS_WEATHER,
+            "Clima na barra",
+            when (s.weatherMode) {
+                "City" -> "Cidade: ${s.weatherCity}"
+                "Off" -> "Desligado"
+                else -> "Pela localização aproximada"
+            },
+            kind = ItemKind.Setting,
+        ),
         XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_MUSIC, "Música de fundo", onOff(s.music, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_BOOT, "Tela de abertura", bootChoices.firstOrNull { it.value == s.bootStyle }?.label ?: "Completa (~6 s)", kind = ItemKind.Setting),
@@ -171,6 +189,7 @@ object XmbCatalog {
     )
     val onOffChoices = listOf(ChoiceEntry("on", "Ligar"), ChoiceEntry("off", "Desligar"))
     val deadzoneChoices = listOf(10, 15, 20, 25, 30, 40).map { ChoiceEntry(it.toString(), "$it%") }
+    val weatherChoices = listOf(ChoiceEntry("location", "Usar localização aproximada"), ChoiceEntry("city", "Digitar a cidade"), ChoiceEntry("off", "Desligar"))
     val bootChoices = listOf(ChoiceEntry("Full", "Completa (~6 s)"), ChoiceEntry("Short", "Curta (~2 s)"), ChoiceEntry("Off", "Desligada"))
     val bootVolumeChoices = listOf(0, 25, 50, 70, 100).map { ChoiceEntry(it.toString(), "$it%") }
     val gameImageChoices = listOf(ChoiceEntry("discs", "Discos"), ChoiceEntry("covers", "Capas"))

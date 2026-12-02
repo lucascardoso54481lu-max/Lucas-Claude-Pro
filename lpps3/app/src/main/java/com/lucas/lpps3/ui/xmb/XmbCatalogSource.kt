@@ -17,6 +17,8 @@ interface XmbCatalogSource {
     fun refresh()
     /** Ao voltar para o app: lê as pastas de novo (se faz tempo) e diz quantos jogos novos apareceram. */
     suspend fun autoRescan(): Int = 0
+    /** Relatório da última busca de jogos, em linhas. */
+    suspend fun scanReport(): List<String> = emptyList()
 
     suspend fun emulatorSummary(): List<SystemEmulatorInfo>
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices

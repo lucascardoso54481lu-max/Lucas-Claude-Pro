@@ -44,5 +44,6 @@ object LibraryModule {
             java.io.File(context.filesDir, "thumb-index"),
         ),
         com.lucas.lpps3.feature.library.files.PackExtractor(java.io.File(context.filesDir, "packs")),
+        com.lucas.lpps3.feature.library.scan.ScanLogStore(java.io.File(context.filesDir, "scan-log")),
     )
 }

@@ -39,11 +39,20 @@ fun StatusBar(modifier: Modifier = Modifier, viewModel: StatusViewModel = hiltVi
     val gamepads by viewModel.gamepads.collectAsStateWithLifecycle()
     val clock = rememberClock()
     val battery = rememberBatteryPercent()
+    val weather by viewModel.weatherNow.collectAsStateWithLifecycle()
 
     Box(modifier.fillMaxWidth().padding(top = 18.dp, end = 32.dp), contentAlignment = Alignment.TopEnd) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             if (gamepads.isNotEmpty()) {
                 Icon(XmbIcons.Games, contentDescription = "Controle conectado", tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            weather?.let { w ->
+                Text(
+                    "${com.lucas.lpps3.feature.assistant.weather.WeatherCodes.glyph(w.weather.code, w.weather.isDay)} ${w.weather.temperatureC}°",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Light,
+                )
             }
             battery?.let { Text("$it%", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Light) }
             Text(clock, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Normal)

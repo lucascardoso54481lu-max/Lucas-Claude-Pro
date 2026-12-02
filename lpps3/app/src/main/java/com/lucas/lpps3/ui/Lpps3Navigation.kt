@@ -52,6 +52,7 @@ fun Lpps3Navigation(
     var screen by rememberSaveable { mutableStateOf(Screen.Boot) }
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
     var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
+    var askCity by remember { mutableStateOf(false) }
 
     LaunchedEffect(screen) { if (screen != Screen.Boot) onBootFinished() }
 
@@ -74,6 +75,15 @@ fun Lpps3Navigation(
         coverTarget = null
     }
 
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            xmbViewModel.applySettingNow(XmbCatalog.SETTINGS_WEATHER, "location")
+            viewModel.refreshWeather()
+        } else {
+            toast("Sem a localização, digite a cidade em Clima na barra.")
+        }
+    }
+
     val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { viewModel.exportBackup(it) { msg -> toast(msg) } }
     }
@@ -91,6 +101,14 @@ fun Lpps3Navigation(
         screen = Screen.Remap
     }
 
+    if (askCity) {
+        CityDialog(onDismiss = { askCity = false }) { name ->
+            askCity = false
+            xmbViewModel.setWeatherCity(name)
+            viewModel.refreshWeather()
+        }
+    }
+
     when (screen) {
         Screen.Boot -> if (boot == null) {
             Box(Modifier.fillMaxSize().background(Color.Black))
@@ -105,6 +123,8 @@ fun Lpps3Navigation(
             onRequest = { request ->
                 when (request) {
                     is XmbRequest.Message -> toast(request.text)
+                    XmbRequest.LocationPermission -> locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                    XmbRequest.AskCity -> askCity = true
                     is XmbRequest.PickCover -> {
                         coverTarget = request.item
                         pickCover.launch(arrayOf("image/*"))
@@ -161,4 +181,26 @@ private fun openAllFilesAccess(context: android.content.Context, toast: (String)
         context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
     if (ok) toast("Ligue \"Permitir acesso para gerenciar todos os arquivos\" e volte.") else toast("Não encontrei a tela de acesso aos arquivos.")
+}
+
+/** Caixa para digitar a cidade do clima (teclado do celular). */
+@Composable
+private fun CityDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text("Cidade do clima") },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                placeholder = { androidx.compose.material3.Text("Ex.: Campinas") },
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { if (text.isNotBlank()) onConfirm(text.trim()) }) { androidx.compose.material3.Text("Salvar") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { androidx.compose.material3.Text("Cancelar") } },
+    )
 }

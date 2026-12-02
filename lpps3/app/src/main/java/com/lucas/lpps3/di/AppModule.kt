@@ -74,4 +74,8 @@ object AppModule {
 
     @Provides @Singleton
     fun provideSessionStore(@ApplicationContext context: Context): SessionStore = PrefsSessionStore(context)
+
+    @Provides @Singleton
+    fun provideWeatherService(@ApplicationContext context: Context, settings: SettingsStore): com.lucas.lpps3.weather.WeatherService =
+        com.lucas.lpps3.weather.WeatherService(context, settings)
 }

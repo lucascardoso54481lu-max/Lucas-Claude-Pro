@@ -42,7 +42,11 @@ class LibraryRepository(
     private val covers: com.lucas.lpps3.feature.library.covers.CoverService? = null,
     /** Jogos tirados de .zip com vários jogos (files/packs). */
     private val packs: PackExtractor? = null,
+    /** Registro da última busca (o assistente lê). */
+    private val scanLogs: com.lucas.lpps3.feature.library.scan.ScanLogStore? = null,
 ) {
+    fun lastScanLog(): com.lucas.lpps3.feature.library.scan.ScanLog? = scanLogs?.last()
+
     private val fileTree = FileRomTree()
     @Volatile private var lastScanAt = 0L
     @Volatile private var lastScanHadDownloads = false
@@ -98,25 +102,46 @@ class LibraryRepository(
             if (uri != null && folderStore.hasPermission(uri)) {
                 // Cria LPPS3/<Sistema> (organização opcional) e lê a pasta escolhida inteira.
                 folderStore.ensureFolders(uri)
-                roots += ScanRoot(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri))
+                roots += ScanRoot(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri), "Pasta de ROMs")
             } else if (uri != null) {
                 unavailable += { it.startsWith("content:") }
             }
             val dl = downloadDir
             val dlPrefix = FileRomTree.uriOf(dl).trimEnd('/') + "/"
-            if (hasDownloadAccess() && dl.isDirectory) roots += ScanRoot(fileTree, dl.absolutePath) else unavailable += { it.startsWith(dlPrefix) }
-            if (roots.isEmpty()) return@withLock null
+            if (hasDownloadAccess() && dl.isDirectory) roots += ScanRoot(fileTree, dl.absolutePath, "Download") else unavailable += { it.startsWith(dlPrefix) }
+            if (roots.isEmpty()) {
+                scanLogs?.save(
+                    com.lucas.lpps3.feature.library.scan.ScanLog(
+                        System.currentTimeMillis(), emptyList(), 0, 0, 0, 0, emptyList(),
+                        error = if (uri == null) "Nenhuma pasta de ROMs escolhida e sem acesso à Download" else "Sem acesso à pasta de ROMs (permissão perdida)",
+                    ),
+                )
+                return@withLock null
+            }
 
             val packs = packs
-            if (packs != null) { packs.root.mkdirs(); roots += ScanRoot(fileTree, packs.root.absolutePath) }
+            if (packs != null) { packs.root.mkdirs(); roots += ScanRoot(fileTree, packs.root.absolutePath, "Jogos de pacotes .zip") }
             val keep: (String) -> Boolean = { u -> unavailable.any { it(u) } }
             val known = packs?.knownKeys().orEmpty()
-            var report = scanner.scan(roots, keep, known)
+            var report = try {
+                scanner.scan(roots, keep, known)
+            } catch (e: Exception) {
+                scanLogs?.save(
+                    com.lucas.lpps3.feature.library.scan.ScanLog(
+                        System.currentTimeMillis(), roots.map { it.label }, 0, 0, 0, 0, emptyList(),
+                        error = "A leitura parou: ${e.message ?: "erro ao ler uma pasta"} (pasta apagada, cartão removido ou permissão perdida)",
+                    ),
+                )
+                throw e
+            }
+            var extracted = 0
             if (packs != null) {
                 val current = report.packs.map { LibraryScanner.packKey(it.entry.uri, it.entry.size, it.entry.lastModified) to it }
                 var changed = false
                 current.filter { it.first !in known }.forEach { (key, pack) ->
-                    changed = packs.extract(key) { open(pack.entry.uri) } || changed
+                    val ok = packs.extract(key) { open(pack.entry.uri) }
+                    if (ok) extracted++
+                    changed = ok || changed
                 }
                 // Só apaga pacotes antigos quando todas as pastas foram lidas.
                 if (unavailable.isEmpty() && (known - current.map { it.first }.toSet()).isNotEmpty()) {
@@ -128,6 +153,18 @@ class LibraryRepository(
                     report = second.copy(added = report.added + second.added)
                 }
             }
+            scanLogs?.save(
+                com.lucas.lpps3.feature.library.scan.ScanLog(
+                    at = System.currentTimeMillis(),
+                    roots = roots.map { it.label },
+                    foldersRead = report.foldersRead,
+                    gamesFound = report.added + report.updated + report.unchanged,
+                    added = report.added,
+                    removed = report.removed,
+                    ignored = report.ignoredFiles,
+                    packsExtracted = extracted,
+                ),
+            )
             report.also { runCatching { covers?.matchCovers() } }
         }
     }

@@ -6,6 +6,7 @@ import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
 import com.lucas.lpps3.feature.emulators.launch.SessionStore
 import com.lucas.lpps3.feature.settings.BackgroundColor
 import com.lucas.lpps3.feature.settings.BootStyle
+import com.lucas.lpps3.feature.settings.WeatherMode
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlin.math.roundToInt
 import com.lucas.lpps3.feature.emulators.select.EmulatorResolver
@@ -38,6 +39,8 @@ class LibraryCatalogSource @Inject constructor(
             music = s.music,
             showCovers = s.showCovers,
             downloadsAccess = downloads,
+            weatherMode = s.weatherMode.name,
+            weatherCity = s.weatherCity,
             bootStyle = s.bootStyle.name,
             bootVolume = s.bootVolume,
             pressAnyButton = s.pressAnyButton,
@@ -89,6 +92,12 @@ class LibraryCatalogSource @Inject constructor(
 
     override fun refresh() = repository.refreshFolderState()
 
+    override suspend fun scanReport(): List<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val log = repository.lastScanLog() ?: return@withContext emptyList()
+        val date = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale("pt", "BR")).format(java.util.Date(log.at))
+        com.lucas.lpps3.feature.library.scan.ScanLogText.lines(log, date)
+    }
+
     override suspend fun autoRescan(): Int = runCatching { repository.autoRescan() }.getOrDefault(0)
 
     override suspend fun emulatorSummary(): List<SystemEmulatorInfo> {
@@ -117,6 +126,12 @@ class LibraryCatalogSource @Inject constructor(
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
             XmbCatalog.SETTINGS_GAME_IMAGE -> settingsStore.update { it.copy(showCovers = value == "covers") }
+            XmbCatalog.SETTINGS_WEATHER -> when (value) {
+                "location" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Location) }
+                "off" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Off) }
+                else -> Unit
+            }
+            XmbCatalog.SETTINGS_WEATHER_CITY -> if (value.isNotBlank()) settingsStore.update { it.copy(weatherMode = WeatherMode.City, weatherCity = value.trim()) }
             XmbCatalog.SETTINGS_MUSIC -> settingsStore.update { it.copy(music = on) }
             XmbCatalog.SETTINGS_BOOT -> BootStyle.entries.firstOrNull { it.name == value }?.let { b -> settingsStore.update { it.copy(bootStyle = b) } }
             XmbCatalog.SETTINGS_BOOT_VOLUME -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(bootVolume = v) } }

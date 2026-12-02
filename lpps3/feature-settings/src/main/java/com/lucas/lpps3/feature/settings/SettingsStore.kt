@@ -17,6 +17,9 @@ enum class BackgroundColor { Auto, Blue, Teal, Purple, Amber, Green, Red }
 /** Abertura: completa (~6 s), curta (~2 s) ou desligada. */
 enum class BootStyle { Full, Short, Off }
 
+/** Clima da barra: pela localização aproximada, por uma cidade digitada ou desligado. */
+enum class WeatherMode { Location, City, Off }
+
 data class Settings(
     val color: BackgroundColor = BackgroundColor.Auto,
     val sounds: Boolean = true,
@@ -29,6 +32,8 @@ data class Settings(
     val bootVolume: Int = 70,
     /** Tela "Pressione qualquer botão" depois da abertura. */
     val pressAnyButton: Boolean = false,
+    val weatherMode: WeatherMode = WeatherMode.Location,
+    val weatherCity: String = "",
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
     val fastForwardSpeed: Int = 2,
@@ -45,6 +50,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val bootStyleKey = stringPreferencesKey("boot_style")
     private val bootVolumeKey = intPreferencesKey("boot_volume")
     private val pressAnyKey = booleanPreferencesKey("press_any_button")
+    private val weatherModeKey = stringPreferencesKey("weather_mode")
+    private val weatherCityKey = stringPreferencesKey("weather_city")
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
@@ -59,6 +66,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             ?: if (p[bootKey] == false) BootStyle.Off else BootStyle.Full,
         bootVolume = (p[bootVolumeKey] ?: 70).coerceIn(0, 100),
         pressAnyButton = p[pressAnyKey] ?: false,
+        weatherMode = p[weatherModeKey]?.let { n -> WeatherMode.entries.firstOrNull { it.name == n } } ?: WeatherMode.Location,
+        weatherCity = p[weatherCityKey] ?: "",
         gameModeDnd = p[dndKey] ?: false,
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
     )
@@ -75,6 +84,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             p[bootStyleKey] = next.bootStyle.name
             p[bootVolumeKey] = next.bootVolume.coerceIn(0, 100)
             p[pressAnyKey] = next.pressAnyButton
+            p[weatherModeKey] = next.weatherMode.name
+            p[weatherCityKey] = next.weatherCity.trim()
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)
         }

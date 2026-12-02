@@ -78,6 +78,14 @@ class XmbCatalogTest {
             .forEach { assertTrue(it in items) }
     }
 
+    @Test fun weatherItemShowsSource() {
+        fun sub(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
+            .first { it.id == CategoryId.Settings }.items.first { it.id == XmbCatalog.SETTINGS_WEATHER }.subtitle
+        assertEquals("Pela localização aproximada", sub(SettingsSummary(weatherMode = "Location")))
+        assertEquals("Cidade: Campinas", sub(SettingsSummary(weatherMode = "City", weatherCity = "Campinas")))
+        assertEquals("Desligado", sub(SettingsSummary(weatherMode = "Off")))
+    }
+
     @Test fun downloadsItemShowsAccess() {
         fun item(access: Boolean) = XmbCatalog.build(
             CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(downloadsAccess = access)),

@@ -168,6 +168,15 @@ class XmbViewModelTest {
         assertEquals(listOf<XmbRequest>(XmbRequest.Message("2 jogos novos na biblioteca.")), requests)
     }
 
+    @Test fun weatherChoicesAskForPermissionOrCity() = runTest {
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input()))
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
+        vm.onWeatherChoice("location")
+        vm.onWeatherChoice("city")
+        assertEquals(listOf(XmbRequest.LocationPermission, XmbRequest.AskCity), requests)
+    }
+
     @Test fun nothingNewStaysQuiet() = runTest {
         val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input(), newGames = 0))
         val requests = mutableListOf<XmbRequest>()

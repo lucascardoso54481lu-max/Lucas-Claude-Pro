@@ -71,7 +71,7 @@ class LibraryScannerTest {
     @Test fun firstScanAddsAll() = runTest {
         setup()
         val report = scanner.scan(tree, "root")
-        assertEquals(ScanReport(added = 2, updated = 0, removed = 0, unchanged = 0), report)
+        assertEquals(ScanReport(added = 2, updated = 0, removed = 0, unchanged = 0), report.copy(foldersRead = 0))
         assertEquals(setOf("Corrida", "Aventura"), store.games.values.map { it.title }.toSet())
     }
 
@@ -80,7 +80,7 @@ class LibraryScannerTest {
         scanner.scan(tree, "root")
         store.upserts = 0
         val report = scanner.scan(tree, "root")
-        assertEquals(ScanReport(added = 0, updated = 0, removed = 0, unchanged = 2), report)
+        assertEquals(ScanReport(added = 0, updated = 0, removed = 0, unchanged = 2), report.copy(foldersRead = 0))
         assertEquals(0, store.upserts)
     }
 
@@ -210,6 +210,28 @@ class LibraryScannerTest {
         val report = scanner.scan(tree, "root")
         assertEquals(1, report.added)
         assertEquals(2, report.ignored)
+    }
+
+    @Test fun ignoredFilesSayWhy() = runTest {
+        tree.file("root", "foto.jpg")
+        tree.file("root", "Corrida.iso")
+        tree.file("root", "misterio.zip")
+        tree.file("root", "Pacote.7z")
+        val ps1 = tree.dir("root", "PS1")
+        tree.file(ps1, "leia.txt")
+        val report = scanner.scan(tree, "root")
+        assertEquals(
+            mapOf(
+                "foto.jpg" to IgnoreReason.NotAGame,
+                "Corrida.iso" to IgnoreReason.DiscNeedsSystemFolder,
+                "misterio.zip" to IgnoreReason.ZipWithoutGame,
+                "Pacote.7z" to IgnoreReason.SevenZipOutsideFolder,
+                "PS1/leia.txt" to IgnoreReason.NotForThisSystem,
+            ),
+            report.ignoredFiles.associate { it.path to it.reason },
+        )
+        assertEquals(5, report.ignored)
+        assertEquals(2, report.foldersRead)
     }
 
     // ---- Várias pastas e pacotes .zip ---------------------------------------------------------

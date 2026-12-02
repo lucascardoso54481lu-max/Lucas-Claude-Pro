@@ -21,6 +21,10 @@ sealed interface XmbRequest {
     data class Activate(val category: CategoryId, val item: XmbItem) : XmbRequest
     data class PickCover(val item: XmbItem) : XmbRequest
     data class Message(val text: String) : XmbRequest
+    /** Pedir a permissão de localização aproximada (clima). */
+    data object LocationPermission : XmbRequest
+    /** Abrir a caixa para digitar a cidade do clima. */
+    data object AskCity : XmbRequest
 }
 
 @HiltViewModel
@@ -169,6 +173,7 @@ class XmbViewModel @Inject constructor(
                 when {
                     effect.item.kind == ItemKind.System -> drillInto(effect.item)
                     effect.item.id == XmbCatalog.SETTINGS_EMULATORS -> openEmulatorSystems()
+                    effect.item.id == XmbCatalog.SETTINGS_SCAN_LOG -> viewModelScope.launch { openScanReport() }
                     effect.item.id in CHOICE_SETTINGS -> openChoice(effect.item)
                     effect.item.id.startsWith(XmbCatalog.EMULATOR_PREFIX) ->
                         openEmulatorPicker(EmulatorTarget.System(effect.item.id.removePrefix(XmbCatalog.EMULATOR_PREFIX)))
@@ -214,6 +219,11 @@ class XmbViewModel @Inject constructor(
             }
             is OverlayResult.ChoiceMade -> {
                 sounds.play(UiSound.Confirm)
+                if (result.key == XmbCatalog.SETTINGS_WEATHER) {
+                    onWeatherChoice(result.value)
+                    // Localização só vale depois da permissão; cidade, depois de digitar.
+                    if (result.value != "off") return
+                }
                 viewModelScope.launch { source.applySetting(result.key, result.value) }
             }
             is OverlayResult.Letter -> {
@@ -226,12 +236,31 @@ class XmbViewModel @Inject constructor(
         }
     }
 
+    /** Localização pede permissão; cidade abre a caixa de texto (a escolha só vale depois). */
+    fun onWeatherChoice(value: String) {
+        when (value) {
+            "location" -> _requests.tryEmit(XmbRequest.LocationPermission)
+            "city" -> _requests.tryEmit(XmbRequest.AskCity)
+        }
+    }
+
+    fun applySettingNow(key: String, value: String) = viewModelScope.launch { source.applySetting(key, value) }
+
+    fun setWeatherCity(name: String) = viewModelScope.launch { source.applySetting(XmbCatalog.SETTINGS_WEATHER_CITY, name) }
+
+    /** Relatório da busca num painel (escolher uma linha só fecha). */
+    suspend fun openScanReport() {
+        val lines = runCatching { source.scanReport() }.getOrDefault(emptyList()).ifEmpty { listOf("Nenhuma busca registrada ainda.") }
+        _overlay.value = Overlay.choice(XmbCatalog.SETTINGS_SCAN_LOG, "Última busca de jogos", lines.map { ChoiceEntry("", it) }, null)
+    }
+
     private fun openChoice(item: XmbItem) {
         val s = lastInput?.settings ?: SettingsSummary()
         fun onOff(on: Boolean) = if (on) "on" else "off"
         _overlay.value = when (item.id) {
             XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
             XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
+            XmbCatalog.SETTINGS_WEATHER -> Overlay.choice(item.id, item.title, XmbCatalog.weatherChoices, s.weatherMode.lowercase())
             XmbCatalog.SETTINGS_GAME_IMAGE -> Overlay.choice(item.id, item.title, XmbCatalog.gameImageChoices, if (s.showCovers) "covers" else "discs")
             XmbCatalog.SETTINGS_MUSIC -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.music))
             XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.bootChoices, s.bootStyle)
@@ -271,7 +300,7 @@ class XmbViewModel @Inject constructor(
 
     private companion object {
         val CHOICE_SETTINGS = setOf(
-            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }

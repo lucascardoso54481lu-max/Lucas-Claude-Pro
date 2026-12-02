@@ -22,7 +22,15 @@ class NavViewModel @Inject constructor(
     bus: InputBus,
     manager: GamepadManager,
     private val backup: BackupService,
+    private val weather: com.lucas.lpps3.weather.WeatherService,
 ) : ViewModel() {
+
+    /** Depois de liberar a localização ou digitar a cidade (espera a configuração ser gravada). */
+    fun refreshWeather() = viewModelScope.launch {
+        kotlinx.coroutines.delay(400)
+        runCatching { weather.refresh(force = true) }
+    }
+
     val actions: SharedFlow<LauncherAction> = bus.actions
     val gamepads: StateFlow<List<GamepadInfo>> = manager.gamepads
 
