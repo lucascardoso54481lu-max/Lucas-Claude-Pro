@@ -34,6 +34,7 @@ class LibraryCatalogSource @Inject constructor(
             colorKey = s.color.name,
             colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
             sounds = s.sounds,
+            music = s.music,
             bootScreen = s.bootScreen,
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
@@ -108,6 +109,7 @@ class LibraryCatalogSource @Inject constructor(
                 settingsStore.update { it.copy(color = color) }
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
+            XmbCatalog.SETTINGS_MUSIC -> settingsStore.update { it.copy(music = on) }
             XmbCatalog.SETTINGS_BOOT -> settingsStore.update { it.copy(bootScreen = on) }
             XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
             XmbCatalog.SETTINGS_DEADZONE -> value.toIntOrNull()?.let { inputSettings.setDeadzone(it / 100f) }

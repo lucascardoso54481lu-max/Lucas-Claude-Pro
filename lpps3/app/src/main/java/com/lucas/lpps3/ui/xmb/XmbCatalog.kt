@@ -24,6 +24,7 @@ data class SettingsSummary(
     val colorKey: String = "Auto",
     val colorLabel: String = "Automática",
     val sounds: Boolean = true,
+    val music: Boolean = true,
     val bootScreen: Boolean = true,
     val deadzonePercent: Int = 25,
     val gameModeDnd: Boolean = false,
@@ -49,6 +50,7 @@ object XmbCatalog {
     const val EMULATOR_PREFIX = "emu-"
     const val SETTINGS_COLOR = "settings-color"
     const val SETTINGS_SOUNDS = "settings-sounds"
+    const val SETTINGS_MUSIC = "settings-music"
     const val SETTINGS_BOOT = "settings-boot"
     const val SETTINGS_DND = "settings-dnd"
     const val SETTINGS_DEADZONE = "settings-deadzone"
@@ -129,6 +131,7 @@ object XmbCatalog {
         XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_SOUNDS, "Sons", onOff(s.sounds, plural = true), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_MUSIC, "Música de fundo", onOff(s.music, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_BOOT, "Tela de abertura", onOff(s.bootScreen, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DND, "Modo jogo: Não Perturbe", onOff(s.gameModeDnd), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}%", kind = ItemKind.Setting),

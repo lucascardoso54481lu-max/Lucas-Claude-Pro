@@ -33,6 +33,20 @@ class SettingsStoreTest {
         assertEquals(BackgroundColor.Auto, SettingsStore(ds).settings.first().color)
     }
 
+    @Test fun musicOnByDefaultAndPersists() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        assertEquals(true, SettingsStore(ds).settings.first().music)
+        SettingsStore(ds).update { it.copy(music = false) }
+        assertEquals(false, SettingsStore(ds).settings.first().music)
+    }
+
+    @Test fun otherUpdatesKeepFastForward() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        SettingsStore(ds).update { it.copy(fastForwardSpeed = 4) }
+        SettingsStore(ds).update { it.copy(sounds = false) }
+        assertEquals(4, SettingsStore(ds).settings.first().fastForwardSpeed)
+    }
+
     @Test fun fastForwardDefaultsTo2x() = runTest(UnconfinedTestDispatcher()) {
         assertEquals(2, SettingsStore(store()).settings.first().fastForwardSpeed)
     }

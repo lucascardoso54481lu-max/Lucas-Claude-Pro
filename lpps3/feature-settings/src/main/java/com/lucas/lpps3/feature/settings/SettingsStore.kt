@@ -17,6 +17,8 @@ enum class BackgroundColor { Auto, Blue, Teal, Purple, Amber, Green, Red }
 data class Settings(
     val color: BackgroundColor = BackgroundColor.Auto,
     val sounds: Boolean = true,
+    /** Música calma de fundo na tela inicial. */
+    val music: Boolean = true,
     val bootScreen: Boolean = true,
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
@@ -32,28 +34,25 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val bootKey = booleanPreferencesKey("boot_screen")
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
+    private val musicKey = booleanPreferencesKey("music")
 
-    val settings: Flow<Settings> = dataStore.data.map { p ->
-        Settings(
-            color = p[colorKey]?.let { name -> BackgroundColor.entries.firstOrNull { it.name == name } } ?: BackgroundColor.Auto,
-            sounds = p[soundsKey] ?: true,
-            bootScreen = p[bootKey] ?: true,
-            gameModeDnd = p[dndKey] ?: false,
-            fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
-        )
-    }
+    private fun read(p: Preferences) = Settings(
+        color = p[colorKey]?.let { name -> BackgroundColor.entries.firstOrNull { it.name == name } } ?: BackgroundColor.Auto,
+        sounds = p[soundsKey] ?: true,
+        music = p[musicKey] ?: true,
+        bootScreen = p[bootKey] ?: true,
+        gameModeDnd = p[dndKey] ?: false,
+        fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
+    )
+
+    val settings: Flow<Settings> = dataStore.data.map(::read)
 
     suspend fun update(transform: (Settings) -> Settings) {
         dataStore.edit { p ->
-            val current = Settings(
-                color = p[colorKey]?.let { name -> BackgroundColor.entries.firstOrNull { it.name == name } } ?: BackgroundColor.Auto,
-                sounds = p[soundsKey] ?: true,
-                bootScreen = p[bootKey] ?: true,
-                gameModeDnd = p[dndKey] ?: false,
-            )
-            val next = transform(current)
+            val next = transform(read(p))
             p[colorKey] = next.color.name
             p[soundsKey] = next.sounds
+            p[musicKey] = next.music
             p[bootKey] = next.bootScreen
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)

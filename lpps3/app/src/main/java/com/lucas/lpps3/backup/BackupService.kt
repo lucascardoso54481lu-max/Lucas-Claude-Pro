@@ -34,6 +34,7 @@ class BackupService(
                 settings = mapOf(
                     "color" to s.color.name,
                     "sounds" to s.sounds.toString(),
+                    "music" to s.music.toString(),
                     "bootScreen" to s.bootScreen.toString(),
                     "gameModeDnd" to s.gameModeDnd.toString(),
                     "deadzone" to inputSettings.deadzone.first().toString(),
@@ -73,6 +74,7 @@ class BackupService(
             cur.copy(
                 color = BackgroundColor.entries.firstOrNull { it.name == backup.settings["color"] } ?: cur.color,
                 sounds = backup.settings["sounds"]?.toBooleanStrictOrNull() ?: cur.sounds,
+                music = backup.settings["music"]?.toBooleanStrictOrNull() ?: cur.music,
                 bootScreen = backup.settings["bootScreen"]?.toBooleanStrictOrNull() ?: cur.bootScreen,
                 gameModeDnd = backup.settings["gameModeDnd"]?.toBooleanStrictOrNull() ?: cur.gameModeDnd,
             )

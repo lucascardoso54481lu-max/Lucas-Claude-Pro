@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var gameLauncher: GameLauncher
     @Inject lateinit var settingsStore: SettingsStore
     @Inject lateinit var soundPlayer: SoundPlayer
+    private val music by lazy { com.lucas.lpps3.sound.BackgroundMusic(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
             }
             val settings by settingsStore.settings.collectAsState(initial = null)
             LaunchedEffect(settings?.sounds) { settings?.let { soundPlayer.enabled = it.sounds } }
+            LaunchedEffect(settings?.music) { settings?.let { music.enabled = it.music } }
             val timeColor = rememberTimeOfDayColor()
             val background = settings?.color?.let { WaveColors.fixed(it.name) } ?: timeColor
             Lpps3Theme {
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        music.onVisible()
         // Voltou do emulador: grava tempo jogado e Recentes.
         lifecycleScope.launch { gameLauncher.onReturned() }
     }
@@ -118,6 +121,17 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         gamepadManager.start()
+    }
+
+    override fun onPause() {
+        // Abriu um jogo, outro app ou apagou a tela: a música sai.
+        music.onHidden()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        music.release()
+        super.onDestroy()
     }
 
     override fun onStop() {
