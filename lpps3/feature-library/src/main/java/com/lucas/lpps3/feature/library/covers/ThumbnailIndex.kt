@@ -15,14 +15,15 @@ import java.net.URL
  */
 class ThumbnailIndex(private val cacheDir: File) {
 
-    fun names(repo: String): List<String>? {
-        val cache = File(cacheDir, "$repo.txt")
+    /** [folder]: "Named_Boxarts" (capas de caixa) ou "Named_Titles" (telas de título). */
+    fun names(repo: String, folder: String = BOXARTS): List<String>? {
+        val cache = File(cacheDir, if (folder == BOXARTS) "$repo.txt" else "$repo.$folder.txt")
         if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < MAX_AGE_MS) {
             return cache.readLines().filter { it.isNotBlank() }
         }
         val fresh = runCatching {
             val root = get("https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/master") ?: return@runCatching null
-            val sha = boxartsSha(root) ?: return@runCatching null
+            val sha = folderSha(root, folder) ?: return@runCatching null
             names(get("https://api.github.com/repos/libretro-thumbnails/$repo/git/trees/$sha") ?: return@runCatching null)
         }.getOrNull()
         if (fresh != null) {
@@ -50,11 +51,15 @@ class ThumbnailIndex(private val cacheDir: File) {
 
     companion object {
         private const val MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
+        const val BOXARTS = "Named_Boxarts"
+        const val TITLES = "Named_Titles"
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun boxartsSha(body: String): String? = runCatching {
+        fun boxartsSha(body: String): String? = folderSha(body, BOXARTS)
+
+        fun folderSha(body: String, folder: String): String? = runCatching {
             json.parseToJsonElement(body).jsonObject["tree"]!!.jsonArray.map { it.jsonObject }
-                .firstOrNull { it["path"]?.jsonPrimitive?.contentOrNull == "Named_Boxarts" }
+                .firstOrNull { it["path"]?.jsonPrimitive?.contentOrNull == folder }
                 ?.get("sha")?.jsonPrimitive?.contentOrNull
         }.getOrNull()
 

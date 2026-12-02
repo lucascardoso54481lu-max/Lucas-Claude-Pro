@@ -38,6 +38,10 @@ object LibraryModule {
         folderStore: RomFolderStore,
     ): LibraryRepository = LibraryRepository(
         context, dao, folderStore, LibraryScanner(DaoGameStore(dao)),
-        com.lucas.lpps3.feature.library.covers.CoverService(dao, com.lucas.lpps3.feature.library.covers.ThumbnailIndex(java.io.File(context.filesDir, "thumb-index"))),
+        com.lucas.lpps3.feature.library.covers.CoverService(
+            dao,
+            com.lucas.lpps3.feature.library.covers.ThumbnailIndex(java.io.File(context.filesDir, "thumb-index")),
+            java.io.File(context.filesDir, "thumb-index"),
+        ),
     )
 }

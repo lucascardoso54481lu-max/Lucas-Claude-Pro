@@ -18,8 +18,11 @@ object CoverUrls {
     fun boxart(system: GameSystem, fileName: String): String = boxartByName(system, TitleCleaner.thumbnailName(fileName))
 
     /** Capa por um nome da lista de capas (sem ".png"). */
-    fun boxartByName(system: GameSystem, name: String): String =
-        "$BASE/${repo(system)}/master/Named_Boxarts/${encode(name)}.png"
+    fun boxartByName(system: GameSystem, name: String): String = byName(system, "Named_Boxarts", name)
+
+    /** Imagem de uma pasta do catálogo (Named_Boxarts, Named_Titles…) pelo nome. */
+    fun byName(system: GameSystem, folder: String, name: String): String =
+        "$BASE/${repo(system)}/master/$folder/${encode(name)}.png"
 
     private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 }

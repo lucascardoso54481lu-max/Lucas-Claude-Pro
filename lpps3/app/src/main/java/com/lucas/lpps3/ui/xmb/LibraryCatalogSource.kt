@@ -74,6 +74,7 @@ class LibraryCatalogSource @Inject constructor(
         val r = repository.matchCovers(all = true) ?: return@runCatching "Não consegui procurar capas."
         buildString {
             append("${r.found} capas encontradas")
+            if (r.titleScreens > 0) append(", ${r.titleScreens} com a tela de título")
             if (r.missing > 0) append(", ${r.missing} jogos sem capa no catálogo")
             if (r.unavailableSystems > 0) append(". Sem internet ou limite do GitHub em ${r.unavailableSystems} sistemas; tente mais tarde")
             append(".")
