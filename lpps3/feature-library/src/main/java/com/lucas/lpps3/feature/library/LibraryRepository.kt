@@ -10,6 +10,13 @@ import com.lucas.lpps3.feature.library.saf.SafRomTree
 import com.lucas.lpps3.feature.library.scan.GameStore
 import com.lucas.lpps3.feature.library.scan.LibraryScanner
 import com.lucas.lpps3.feature.library.scan.ScanReport
+import com.lucas.lpps3.feature.library.scan.ScanRoot
+import com.lucas.lpps3.feature.library.files.FileRomTree
+import com.lucas.lpps3.feature.library.files.PackExtractor
+import android.os.Build
+import android.os.Environment
+import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +40,19 @@ class LibraryRepository(
     private val folderStore: RomFolderStore,
     private val scanner: LibraryScanner,
     private val covers: com.lucas.lpps3.feature.library.covers.CoverService? = null,
+    /** Jogos tirados de .zip com vários jogos (files/packs). */
+    private val packs: PackExtractor? = null,
 ) {
+    private val fileTree = FileRomTree()
+    @Volatile private var lastScanAt = 0L
+    @Volatile private var lastScanHadDownloads = false
+
+    /** Pasta Download do celular. */
+    private val downloadDir: File get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+
+    /** "Acesso a todos os arquivos" (Android 11+): sem ele, a pasta Download não é lida. */
+    fun hasDownloadAccess(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+
 
     /** Procura capas pelo nome (depois de cada escaneamento e pelo botão). */
     suspend fun matchCovers(all: Boolean = false) = covers?.matchCovers(all)
@@ -50,6 +69,8 @@ class LibraryRepository(
         recheck.value++
     }
 
+    val downloadAccess: Flow<Boolean> = recheck.map { hasDownloadAccess() }
+
     val folderState: Flow<FolderState> = combine(folderStore.rootUri, recheck) { uri, _ -> uri }.map { uri ->
         when {
             uri == null -> FolderState.NotChosen
@@ -63,17 +84,64 @@ class LibraryRepository(
         return rescan()
     }
 
-    /** Lê a pasta de novo. Null se não há pasta ou se a permissão foi perdida. */
+    /**
+     * Lê de novo a pasta escolhida, a pasta Download (com acesso a todos os arquivos) e os jogos
+     * tirados de pacotes. Null se nenhuma pasta pode ser lida. Jogos de pasta sem acesso agora não somem.
+     */
     suspend fun rescan(): ScanReport? = withContext(Dispatchers.IO) {
         scanLock.withLock {
-            val uri = folderStore.rootUri.first() ?: return@withLock null
-            if (!folderStore.hasPermission(uri)) return@withLock null
-            // Cria LPPS3/<Sistema> (organização opcional) e lê a pasta escolhida inteira.
-            folderStore.ensureFolders(uri)
-            scanner.scan(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri))
-                .also { runCatching { covers?.matchCovers() } }
+            lastScanAt = System.currentTimeMillis()
+            lastScanHadDownloads = hasDownloadAccess()
+            val roots = mutableListOf<ScanRoot>()
+            val unavailable = mutableListOf<(String) -> Boolean>()
+            val uri = folderStore.rootUri.first()
+            if (uri != null && folderStore.hasPermission(uri)) {
+                // Cria LPPS3/<Sistema> (organização opcional) e lê a pasta escolhida inteira.
+                folderStore.ensureFolders(uri)
+                roots += ScanRoot(SafRomTree(context, uri), DocumentsContract.getTreeDocumentId(uri))
+            } else if (uri != null) {
+                unavailable += { it.startsWith("content:") }
+            }
+            val dl = downloadDir
+            val dlPrefix = FileRomTree.uriOf(dl).trimEnd('/') + "/"
+            if (hasDownloadAccess() && dl.isDirectory) roots += ScanRoot(fileTree, dl.absolutePath) else unavailable += { it.startsWith(dlPrefix) }
+            if (roots.isEmpty()) return@withLock null
+
+            val packs = packs
+            if (packs != null) { packs.root.mkdirs(); roots += ScanRoot(fileTree, packs.root.absolutePath) }
+            val keep: (String) -> Boolean = { u -> unavailable.any { it(u) } }
+            val known = packs?.knownKeys().orEmpty()
+            var report = scanner.scan(roots, keep, known)
+            if (packs != null) {
+                val current = report.packs.map { LibraryScanner.packKey(it.entry.uri, it.entry.size, it.entry.lastModified) to it }
+                var changed = false
+                current.filter { it.first !in known }.forEach { (key, pack) ->
+                    changed = packs.extract(key) { open(pack.entry.uri) } || changed
+                }
+                // Só apaga pacotes antigos quando todas as pastas foram lidas.
+                if (unavailable.isEmpty() && (known - current.map { it.first }.toSet()).isNotEmpty()) {
+                    packs.removeExcept(current.map { it.first }.toSet())
+                    changed = true
+                }
+                if (changed) {
+                    val second = scanner.scan(roots, keep, packs.knownKeys())
+                    report = second.copy(added = report.added + second.added)
+                }
+            }
+            report.also { runCatching { covers?.matchCovers() } }
         }
     }
+
+    /** Ao voltar para o app: lê de novo se a última leitura tem mais de [minIntervalMs]. Devolve jogos novos. */
+    suspend fun autoRescan(minIntervalMs: Long = 20_000): Int {
+        // Acabou de liberar (ou tirar) o acesso à Download: lê na hora.
+        val accessChanged = hasDownloadAccess() != lastScanHadDownloads
+        if (!accessChanged && System.currentTimeMillis() - lastScanAt < minIntervalMs) return 0
+        return rescan()?.added ?: 0
+    }
+
+    private fun open(uri: String): InputStream? =
+        if (FileRomTree.isFileUri(uri)) FileRomTree.fileOf(uri).inputStream() else context.contentResolver.openInputStream(Uri.parse(uri))
 
     suspend fun toggleFavorite(uri: String) {
         val game = dao.byUri(uri) ?: return

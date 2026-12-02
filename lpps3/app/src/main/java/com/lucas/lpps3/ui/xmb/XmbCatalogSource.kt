@@ -15,6 +15,8 @@ interface XmbCatalogSource {
     suspend fun findCovers(): String = ""
     /** Confere de novo o acesso à pasta (ao voltar para o app). */
     fun refresh()
+    /** Ao voltar para o app: lê as pastas de novo (se faz tempo) e diz quantos jogos novos apareceram. */
+    suspend fun autoRescan(): Int = 0
 
     suspend fun emulatorSummary(): List<SystemEmulatorInfo>
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices

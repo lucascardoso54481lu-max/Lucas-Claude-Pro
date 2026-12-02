@@ -82,7 +82,7 @@ class GameLauncher(
             is Resolution.Use -> resolution.emulator to resolution.fallbackFrom?.let { "${it.name} não está instalado. Usando ${resolution.emulator.name}." }
         }
 
-        val plan = LaunchPlanner.plan(GameRef(game.uri, game.realPath, system, game.fileName), emulator)
+        val plan = LaunchPlanner.plan(GameRef(shareable(activity, game.uri), game.realPath, system, game.fileName), emulator)
         val spec = when (plan) {
             is LaunchPlan.NeedsRealPath ->
                 return LaunchOutcome.Message("O ${emulator.name} precisa que a pasta de ROMs esteja na memória interna ou no cartão SD.")
@@ -131,4 +131,19 @@ class GameLauncher(
             )
         }
     }
+}
+
+/**
+ * Jogo da pasta Download ou de pacote (file://): o Android não deixa entregar file:// a outro app,
+ * então vira um link do LPPS3 (FileProvider) com permissão de leitura. Link do SAF continua igual.
+ */
+internal fun shareable(context: android.content.Context, uri: String): String {
+    if (!com.lucas.lpps3.feature.library.files.FileRomTree.isFileUri(uri)) return uri
+    return runCatching {
+        androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.games",
+            com.lucas.lpps3.feature.library.files.FileRomTree.fileOf(uri),
+        ).toString()
+    }.getOrDefault(uri)
 }

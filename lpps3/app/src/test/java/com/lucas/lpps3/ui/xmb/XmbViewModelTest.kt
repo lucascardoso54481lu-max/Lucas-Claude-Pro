@@ -123,7 +123,8 @@ class XmbViewModelTest {
         assertEquals(1, requests.count { it is XmbRequest.Message })
     }
 
-    private class MutableSource(initial: CatalogInput, private val lastId: String? = null) : XmbCatalogSource {
+    private class MutableSource(initial: CatalogInput, private val lastId: String? = null, private val newGames: Int = 0) : XmbCatalogSource {
+        override suspend fun autoRescan() = newGames
         val flow = kotlinx.coroutines.flow.MutableStateFlow(initial)
         override val input = flow
         override suspend fun toggleFavorite(gameId: String) = Unit
@@ -157,5 +158,21 @@ class XmbViewModelTest {
         val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input(), target.uri))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.collectLibrary() }
         assertEquals(target.uri, vm.state.value.focusedItem!!.id)
+    }
+
+    @Test fun newGamesFoundOnReturnAreAnnounced() = runTest {
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input(), newGames = 2))
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
+        vm.checkNewGames()
+        assertEquals(listOf<XmbRequest>(XmbRequest.Message("2 jogos novos na biblioteca.")), requests)
+    }
+
+    @Test fun nothingNewStaysQuiet() = runTest {
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, MutableSource(SampleData.input(), newGames = 0))
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
+        vm.checkNewGames()
+        assertTrue(requests.isEmpty())
     }
 }

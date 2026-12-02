@@ -26,6 +26,8 @@ data class SettingsSummary(
     val sounds: Boolean = true,
     val music: Boolean = true,
     val showCovers: Boolean = false,
+    /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
+    val downloadsAccess: Boolean = false,
     val bootScreen: Boolean = true,
     val deadzonePercent: Int = 25,
     val gameModeDnd: Boolean = false,
@@ -44,6 +46,7 @@ data class CatalogInput(
 object XmbCatalog {
     const val SETTINGS_ROM_FOLDER = "settings-rom-folder"
     const val SETTINGS_RESCAN = "settings-rescan"
+    const val SETTINGS_DOWNLOADS = "settings-downloads"
     const val SETTINGS_COVERS = "settings-covers"
     const val SETTINGS_GAME_IMAGE = "settings-game-image"
     const val SETTINGS_EMULATORS = "settings-emulators"
@@ -127,6 +130,12 @@ object XmbCatalog {
                 FolderStatus.Ok -> "Pasta escolhida. Toque para trocar"
                 FolderStatus.PermissionLost -> "Sem acesso à pasta. Escolha de novo"
             },
+            kind = ItemKind.Setting,
+        ),
+        XmbItem(
+            SETTINGS_DOWNLOADS,
+            "Jogos da pasta Download",
+            if (s.downloadsAccess) "Ligado: jogos baixados aparecem sozinhos" else "Desligado. Toque para dar acesso aos arquivos",
             kind = ItemKind.Setting,
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),

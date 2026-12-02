@@ -29,13 +29,14 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun lastLaunchedGameId(): String? = sessionStore.lastLaunched()
 
-    private val summary: Flow<SettingsSummary> = combine(settingsStore.settings, inputSettings.deadzone) { s, deadzone ->
+    private val summary: Flow<SettingsSummary> = combine(settingsStore.settings, inputSettings.deadzone, repository.downloadAccess) { s, deadzone, downloads ->
         SettingsSummary(
             colorKey = s.color.name,
             colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
             sounds = s.sounds,
             music = s.music,
             showCovers = s.showCovers,
+            downloadsAccess = downloads,
             bootScreen = s.bootScreen,
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
@@ -84,6 +85,8 @@ class LibraryCatalogSource @Inject constructor(
     }.getOrElse { "Não consegui procurar capas." }
 
     override fun refresh() = repository.refreshFolderState()
+
+    override suspend fun autoRescan(): Int = runCatching { repository.autoRescan() }.getOrDefault(0)
 
     override suspend fun emulatorSummary(): List<SystemEmulatorInfo> {
         val config = emulators.load().config

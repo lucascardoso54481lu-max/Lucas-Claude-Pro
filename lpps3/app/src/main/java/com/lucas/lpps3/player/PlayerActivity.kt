@@ -166,6 +166,10 @@ class PlayerActivity : ComponentActivity() {
 
     /** Arquivos da mesma pasta (nome em minúsculas → uri), lidos pelo SAF. */
     private fun siblings(uri: Uri): Map<String, Uri> = runCatching {
+        if (uri.scheme == "file") {
+            val dir = java.io.File(uri.path ?: return@runCatching emptyMap()).parentFile ?: return@runCatching emptyMap()
+            return@runCatching dir.listFiles().orEmpty().filter { it.isFile }.associate { it.name.lowercase() to Uri.fromFile(it) }
+        }
         val docId = DocumentsContract.getDocumentId(uri)
         val parentId = docId.substringBeforeLast('/', docId.substringBefore(':') + ":")
         val treeUri = DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))

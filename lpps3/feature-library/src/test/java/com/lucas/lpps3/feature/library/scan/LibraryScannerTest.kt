@@ -15,13 +15,15 @@ class LibraryScannerTest {
         val texts = mutableMapOf<String, String>()
         val failing = mutableSetOf<String>()
         val zipEntries = mutableMapOf<String, List<String>>()
-        override fun zipEntryNames(uri: String, max: Int): List<String> = zipEntries[uri].orEmpty()
+        val paths = mutableMapOf<String, String>()
+        var zipPeeks = 0
+        override fun zipEntryNames(uri: String, max: Int): List<String> { zipPeeks++; return zipEntries[uri].orEmpty().take(max) }
         override fun children(directoryId: String): List<TreeEntry> {
             if (directoryId in failing) throw TreeReadException(directoryId, RuntimeException("cartão removido"))
             return dirs[directoryId].orEmpty()
         }
         override fun readText(uri: String, maxBytes: Int): String? = texts[uri]
-        override fun realPath(entry: TreeEntry): String? = null
+        override fun realPath(entry: TreeEntry): String? = paths[entry.id]
 
         fun dir(parent: String, name: String): String {
             val id = "$parent/$name"
@@ -208,5 +210,71 @@ class LibraryScannerTest {
         val report = scanner.scan(tree, "root")
         assertEquals(1, report.added)
         assertEquals(2, report.ignored)
+    }
+
+    // ---- Várias pastas e pacotes .zip ---------------------------------------------------------
+
+    private val download = FakeRomTree()
+
+    @Test fun twoRootsAddGamesFromBoth() = runTest {
+        setup()
+        download.file("dl", "Corrida2.gba")
+        val report = scanner.scan(listOf(ScanRoot(tree, "root"), ScanRoot(download, "dl")))
+        assertEquals(3, report.added)
+    }
+
+    @Test fun sameRealFileInTwoRootsCountsOnce() = runTest {
+        tree.file("root", "Jogo.gba"); tree.paths["root/Jogo.gba"] = "/storage/emulated/0/Download/Jogo.gba"
+        download.file("dl", "Jogo.gba"); download.paths["dl/Jogo.gba"] = "/storage/emulated/0/Download/Jogo.gba"
+        scanner.scan(listOf(ScanRoot(tree, "root"), ScanRoot(download, "dl")))
+        assertEquals(listOf("uri:root/Jogo.gba"), store.games.keys.toList())
+    }
+
+    @Test fun gamesOfUnavailableRootAreKept() = runTest {
+        download.file("dl", "Jogo.gba")
+        scanner.scan(listOf(ScanRoot(download, "dl")))
+        // Sem a permissão, a pasta Download não entra; os jogos dela continuam.
+        val report = scanner.scan(emptyList(), keep = { it.startsWith("uri:dl") })
+        assertEquals(0, report.removed)
+        assertTrue("uri:dl/Jogo.gba" in store.games)
+    }
+
+    @Test fun zipWithSeveralGamesIsAPack() = runTest {
+        download.file("dl", "Colecao.zip")
+        download.zipEntries["uri:dl/Colecao.zip"] = listOf("Mario.nes", "Zelda.nes", "leia.txt")
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(0, report.added)
+        assertEquals(listOf("Colecao.zip"), report.packs.map { it.entry.name })
+    }
+
+    @Test fun zipWithOneDiscGameIsNotAPack() = runTest {
+        val ps1 = download.dir("dl", "PS1")
+        download.file(ps1, "Corrida.zip")
+        download.zipEntries["uri:dl/PS1/Corrida.zip"] = listOf("Corrida (USA).cue", "Corrida (USA) (Track 1).bin", "Corrida (USA) (Track 2).bin")
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(1, report.added)
+        assertTrue(report.packs.isEmpty())
+    }
+
+    @Test fun multiDiscZipIsOneGame() = runTest {
+        download.file("dl", "Saga.zip")
+        download.zipEntries["uri:dl/Saga.zip"] = listOf("Saga (Disc 1).chd", "Saga (Disc 2).chd", "Saga.m3u")
+        assertTrue(scanner.scan(listOf(ScanRoot(download, "dl"))).packs.isEmpty())
+    }
+
+    @Test fun unchangedZipIsNotPeekedAgain() = runTest {
+        download.file("dl", "Jogo.zip")
+        download.zipEntries["uri:dl/Jogo.zip"] = listOf("Jogo.gba")
+        scanner.scan(listOf(ScanRoot(download, "dl")))
+        val peeks = download.zipPeeks
+        scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(peeks, download.zipPeeks)
+    }
+
+    @Test fun knownPackIsNotPeekedAgain() = runTest {
+        download.file("dl", "Colecao.zip", size = 50, modified = 7)
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")), knownPacks = setOf(LibraryScanner.packKey("uri:dl/Colecao.zip", 50, 7)))
+        assertEquals(0, download.zipPeeks)
+        assertEquals(1, report.packs.size)
     }
 }

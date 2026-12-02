@@ -43,7 +43,16 @@ class XmbViewModel @Inject constructor(
     private var lastFolder: FolderStatus? = null
 
     /** Ao voltar para o app: confere o acesso à pasta. */
-    fun onResume() = source.refresh()
+    fun onResume() {
+        source.refresh()
+        viewModelScope.launch { checkNewGames() }
+    }
+
+    /** Jogo baixado enquanto o app estava fechado aparece sozinho, com aviso. */
+    suspend fun checkNewGames() {
+        val n = runCatching { source.autoRescan() }.getOrDefault(0)
+        if (n > 0) _requests.tryEmit(XmbRequest.Message(if (n == 1) "1 jogo novo na biblioteca." else "$n jogos novos na biblioteca."))
+    }
 
     private val _state = MutableStateFlow(XmbState(XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))))
     val state: StateFlow<XmbState> = _state.asStateFlow()

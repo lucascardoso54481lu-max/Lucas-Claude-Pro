@@ -91,6 +91,7 @@ fun Lpps3Navigation(
                         request.item.kind == ItemKind.Game -> onLaunchGame(request.item)
                         request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
                         request.item.id == XmbCatalog.SETTINGS_RESCAN -> xmbViewModel.rescan()
+                        request.item.id == XmbCatalog.SETTINGS_DOWNLOADS -> openAllFilesAccess(context) { toast(it) }
                         request.item.id == XmbCatalog.SETTINGS_COVERS -> xmbViewModel.findCovers()
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
@@ -123,4 +124,19 @@ fun Lpps3Navigation(
             }
         }
     }
+}
+
+/** Abre a tela "Acesso a todos os arquivos" do LPPS3 (liga ou desliga a leitura da pasta Download). */
+private fun openAllFilesAccess(context: android.content.Context, toast: (String) -> Unit) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+        toast("Esta opção precisa do Android 11 ou mais novo.")
+        return
+    }
+    val pkg = android.net.Uri.parse("package:${context.packageName}")
+    val ok = runCatching {
+        context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess || runCatching {
+        context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+    if (ok) toast("Ligue \"Permitir acesso para gerenciar todos os arquivos\" e volte.") else toast("Não encontrei a tela de acesso aos arquivos.")
 }

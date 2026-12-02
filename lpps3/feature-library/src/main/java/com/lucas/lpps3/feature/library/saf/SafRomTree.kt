@@ -56,7 +56,21 @@ class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTr
 
     override fun realPath(entry: TreeEntry): String? = RealPath.fromTreeDocumentId(entry.id)
 
-    override fun zipEntryNames(uri: String, max: Int): List<String> = try {
+    override fun zipEntryNames(uri: String, max: Int): List<String> {
+        // Com acesso aos arquivos, lê só o índice do fim do .zip pelo caminho real (rápido).
+        val real = runCatching { RealPath.fromTreeDocumentId(DocumentsContract.getDocumentId(Uri.parse(uri))) }.getOrNull()
+            ?.let { java.io.File(it) }?.takeIf { it.canRead() }
+        if (real != null) {
+            runCatching {
+                return java.util.zip.ZipFile(real).use { z ->
+                    z.entries().asSequence().filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()
+                }
+            }
+        }
+        return zipEntryNamesByStream(uri, max)
+    }
+
+    private fun zipEntryNamesByStream(uri: String, max: Int): List<String> = try {
         resolver.openInputStream(Uri.parse(uri))?.use { input ->
             java.util.zip.ZipInputStream(input.buffered()).use { zip ->
                 generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()

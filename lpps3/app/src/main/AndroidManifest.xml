@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Instalar os APKs oficiais dos emuladores (sempre com confirmação do usuário). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Ler a pasta Download (jogos baixados aparecem sozinhos). Só se o usuário liberar. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!-- Android 11+: enxergar a launcher da MIUI e as telas iniciais para "Sair do modo console". -->
     <queries>
@@ -70,6 +74,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.games"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/game_files" />
+        </provider>
 
         <receiver
             android:name="com.lucas.lpps3.feature.emulators.apps.InstallResultReceiver"

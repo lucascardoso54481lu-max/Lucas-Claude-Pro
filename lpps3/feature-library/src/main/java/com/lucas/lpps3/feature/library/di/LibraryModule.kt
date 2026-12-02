@@ -43,5 +43,6 @@ object LibraryModule {
             com.lucas.lpps3.feature.library.covers.ThumbnailIndex(java.io.File(context.filesDir, "thumb-index")),
             java.io.File(context.filesDir, "thumb-index"),
         ),
+        com.lucas.lpps3.feature.library.files.PackExtractor(java.io.File(context.filesDir, "packs")),
     )
 }

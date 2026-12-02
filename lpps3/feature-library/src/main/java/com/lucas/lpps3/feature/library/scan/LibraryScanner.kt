@@ -7,7 +7,20 @@ import com.lucas.lpps3.feature.library.domain.RomClassifier
 import com.lucas.lpps3.feature.library.domain.RomFile
 import com.lucas.lpps3.feature.library.domain.TitleCleaner
 
-data class ScanReport(val added: Int, val updated: Int, val removed: Int, val unchanged: Int, val ignored: Int = 0)
+data class ScanReport(
+    val added: Int,
+    val updated: Int,
+    val removed: Int,
+    val unchanged: Int,
+    val ignored: Int = 0,
+    /** .zip com vários jogos dentro: quem chamou extrai e lê de novo. */
+    val packs: List<PackFound> = emptyList(),
+)
+
+/** Uma pasta a ler (escolhida pelo SAF, a Download, os jogos tirados de pacotes…). */
+data class ScanRoot(val tree: RomTree, val rootId: String)
+
+data class PackFound(val tree: RomTree, val entry: TreeEntry)
 
 /**
  * Percorre a pasta escolhida (todas as subpastas) e sincroniza o banco: só grava o que é novo
@@ -18,30 +31,44 @@ data class ScanReport(val added: Int, val updated: Int, val removed: Int, val un
  */
 class LibraryScanner(private val store: GameStore) {
 
-    private class Found(val entry: TreeEntry, val file: RomFile, val system: GameSystem)
+    private class Found(val tree: RomTree, val entry: TreeEntry, val file: RomFile, val system: GameSystem)
 
-    suspend fun scan(tree: RomTree, rootId: String): ScanReport {
+    private class Walk(val existing: Map<String, GameEntity>, val knownPacks: Set<String>) {
         val found = mutableListOf<Found>()
-        val ignored = IntArray(1)
-        walk(tree, rootId, folderSystem = null, depth = 0, out = found, ignored = ignored)
+        val packs = mutableListOf<PackFound>()
+        var ignored = 0
+    }
+
+    suspend fun scan(tree: RomTree, rootId: String): ScanReport = scan(listOf(ScanRoot(tree, rootId)))
+
+    /**
+     * Lê todas as [roots]. Jogos que sumiram são apagados, menos os de [keep] (pastas que não
+     * puderam ser lidas agora, ex.: sem permissão). O mesmo arquivo visto por duas pastas conta uma vez
+     * (vale a primeira). [knownPacks] = chaves ([packKey]) de pacotes já conhecidos: não são abertos de novo.
+     */
+    suspend fun scan(roots: List<ScanRoot>, keep: (String) -> Boolean = { false }, knownPacks: Set<String> = emptySet()): ScanReport {
+        val existing = store.snapshot().associateBy { it.uri }
+        val w = Walk(existing, knownPacks)
+        roots.forEach { walk(it.tree, it.rootId, folderSystem = null, depth = 0, w = w) }
+        val seenPaths = HashSet<String>()
+        val found = w.found.filter { f -> f.tree.realPath(f.entry)?.let(seenPaths::add) ?: true }
 
         // Arquivos citados por .m3u (discos) e por .cue (faixas .bin) não aparecem sozinhos.
         val m3u = found.filter { it.file.fileName.endsWith(".m3u", ignoreCase = true) }
-            .associate { it.file.uri to DiscGrouping.parseM3u(tree.readText(it.file.uri).orEmpty()) } +
+            .associate { it.file.uri to DiscGrouping.parseM3u(it.tree.readText(it.file.uri).orEmpty()) } +
             found.filter { it.file.fileName.endsWith(".cue", ignoreCase = true) }
-                .associate { it.file.uri to DiscGrouping.parseCue(tree.readText(it.file.uri, maxBytes = 16_000).orEmpty()) }
+                .associate { it.file.uri to DiscGrouping.parseCue(it.tree.readText(it.file.uri, maxBytes = 16_000).orEmpty()) }
         val kept = DiscGrouping.dedupe(DiscGrouping.hideReferenced(found.map { it.file }, m3u)).map { it.uri }.toSet()
         val byUri = found.associateBy { it.file.uri }
 
-        val scanned = kept.mapNotNull { uri -> byUri[uri]?.toEntity(tree) }
-        val existing = store.snapshot().associateBy { it.uri }
+        val scanned = kept.mapNotNull { uri -> byUri[uri]?.toEntity() }
 
         val added = scanned.filter { it.uri !in existing }
         val updated = scanned.filter { s ->
             val old = existing[s.uri] ?: return@filter false
             old.size != s.size || old.lastModified != s.lastModified || old.fileName != s.fileName || old.system != s.system
         }
-        val removed = existing.keys - scanned.map { it.uri }.toSet()
+        val removed = (existing.keys - scanned.map { it.uri }.toSet()).filterNot(keep)
 
         if (added.isNotEmpty() || updated.isNotEmpty()) store.upsertKeepingUserData(added + updated)
         if (removed.isNotEmpty()) store.deleteByUris(removed.toList())
@@ -51,36 +78,54 @@ class LibraryScanner(private val store: GameStore) {
             updated = updated.size,
             removed = removed.size,
             unchanged = scanned.size - added.size - updated.size,
-            ignored = ignored[0],
+            ignored = w.ignored,
+            packs = w.packs,
         )
     }
 
-    private fun walk(tree: RomTree, dirId: String, folderSystem: GameSystem?, depth: Int, out: MutableList<Found>, ignored: IntArray) {
+    private fun walk(tree: RomTree, dirId: String, folderSystem: GameSystem?, depth: Int, w: Walk) {
         for (entry in tree.children(dirId)) {
             if (entry.name.startsWith(".")) continue
             if (entry.isDirectory) {
                 if (depth >= MAX_DEPTH || entry.name.lowercase() in SKIPPED_FOLDERS) continue
                 if (entry.name.equals(GameSystem.BIOS_FOLDER, ignoreCase = true)) continue
-                walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, out, ignored)
+                walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, w)
                 continue
             }
-            val system = RomClassifier.classify(folderSystem?.folder, entry.name)
-                ?: zipSystem(tree, entry).takeIf { folderSystem == null }
+            var system = RomClassifier.classify(folderSystem?.folder, entry.name)
+            if (system == null && folderSystem == null && entry.name.endsWith(".zip", ignoreCase = true)) {
+                when (val z = zipKind(tree, entry, w)) {
+                    ZipKind.Pack -> { w.packs += PackFound(tree, entry); continue }
+                    is ZipKind.Game -> system = z.system
+                }
+            }
             if (system == null) {
-                ignored[0]++
+                w.ignored++
                 continue
             }
-            out += Found(entry, RomFile(entry.uri, system.folder, entry.name, entry.size, entry.lastModified), system)
+            w.found += Found(tree, entry, RomFile(entry.uri, system.folder, entry.name, entry.size, entry.lastModified), system)
         }
     }
 
-    /** .zip fora de pasta de sistema: olha o arquivo de dentro (ex.: Jogo.gba → GBA). */
-    private fun zipSystem(tree: RomTree, entry: TreeEntry): GameSystem? {
-        if (!entry.name.endsWith(".zip", ignoreCase = true)) return null
-        return tree.zipEntryNames(entry.uri).firstNotNullOfOrNull { RomClassifier.classify(null, it) }
+    private sealed interface ZipKind {
+        data object Pack : ZipKind
+        data class Game(val system: GameSystem?) : ZipKind
     }
 
-    private fun Found.toEntity(tree: RomTree): GameEntity {
+    /**
+     * .zip fora de pasta de sistema: olha os arquivos de dentro. Um jogo (Jogo.gba; ou faixas e
+     * discos do mesmo jogo) → o sistema dele; jogos diferentes → pacote. Arquivo que não mudou
+     * desde a última leitura não é aberto de novo.
+     */
+    private fun zipKind(tree: RomTree, entry: TreeEntry, w: Walk): ZipKind {
+        if (packKey(entry.uri, entry.size, entry.lastModified) in w.knownPacks) return ZipKind.Pack
+        w.existing[entry.uri]?.takeIf { it.size == entry.size && it.lastModified == entry.lastModified }?.let { return ZipKind.Game(it.system) }
+        val roms = tree.zipEntryNames(entry.uri, max = PACK_PEEK).mapNotNull { name -> RomClassifier.classify(null, name)?.let { name to it } }
+        if (roms.map { gameBase(it.first) }.toSet().size >= 2) return ZipKind.Pack
+        return ZipKind.Game(roms.firstOrNull()?.second)
+    }
+
+    private fun Found.toEntity(): GameEntity {
         val title = TitleCleaner.display(file.fileName)
         return GameEntity(
             uri = file.uri,
@@ -94,10 +139,19 @@ class LibraryScanner(private val store: GameStore) {
         )
     }
 
-    private companion object {
-        const val MAX_DEPTH = 6
+    companion object {
+        /** Identifica um pacote .zip: muda se o arquivo mudar. */
+        fun packKey(uri: String, size: Long, lastModified: Long) = "$uri|$size|$lastModified"
+
+        /** Nome do jogo sem extensão, faixa e disco: "Saga (Disc 2).chd" e "Saga.m3u" → "saga". */
+        internal fun gameBase(name: String): String = name.substringBeforeLast('.')
+            .replace(Regex("""\s*\((track|disc|disk|cd)\s*\d+[^)]*\)""", RegexOption.IGNORE_CASE), "")
+            .trim().lowercase()
+
+        private const val PACK_PEEK = 500
+        private const val MAX_DEPTH = 6
 
         /** Pastas do sistema que não têm ROMs (e algumas o Android 11 nem deixa ler). */
-        val SKIPPED_FOLDERS = setOf("android", "dcim", "pictures", "movies", "music", "notifications", "ringtones", "alarms", "podcasts", "screenshots")
+        private val SKIPPED_FOLDERS = setOf("android", "dcim", "pictures", "movies", "music", "notifications", "ringtones", "alarms", "podcasts", "screenshots")
     }
 }

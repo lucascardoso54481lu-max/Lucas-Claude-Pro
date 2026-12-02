@@ -75,4 +75,12 @@ class XmbCatalogTest {
         listOf(XmbCatalog.SETTINGS_HOME, XmbCatalog.SETTINGS_MIUI, XmbCatalog.SETTINGS_BACKUP, XmbCatalog.SETTINGS_RESTORE)
             .forEach { assertTrue(it in items) }
     }
+
+    @Test fun downloadsItemShowsAccess() {
+        fun item(access: Boolean) = XmbCatalog.build(
+            CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(downloadsAccess = access)),
+        ).first { it.id == CategoryId.Settings }.items.first { it.id == XmbCatalog.SETTINGS_DOWNLOADS }
+        assertEquals("Ligado: jogos baixados aparecem sozinhos", item(true).subtitle)
+        assertEquals("Desligado. Toque para dar acesso aos arquivos", item(false).subtitle)
+    }
 }
