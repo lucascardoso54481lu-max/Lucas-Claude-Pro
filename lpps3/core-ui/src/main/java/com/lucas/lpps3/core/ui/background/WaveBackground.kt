@@ -56,54 +56,68 @@ fun WaveBackground(color: Color, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().then(drawModifier))
 }
 
-private const val STEP_PX = 10f
-private const val STRANDS = 5
+private const val POINTS = 120
 private val Glow = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent))
-private val BandFill = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.0f),
-    0.35f to Color.White.copy(alpha = 0.10f),
-    0.55f to Color.White.copy(alpha = 0.05f),
-    1f to Color.White.copy(alpha = 0.0f),
+
+/** Uma folha de luz: centro, amplitude, frequência, velocidade, fase, espessura, opacidade. */
+private class Sheet(val c: Float, val a: Float, val f: Float, val s: Float, val p: Float, val th: Float, val o: Float)
+
+private val Sheets = listOf(
+    Sheet(0.54f, 0.07f, 2.6f, 0.16f, 0f, 0.24f, 1f),
+    Sheet(0.57f, 0.06f, 3.3f, -0.11f, 2f, 0.22f, 0.8f),
+    Sheet(0.60f, 0.05f, 2.1f, 0.08f, 4f, 0.26f, 0.6f),
 )
 
+/** Brilho falso da borda: traço largo e fraco, médio, e fino forte (larguras numa tela de 1170 px). */
+private val EdgeLayers = listOf(14f to 0.025f, 6f to 0.05f, 1.4f to 0.45f)
+
 /**
- * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): uma faixa larga de luz translúcida
- * que ondula devagar, com bordas finas brilhantes e alguns fios por dentro (desenho original).
+ * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): três folhas de luz translúcidas
+ * que ondulam devagar e se cruzam; cada uma acende na borda de cima e some para baixo.
  */
-private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, stroke: Stroke, t: Float) {
+private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, @Suppress("UNUSED_PARAMETER") stroke: Stroke, t: Float) {
     val w = size.width
     val h = size.height
+    val scale = w / 1170f
     drawRect(gradient)
     drawCircle(Glow, radius = w * 0.6f, center = androidx.compose.ui.geometry.Offset(w * 0.3f, h * 0.1f))
-
-    // Corpo da faixa: entre a borda de cima e a de baixo.
-    path.reset()
-    var x = 0f
-    path.moveTo(0f, h * edge(0f, -1f, t))
-    while (x <= w) { path.lineTo(x, h * edge(x / w, -1f, t)); x += STEP_PX * 2 }
-    x = w
-    while (x >= 0f) { path.lineTo(x, h * edge(x / w, 1f, t)); x -= STEP_PX * 2 }
-    path.close()
-    drawPath(path, BandFill)
-
-    // Bordas e fios: brilhantes nas bordas, fracos no meio.
-    for (k in 0..STRANDS + 1) {
-        val side = -1f + 2f * k / (STRANDS + 1)
-        val isEdge = k == 0 || k == STRANDS + 1
+    for (sh in Sheets) {
+        // Corpo da folha.
         path.reset()
-        x = 0f
-        path.moveTo(0f, h * edge(0f, side, t))
-        while (x <= w) { path.lineTo(x, h * edge(x / w, side, t)); x += STEP_PX }
-        drawPath(path, Color.White.copy(alpha = if (isEdge) 0.28f else 0.07f), style = stroke)
+        for (i in 0..POINTS) {
+            val u = i / POINTS.toFloat()
+            if (i == 0) path.moveTo(0f, h * topY(sh, u, t)) else path.lineTo(u * w, h * topY(sh, u, t))
+        }
+        for (i in POINTS downTo 0) {
+            val u = i / POINTS.toFloat()
+            path.lineTo(u * w, h * (topY(sh, u, t) + sh.th + 0.03f * sin(u * 1.7f + t * 0.12f + sh.p * 1.3f)))
+        }
+        path.close()
+        val mid = sh.c * h
+        drawPath(
+            path,
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.13f * sh.o),
+                0.5f to Color.White.copy(alpha = 0.05f * sh.o),
+                1f to Color.Transparent,
+                startY = mid - sh.a * h,
+                endY = mid + (sh.a + 0.15f) * h,
+            ),
+        )
+        // Borda de cima com brilho.
+        path.reset()
+        for (i in 0..POINTS) {
+            val u = i / POINTS.toFloat()
+            if (i == 0) path.moveTo(0f, h * topY(sh, u, t)) else path.lineTo(u * w, h * topY(sh, u, t))
+        }
+        for ((width, alpha) in EdgeLayers) {
+            drawPath(path, Color.White.copy(alpha = alpha * sh.o), style = Stroke(width * scale, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
     }
 }
 
-/** Ponto da faixa: [side] vai de -1 (borda de cima) a 1 (borda de baixo); a largura respira ao longo da tela. */
-private fun edge(u: Float, side: Float, t: Float): Float {
-    val center = 0.56f + 0.06f * sin(u * 3.4f + t * 0.22f) + 0.02f * sin(u * 7.5f - t * 0.35f)
-    val half = 0.045f + 0.03f * sin(u * 2.2f - t * 0.17f + 1f)
-    return center + side * half + 0.006f * sin(u * 11f + t * 0.6f + side * 3f)
-}
+private fun topY(sh: Sheet, u: Float, t: Float): Float =
+    sh.c + sh.a * sin(u * sh.f + t * sh.s + sh.p) + 0.015f * sin(u * 6.3f - t * 0.3f + sh.p)
 
 private fun lerpDark(c: Color) = Color(c.red * 0.45f, c.green * 0.45f, c.blue * 0.45f, 1f)
 

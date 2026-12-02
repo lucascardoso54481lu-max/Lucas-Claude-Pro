@@ -223,6 +223,7 @@ class XmbViewModel @Inject constructor(
         _overlay.value = when (item.id) {
             XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
             XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
+            XmbCatalog.SETTINGS_GAME_IMAGE -> Overlay.choice(item.id, item.title, XmbCatalog.gameImageChoices, if (s.showCovers) "covers" else "discs")
             XmbCatalog.SETTINGS_MUSIC -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.music))
             XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.bootScreen))
             XmbCatalog.SETTINGS_DND -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.gameModeDnd))
@@ -259,7 +260,7 @@ class XmbViewModel @Inject constructor(
 
     private companion object {
         val CHOICE_SETTINGS = setOf(
-            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_BOOT,
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }

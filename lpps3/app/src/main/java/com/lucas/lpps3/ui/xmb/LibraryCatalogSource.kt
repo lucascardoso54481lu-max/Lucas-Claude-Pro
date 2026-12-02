@@ -35,6 +35,7 @@ class LibraryCatalogSource @Inject constructor(
             colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
             sounds = s.sounds,
             music = s.music,
+            showCovers = s.showCovers,
             bootScreen = s.bootScreen,
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
@@ -50,9 +51,9 @@ class LibraryCatalogSource @Inject constructor(
         summary,
     ) { games, favorites, recent, folder, settings ->
         CatalogInput(
-            games = games.map { it.toCatalog() },
-            favorites = favorites.map { it.toCatalog() },
-            recent = recent.map { it.toCatalog() },
+            games = games.map { it.toCatalog(settings.showCovers) },
+            favorites = favorites.map { it.toCatalog(settings.showCovers) },
+            recent = recent.map { it.toCatalog(settings.showCovers) },
             folder = when (folder) {
                 FolderState.NotChosen -> FolderStatus.NotChosen
                 FolderState.PermissionLost -> FolderStatus.PermissionLost
@@ -109,6 +110,7 @@ class LibraryCatalogSource @Inject constructor(
                 settingsStore.update { it.copy(color = color) }
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
+            XmbCatalog.SETTINGS_GAME_IMAGE -> settingsStore.update { it.copy(showCovers = value == "covers") }
             XmbCatalog.SETTINGS_MUSIC -> settingsStore.update { it.copy(music = on) }
             XmbCatalog.SETTINGS_BOOT -> settingsStore.update { it.copy(bootScreen = on) }
             XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
@@ -135,7 +137,8 @@ class LibraryCatalogSource @Inject constructor(
         const val READ_ERROR = "Não consegui ler a pasta. Escolha a pasta de ROMs de novo em Configurações."
     }
 
-    private fun GameEntity.toCatalog() = CatalogGame(
+    /** Sem capas (padrão), cada jogo aparece como disco. */
+    private fun GameEntity.toCatalog(showCovers: Boolean) = CatalogGame(
         uri = uri,
         title = title,
         fileName = fileName,
@@ -143,7 +146,7 @@ class LibraryCatalogSource @Inject constructor(
         systemName = system.displayName,
         favorite = favorite,
         // Capa manual > capa achada pelo nome > tentativa pelo nome exato do arquivo.
-        coverUri = customCoverUri ?: matchedCoverUrl?.ifEmpty { null } ?: CoverUrls.boxart(system, fileName),
+        coverUri = if (!showCovers) null else customCoverUri ?: matchedCoverUrl?.ifEmpty { null } ?: CoverUrls.boxart(system, fileName),
         sortTitle = sortTitle,
     )
 }

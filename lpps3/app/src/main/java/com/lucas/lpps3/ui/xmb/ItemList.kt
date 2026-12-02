@@ -158,7 +158,12 @@ private fun ItemRow(
             if (item.coverUri != null) {
                 AsyncImage(model = item.coverUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                androidx.compose.foundation.Image(XmbIcons.Item, contentDescription = null, modifier = Modifier.size(40.dp))
+                when (item.kind) {
+                    ItemKind.Game -> GameDisc(Modifier.fillMaxSize())
+                    ItemKind.System -> androidx.compose.foundation.Image(XmbIcons.Systems, contentDescription = null, modifier = Modifier.size(40.dp))
+                    ItemKind.Setting -> androidx.compose.foundation.Image(XmbIcons.Settings, contentDescription = null, modifier = Modifier.size(40.dp))
+                    ItemKind.Action -> androidx.compose.foundation.Image(XmbIcons.Exit, contentDescription = null, modifier = Modifier.size(40.dp))
+                }
             }
         }
         Spacer(Modifier.width(18.dp))

@@ -50,6 +50,16 @@ class XmbCatalogTest {
         assertEquals("Nenhum emulador instalado", items[1].subtitle)
     }
 
+    @Test fun discsModeHidesCoverSearch() {
+        fun items(covers: Boolean) = XmbCatalog.build(
+            CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(showCovers = covers)),
+        ).first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        assertEquals("Discos", items(false).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
+        assertTrue(XmbCatalog.SETTINGS_COVERS !in items(false))
+        assertEquals("Capas", items(true).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
+        assertTrue(XmbCatalog.SETTINGS_COVERS in items(true))
+    }
+
     @Test fun settingsShowCurrentValues() {
         val input = CatalogInput(
             emptyList(), emptyList(), emptyList(), FolderStatus.Ok,

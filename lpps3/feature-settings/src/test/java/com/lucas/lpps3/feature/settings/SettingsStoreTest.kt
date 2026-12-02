@@ -40,6 +40,13 @@ class SettingsStoreTest {
         assertEquals(false, SettingsStore(ds).settings.first().music)
     }
 
+    @Test fun discsByDefaultCoversWhenChosen() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        assertEquals(false, SettingsStore(ds).settings.first().showCovers)
+        SettingsStore(ds).update { it.copy(showCovers = true) }
+        assertEquals(true, SettingsStore(ds).settings.first().showCovers)
+    }
+
     @Test fun otherUpdatesKeepFastForward() = runTest(UnconfinedTestDispatcher()) {
         val ds = store()
         SettingsStore(ds).update { it.copy(fastForwardSpeed = 4) }

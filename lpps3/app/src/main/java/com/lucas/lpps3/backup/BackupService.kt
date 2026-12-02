@@ -35,6 +35,7 @@ class BackupService(
                     "color" to s.color.name,
                     "sounds" to s.sounds.toString(),
                     "music" to s.music.toString(),
+                    "showCovers" to s.showCovers.toString(),
                     "bootScreen" to s.bootScreen.toString(),
                     "gameModeDnd" to s.gameModeDnd.toString(),
                     "deadzone" to inputSettings.deadzone.first().toString(),
@@ -75,6 +76,7 @@ class BackupService(
                 color = BackgroundColor.entries.firstOrNull { it.name == backup.settings["color"] } ?: cur.color,
                 sounds = backup.settings["sounds"]?.toBooleanStrictOrNull() ?: cur.sounds,
                 music = backup.settings["music"]?.toBooleanStrictOrNull() ?: cur.music,
+                showCovers = backup.settings["showCovers"]?.toBooleanStrictOrNull() ?: cur.showCovers,
                 bootScreen = backup.settings["bootScreen"]?.toBooleanStrictOrNull() ?: cur.bootScreen,
                 gameModeDnd = backup.settings["gameModeDnd"]?.toBooleanStrictOrNull() ?: cur.gameModeDnd,
             )

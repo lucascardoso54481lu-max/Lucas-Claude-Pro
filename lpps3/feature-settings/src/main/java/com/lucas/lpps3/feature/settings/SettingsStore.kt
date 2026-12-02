@@ -19,6 +19,8 @@ data class Settings(
     val sounds: Boolean = true,
     /** Música calma de fundo na tela inicial. */
     val music: Boolean = true,
+    /** false = todos os jogos aparecem como disco; true = capas achadas pelo nome. */
+    val showCovers: Boolean = false,
     val bootScreen: Boolean = true,
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
@@ -35,11 +37,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
+    private val coversKey = booleanPreferencesKey("show_covers")
 
     private fun read(p: Preferences) = Settings(
         color = p[colorKey]?.let { name -> BackgroundColor.entries.firstOrNull { it.name == name } } ?: BackgroundColor.Auto,
         sounds = p[soundsKey] ?: true,
         music = p[musicKey] ?: true,
+        showCovers = p[coversKey] ?: false,
         bootScreen = p[bootKey] ?: true,
         gameModeDnd = p[dndKey] ?: false,
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
@@ -53,6 +57,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             p[colorKey] = next.color.name
             p[soundsKey] = next.sounds
             p[musicKey] = next.music
+            p[coversKey] = next.showCovers
             p[bootKey] = next.bootScreen
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)
