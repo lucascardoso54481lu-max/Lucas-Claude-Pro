@@ -299,4 +299,56 @@ class LibraryScannerTest {
         assertEquals(0, download.zipPeeks)
         assertEquals(1, report.packs.size)
     }
+
+    // ---- Arquivos que não são jogo (bug: APKs e NOTICE.md viravam Mega Drive) -------------------
+
+    @Test fun markdownTextIsNotAMegaDriveGame() = runTest {
+        download.file("dl", "README.md", size = 2_000)
+        download.file("dl", "NOTICE.md", size = 900_000)
+        download.file("dl", "notas.md", size = 3_000)
+        download.file("dl", "Sonic (USA).md", size = 524_288)
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(listOf("Sonic"), store.games.values.map { it.title })
+        assertEquals(setOf(IgnoreReason.Document), report.ignoredFiles.map { it.reason }.toSet())
+    }
+
+    @Test fun androidAppInsideZipIsNotAGame() = runTest {
+        download.file("dl", "LPPS3-0.8.1.apk.zip")
+        download.zipEntries["uri:dl/LPPS3-0.8.1.apk.zip"] = listOf("AndroidManifest.xml", "classes.dex", "DebugProbesKt.bin", "META-INF/NOTICE.md")
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(0, report.added)
+        assertEquals(IgnoreReason.AndroidApp, report.ignoredFiles.single().reason)
+    }
+
+    @Test fun metaInfAndDocsInsideZipAreSkipped() = runTest {
+        download.file("dl", "Jogo.zip")
+        download.zipEntries["uri:dl/Jogo.zip"] = listOf("META-INF/NOTICE.md", "README.md", "Jogo (USA).gba")
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals("GBA", store.games.values.single().system.name)
+        assertTrue(report.packs.isEmpty())
+    }
+
+    @Test fun badEntriesFromOldScansAreRemoved() = runTest {
+        download.file("dl", "NOTICE.md", size = 900)
+        // Simula o banco de uma versão antiga, que tinha aceitado o NOTICE.md como jogo.
+        store.upsertKeepingUserData(listOf(com.lucas.lpps3.feature.library.data.GameEntity(
+            uri = "uri:dl/NOTICE.md", system = com.lucas.lpps3.feature.library.domain.GameSystem.MegaDrive, fileName = "NOTICE.md",
+            title = "NOTICE", sortTitle = "notice", size = 900, lastModified = 1, realPath = null,
+        )))
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")))
+        assertEquals(1, report.removed)
+        assertTrue(store.games.isEmpty())
+    }
+
+    @Test fun oldWrongZipIsRecheckedWhenCacheIsNotTrusted() = runTest {
+        download.file("dl", "LPPS3.apk.zip", size = 50, modified = 7)
+        download.zipEntries["uri:dl/LPPS3.apk.zip"] = listOf("AndroidManifest.xml", "META-INF/NOTICE.md")
+        store.upsertKeepingUserData(listOf(com.lucas.lpps3.feature.library.data.GameEntity(
+            uri = "uri:dl/LPPS3.apk.zip", system = com.lucas.lpps3.feature.library.domain.GameSystem.MegaDrive, fileName = "LPPS3.apk.zip",
+            title = "LPPS3.apk", sortTitle = "lpps3.apk", size = 50, lastModified = 7, realPath = null,
+        )))
+        val report = scanner.scan(listOf(ScanRoot(download, "dl")), trustZipCache = false)
+        assertEquals(1, report.removed)
+        assertTrue(store.games.isEmpty())
+    }
 }

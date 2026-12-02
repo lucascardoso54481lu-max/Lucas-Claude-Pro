@@ -21,7 +21,7 @@ interface RomTree {
     /** Caminho real (/storage/...) do arquivo, quando der para saber. */
     fun realPath(entry: TreeEntry): String?
 
-    /** Nomes dos primeiros arquivos dentro de um .zip (para saber o sistema). */
+    /** Caminhos dos primeiros arquivos dentro de um .zip, com as pastas (ex.: "META-INF/NOTICE.md"). */
     fun zipEntryNames(uri: String, max: Int = 5): List<String>
 }
 

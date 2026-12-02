@@ -8,7 +8,9 @@ enum class IgnoreReason {
     DiscNeedsSystemFolder,
     ZipWithoutGame,
     SevenZipOutsideFolder,
-    NotForThisSystem;
+    NotForThisSystem,
+    Document,
+    AndroidApp;
 
     fun explain(): String = when (this) {
         NotAGame -> "não é jogo (extensão desconhecida)"
@@ -16,6 +18,8 @@ enum class IgnoreReason {
         ZipWithoutGame -> ".zip sem jogo reconhecido dentro"
         SevenZipOutsideFolder -> ".7z fora de uma pasta de console (o .7z não é aberto para olhar dentro)"
         NotForThisSystem -> "extensão que não é deste console (pela pasta)"
+        Document -> "arquivo de texto (README, NOTICE, .md pequeno), não é jogo"
+        AndroidApp -> "aplicativo Android (.apk), não é jogo"
     }
 }
 

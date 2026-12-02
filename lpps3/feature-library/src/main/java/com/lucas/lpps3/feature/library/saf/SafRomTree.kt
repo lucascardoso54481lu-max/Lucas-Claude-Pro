@@ -63,7 +63,7 @@ class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTr
         if (real != null) {
             runCatching {
                 return java.util.zip.ZipFile(real).use { z ->
-                    z.entries().asSequence().filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()
+                    z.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.take(max).toList()
                 }
             }
         }
@@ -73,7 +73,7 @@ class SafRomTree(private val context: Context, private val treeUri: Uri) : RomTr
     private fun zipEntryNamesByStream(uri: String, max: Int): List<String> = try {
         resolver.openInputStream(Uri.parse(uri))?.use { input ->
             java.util.zip.ZipInputStream(input.buffered()).use { zip ->
-                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.map { it.name }.take(max).toList()
             }
         }.orEmpty()
     } catch (e: Exception) {

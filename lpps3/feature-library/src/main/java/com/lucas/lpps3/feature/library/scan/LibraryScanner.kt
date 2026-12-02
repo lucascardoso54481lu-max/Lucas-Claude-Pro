@@ -37,7 +37,7 @@ class LibraryScanner(private val store: GameStore) {
 
     private class Found(val tree: RomTree, val entry: TreeEntry, val file: RomFile, val system: GameSystem)
 
-    private class Walk(val existing: Map<String, GameEntity>, val knownPacks: Set<String>) {
+    private class Walk(val existing: Map<String, GameEntity>, val knownPacks: Set<String>, val trustZipCache: Boolean) {
         val found = mutableListOf<Found>()
         val packs = mutableListOf<PackFound>()
         val ignored = mutableListOf<IgnoredFile>()
@@ -51,9 +51,15 @@ class LibraryScanner(private val store: GameStore) {
      * puderam ser lidas agora, ex.: sem permissão). O mesmo arquivo visto por duas pastas conta uma vez
      * (vale a primeira). [knownPacks] = chaves ([packKey]) de pacotes já conhecidos: não são abertos de novo.
      */
-    suspend fun scan(roots: List<ScanRoot>, keep: (String) -> Boolean = { false }, knownPacks: Set<String> = emptySet()): ScanReport {
+    suspend fun scan(
+        roots: List<ScanRoot>,
+        keep: (String) -> Boolean = { false },
+        knownPacks: Set<String> = emptySet(),
+        /** false = abre de novo todo .zip (as regras mudaram desde a última leitura). */
+        trustZipCache: Boolean = true,
+    ): ScanReport {
         val existing = store.snapshot().associateBy { it.uri }
-        val w = Walk(existing, knownPacks)
+        val w = Walk(existing, knownPacks, trustZipCache)
         roots.forEach { walk(it.tree, it.rootId, folderSystem = null, depth = 0, w = w, path = it.label) }
         val seenPaths = HashSet<String>()
         val found = w.found.filter { f -> f.tree.realPath(f.entry)?.let(seenPaths::add) ?: true }
@@ -100,10 +106,15 @@ class LibraryScanner(private val store: GameStore) {
                 walk(tree, entry.id, GameSystem.byAlias(entry.name) ?: folderSystem, depth + 1, w, here)
                 continue
             }
+            if (isDocument(entry.name, entry.size)) {
+                w.ignored += IgnoredFile(here, IgnoreReason.Document)
+                continue
+            }
             var system = RomClassifier.classify(folderSystem?.folder, entry.name)
             if (system == null && folderSystem == null && entry.name.endsWith(".zip", ignoreCase = true)) {
                 when (val z = zipKind(tree, entry, w)) {
                     ZipKind.Pack -> { w.packs += PackFound(tree, entry); continue }
+                    ZipKind.App -> { w.ignored += IgnoredFile(here, IgnoreReason.AndroidApp); continue }
                     is ZipKind.Game -> system = z.system
                 }
             }
@@ -128,6 +139,7 @@ class LibraryScanner(private val store: GameStore) {
 
     private sealed interface ZipKind {
         data object Pack : ZipKind
+        data object App : ZipKind
         data class Game(val system: GameSystem?) : ZipKind
     }
 
@@ -138,8 +150,15 @@ class LibraryScanner(private val store: GameStore) {
      */
     private fun zipKind(tree: RomTree, entry: TreeEntry, w: Walk): ZipKind {
         if (packKey(entry.uri, entry.size, entry.lastModified) in w.knownPacks) return ZipKind.Pack
-        w.existing[entry.uri]?.takeIf { it.size == entry.size && it.lastModified == entry.lastModified }?.let { return ZipKind.Game(it.system) }
-        val roms = tree.zipEntryNames(entry.uri, max = PACK_PEEK).mapNotNull { name -> RomClassifier.classify(null, name)?.let { name to it } }
+        w.existing[entry.uri]?.takeIf { w.trustZipCache && it.size == entry.size && it.lastModified == entry.lastModified }?.let { return ZipKind.Game(it.system) }
+        val paths = tree.zipEntryNames(entry.uri, max = PACK_PEEK)
+        // .apk renomeado ou compactado: é aplicativo, não jogo.
+        if (paths.any { it == "AndroidManifest.xml" || it == "classes.dex" }) return ZipKind.App
+        val roms = paths
+            .filterNot { it.startsWith("META-INF/") || it.contains("/META-INF/") }
+            .map { it.substringAfterLast('/') }
+            .filterNot { it.substringBeforeLast('.').lowercase() in DOC_NAMES }
+            .mapNotNull { name -> RomClassifier.classify(null, name)?.let { name to it } }
         if (roms.map { gameBase(it.first) }.toSet().size >= 2) return ZipKind.Pack
         return ZipKind.Game(roms.firstOrNull()?.second)
     }
@@ -159,6 +178,19 @@ class LibraryScanner(private val store: GameStore) {
     }
 
     companion object {
+        /** Arquivos de texto comuns (README.md, NOTICE.md…): ".md" também é extensão de Mega Drive. */
+        private val DOC_NAMES = setOf("readme", "notice", "license", "licence", "changelog", "contributing", "copying", "authors", "credits", "history", "leiame")
+
+        /** Menor ROM de Mega Drive tem 128 KB; um .md menor que isso é texto (Markdown). */
+        private const val MIN_MD_ROM = 128L * 1024
+
+        internal fun isDocument(name: String, size: Long): Boolean {
+            val ext = name.substringAfterLast('.', "").lowercase()
+            val base = name.substringBeforeLast('.').lowercase()
+            if (ext == "md" && size in 1 until MIN_MD_ROM) return true
+            return base in DOC_NAMES && ext in setOf("md", "txt", "")
+        }
+
         /** Identifica um pacote .zip: muda se o arquivo mudar. */
         fun packKey(uri: String, size: Long, lastModified: Long) = "$uri|$size|$lastModified"
 

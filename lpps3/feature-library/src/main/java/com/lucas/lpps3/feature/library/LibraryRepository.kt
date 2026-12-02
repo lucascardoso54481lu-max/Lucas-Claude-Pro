@@ -123,8 +123,11 @@ class LibraryRepository(
             if (packs != null) { packs.root.mkdirs(); roots += ScanRoot(fileTree, packs.root.absolutePath, "Jogos de pacotes .zip") }
             val keep: (String) -> Boolean = { u -> unavailable.any { it(u) } }
             val known = packs?.knownKeys().orEmpty()
+            // Regras novas (ex.: APK e NOTICE.md não são jogo): abre todo .zip de novo uma vez.
+            val rulesFile = File(context.filesDir, "scan-rules-version")
+            val trust = runCatching { rulesFile.readText().trim() }.getOrNull() == SCAN_RULES_VERSION
             var report = try {
-                scanner.scan(roots, keep, known)
+                scanner.scan(roots, keep, known, trustZipCache = trust)
             } catch (e: Exception) {
                 scanLogs?.save(
                     com.lucas.lpps3.feature.library.scan.ScanLog(
@@ -149,10 +152,11 @@ class LibraryRepository(
                     changed = true
                 }
                 if (changed) {
-                    val second = scanner.scan(roots, keep, packs.knownKeys())
+                    val second = scanner.scan(roots, keep, packs.knownKeys(), trustZipCache = trust)
                     report = second.copy(added = report.added + second.added)
                 }
             }
+            if (!trust) runCatching { rulesFile.writeText(SCAN_RULES_VERSION) }
             scanLogs?.save(
                 com.lucas.lpps3.feature.library.scan.ScanLog(
                     at = System.currentTimeMillis(),
@@ -198,6 +202,9 @@ class LibraryRepository(
 
     suspend fun setEmulatorOverride(uri: String, emulatorId: String?) = dao.setEmulatorOverride(uri, emulatorId)
 }
+
+/** Muda quando as regras de "o que é jogo" mudam: força abrir todo .zip de novo uma vez. */
+private const val SCAN_RULES_VERSION = "2"
 
 /** Liga o scanner ao Room. */
 class DaoGameStore(private val dao: GameDao) : GameStore {

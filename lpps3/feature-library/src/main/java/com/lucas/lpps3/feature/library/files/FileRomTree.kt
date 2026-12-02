@@ -46,7 +46,7 @@ class FileRomTree : RomTree {
     /** Lê só o índice do fim do .zip: rápido mesmo com arquivo grande. */
     override fun zipEntryNames(uri: String, max: Int): List<String> = runCatching {
         ZipFile(fileOf(uri)).use { zip ->
-            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name.substringAfterLast('/') }.take(max).toList()
+            zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.take(max).toList()
         }
     }.getOrDefault(emptyList())
 

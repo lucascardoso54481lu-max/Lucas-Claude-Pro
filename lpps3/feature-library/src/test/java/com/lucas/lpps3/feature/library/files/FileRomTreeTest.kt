@@ -42,8 +42,8 @@ class FileRomTreeTest {
         zip(z, "a/Mario.nes", "b/Zelda.nes", "leia.txt")
         val tree = FileRomTree()
         val entry = tree.children(tmp.root.absolutePath).first { it.name == "pack.zip" }
-        assertEquals(listOf("Mario.nes", "Zelda.nes", "leia.txt"), tree.zipEntryNames(entry.uri, max = 10))
-        assertEquals(listOf("Mario.nes"), tree.zipEntryNames(entry.uri, max = 1))
+        assertEquals(listOf("a/Mario.nes", "b/Zelda.nes", "leia.txt"), tree.zipEntryNames(entry.uri, max = 10))
+        assertEquals(listOf("a/Mario.nes"), tree.zipEntryNames(entry.uri, max = 1))
     }
 
     @Test fun readTextAndBadZip() {
