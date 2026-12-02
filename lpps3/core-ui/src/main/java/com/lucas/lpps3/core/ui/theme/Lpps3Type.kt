@@ -8,17 +8,17 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.lucas.lpps3.core.ui.R
 
-/** Nunito (SIL Open Font License) — fonte variável; cada peso usa o eixo "wght". */
+/** Noto Sans (SIL Open Font License), só latim — limpa e parecida com fonte de console. Variável no eixo "wght". */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Nunito = FontFamily(
+val UiFont = FontFamily(
     listOf(300, 400, 500, 600, 700).map { w ->
-        Font(R.font.nunito, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+        Font(R.font.noto_sans, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     },
 )
 
-private val base = TextStyle(fontFamily = Nunito)
+private val base = TextStyle(fontFamily = UiFont)
 
-/** Todos os estilos do Material com a Nunito (os textos sem estilo próprio também a usam). */
+/** Todos os estilos do Material com a Noto Sans (os textos sem estilo próprio também a usam). */
 val Lpps3Typography: Typography = Typography().let { t ->
     Typography(
         displayLarge = t.displayLarge.merge(base), displayMedium = t.displayMedium.merge(base), displaySmall = t.displaySmall.merge(base),

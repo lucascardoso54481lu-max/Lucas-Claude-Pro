@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -159,7 +158,7 @@ private fun ItemRow(
             if (item.coverUri != null) {
                 AsyncImage(model = item.coverUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                Icon(XmbIcons.Item, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+                androidx.compose.foundation.Image(XmbIcons.Item, contentDescription = null, modifier = Modifier.size(40.dp))
             }
         }
         Spacer(Modifier.width(18.dp))

@@ -57,49 +57,52 @@ fun WaveBackground(color: Color, modifier: Modifier = Modifier) {
 }
 
 private const val STEP_PX = 10f
-private const val STRANDS = 9
-private val FillColor = Color.White.copy(alpha = 0.03f)
-private val Glow = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent))
+private const val STRANDS = 5
+private val Glow = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent))
+private val BandFill = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.0f),
+    0.35f to Color.White.copy(alpha = 0.10f),
+    0.55f to Color.White.copy(alpha = 0.05f),
+    1f to Color.White.copy(alpha = 0.0f),
+)
 
 /**
- * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): uma "fita" de fios finos que
- * ondulam juntos com leve defasagem, mais uma faixa translúcida — visual original, não copiado.
+ * Versão em Canvas para Android 10–12 (o caso do Mi 9T Pro): uma faixa larga de luz translúcida
+ * que ondula devagar, com bordas finas brilhantes e alguns fios por dentro (desenho original).
  */
 private fun DrawScope.drawCanvasWaves(path: Path, gradient: Brush, stroke: Stroke, t: Float) {
     val w = size.width
     val h = size.height
     drawRect(gradient)
-    // Brilho suave no alto à esquerda.
-    drawCircle(Glow, radius = w * 0.6f, center = androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.15f))
-    // Faixas largas e lentas ao fundo.
-    for (i in 0 until 2) {
+    drawCircle(Glow, radius = w * 0.6f, center = androidx.compose.ui.geometry.Offset(w * 0.3f, h * 0.1f))
+
+    // Corpo da faixa: entre a borda de cima e a de baixo.
+    path.reset()
+    var x = 0f
+    path.moveTo(0f, h * edge(0f, -1f, t))
+    while (x <= w) { path.lineTo(x, h * edge(x / w, -1f, t)); x += STEP_PX * 2 }
+    x = w
+    while (x >= 0f) { path.lineTo(x, h * edge(x / w, 1f, t)); x -= STEP_PX * 2 }
+    path.close()
+    drawPath(path, BandFill)
+
+    // Bordas e fios: brilhantes nas bordas, fracos no meio.
+    for (k in 0..STRANDS + 1) {
+        val side = -1f + 2f * k / (STRANDS + 1)
+        val isEdge = k == 0 || k == STRANDS + 1
         path.reset()
-        var x = 0f
-        path.moveTo(0f, h * band(0f, i, t))
-        while (x <= w) { path.lineTo(x, h * band(x / w, i, t)); x += STEP_PX * 2 }
-        path.lineTo(w, h); path.lineTo(0f, h); path.close()
-        drawPath(path, FillColor)
-    }
-    // A fita: fios próximos, o do meio mais forte.
-    for (k in 0 until STRANDS) {
-        val d = (k - STRANDS / 2f) / STRANDS
-        val alpha = 0.10f + 0.32f * (1f - kotlin.math.abs(d) * 2f).coerceAtLeast(0f)
-        path.reset()
-        var x = 0f
-        path.moveTo(0f, h * strand(0f, d, t))
-        while (x <= w) { path.lineTo(x, h * strand(x / w, d, t)); x += STEP_PX }
-        drawPath(path, Color.White.copy(alpha = alpha), style = stroke)
+        x = 0f
+        path.moveTo(0f, h * edge(0f, side, t))
+        while (x <= w) { path.lineTo(x, h * edge(x / w, side, t)); x += STEP_PX }
+        drawPath(path, Color.White.copy(alpha = if (isEdge) 0.28f else 0.07f), style = stroke)
     }
 }
 
-private fun band(u: Float, i: Int, t: Float): Float =
-    0.58f + 0.08f * i + 0.05f * sin(u * (3f + i) + t * (0.18f + 0.07f * i) + i * 2f)
-
-/** Cada fio segue a mesma onda; a defasagem [d] abre e fecha a fita ao longo da tela. */
-private fun strand(u: Float, d: Float, t: Float): Float {
-    val main = 0.60f + 0.07f * sin(u * 4.2f + t * 0.35f) + 0.025f * sin(u * 9f - t * 0.55f)
-    val spread = 0.035f + 0.025f * sin(u * 2.6f - t * 0.25f)
-    return main + d * spread + 0.01f * sin(u * 7f + t * 0.8f + d * 6f)
+/** Ponto da faixa: [side] vai de -1 (borda de cima) a 1 (borda de baixo); a largura respira ao longo da tela. */
+private fun edge(u: Float, side: Float, t: Float): Float {
+    val center = 0.56f + 0.06f * sin(u * 3.4f + t * 0.22f) + 0.02f * sin(u * 7.5f - t * 0.35f)
+    val half = 0.045f + 0.03f * sin(u * 2.2f - t * 0.17f + 1f)
+    return center + side * half + 0.006f * sin(u * 11f + t * 0.6f + side * 3f)
 }
 
 private fun lerpDark(c: Color) = Color(c.red * 0.45f, c.green * 0.45f, c.blue * 0.45f, 1f)

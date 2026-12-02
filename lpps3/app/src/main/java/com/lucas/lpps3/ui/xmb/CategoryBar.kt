@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.Image
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -62,23 +62,22 @@ fun CategoryBar(
                     }
                     .clickable(remember { MutableInteractionSource() }, indication = null) { onTap(index) },
             ) {
-                Icon(
+                Image(
                     XmbIcons.forCategory(category.id),
                     contentDescription = category.title,
-                    tint = Color.White,
-                    modifier = Modifier.size(52.dp).drawBehind {
+                    modifier = Modifier.size(54.dp).drawBehind {
                         val e = emphasis.value
                         if (e > 0.01f) {
-                            val r = size.minDimension * 0.95f
-                            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.30f * e), Color.Transparent), center = center, radius = r), radius = r)
+                            val r = size.minDimension * 0.9f
+                            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f * e), Color.Transparent), center = center, radius = r), radius = r)
                         }
                     },
                 )
                 Text(
                     category.title,
                     color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.graphicsLayer {
                         val e = emphasis.value
