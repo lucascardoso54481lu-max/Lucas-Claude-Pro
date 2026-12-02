@@ -111,4 +111,27 @@ class InputRouterTest {
         now = 530; r.onKey(1, KEYCODE_DPAD_DOWN, isDown = false, repeatCount = 0)
         now = 2000; assertNull(r.onTick())
     }
+
+    @Test fun selectTapIsSearchOnRelease() = runTest {
+        val (r, _) = router()
+        assertNull(r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, isDown = true, repeatCount = 0).action)
+        now = 200
+        assertNull(r.onTick())
+        assertEquals(LauncherAction.Search, r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, isDown = false, repeatCount = 0).action)
+    }
+
+    @Test fun selectHeldOpensAssistant() = runTest {
+        val (r, _) = router()
+        r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, isDown = true, repeatCount = 0)
+        now = 650
+        assertEquals(LauncherAction.Assistant, r.onTick())
+        assertNull(r.onTick())
+        assertNull(r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_SELECT, isDown = false, repeatCount = 0).action)
+    }
+
+    @Test fun l3OpensAssistantAndYIsVoice() = runTest {
+        val (r, _) = router()
+        assertEquals(LauncherAction.Assistant, r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_THUMBL, isDown = true, repeatCount = 0).action)
+        assertEquals(LauncherAction.Voice, r.onKey(1, android.view.KeyEvent.KEYCODE_BUTTON_Y, isDown = true, repeatCount = 0).action)
+    }
 }

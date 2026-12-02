@@ -27,6 +27,9 @@ class InputRouter(
         val repeat = RepeatController()
         var keyHeld: Direction? = null
         var axisHeld: Direction? = null
+        /** Quando o botão de busca (Select) foi apertado; segurar abre o assistente. */
+        var searchDownAt: Long? = null
+        var assistantFired = false
         val held: Direction? get() = keyHeld ?: axisHeld
     }
 
@@ -86,6 +89,18 @@ class InputRouter(
             return RouteResult(update(deviceId, state, eventTimeMs), consumed = true)
         }
 
+        if (action == LauncherAction.Search) {
+            val state = states.getOrPut(deviceId) { DeviceState() }
+            if (isDown) {
+                if (repeatCount == 0) { state.searchDownAt = eventTimeMs; state.assistantFired = false }
+                return RouteResult(null, consumed = true)
+            }
+            // Soltou antes de 600 ms: busca. Se o assistente já abriu, nada.
+            val wasTap = state.searchDownAt != null && !state.assistantFired
+            state.searchDownAt = null
+            return RouteResult(if (wasTap) LauncherAction.Search else null, consumed = true)
+        }
+
         if (!isDown || repeatCount > 0 || action == null) return RouteResult(null, consumed = true)
         return RouteResult(action, consumed = true)
     }
@@ -99,6 +114,13 @@ class InputRouter(
     /** Chamado a cada frame: gera a repetição de quem está segurando uma direção. */
     fun onTick(): LauncherAction? {
         val now = clock()
+        for (state in states.values) {
+            val down = state.searchDownAt ?: continue
+            if (!state.assistantFired && now - down >= HOLD_FOR_ASSISTANT_MS) {
+                state.assistantFired = true
+                return LauncherAction.Assistant
+            }
+        }
         for ((deviceId, state) in states) {
             if (state.held == null) continue
             update(deviceId, state, now)?.let { return it }
@@ -150,5 +172,6 @@ class InputRouter(
             KeyEvent.KEYCODE_VOLUME_MUTE,
             KeyEvent.KEYCODE_POWER,
         )
+        const val HOLD_FOR_ASSISTANT_MS = 600L
     }
 }

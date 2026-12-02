@@ -29,6 +29,8 @@
     <string name="action_back">Voltar</string>
     <string name="action_options">Opções</string>
     <string name="action_search">Buscar</string>
+    <string name="action_assistant">Assistente</string>
+    <string name="action_voice">Falar com o assistente</string>
     <string name="action_prev_category">Categoria anterior</string>
     <string name="action_next_category">Próxima categoria</string>
     <string name="action_up">Cima</string>

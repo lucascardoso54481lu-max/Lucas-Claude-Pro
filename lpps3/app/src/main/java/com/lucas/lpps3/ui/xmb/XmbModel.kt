@@ -80,6 +80,8 @@ fun XmbState.reduce(action: LauncherAction): XmbResult = when (action) {
     }
     LauncherAction.Options -> XmbResult(this, focusedItem?.takeIf { it.kind == ItemKind.Game }?.let { XmbEffect.Options(it) })
     LauncherAction.Search -> XmbResult(this, XmbEffect.Search)
+    // Abrir o assistente é com a navegação (fica por cima da XMB).
+    LauncherAction.Assistant, LauncherAction.Voice -> XmbResult(this, null)
 }
 
 /** Pula para o primeiro item que começa com [letter] (ou o seguinte; '#' = números e símbolos). */

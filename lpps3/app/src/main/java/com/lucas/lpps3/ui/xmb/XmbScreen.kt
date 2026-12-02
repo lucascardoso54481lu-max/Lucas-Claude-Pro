@@ -22,13 +22,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun XmbScreen(
     onRequest: (XmbRequest) -> Unit,
+    /** false enquanto o assistente está aberto (o controle vai para ele). */
+    acceptInput: Boolean = true,
     viewModel: XmbViewModel = hiltViewModel(),
     statusViewModel: StatusViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val overlay by viewModel.overlay.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel) { viewModel.collectInput() }
+    LaunchedEffect(viewModel, acceptInput) { if (acceptInput) viewModel.collectInput() }
     LaunchedEffect(viewModel) { viewModel.requests.collect(onRequest) }
     LifecycleResumeEffect(viewModel) {
         viewModel.onResume()

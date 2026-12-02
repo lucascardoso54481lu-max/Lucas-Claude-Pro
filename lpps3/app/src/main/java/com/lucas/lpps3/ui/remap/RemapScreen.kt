@@ -91,6 +91,8 @@ private fun actionLabel(action: LauncherAction): String = stringResource(
         LauncherAction.Down -> R.string.action_down
         LauncherAction.Left -> R.string.action_left
         LauncherAction.Right -> R.string.action_right
+        LauncherAction.Assistant -> R.string.action_assistant
+        LauncherAction.Voice -> R.string.action_voice
     },
 )
 

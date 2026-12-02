@@ -14,6 +14,8 @@ object DefaultProfiles {
         KeyEvent.KEYCODE_BUTTON_SELECT to LauncherAction.Search,
         KeyEvent.KEYCODE_BUTTON_L1 to LauncherAction.PrevCategory,
         KeyEvent.KEYCODE_BUTTON_R1 to LauncherAction.NextCategory,
+        KeyEvent.KEYCODE_BUTTON_THUMBL to LauncherAction.Assistant,
+        KeyEvent.KEYCODE_BUTTON_Y to LauncherAction.Voice,
         KeyEvent.KEYCODE_DPAD_UP to LauncherAction.Up,
         KeyEvent.KEYCODE_DPAD_DOWN to LauncherAction.Down,
         KeyEvent.KEYCODE_DPAD_LEFT to LauncherAction.Left,

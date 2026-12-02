@@ -78,4 +78,15 @@ object AppModule {
     @Provides @Singleton
     fun provideWeatherService(@ApplicationContext context: Context, settings: SettingsStore): com.lucas.lpps3.weather.WeatherService =
         com.lucas.lpps3.weather.WeatherService(context, settings)
+
+    @Provides
+    fun provideAssistantTools(
+        @ApplicationContext context: Context,
+        library: com.lucas.lpps3.feature.library.LibraryRepository,
+        weather: com.lucas.lpps3.weather.WeatherService,
+        cores: com.lucas.lpps3.feature.emulators.cores.CoreManager,
+        gamepads: com.lucas.lpps3.core.input.GamepadManager,
+        profiles: com.lucas.lpps3.core.input.ProfileStore,
+    ): com.lucas.lpps3.assistant.AppAssistantTools =
+        com.lucas.lpps3.assistant.AppAssistantTools(context, library, weather, cores, gamepads, profiles)
 }

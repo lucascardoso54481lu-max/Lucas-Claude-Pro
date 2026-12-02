@@ -248,6 +248,8 @@ class XmbViewModel @Inject constructor(
 
     fun setWeatherCity(name: String) = viewModelScope.launch { source.applySetting(XmbCatalog.SETTINGS_WEATHER_CITY, name) }
 
+    fun showScanReport() = viewModelScope.launch { openScanReport() }
+
     /** Relatório da busca num painel (escolher uma linha só fecha). */
     suspend fun openScanReport() {
         val lines = runCatching { source.scanReport() }.getOrDefault(emptyList()).ifEmpty { listOf("Nenhuma busca registrada ainda.") }
