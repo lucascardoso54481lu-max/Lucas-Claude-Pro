@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +162,22 @@ private fun ItemRow(
                 when (item.kind) {
                     ItemKind.Game -> GameDisc(Modifier.fillMaxSize())
                     ItemKind.System -> androidx.compose.foundation.Image(XmbIcons.Systems, contentDescription = null, modifier = Modifier.size(40.dp))
-                    ItemKind.Setting -> androidx.compose.foundation.Image(XmbIcons.Settings, contentDescription = null, modifier = Modifier.size(40.dp))
+                    ItemKind.Setting -> {
+                        val key = item.iconKey
+                        if (key == null) {
+                            androidx.compose.foundation.Image(XmbIcons.Settings, contentDescription = null, modifier = Modifier.size(40.dp))
+                        } else {
+                            // Ícone do grupo com a chave inglesa pequena no canto, como nas configurações da XMB.
+                            androidx.compose.foundation.Image(XmbIcons.forKey(key), contentDescription = null, modifier = Modifier.size(40.dp))
+                            Box(
+                                Modifier.align(Alignment.TopStart).size(19.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color(0xFF5D7493)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.foundation.Image(XmbIcons.Wrench, contentDescription = null, modifier = Modifier.size(14.dp))
+                            }
+                        }
+                    }
                     ItemKind.Action -> androidx.compose.foundation.Image(XmbIcons.Exit, contentDescription = null, modifier = Modifier.size(40.dp))
                 }
             }

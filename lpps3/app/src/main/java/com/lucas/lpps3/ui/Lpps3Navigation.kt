@@ -213,6 +213,9 @@ fun Lpps3Navigation(
                         request.item.kind == ItemKind.Game -> { assistantOpen = false; onLaunchGame(request.item) }
                         request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
                         request.item.id == XmbCatalog.SETTINGS_RESCAN -> xmbViewModel.rescan()
+                        request.item.id == XmbCatalog.SETTINGS_DATE_TIME -> runCatching {
+                            context.startActivity(Intent(android.provider.Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure { toast("Não encontrei o ajuste de data e hora.") }
                         request.item.id == XmbCatalog.SETTINGS_DOWNLOADS -> openAllFilesAccess(context) { toast(it) }
                         request.item.id == XmbCatalog.SETTINGS_COVERS -> xmbViewModel.findCovers()
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest

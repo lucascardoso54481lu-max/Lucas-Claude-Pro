@@ -178,6 +178,9 @@ class XmbViewModel @Inject constructor(
                 sounds.play(UiSound.Confirm)
                 when {
                     effect.item.kind == ItemKind.System -> drillInto(effect.item)
+                    effect.item.id.startsWith(XmbCatalog.GROUP_PREFIX) -> lastInput?.let { input ->
+                        _state.value = _state.value.drillDown(SubList(effect.item.id, effect.item.title, XmbCatalog.groupItems(effect.item.id, input)))
+                    }
                     effect.item.id == XmbCatalog.SETTINGS_EMULATORS -> openEmulatorSystems()
                     effect.item.id == XmbCatalog.SETTINGS_SCAN_LOG -> viewModelScope.launch { openScanReport() }
                     effect.item.id in CHOICE_SETTINGS -> openChoice(effect.item)
@@ -396,6 +399,8 @@ class XmbViewModel @Inject constructor(
             }
         }
         val sub = current.subList?.let { s ->
+            // Grupo de Configurações aberto: mostra os valores novos (ex.: depois de trocar uma opção).
+            if (s.parentItemId.startsWith(XmbCatalog.GROUP_PREFIX)) return@let s.copy(items = XmbCatalog.groupItems(s.parentItemId, input))
             if (!s.parentItemId.startsWith(XmbCatalog.SYSTEM_PREFIX)) return@let s
             val systemId = s.parentItemId.removePrefix(XmbCatalog.SYSTEM_PREFIX)
             val items = input.games.filter { it.systemId == systemId }.map(XmbCatalog::gameItem)

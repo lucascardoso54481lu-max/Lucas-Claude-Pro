@@ -15,6 +15,8 @@ data class XmbItem(
     val isFavorite: Boolean = false,
     /** Chave de ordenação da lista (sem artigo/acento); o salto por letra usa a mesma. */
     val sortKey: String? = null,
+    /** Ícone próprio (grupos de Configurações e seus itens). */
+    val iconKey: String? = null,
 )
 
 /** Lista aberta dentro de um item (ex.: os jogos de um sistema). */

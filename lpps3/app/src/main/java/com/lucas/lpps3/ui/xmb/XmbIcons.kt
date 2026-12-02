@@ -106,6 +106,44 @@ object XmbIcons {
         arcTo(8.4f, 8.4f, 0f, true, false, 16.8f, 5.8f)
     }
 
+    private fun PathBuilder.poly(vararg p: Float) {
+        moveTo(p[0], p[1])
+        var i = 2
+        while (i < p.size) { lineTo(p[i], p[i + 1]); i += 2 }
+        close()
+    }
+
+    /** Cubo: Configurações do Sistema. */
+    val SystemCube = filled("system-cube") {
+        poly(12f, 3.6f, 19.2f, 7.6f, 12f, 11.4f, 4.8f, 7.6f)
+        poly(4f, 8.6f, 11.4f, 12.6f, 11.4f, 20.8f, 4f, 16.6f)
+        poly(20f, 8.6f, 12.6f, 12.6f, 12.6f, 20.8f, 20f, 16.6f)
+    }
+
+    /** Quadro com paisagem: Configurações de Tema. */
+    val Theme = filled("theme") {
+        rect(3f, 5f, 21f, 19f)
+        poly(5f, 17f, 10f, 10.5f, 13f, 14f, 15f, 12f, 19f, 17f)
+        circle(16f, 8.6f, 1.6f)
+    }
+
+    /** Chave inglesa: a marca pequena dos itens de Configurações. */
+    val Wrench = filled("wrench") {
+        circle(16.2f, 7.8f, 4.4f)
+        circle(18.4f, 5.6f, 2.3f)
+        poly(3.9f, 17.9f, 6.1f, 20.1f, 14.6f, 11.6f, 12.4f, 9.4f)
+    }
+
+    /** Ícone de cada grupo de Configurações (e dos itens dentro dele). */
+    fun forKey(key: String): ImageVector = when (key) {
+        "system" -> SystemCube
+        "theme" -> Theme
+        "controller" -> Games
+        "game" -> Item
+        "clock" -> Recent
+        else -> Settings
+    }
+
     /** Disco de jogo (quando não há capa). */
     val Item = filled("item") {
         circle(12f, 12f, 10f)

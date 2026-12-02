@@ -24,8 +24,7 @@ class XmbCatalogTest {
     }
 
     @Test fun folderNotChosenShowsHint() {
-        val cats = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.NotChosen))
-        val folder = cats.first { it.id == CategoryId.Settings }.items.first { it.id == XmbCatalog.SETTINGS_ROM_FOLDER }
+        val folder = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.NotChosen)).first { it.id == XmbCatalog.SETTINGS_ROM_FOLDER }
         assertEquals("Nenhuma pasta escolhida", folder.subtitle)
     }
 
@@ -36,9 +35,30 @@ class XmbCatalogTest {
 
     // O padrão de cada console é escolhido no Gerenciador de Emuladores; o item antigo "Emuladores" saiu.
     @Test fun settingsUseManagerInsteadOfEmulatorsEntry() {
-        val items = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).first { it.id == CategoryId.Settings }.items
+        val items = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok))
         assertTrue(items.none { it.id == XmbCatalog.SETTINGS_EMULATORS })
-        assertTrue(items.first().id == XmbCatalog.SETTINGS_MANAGER)
+        assertTrue(items.any { it.id == XmbCatalog.SETTINGS_MANAGER })
+    }
+
+    // Organização como na XMB: Configurações mostra grupos; cada grupo abre suas opções.
+    @Test fun settingsCategoryShowsGroups() {
+        val input = CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)
+        val groups = XmbCatalog.build(input).first { it.id == CategoryId.Settings }.items
+        assertEquals(
+            listOf("Configurações do Sistema", "Configurações de Tema", "Configurações de Controle", "Configurações de Jogo", "Data, Hora e Clima"),
+            groups.map { it.title },
+        )
+        assertTrue(groups.all { it.id.startsWith(XmbCatalog.GROUP_PREFIX) && it.iconKey != null })
+        assertEquals(XmbCatalog.SETTINGS_ROM_FOLDER, XmbCatalog.groupItems(groups.first().id, input).first().id)
+    }
+
+    @Test fun everySettingIsInExactlyOneGroup() {
+        val input = CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(showCovers = true))
+        val groups = XmbCatalog.build(input).first { it.id == CategoryId.Settings }.items
+        val inGroups = groups.flatMap { g -> XmbCatalog.groupItems(g.id, input).map { it.id } }
+        val all = XmbCatalog.settingItems(input).map { it.id }
+        assertEquals(all.sorted(), inGroups.sorted())
+        assertEquals(inGroups.size, inGroups.toSet().size)
     }
 
     @Test fun settingsListsEmulatorsPerSystem() {
@@ -51,9 +71,9 @@ class XmbCatalogTest {
     }
 
     @Test fun discsModeHidesCoverSearch() {
-        fun items(covers: Boolean) = XmbCatalog.build(
+        fun items(covers: Boolean) = XmbCatalog.settingItems(
             CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(showCovers = covers)),
-        ).first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        ).associateBy { it.id }
         assertEquals("Discos", items(false).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
         assertTrue(XmbCatalog.SETTINGS_COVERS !in items(false))
         assertEquals("Capas", items(true).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
@@ -65,7 +85,7 @@ class XmbCatalogTest {
             emptyList(), emptyList(), emptyList(), FolderStatus.Ok,
             settings = SettingsSummary(colorLabel = "Roxo", sounds = false, music = true, bootStyle = "Short", bootVolume = 40, pressAnyButton = true, deadzonePercent = 25, gameModeDnd = false),
         )
-        val items = XmbCatalog.build(input).first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        val items = XmbCatalog.settingItems(input).associateBy { it.id }
         assertEquals("Roxo", items.getValue(XmbCatalog.SETTINGS_COLOR).subtitle)
         assertEquals("Desligados", items.getValue(XmbCatalog.SETTINGS_SOUNDS).subtitle)
         assertEquals("Ligada", items.getValue(XmbCatalog.SETTINGS_MUSIC).subtitle)
@@ -79,8 +99,7 @@ class XmbCatalogTest {
     }
 
     @Test fun analogItemsShowCurrentValues() {
-        fun items(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
-            .first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        fun items(s: SettingsSummary) = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s)).associateBy { it.id }
         assertEquals("Automático (pelo console)", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_ANALOG).subtitle)
         assertEquals("Analógico = Setinha", items(SettingsSummary(analogGlobal = "Dpad")).getValue(XmbCatalog.SETTINGS_ANALOG).subtitle)
         assertEquals("8 direções", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_ANALOG_DIAGONALS).subtitle)
@@ -89,25 +108,23 @@ class XmbCatalogTest {
     }
 
     @Test fun waveItemsShowSpeedAndPause() {
-        fun items(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
-            .first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        fun items(s: SettingsSummary) = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s)).associateBy { it.id }
         assertEquals("1,30x · Normal", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_WAVE_SPEED).subtitle)
         assertEquals("0,40x · Muito lento", items(SettingsSummary(waveSpeed = 0.4f)).getValue(XmbCatalog.SETTINGS_WAVE_SPEED).subtitle)
         assertEquals("Desligado", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_WAVE_PAUSE).subtitle)
     }
 
     @Test fun weatherItemShowsSource() {
-        fun sub(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
-            .first { it.id == CategoryId.Settings }.items.first { it.id == XmbCatalog.SETTINGS_WEATHER }.subtitle
+        fun sub(s: SettingsSummary) = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s)).first { it.id == XmbCatalog.SETTINGS_WEATHER }.subtitle
         assertEquals("Pela localização aproximada", sub(SettingsSummary(weatherMode = "Location")))
         assertEquals("Cidade: Campinas", sub(SettingsSummary(weatherMode = "City", weatherCity = "Campinas")))
         assertEquals("Desligado", sub(SettingsSummary(weatherMode = "Off")))
     }
 
     @Test fun downloadsItemShowsAccess() {
-        fun item(access: Boolean) = XmbCatalog.build(
+        fun item(access: Boolean) = XmbCatalog.settingItems(
             CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(downloadsAccess = access)),
-        ).first { it.id == CategoryId.Settings }.items.first { it.id == XmbCatalog.SETTINGS_DOWNLOADS }
+        ).first { it.id == XmbCatalog.SETTINGS_DOWNLOADS }
         assertEquals("Ligado: jogos baixados aparecem sozinhos", item(true).subtitle)
         assertEquals("Desligado. Toque para dar acesso aos arquivos", item(false).subtitle)
     }

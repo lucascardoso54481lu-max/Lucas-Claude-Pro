@@ -92,6 +92,46 @@ object XmbCatalog {
     const val SETTINGS_REMAP = "settings-remap"
     const val EXIT_CONSOLE = "exit-console"
     const val SYSTEM_PREFIX = "sys-"
+    const val GROUP_PREFIX = "settings-group-"
+    const val SETTINGS_DATE_TIME = "settings-date-time"
+
+    /** Grupos de Configurações, como na XMB: ícone, título, descrição e os itens de cada um. */
+    private class Group(val key: String, val title: String, val subtitle: String, val ids: List<String>)
+
+    private val groups = listOf(
+        Group(
+            "system", "Configurações do Sistema", "Pastas de jogos, capas, atualização, backup e permissões",
+            listOf(
+                SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG, SETTINGS_GAME_IMAGE, SETTINGS_COVERS,
+                SETTINGS_SELF_UPDATE, SETTINGS_HOME, SETTINGS_MIUI, SETTINGS_BACKUP, SETTINGS_RESTORE,
+            ),
+        ),
+        Group(
+            "theme", "Configurações de Tema", "Cor, ondas, abertura, sons e música",
+            listOf(SETTINGS_COLOR, SETTINGS_WAVE_SPEED, SETTINGS_WAVE_PAUSE, SETTINGS_BOOT, SETTINGS_BOOT_VOLUME, SETTINGS_PRESS_ANY, SETTINGS_SOUNDS, SETTINGS_MUSIC),
+        ),
+        Group(
+            "controller", "Configurações de Controle", "Analógico, zona morta, teste e botões",
+            listOf(SETTINGS_ANALOG, SETTINGS_ANALOG_SYSTEM, SETTINGS_ANALOG_DIAGONALS, SETTINGS_DEADZONE, SETTINGS_CONTROLLER_TEST, SETTINGS_REMAP),
+        ),
+        Group(
+            "game", "Configurações de Jogo", "Emuladores, avanço rápido e modo jogo",
+            listOf(SETTINGS_MANAGER, SETTINGS_FAST_FORWARD, SETTINGS_DND),
+        ),
+        Group("clock", "Data, Hora e Clima", "Clima na barra e data do celular", listOf(SETTINGS_WEATHER, SETTINGS_DATE_TIME)),
+    )
+
+    private fun groupHeaders() = groups.map { g -> XmbItem(GROUP_PREFIX + g.key, g.title, g.subtitle, kind = ItemKind.Setting, iconKey = g.key) }
+
+    /** Todas as configurações, sem grupos (para busca, testes e o assistente). */
+    fun settingItems(input: CatalogInput): List<XmbItem> = settings(input.folder, input.settings)
+
+    /** Itens de um grupo (id "settings-group-…"), na ordem do grupo. */
+    fun groupItems(groupId: String, input: CatalogInput): List<XmbItem> {
+        val g = groups.firstOrNull { GROUP_PREFIX + it.key == groupId } ?: return emptyList()
+        val byId = settingItems(input).associateBy { it.id }
+        return g.ids.mapNotNull { byId[it]?.copy(iconKey = g.key) }
+    }
 
     fun build(input: CatalogInput): List<XmbCategory> {
         val systems = input.games.groupBy { it.systemId }
@@ -110,7 +150,7 @@ object XmbCatalog {
             XmbCategory(CategoryId.Systems, "Sistemas", systems),
             XmbCategory(CategoryId.Favorites, "Favoritos", input.favorites.map(::gameItem)),
             XmbCategory(CategoryId.Recent, "Recentes", input.recent.map(::gameItem)),
-            XmbCategory(CategoryId.Settings, "Configurações", settings(input.folder, input.settings)),
+            XmbCategory(CategoryId.Settings, "Configurações", groupHeaders()),
             XmbCategory(
                 CategoryId.Exit,
                 "Sair",
@@ -202,6 +242,7 @@ object XmbCatalog {
         XmbItem(SETTINGS_BACKUP, "Fazer backup", "Salva favoritos, tempo jogado e configurações", kind = ItemKind.Setting),
         XmbItem(SETTINGS_RESTORE, "Restaurar backup", "Volta um backup salvo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_SELF_UPDATE, "Atualizar LPPS3", "Procura a versão nova e atualiza sem perder nada", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_DATE_TIME, "Data e hora do celular", "Abre o ajuste de data e hora do Android", kind = ItemKind.Setting),
     )
 
     /** Opções de cada configuração que abre um seletor. */
