@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /** Cor do fundo: Auto acompanha a hora do dia. */
@@ -44,7 +46,16 @@ data class Settings(
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-class SettingsStore(private val dataStore: DataStore<Preferences>) {
+/**
+ * Configurações do perfil atual: cada perfil tem o próprio arquivo ([storeFor]); trocar de perfil troca tudo.
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class SettingsStore(
+    private val storeFor: (profileId: String) -> DataStore<Preferences>,
+    private val profileId: Flow<String>,
+) {
+    /** Um arquivo só (testes e o primeiro perfil). */
+    constructor(dataStore: DataStore<Preferences>) : this({ dataStore }, kotlinx.coroutines.flow.flowOf(com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID))
 
     private val colorKey = stringPreferencesKey("color")
     private val soundsKey = booleanPreferencesKey("sounds")
@@ -80,10 +91,10 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
     )
 
-    val settings: Flow<Settings> = dataStore.data.map(::read)
+    val settings: Flow<Settings> = profileId.flatMapLatest { id -> storeFor(id).data.map(::read) }
 
     suspend fun update(transform: (Settings) -> Settings) {
-        dataStore.edit { p ->
+        storeFor(profileId.first()).edit { p ->
             val next = transform(read(p))
             p[colorKey] = next.color.name
             p[soundsKey] = next.sounds

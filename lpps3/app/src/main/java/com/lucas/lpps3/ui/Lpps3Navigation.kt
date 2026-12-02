@@ -43,7 +43,7 @@ import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
 import com.lucas.lpps3.ui.xmb.XmbViewModel
 
-private enum class Screen { Boot, PressAny, Xmb, ControllerTest, Remap, Miui, Manager }
+private enum class Screen { Boot, PressAny, PickUser, Xmb, ControllerTest, Remap, Miui, Manager }
 
 /** Como abrir: modo da abertura, volume (0–1) e se mostra "Pressione qualquer botão". */
 data class BootConfig(val mode: BootMode, val volume: Float, val pressAnyButton: Boolean)
@@ -66,6 +66,11 @@ fun Lpps3Navigation(
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
     var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
     var askCity by remember { mutableStateOf(false) }
+    var userName by remember { mutableStateOf<XmbRequest.UserName?>(null) }
+    val profileList by viewModel.profiles.collectAsState()
+    val currentUser by viewModel.currentProfile.collectAsState()
+    // Depois da abertura: escolher quem joga, se houver mais de um usuário.
+    fun afterBoot() = if ((profileList?.size ?: 1) > 1) Screen.PickUser else Screen.Xmb
     var assistantOpen by rememberSaveable { mutableStateOf(false) }
     val assistantVm: AssistantViewModel = hiltViewModel()
     val gamepads by viewModel.gamepads.collectAsState()
@@ -81,6 +86,9 @@ fun Lpps3Navigation(
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { xmbViewModel.setRomFolder(it.toString()) }
+    }
+    val pickCoverFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri?.let { xmbViewModel.setCoverFolder(it.toString()) }
     }
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val item = coverTarget
@@ -161,7 +169,7 @@ fun Lpps3Navigation(
     // Segurar Select (ou L3) abre o assistente; Y/△ abre e já escuta. Aberto, o controle vai para ele.
     LaunchedEffect(Unit) {
         viewModel.actions.collect { a ->
-            if (screen != Screen.Xmb || analogGuide != null) return@collect
+            if (screen != Screen.Xmb || analogGuide != null || userName != null) return@collect
             when {
                 assistantOpen -> assistantVm.onAction(a)
                 a == LauncherAction.Assistant -> assistantOpen = true
@@ -192,19 +200,25 @@ fun Lpps3Navigation(
             Box(Modifier.fillMaxSize().background(Color.Black))
         } else {
             BootScreen(boot.mode, boot.volume, viewModel.actions) { skipped ->
-                screen = if (boot.pressAnyButton && !skipped) Screen.PressAny else Screen.Xmb
+                screen = if (boot.pressAnyButton && !skipped) Screen.PressAny else afterBoot()
             }
         }
-        Screen.PressAny -> PressAnyButtonScreen(viewModel.actions) { screen = Screen.Xmb }
+        Screen.PressAny -> PressAnyButtonScreen(viewModel.actions) { screen = afterBoot() }
+        Screen.PickUser -> com.lucas.lpps3.ui.users.ProfileSelectScreen(profileList.orEmpty(), currentUser, viewModel.actions) { id ->
+            viewModel.selectProfile(id)
+            screen = Screen.Xmb
+        }
         Screen.Xmb -> Box(Modifier.fillMaxSize()) {
             XmbScreen(
-            acceptInput = !assistantOpen && analogGuide == null,
+            acceptInput = !assistantOpen && analogGuide == null && userName == null,
             viewModel = xmbViewModel,
             onRequest = { request ->
                 when (request) {
                     is XmbRequest.Message -> toast(request.text)
                     XmbRequest.LocationPermission -> locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                     XmbRequest.AskCity -> askCity = true
+                    XmbRequest.PickCoverFolder -> pickCoverFolder.launch(null)
+                    is XmbRequest.UserName -> userName = request
                     is XmbRequest.PickCover -> {
                         coverTarget = request.item
                         pickCover.launch(arrayOf("image/*"))
@@ -235,6 +249,16 @@ fun Lpps3Navigation(
             },
         )
             analogGuide?.let { g -> com.lucas.lpps3.launch.AnalogGuideScreen(g, viewModel.actions, onGuideChoice) }
+            userName?.let { req ->
+                com.lucas.lpps3.ui.users.UserNameScreen(
+                    if (req.profileId == null) "Criar novo usuário" else "Mudar o nome",
+                    req.current,
+                    viewModel.actions,
+                ) { name ->
+                    userName = null
+                    if (name != null) xmbViewModel.onUserName(req.profileId, name)
+                }
+            }
             AssistantOrb(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
             if (assistantOpen) {
                 AssistantPanel(

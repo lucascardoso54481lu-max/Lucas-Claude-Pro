@@ -166,7 +166,9 @@ private fun ItemRow(
                     ItemKind.System -> androidx.compose.foundation.Image(XmbIcons.Systems, contentDescription = null, modifier = Modifier.size(40.dp))
                     ItemKind.Setting -> {
                         val key = item.iconKey
-                        if (key == null) {
+                        if (key != null && key.startsWith("avatar-")) {
+                            Avatar(key.removePrefix("avatar-").toIntOrNull() ?: -1, ItemIconHalf * 2)
+                        } else if (key == null) {
                             androidx.compose.foundation.Image(XmbIcons.Settings, contentDescription = null, modifier = Modifier.size(40.dp))
                         } else {
                             // Ícone do grupo com a chave inglesa pequena no canto, como nas configurações da XMB.

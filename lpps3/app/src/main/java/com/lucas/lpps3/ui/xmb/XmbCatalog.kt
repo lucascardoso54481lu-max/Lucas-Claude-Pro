@@ -26,6 +26,8 @@ data class SettingsSummary(
     val sounds: Boolean = true,
     val music: Boolean = true,
     val showCovers: Boolean = true,
+    /** Nome da pasta de capas escolhida (null = pasta Download). */
+    val coverFolderName: String? = null,
     /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
     val downloadsAccess: Boolean = false,
     /** Nome de WeatherMode: Location, City ou Off. */
@@ -51,7 +53,12 @@ data class CatalogInput(
     val recent: List<CatalogGame>,
     val folder: FolderStatus,
     val settings: SettingsSummary = SettingsSummary(),
+    /** Perfis de usuário (vazio = só o primeiro). */
+    val profiles: List<ProfileRow> = emptyList(),
 )
+
+/** Um perfil na categoria Usuários. [avatar] = 0..7. */
+data class ProfileRow(val id: String, val name: String, val avatar: Int, val current: Boolean)
 
 /** Monta as categorias da tela em cruz a partir da biblioteca. */
 object XmbCatalog {
@@ -71,6 +78,7 @@ object XmbCatalog {
     const val SETTINGS_WEATHER_CITY = "settings-weather-city"
     const val SETTINGS_COVERS = "settings-covers"
     const val SETTINGS_GAME_IMAGE = "settings-game-image"
+    const val SETTINGS_COVER_FOLDER = "settings-cover-folder"
     const val SETTINGS_EMULATORS = "settings-emulators"
     const val SETTINGS_MANAGER = "settings-manager"
     const val SETTINGS_SELF_UPDATE = "settings-self-update"
@@ -92,6 +100,29 @@ object XmbCatalog {
     const val SETTINGS_REMAP = "settings-remap"
     const val EXIT_CONSOLE = "exit-console"
     const val SYSTEM_PREFIX = "sys-"
+    const val USER_PREFIX = "user-"
+    const val USER_NEW = "user-new"
+    const val USER_ACTIONS_PREFIX = "user-actions:"
+    const val USER_AVATAR_PREFIX = "user-avatar:"
+    const val USER_DELETE_PREFIX = "user-delete:"
+
+    private fun users(input: CatalogInput): List<XmbItem> {
+        val rows = input.profiles.ifEmpty { listOf(ProfileRow("p0", "Jogador 1", 0, current = true)) }
+        return rows.map { p ->
+            XmbItem(
+                USER_PREFIX + p.id,
+                p.name,
+                if (p.current) "Usuário atual · Start: opções" else "Trocar para este usuário",
+                kind = ItemKind.Setting,
+                iconKey = "avatar-${p.avatar}",
+            )
+        } + XmbItem(USER_NEW, "Criar novo usuário", "Cada usuário tem favoritos, saves e configurações próprios", kind = ItemKind.Setting, iconKey = "avatar-new")
+    }
+
+    val coverFolderChoices = listOf(ChoiceEntry("pick", "Escolher uma pasta (JPG, PNG, WEBP, GIF, BMP, HEIC)"), ChoiceEntry("download", "Usar a pasta Download"))
+
+    val avatarChoices = listOf("Estrela", "Controle", "Disco", "Cubo", "Cartucho", "Quadro", "Relógio", "Engrenagem")
+        .mapIndexed { i, name -> ChoiceEntry(i.toString(), "Avatar ${i + 1}: $name") }
     const val GROUP_PREFIX = "settings-group-"
     const val SETTINGS_DATE_TIME = "settings-date-time"
 
@@ -102,7 +133,7 @@ object XmbCatalog {
         Group(
             "system", "Configurações do Sistema", "Pastas de jogos, capas, atualização, backup e permissões",
             listOf(
-                SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG, SETTINGS_GAME_IMAGE, SETTINGS_COVERS,
+                SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG, SETTINGS_GAME_IMAGE, SETTINGS_COVER_FOLDER, SETTINGS_COVERS,
                 SETTINGS_SELF_UPDATE, SETTINGS_HOME, SETTINGS_MIUI, SETTINGS_BACKUP, SETTINGS_RESTORE,
             ),
         ),
@@ -146,6 +177,7 @@ object XmbCatalog {
             .sortedBy { it.title.lowercase() }
 
         return listOf(
+            XmbCategory(CategoryId.Users, "Usuários", users(input)),
             XmbCategory(CategoryId.Games, "Jogos", input.games.map(::gameItem)),
             XmbCategory(CategoryId.Systems, "Sistemas", systems),
             XmbCategory(CategoryId.Favorites, "Favoritos", input.favorites.map(::gameItem)),
@@ -205,7 +237,9 @@ object XmbCatalog {
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_SCAN_LOG, "Relatório da última busca", "Por que um arquivo não virou jogo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_GAME_IMAGE, "Imagem dos jogos", if (s.showCovers) "Capas" else "Discos", kind = ItemKind.Setting),
-        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Usa as imagens da pasta Download com o nome do jogo", kind = ItemKind.Setting).takeIf { s.showCovers },
+        XmbItem(SETTINGS_COVER_FOLDER, "Pasta de capas", s.coverFolderName?.let { "Pasta: $it" } ?: "Pasta Download (padrão)", kind = ItemKind.Setting)
+            .takeIf { s.showCovers },
+        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Usa as imagens da pasta de capas com o nome do jogo", kind = ItemKind.Setting).takeIf { s.showCovers },
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_SPEED, "Velocidade das ondas", speedText(s.waveSpeed), kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_PAUSE, "Pausar ondas", onOff(s.wavesPaused), kind = ItemKind.Setting),

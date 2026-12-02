@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.lucas.lpps3.backup.BackupService
 import com.lucas.lpps3.update.SelfUpdater
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.stateIn
 import com.lucas.lpps3.core.input.GamepadManager
 import com.lucas.lpps3.core.input.InputBus
 import com.lucas.lpps3.core.input.model.GamepadInfo
@@ -23,7 +24,15 @@ class NavViewModel @Inject constructor(
     manager: GamepadManager,
     private val backup: BackupService,
     private val weather: com.lucas.lpps3.weather.WeatherService,
+    private val registry: com.lucas.lpps3.core.profile.ProfileRegistry,
 ) : ViewModel() {
+
+    val profiles: StateFlow<List<com.lucas.lpps3.core.profile.UserProfile>?> = registry.profiles
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+    val currentProfile: StateFlow<String> = registry.current
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID)
+
+    fun selectProfile(id: String) = viewModelScope.launch { registry.select(id) }
 
     /** Depois de liberar a localização ou digitar a cidade (espera a configuração ser gravada). */
     fun refreshWeather() = viewModelScope.launch {

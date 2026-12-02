@@ -3,12 +3,16 @@ package com.lucas.lpps3.feature.library.covers
 import com.lucas.lpps3.feature.library.domain.GameSystem
 import java.io.File
 
-/** Imagem no celular que pode ser capa: nome sem extensão e o console da pasta (se a pasta tiver nome de console). */
+/**
+ * Imagem no celular que pode ser capa: caminho (ou link content:// da pasta escolhida), nome sem extensão
+ * e o console da pasta (se a pasta tiver nome de console).
+ */
 data class LocalImage(val path: String, val baseName: String, val system: GameSystem?)
 
 /** Capas das pastas do celular (Download e subpastas), casadas pelo nome do jogo. Nada da internet. */
 object LocalCovers {
-    val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp")
+    /** Tipos de imagem aceitos (o GIF mostra o primeiro quadro). */
+    val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif")
     private const val MAX_DEPTH = 6
     private val SKIPPED = setOf("android", "dcim", "screenshots", "movies", "music", "notifications", "ringtones", "alarms", "podcasts")
 
@@ -25,6 +29,23 @@ object LocalCovers {
             }
         }
         roots.filter { it.isDirectory }.forEach { walk(it, 0, null) }
+        return out
+    }
+
+    /** Mesma busca numa pasta escolhida pelo seletor do Android (SAF). */
+    fun scan(tree: com.lucas.lpps3.feature.library.scan.RomTree, rootId: String): List<LocalImage> {
+        val out = mutableListOf<LocalImage>()
+        fun walk(dirId: String, depth: Int, system: GameSystem?) {
+            for (e in tree.children(dirId)) {
+                if (e.name.startsWith(".")) continue
+                if (e.isDirectory) {
+                    if (depth < MAX_DEPTH && e.name.lowercase() !in SKIPPED) walk(e.id, depth + 1, GameSystem.byAlias(e.name) ?: system)
+                } else if (e.name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS) {
+                    out += LocalImage(e.uri, e.name.substringBeforeLast('.'), system)
+                }
+            }
+        }
+        walk(rootId, 0, null)
         return out
     }
 

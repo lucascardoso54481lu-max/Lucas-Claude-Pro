@@ -49,7 +49,21 @@ object AppModule {
         com.lucas.lpps3.feature.emulators.cores.CoreManager(java.io.File(context.filesDir, "cores"))
 
     @Provides @Singleton
-    fun provideSettingsStore(@ApplicationContext context: Context): SettingsStore = SettingsStore(context.settingsDataStore)
+    fun provideSettingsStore(@ApplicationContext context: Context, active: com.lucas.lpps3.core.profile.ActiveProfile): SettingsStore {
+        // Cada perfil tem o próprio arquivo de configurações; o primeiro continua com o antigo.
+        val stores = java.util.concurrent.ConcurrentHashMap<String, androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>>()
+        return SettingsStore(
+            { id ->
+                if (id == com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID) context.settingsDataStore
+                else stores.getOrPut(id) {
+                    androidx.datastore.preferences.core.PreferenceDataStoreFactory.create {
+                        java.io.File(context.filesDir, "datastore/settings_$id.preferences_pb")
+                    }
+                }
+            },
+            active.id,
+        )
+    }
 
     @Provides @Singleton
     fun provideEmulatorRepository(@ApplicationContext context: Context, folderStore: RomFolderStore): EmulatorRepository =

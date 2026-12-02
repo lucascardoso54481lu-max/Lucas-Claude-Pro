@@ -30,12 +30,12 @@ object InputModule {
         DataStoreProfileStore(context.inputDataStore)
 
     @Provides @Singleton
-    fun provideInputSettingsStore(@ApplicationContext context: Context): InputSettingsStore =
-        DataStoreInputSettingsStore(context.inputDataStore)
+    fun provideInputSettingsStore(@ApplicationContext context: Context, active: com.lucas.lpps3.core.profile.ActiveProfile): InputSettingsStore =
+        DataStoreInputSettingsStore(context.inputDataStore, active.id)
 
     @Provides @Singleton
-    fun provideAnalogSettings(@ApplicationContext context: Context): com.lucas.lpps3.core.input.analog.AnalogSettingsStore =
-        com.lucas.lpps3.core.input.analog.AnalogSettingsStore(context.inputDataStore)
+    fun provideAnalogSettings(@ApplicationContext context: Context, active: com.lucas.lpps3.core.profile.ActiveProfile): com.lucas.lpps3.core.input.analog.AnalogSettingsStore =
+        com.lucas.lpps3.core.input.analog.AnalogSettingsStore(context.inputDataStore, active.id)
 
     @Provides @Singleton
     fun provideAnalogLog(@ApplicationContext context: Context): com.lucas.lpps3.core.input.analog.AnalogLog =

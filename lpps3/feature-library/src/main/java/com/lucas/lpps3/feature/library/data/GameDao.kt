@@ -72,6 +72,20 @@ interface GameDao {
     @Query("UPDATE games SET matchedCoverUrl = :url WHERE uri = :uri")
     suspend fun setMatchedCover(uri: String, url: String?)
 
+    // ---- Dados por perfil (perfis que não são o primeiro) ----------------------------------------
+
+    @Query("SELECT * FROM profile_games WHERE profileId = :profileId")
+    fun observeProfileData(profileId: String): Flow<List<ProfileGameData>>
+
+    @Query("SELECT * FROM profile_games WHERE profileId = :profileId AND uri = :uri")
+    suspend fun profileData(profileId: String, uri: String): ProfileGameData?
+
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun putProfileData(data: ProfileGameData)
+
+    @Query("DELETE FROM profile_games WHERE profileId = :profileId")
+    suspend fun deleteProfileData(profileId: String)
+
     @Query("UPDATE games SET emulatorOverride = :id WHERE uri = :uri")
     suspend fun setEmulatorOverride(uri: String, id: String?)
 }

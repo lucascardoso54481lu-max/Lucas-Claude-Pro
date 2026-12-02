@@ -2,7 +2,7 @@ package com.lucas.lpps3.ui.xmb
 
 import com.lucas.lpps3.core.input.model.LauncherAction
 
-enum class CategoryId { Games, Systems, Favorites, Recent, Settings, Exit }
+enum class CategoryId { Users, Games, Systems, Favorites, Recent, Settings, Exit }
 
 enum class ItemKind { Game, System, Setting, Action }
 
@@ -38,7 +38,8 @@ data class XmbResult(val state: XmbState, val effect: XmbEffect?)
 /** Estado da tela em cruz: categoria atual e o item focado de cada categoria. */
 data class XmbState(
     val categories: List<XmbCategory>,
-    val categoryIndex: Int = 0,
+    /** Começa em Jogos (Usuários fica antes, como na XMB). */
+    val categoryIndex: Int = categories.indexOfFirst { it.id == CategoryId.Games }.coerceAtLeast(0),
     val itemIndex: Map<CategoryId, Int> = emptyMap(),
     val subList: SubList? = null,
 ) {
@@ -80,7 +81,11 @@ fun XmbState.reduce(action: LauncherAction): XmbResult = when (action) {
         val item = focusedItem
         XmbResult(this, if (category != null && item != null) XmbEffect.Activate(category.id, item) else null)
     }
-    LauncherAction.Options -> XmbResult(this, focusedItem?.takeIf { it.kind == ItemKind.Game }?.let { XmbEffect.Options(it) })
+    // Start: opções do jogo ou do usuário focado.
+    LauncherAction.Options -> XmbResult(
+        this,
+        focusedItem?.takeIf { it.kind == ItemKind.Game || it.id.startsWith(XmbCatalog.USER_PREFIX + "p") }?.let { XmbEffect.Options(it) },
+    )
     LauncherAction.Search -> XmbResult(this, XmbEffect.Search)
     // Abrir o assistente é com a navegação (fica por cima da XMB).
     LauncherAction.Assistant, LauncherAction.Voice -> XmbResult(this, null)

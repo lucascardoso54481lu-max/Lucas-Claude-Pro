@@ -29,9 +29,34 @@ class XmbCatalogTest {
     }
 
     @Test fun allCategoriesInOrder() = assertEquals(
-        listOf(CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
+        listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
         XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).map { it.id },
     )
+
+    @Test fun usersCategoryListsProfilesAndCreate() {
+        val input = CatalogInput(
+            emptyList(), emptyList(), emptyList(), FolderStatus.Ok,
+            profiles = listOf(ProfileRow("p0", "Jogador 1", 0, current = true), ProfileRow("p1", "Ana", 3, current = false)),
+        )
+        val users = XmbCatalog.build(input).first { it.id == CategoryId.Users }
+        assertEquals("Usuários", users.title)
+        assertEquals(listOf("user-p0", "user-p1", XmbCatalog.USER_NEW), users.items.map { it.id })
+        assertEquals("Usuário atual · Start: opções", users.items[0].subtitle)
+        assertEquals("Trocar para este usuário", users.items[1].subtitle)
+        assertEquals(listOf("avatar-0", "avatar-3", "avatar-new"), users.items.map { it.iconKey })
+    }
+
+    @Test fun coverFolderItem() {
+        fun sub(s: SettingsSummary) = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
+            .first { it.id == XmbCatalog.SETTINGS_COVER_FOLDER }.subtitle
+        assertEquals("Pasta Download (padrão)", sub(SettingsSummary()))
+        assertEquals("Pasta: Capas", sub(SettingsSummary(coverFolderName = "Capas")))
+    }
+
+    @Test fun xmbStartsOnGamesEvenWithUsersFirst() {
+        val state = XmbState(XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)))
+        assertEquals(CategoryId.Games, state.currentCategory?.id)
+    }
 
     // O padrão de cada console é escolhido no Gerenciador de Emuladores; o item antigo "Emuladores" saiu.
     @Test fun settingsUseManagerInsteadOfEmulatorsEntry() {

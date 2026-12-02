@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -40,15 +42,22 @@ class DataStoreProfileStore(private val store: DataStore<Preferences>) : Profile
     }
 }
 
-class DataStoreInputSettingsStore(private val store: DataStore<Preferences>) : InputSettingsStore {
+/** Zona morta do perfil atual (cada perfil tem a sua; o primeiro usa a chave antiga). */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class DataStoreInputSettingsStore(
+    private val store: DataStore<Preferences>,
+    private val profileId: Flow<String> = kotlinx.coroutines.flow.flowOf(com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID),
+) : InputSettingsStore {
 
-    private val deadzoneKey = floatPreferencesKey("deadzone")
+    private fun deadzoneKey(id: String) = floatPreferencesKey(com.lucas.lpps3.core.profile.ActiveProfile.keyPrefix(id) + "deadzone")
 
-    override val deadzone: Flow<Float> =
-        store.data.map { it[deadzoneKey] ?: InputSettingsStore.DEFAULT_DEADZONE }
+    override val deadzone: Flow<Float> = profileId.flatMapLatest { id ->
+        store.data.map { it[deadzoneKey(id)] ?: InputSettingsStore.DEFAULT_DEADZONE }
+    }
 
     override suspend fun setDeadzone(value: Float) {
         val clamped = value.coerceIn(InputSettingsStore.MIN_DEADZONE, InputSettingsStore.MAX_DEADZONE)
-        store.edit { it[deadzoneKey] = clamped }
+        val key = deadzoneKey(profileId.first())
+        store.edit { it[key] = clamped }
     }
 }

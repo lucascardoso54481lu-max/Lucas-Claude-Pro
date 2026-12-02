@@ -96,8 +96,15 @@ class PlayerActivity : ComponentActivity() {
     private val coreId by lazy { intent.getStringExtra(EXTRA_CORE)!! }
     private val system by lazy { intent.getStringExtra(EXTRA_SYSTEM).orEmpty() }
     private val gameKey by lazy { sha1(gameUri) }
-    private val saveFile by lazy { File(filesDir, "saves/$system/$gameKey.srm").also { it.parentFile?.mkdirs() } }
-    private val stateFile by lazy { File(filesDir, "states/$system/$gameKey.state").also { it.parentFile?.mkdirs() } }
+    @Inject lateinit var activeProfile: com.lucas.lpps3.core.profile.ActiveProfile
+
+    /** Saves de cada perfil: o primeiro usa as pastas antigas; os outros, profiles/<id>/. */
+    private val profileDir by lazy {
+        val id = activeProfile.id.value
+        if (id == com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID) filesDir else File(filesDir, "profiles/$id")
+    }
+    private val saveFile by lazy { File(profileDir, "saves/$system/$gameKey.srm").also { it.parentFile?.mkdirs() } }
+    private val stateFile by lazy { File(profileDir, "states/$system/$gameKey.state").also { it.parentFile?.mkdirs() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

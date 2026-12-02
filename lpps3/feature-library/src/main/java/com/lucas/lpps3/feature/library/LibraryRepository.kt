@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.lucas.lpps3.feature.library.data.GameDao
 import com.lucas.lpps3.feature.library.data.GameEntity
+import com.lucas.lpps3.feature.library.data.ProfileGameData
+import com.lucas.lpps3.feature.library.data.ProfileOverlay
 import com.lucas.lpps3.feature.library.saf.RomFolderStore
 import com.lucas.lpps3.feature.library.saf.SafRomTree
 import com.lucas.lpps3.feature.library.scan.GameStore
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +47,8 @@ class LibraryRepository(
     private val packs: PackExtractor? = null,
     /** Registro da última busca (o assistente lê). */
     private val scanLogs: com.lucas.lpps3.feature.library.scan.ScanLogStore? = null,
+    /** Perfil atual: favoritos, recentes e tempo jogado são de cada perfil. */
+    private val profileId: Flow<String> = kotlinx.coroutines.flow.flowOf(com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID),
 ) {
     fun lastScanLog(): com.lucas.lpps3.feature.library.scan.ScanLog? = scanLogs?.last()
 
@@ -68,9 +73,18 @@ class LibraryRepository(
     suspend fun matchCovers(all: Boolean = false) = covers?.matchCovers(all)
     private val scanLock = Mutex()
 
-    val games: Flow<List<GameEntity>> = dao.observeAll()
-    val favorites: Flow<List<GameEntity>> = dao.observeFavorites()
-    val recent: Flow<List<GameEntity>> = dao.observeRecent()
+    /** Biblioteca vista pelo perfil atual (o primeiro perfil usa as colunas antigas; os outros, a tabela profile_games). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val games: Flow<List<GameEntity>> = profileId.flatMapLatest { id ->
+        if (isDefault(id)) dao.observeAll() else combine(dao.observeAll(), dao.observeProfileData(id)) { g, d -> ProfileOverlay.apply(g, d) }
+    }
+    val favorites: Flow<List<GameEntity>> = games.map(ProfileOverlay::favorites)
+    val recent: Flow<List<GameEntity>> = games.map(ProfileOverlay::recent)
+
+    private fun isDefault(id: String) = id == com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID
+
+    /** Apaga favoritos e tempo jogado de um perfil apagado. */
+    suspend fun deleteProfileData(id: String) { if (!isDefault(id)) dao.deleteProfileData(id) }
 
     private val recheck = MutableStateFlow(0)
 
@@ -88,6 +102,11 @@ class LibraryRepository(
             else -> FolderState.Ok(uri)
         }
     }
+
+    /** Pasta de capas (null = pasta Download). */
+    val coverFolder: Flow<Uri?> = folderStore.coverUri
+
+    suspend fun setCoverFolder(treeUri: Uri?) = folderStore.setCoverRoot(treeUri)
 
     suspend fun setRoot(treeUri: Uri): ScanReport? {
         folderStore.setRoot(treeUri)
@@ -191,15 +210,29 @@ class LibraryRepository(
         if (FileRomTree.isFileUri(uri)) FileRomTree.fileOf(uri).inputStream() else context.contentResolver.openInputStream(Uri.parse(uri))
 
     suspend fun toggleFavorite(uri: String) {
-        val game = dao.byUri(uri) ?: return
-        dao.setFavorite(uri, !game.favorite)
+        val id = profileId.first()
+        if (isDefault(id)) {
+            val game = dao.byUri(uri) ?: return
+            dao.setFavorite(uri, !game.favorite)
+        } else {
+            val cur = dao.profileData(id, uri) ?: ProfileGameData(id, uri)
+            dao.putProfileData(cur.copy(favorite = !cur.favorite))
+        }
     }
 
     suspend fun setCustomCover(uri: String, cover: String?) = dao.setCustomCover(uri, cover)
 
     suspend fun byUri(uri: String): GameEntity? = dao.byUri(uri)
 
-    suspend fun recordPlay(uri: String, at: Long, addedMs: Long) = dao.recordPlay(uri, at, addedMs)
+    suspend fun recordPlay(uri: String, at: Long, addedMs: Long) {
+        val id = profileId.first()
+        if (isDefault(id)) {
+            dao.recordPlay(uri, at, addedMs)
+        } else {
+            val cur = dao.profileData(id, uri) ?: ProfileGameData(id, uri)
+            dao.putProfileData(cur.copy(lastPlayedAt = at, playTimeMs = cur.playTimeMs + addedMs))
+        }
+    }
 
     suspend fun snapshot(): List<GameEntity> = dao.snapshot()
 

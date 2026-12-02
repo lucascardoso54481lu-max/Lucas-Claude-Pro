@@ -37,13 +37,13 @@ class XmbViewModelTest {
 
     @Test fun tapCategory_selects() {
         val vm = vm()
-        vm.onTapCategory(1)
+        vm.onTapCategory(2) // Usuários, Jogos, Sistemas
         assertEquals(CategoryId.Systems, vm.state.value.currentCategory?.id)
     }
 
     @Test fun sampleData_hasAllCategoriesInOrder() {
         assertEquals(
-            listOf(CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
+            listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
             SampleData.categories().map { it.id },
         )
     }

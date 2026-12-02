@@ -150,7 +150,26 @@ object XmbIcons {
         circle(12f, 12f, 2.4f)
     }
 
+    /** Pessoa: categoria Usuários. */
+    val Users = filled("users") {
+        circle(12f, 7.8f, 4.3f)
+        moveTo(3.5f, 21f)
+        curveTo(3.5f, 15.6f, 7.4f, 13.2f, 12f, 13.2f)
+        curveTo(16.6f, 13.2f, 20.5f, 15.6f, 20.5f, 21f)
+        close()
+    }
+
+    /** Sinal de mais: "Criar novo usuário". */
+    val Plus = filled("plus") {
+        rect(10.6f, 4f, 13.4f, 20f)
+        rect(4f, 10.6f, 20f, 13.4f)
+    }
+
+    /** Símbolos dos avatares (ordem de [XmbCatalog.avatarChoices]). */
+    val avatarGlyphs: List<ImageVector> by lazy { listOf(Favorites, Games, Item, SystemCube, Systems, Theme, Recent, Settings) }
+
     fun forCategory(id: CategoryId): ImageVector = when (id) {
+        CategoryId.Users -> Users
         CategoryId.Games -> Games
         CategoryId.Systems -> Systems
         CategoryId.Favorites -> Favorites

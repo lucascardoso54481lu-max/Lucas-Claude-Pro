@@ -18,12 +18,15 @@ class Lpps3App : Application(), ImageLoaderFactory, Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var library: com.lucas.lpps3.feature.library.LibraryRepository
     @Inject lateinit var settings: com.lucas.lpps3.feature.settings.SettingsStore
+    @Inject lateinit var profiles: com.lucas.lpps3.core.profile.ProfileRegistry
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
         super.onCreate()
+        // Volta para o último perfil usado antes de qualquer tela ler configurações (arquivo pequeno, rápido).
+        kotlinx.coroutines.runBlocking { runCatching { profiles.load() } }
         // Capas desligadas (padrão): a busca de jogos não carrega as listas de capas na memória.
         library.coversEnabled = { settings.settings.first().showCovers }
         // Reescaneia a pasta de ROMs ao abrir e a cada 12 h.

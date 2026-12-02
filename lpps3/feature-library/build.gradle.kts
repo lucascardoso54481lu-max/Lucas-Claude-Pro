@@ -15,6 +15,7 @@ ksp {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    api(project(":core-profile"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.documentfile)

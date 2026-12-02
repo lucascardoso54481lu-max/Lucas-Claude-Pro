@@ -24,7 +24,7 @@ class XmbAnalogTest {
     private class Source : XmbCatalogSource {
         val modes = mutableMapOf<String, String>()
         private val order = listOf("Setinha", "Nativo", "Os dois")
-        override val input = flowOf(SampleData.input())
+        override val input = flowOf(SampleData.input().copy(profiles = listOf(ProfileRow("p0", "Jogador 1", 0, current = true))))
         override suspend fun toggleFavorite(gameId: String) = Unit
         override suspend fun setCover(gameId: String, coverUri: String) = Unit
         override suspend fun setRomFolder(treeUri: String) = ""
@@ -57,5 +57,17 @@ class XmbAnalogTest {
         assertEquals("Nativo", src.modes[game.id])
         assertTrue(after.entries.any { it.id == OptionId.CycleAnalog && it.label.contains("Nativo") })
         assertTrue(vm.consumesVoice())
+    }
+
+    @Test fun startOnAUserOpensItsOptions() = runTest {
+        val src = Source()
+        val vm = XmbViewModel(InputBus(), com.lucas.lpps3.core.ui.sound.UiSoundSink { }, src)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.collectLibrary() }
+        vm.onAction(LauncherAction.Left) // Usuários
+        assertEquals(CategoryId.Users, vm.state.value.currentCategory?.id)
+        vm.onAction(LauncherAction.Options)
+        val o = vm.overlay.value as Overlay.Choice
+        assertEquals(XmbCatalog.USER_ACTIONS_PREFIX + "p0", o.key)
+        assertEquals(listOf("rename", "avatar"), o.entries.map { it.value })
     }
 }

@@ -26,6 +26,17 @@ interface XmbCatalogSource {
     /** Consoles com o modo do analógico (escolhido ou padrão), para "Analógico por console". */
     suspend fun analogSystems(): List<AnalogSystemRow> = emptyList()
 
+    /** Guarda a pasta de capas e procura as capas nela; devolve a mensagem. */
+    suspend fun setCoverFolder(treeUri: String): String = ""
+
+    // ---- Perfis ----
+    suspend fun selectProfile(id: String) = Unit
+    /** Cria e já seleciona; devolve o id. */
+    suspend fun createProfile(name: String): String = ""
+    suspend fun renameProfile(id: String, name: String) = Unit
+    suspend fun setProfileAvatar(id: String, avatar: Int) = Unit
+    suspend fun deleteProfile(id: String) = Unit
+
     suspend fun emulatorSummary(): List<SystemEmulatorInfo>
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices
     suspend fun setEmulator(target: EmulatorTarget, emulatorId: String?)

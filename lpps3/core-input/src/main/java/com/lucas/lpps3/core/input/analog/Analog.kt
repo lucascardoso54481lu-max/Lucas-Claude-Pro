@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import java.io.File
 import java.security.MessageDigest
@@ -64,28 +65,34 @@ object StickToDpad {
         if (hatX != 0f || hatY != 0f) hatX to hatY else stick
 }
 
-/** Preferências do analógico: geral, por console e por jogo, e as diagonais. */
-class AnalogSettingsStore(private val store: DataStore<Preferences>) {
-    private val globalKey = stringPreferencesKey("analog_global")
-    private val eightWayKey = booleanPreferencesKey("analog_eight_way")
-    private fun systemKey(id: String) = stringPreferencesKey("analog_sys_$id")
-    private fun gameKey(uri: String) = stringPreferencesKey("analog_game_" + hash(uri))
+/** Preferências do analógico do perfil atual: geral, por console e por jogo, e as diagonais. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class AnalogSettingsStore(
+    private val store: DataStore<Preferences>,
+    private val profileId: Flow<String> = kotlinx.coroutines.flow.flowOf(com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID),
+) {
+    private fun pre(p: String) = com.lucas.lpps3.core.profile.ActiveProfile.keyPrefix(p)
+    private fun globalKey(p: String) = stringPreferencesKey(pre(p) + "analog_global")
+    private fun eightWayKey(p: String) = booleanPreferencesKey(pre(p) + "analog_eight_way")
+    private fun systemKey(p: String, id: String) = stringPreferencesKey(pre(p) + "analog_sys_$id")
+    private fun gameKey(p: String, uri: String) = stringPreferencesKey(pre(p) + "analog_game_" + hash(uri))
 
-    val global: Flow<AnalogMode?> = store.data.map { p -> p[globalKey]?.let(::parse) }
-    val eightWay: Flow<Boolean> = store.data.map { it[eightWayKey] ?: true }
+    val global: Flow<AnalogMode?> = profileId.flatMapLatest { p -> store.data.map { it[globalKey(p)]?.let(::parse) } }
+    val eightWay: Flow<Boolean> = profileId.flatMapLatest { p -> store.data.map { it[eightWayKey(p)] ?: true } }
 
-    fun system(id: String): Flow<AnalogMode?> = store.data.map { p -> p[systemKey(id)]?.let(::parse) }
-    fun game(uri: String): Flow<AnalogMode?> = store.data.map { p -> p[gameKey(uri)]?.let(::parse) }
+    fun system(id: String): Flow<AnalogMode?> = profileId.flatMapLatest { p -> store.data.map { it[systemKey(p, id)]?.let(::parse) } }
+    fun game(uri: String): Flow<AnalogMode?> = profileId.flatMapLatest { p -> store.data.map { it[gameKey(p, uri)]?.let(::parse) } }
 
     suspend fun modeFor(gameUri: String, systemId: String): AnalogMode {
-        val p = store.data.first()
-        return AnalogResolver.resolve(p[gameKey(gameUri)]?.let(::parse), p[systemKey(systemId)]?.let(::parse), p[globalKey]?.let(::parse), systemId)
+        val p = profileId.first()
+        val d = store.data.first()
+        return AnalogResolver.resolve(d[gameKey(p, gameUri)]?.let(::parse), d[systemKey(p, systemId)]?.let(::parse), d[globalKey(p)]?.let(::parse), systemId)
     }
 
-    suspend fun setGlobal(mode: AnalogMode?) = put(globalKey, mode)
-    suspend fun setSystem(id: String, mode: AnalogMode?) = put(systemKey(id), mode)
-    suspend fun setGame(uri: String, mode: AnalogMode?) = put(gameKey(uri), mode)
-    suspend fun setEightWay(on: Boolean) { store.edit { it[eightWayKey] = on } }
+    suspend fun setGlobal(mode: AnalogMode?) = put(globalKey(profileId.first()), mode)
+    suspend fun setSystem(id: String, mode: AnalogMode?) = put(systemKey(profileId.first(), id), mode)
+    suspend fun setGame(uri: String, mode: AnalogMode?) = put(gameKey(profileId.first(), uri), mode)
+    suspend fun setEightWay(on: Boolean) { val k = eightWayKey(profileId.first()); store.edit { it[k] = on } }
 
     /** O usuário já seguiu o passo a passo do analógico neste emulador de fora. */
     suspend fun guideDone(packageName: String): Boolean = store.data.first()[booleanPreferencesKey("analog_guide_$packageName")] == true

@@ -28,6 +28,10 @@ sealed interface XmbRequest {
     data object LocationPermission : XmbRequest
     /** Abrir a caixa para digitar a cidade do clima. */
     data object AskCity : XmbRequest
+    /** Abrir o seletor de pasta do Android para a pasta de capas. */
+    data object PickCoverFolder : XmbRequest
+    /** Digitar o nome de um usuário novo ([profileId] null) ou renomear. */
+    data class UserName(val profileId: String?, val current: String) : XmbRequest
 }
 
 @HiltViewModel
@@ -178,6 +182,18 @@ class XmbViewModel @Inject constructor(
                 sounds.play(UiSound.Confirm)
                 when {
                     effect.item.kind == ItemKind.System -> drillInto(effect.item)
+                    effect.item.id == XmbCatalog.USER_NEW -> _requests.tryEmit(XmbRequest.UserName(null, ""))
+                    effect.item.id.startsWith(XmbCatalog.USER_PREFIX) -> {
+                        val id = effect.item.id.removePrefix(XmbCatalog.USER_PREFIX)
+                        if (lastInput?.profiles?.firstOrNull { it.id == id }?.current == true) {
+                            _requests.tryEmit(XmbRequest.Message("${effect.item.title} já é o usuário atual. Aperte Start para as opções."))
+                        } else {
+                            viewModelScope.launch {
+                                source.selectProfile(id)
+                                _requests.tryEmit(XmbRequest.Message("Agora jogando: ${effect.item.title}"))
+                            }
+                        }
+                    }
                     effect.item.id.startsWith(XmbCatalog.GROUP_PREFIX) -> lastInput?.let { input ->
                         _state.value = _state.value.drillDown(SubList(effect.item.id, effect.item.title, XmbCatalog.groupItems(effect.item.id, input)))
                     }
@@ -191,6 +207,10 @@ class XmbViewModel @Inject constructor(
             }
             is XmbEffect.Options -> {
                 sounds.play(UiSound.Confirm)
+                if (effect.item.id.startsWith(XmbCatalog.USER_PREFIX)) {
+                    openUserActions(effect.item)
+                    return
+                }
                 _overlay.value = Overlay.optionsFor(effect.item)
                 systemIdOf(effect.item)?.let { sys ->
                     viewModelScope.launch {
@@ -240,6 +260,39 @@ class XmbViewModel @Inject constructor(
             }
             is OverlayResult.ChoiceMade -> {
                 sounds.play(UiSound.Confirm)
+                if (result.key.startsWith(XmbCatalog.USER_ACTIONS_PREFIX)) {
+                    val id = result.key.removePrefix(XmbCatalog.USER_ACTIONS_PREFIX)
+                    val row = lastInput?.profiles?.firstOrNull { it.id == id }
+                    when (result.value) {
+                        "rename" -> _requests.tryEmit(XmbRequest.UserName(id, row?.name.orEmpty()))
+                        "avatar" -> openAvatarChoice(id, row?.avatar ?: 0)
+                        "delete" -> _overlay.value = Overlay.choice(
+                            XmbCatalog.USER_DELETE_PREFIX + id,
+                            "Apagar ${row?.name ?: "usuário"}? Favoritos, tempo jogado e configurações dele somem.",
+                            listOf(ChoiceEntry("no", "Cancelar"), ChoiceEntry("yes", "Apagar")),
+                            "no",
+                        )
+                    }
+                    return
+                }
+                if (result.key.startsWith(XmbCatalog.USER_AVATAR_PREFIX)) {
+                    val id = result.key.removePrefix(XmbCatalog.USER_AVATAR_PREFIX)
+                    viewModelScope.launch { source.setProfileAvatar(id, result.value.toIntOrNull() ?: 0) }
+                    return
+                }
+                if (result.key.startsWith(XmbCatalog.USER_DELETE_PREFIX)) {
+                    if (result.value == "yes") {
+                        viewModelScope.launch {
+                            source.deleteProfile(result.key.removePrefix(XmbCatalog.USER_DELETE_PREFIX))
+                            _requests.tryEmit(XmbRequest.Message("Usuário apagado."))
+                        }
+                    }
+                    return
+                }
+                if (result.key == XmbCatalog.SETTINGS_COVER_FOLDER && result.value == "pick") {
+                    _requests.tryEmit(XmbRequest.PickCoverFolder)
+                    return
+                }
                 if (result.key == XmbCatalog.SETTINGS_ANALOG_SYSTEM) {
                     viewModelScope.launch { openAnalogFor(result.value) }
                     return
@@ -281,6 +334,31 @@ class XmbViewModel @Inject constructor(
         _overlay.value = Overlay.choice(XmbCatalog.ANALOG_SYSTEM_PREFIX + systemId, "Analógico: ${row.name}", entries, row.override ?: "auto")
     }
 
+    private fun openUserActions(item: XmbItem) {
+        val id = item.id.removePrefix(XmbCatalog.USER_PREFIX)
+        val entries = listOfNotNull(
+            ChoiceEntry("rename", "Mudar o nome"),
+            ChoiceEntry("avatar", "Trocar o avatar"),
+            ChoiceEntry("delete", "Apagar usuário").takeIf { id != "p0" },
+        )
+        _overlay.value = Overlay.choice(XmbCatalog.USER_ACTIONS_PREFIX + id, item.title, entries, null)
+    }
+
+    private fun openAvatarChoice(id: String, current: Int) {
+        _overlay.value = Overlay.choice(XmbCatalog.USER_AVATAR_PREFIX + id, "Avatar", XmbCatalog.avatarChoices, current.toString())
+    }
+
+    /** Nome digitado: cria (e escolhe o avatar em seguida) ou renomeia. */
+    fun onUserName(profileId: String?, name: String) = viewModelScope.launch {
+        if (profileId == null) {
+            val id = source.createProfile(name)
+            _requests.tryEmit(XmbRequest.Message("Usuário criado. Agora jogando: ${name.trim().ifEmpty { "novo usuário" }}"))
+            if (id.isNotEmpty()) openAvatarChoice(id, 0)
+        } else {
+            source.renameProfile(profileId, name)
+        }
+    }
+
     private fun systemIdOf(item: XmbItem): String? = lastInput?.games?.firstOrNull { it.uri == item.id }?.systemId
 
     private fun updateAnalogLabel(item: XmbItem, label: String) {
@@ -305,6 +383,12 @@ class XmbViewModel @Inject constructor(
 
     fun applySettingNow(key: String, value: String) = viewModelScope.launch { source.applySetting(key, value) }
 
+    /** Pasta de capas escolhida no seletor: guarda e procura as capas nela. */
+    fun setCoverFolder(treeUri: String) = viewModelScope.launch {
+        _requests.tryEmit(XmbRequest.Message("Procurando capas na pasta escolhida…"))
+        _requests.tryEmit(XmbRequest.Message(source.setCoverFolder(treeUri)))
+    }
+
     fun setWeatherCity(name: String) = viewModelScope.launch { source.applySetting(XmbCatalog.SETTINGS_WEATHER_CITY, name) }
 
     fun showScanReport() = viewModelScope.launch { openScanReport() }
@@ -322,6 +406,7 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
             XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
             XmbCatalog.SETTINGS_WEATHER -> Overlay.choice(item.id, item.title, XmbCatalog.weatherChoices, s.weatherMode.lowercase())
+            XmbCatalog.SETTINGS_COVER_FOLDER -> Overlay.choice(item.id, item.title, XmbCatalog.coverFolderChoices, if (s.coverFolderName == null) "download" else "pick")
             XmbCatalog.SETTINGS_WAVE_SPEED -> Overlay.Slider(
                 item.id, item.title, s.waveSpeed, WaveClock.MIN_SPEED, WaveClock.MAX_SPEED, 0.05f, WaveClock.DEFAULT_SPEED, s.waveSpeed,
             )
@@ -368,7 +453,7 @@ class XmbViewModel @Inject constructor(
 
     private companion object {
         val CHOICE_SETTINGS = setOf(
-            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_COVER_FOLDER, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }

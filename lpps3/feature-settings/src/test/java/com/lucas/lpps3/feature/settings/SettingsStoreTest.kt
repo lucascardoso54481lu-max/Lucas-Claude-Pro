@@ -95,6 +95,18 @@ class SettingsStoreTest {
         assertEquals(false, s.pressAnyButton)
     }
 
+    @Test fun eachProfileHasItsOwnSettings() = runTest(UnconfinedTestDispatcher()) {
+        val stores = mutableMapOf<String, androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>>()
+        val current = kotlinx.coroutines.flow.MutableStateFlow("p0")
+        val s = SettingsStore({ id -> stores.getOrPut(id) { PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("$id.preferences_pb").also { it.delete() } } } }, current)
+        s.update { it.copy(color = BackgroundColor.Red) }
+        current.value = "p1"
+        assertEquals(BackgroundColor.Auto, s.settings.first().color)
+        s.update { it.copy(color = BackgroundColor.Green) }
+        current.value = "p0"
+        assertEquals(BackgroundColor.Red, s.settings.first().color)
+    }
+
     @Test fun fastForwardDefaultsTo2x() = runTest(UnconfinedTestDispatcher()) {
         assertEquals(2, SettingsStore(store()).settings.first().fastForwardSpeed)
     }

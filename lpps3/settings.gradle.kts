@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "LPPS3"
-include(":app", ":core-ui", ":core-input", ":feature-boot", ":feature-assistant", ":feature-library", ":feature-emulators", ":feature-settings")
+include(":app", ":core-ui", ":core-input", ":core-profile", ":feature-boot", ":feature-assistant", ":feature-library", ":feature-emulators", ":feature-settings")

@@ -33,6 +33,16 @@ class RomFolderStore(private val context: Context) {
         context.libraryDataStore.edit { it[rootKey] = treeUri.toString() }
     }
 
+    private val coverKey = stringPreferencesKey("cover_tree_uri")
+
+    /** Pasta de capas escolhida (null = pasta Download). */
+    val coverUri: Flow<Uri?> = context.libraryDataStore.data.map { prefs -> prefs[coverKey]?.let(Uri::parse) }
+
+    suspend fun setCoverRoot(treeUri: Uri?) = withContext(Dispatchers.IO) {
+        if (treeUri != null) context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.libraryDataStore.edit { if (treeUri == null) it.remove(coverKey) else it[coverKey] = treeUri.toString() }
+    }
+
     fun hasPermission(treeUri: Uri): Boolean =
         context.contentResolver.persistedUriPermissions.any { it.uri == treeUri && it.isReadPermission }
 

@@ -31,7 +31,28 @@ class LibraryCatalogSource @Inject constructor(
     private val inputSettings: InputSettingsStore,
     private val sessionStore: SessionStore,
     private val analog: AnalogSettingsStore,
+    private val profiles: com.lucas.lpps3.core.profile.ProfileRegistry,
 ) : XmbCatalogSource {
+
+    private val profileRows: Flow<List<ProfileRow>> = combine(profiles.profiles, profiles.current) { list, cur ->
+        list.map { ProfileRow(it.id, it.name, it.avatar, current = it.id == cur) }
+    }
+
+    override suspend fun selectProfile(id: String) = profiles.select(id)
+
+    override suspend fun createProfile(name: String): String {
+        val count = profiles.profiles.first().size
+        val p = profiles.create(name, avatar = count % com.lucas.lpps3.core.profile.ActiveProfile.AVATARS)
+        profiles.select(p.id)
+        return p.id
+    }
+
+    override suspend fun renameProfile(id: String, name: String) = profiles.rename(id, name)
+    override suspend fun setProfileAvatar(id: String, avatar: Int) = profiles.setAvatar(id, avatar)
+
+    override suspend fun deleteProfile(id: String) {
+        if (profiles.delete(id)) repository.deleteProfileData(id)
+    }
 
     private fun short(m: AnalogMode) = when (m) {
         AnalogMode.Dpad -> "Setinha"
@@ -78,7 +99,7 @@ class LibraryCatalogSource @Inject constructor(
         )
     }
 
-    override val input: Flow<CatalogInput> = combine(
+    private val baseInput: Flow<CatalogInput> = combine(
         repository.games,
         repository.favorites,
         repository.recent,
@@ -98,6 +119,19 @@ class LibraryCatalogSource @Inject constructor(
         )
     }
 
+    override val input: Flow<CatalogInput> = combine(baseInput, profileRows, repository.coverFolder) { i, rows, cover ->
+        i.copy(profiles = rows, settings = i.settings.copy(coverFolderName = cover?.let(::folderName)))
+    }
+
+    private fun folderName(uri: android.net.Uri): String =
+        runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri).substringAfter(':').substringAfterLast('/') }
+            .getOrNull()?.ifEmpty { null } ?: "escolhida"
+
+    override suspend fun setCoverFolder(treeUri: String): String = runCatching {
+        repository.setCoverFolder(android.net.Uri.parse(treeUri))
+        findCovers()
+    }.getOrElse { "Não consegui usar essa pasta." }
+
     override suspend fun toggleFavorite(gameId: String) = repository.toggleFavorite(gameId)
 
     override suspend fun setCover(gameId: String, coverUri: String) = repository.setCustomCover(gameId, coverUri)
@@ -109,9 +143,9 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun findCovers(): String = runCatching {
         val r = repository.matchCovers(all = true) ?: return@runCatching "Não consegui procurar capas."
-        if (r.noAccess) return@runCatching "Sem acesso à pasta Download: ligue Configurações do Sistema → Jogos da pasta Download."
+        if (r.noAccess) return@runCatching "Sem acesso à pasta de capas. Escolha a pasta de novo em Configurações do Sistema → Pasta de capas."
         buildString {
-            append("${r.found} capas encontradas na pasta Download (${r.images} imagens)")
+            append("${r.found} capas encontradas (${r.images} imagens na pasta de capas)")
             if (r.missing > 0) append(", ${r.missing} jogos sem imagem com o mesmo nome (ficam com o disco)")
             append(".")
         }
@@ -156,6 +190,10 @@ class LibraryCatalogSource @Inject constructor(
                 settingsStore.update { it.copy(color = color) }
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
+            XmbCatalog.SETTINGS_COVER_FOLDER -> if (value == "download") {
+                repository.setCoverFolder(null)
+                runCatching { repository.matchCovers() }
+            }
             XmbCatalog.SETTINGS_GAME_IMAGE -> {
                 settingsStore.update { it.copy(showCovers = value == "covers") }
                 // Ligou as capas: procura já as que faltam (em segundo plano).

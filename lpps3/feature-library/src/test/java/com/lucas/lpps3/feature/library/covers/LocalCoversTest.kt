@@ -24,6 +24,12 @@ class LocalCoversTest {
         assertEquals(GameSystem.SNES, images.first { it.baseName == "Tetris" }.system)
     }
 
+    @Test fun acceptsEveryCommonImageType() {
+        listOf("a.jpg", "b.JPEG", "c.png", "d.webp", "e.gif", "f.bmp", "g.heic", "h.heif").forEach { img(it) }
+        File(tmp.root, "nao.txt").writeText("x")
+        assertEquals(8, LocalCovers.scan(listOf(tmp.root)).size)
+    }
+
     @Test fun matchesByNamePreferringTheConsoleFolder() {
         val nes = img("NES/Tetris.png")
         val snes = img("SNES/Tetris.png")

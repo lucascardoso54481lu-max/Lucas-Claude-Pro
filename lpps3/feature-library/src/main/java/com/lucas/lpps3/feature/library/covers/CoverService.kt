@@ -14,17 +14,18 @@ data class CoverReport(val found: Int, val missing: Int, val images: Int, val no
  * Nada da internet. Não mexe nas capas escolhidas pelo usuário. Roda a cada busca de jogos, então
  * uma imagem baixada depois vira capa sozinha.
  */
-class CoverService(private val dao: GameDao, private val imageRoots: () -> List<File>) {
-
+class CoverService(
+    private val dao: GameDao,
+    /** Imagens disponíveis agora (pasta escolhida ou Download); null = sem acesso a nenhuma pasta. */
+    private val images: suspend () -> List<LocalImage>?,
+) {
     suspend fun matchCovers(@Suppress("UNUSED_PARAMETER") all: Boolean = false): CoverReport = withContext(Dispatchers.IO) {
-        val roots = imageRoots().filter { it.isDirectory && it.canRead() }
         val games = dao.snapshot().filter { it.customCoverUri == null }
-        if (roots.isEmpty()) return@withContext CoverReport(0, games.size, 0, noAccess = true)
-        val images = LocalCovers.scan(roots)
+        val images = runCatching { images() }.getOrNull() ?: return@withContext CoverReport(0, games.size, 0, noAccess = true)
         val matches = LocalCovers.match(games.map { it.fileName to it.system }, images)
         var found = 0
         games.zip(matches).forEach { (game, image) ->
-            val uri = image?.let { FileRomTree.uriOf(File(it.path)) } ?: ""
+            val uri = image?.let { if (it.path.startsWith("content:")) it.path else FileRomTree.uriOf(File(it.path)) } ?: ""
             if (image != null) found++
             if (game.matchedCoverUrl != uri) dao.setMatchedCover(game.uri, uri)
         }

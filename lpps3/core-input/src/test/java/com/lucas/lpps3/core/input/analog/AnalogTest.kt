@@ -73,6 +73,20 @@ class AnalogTest {
     }
 }
 
+class AnalogProfilesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun eachProfileHasItsOwnAnalog() = runTest(UnconfinedTestDispatcher()) {
+        val current = kotlinx.coroutines.flow.MutableStateFlow("p0")
+        val s = AnalogSettingsStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("b.preferences_pb").also { it.delete() } }, current)
+        s.setGame("g1", AnalogMode.Native)
+        current.value = "p1"
+        assertEquals(AnalogMode.Dpad, s.modeFor("g1", "NDS"))
+        current.value = "p0"
+        assertEquals(AnalogMode.Native, s.modeFor("g1", "NDS"))
+    }
+}
+
 class AnalogLogTest {
     @get:Rule val tmp = TemporaryFolder()
 
