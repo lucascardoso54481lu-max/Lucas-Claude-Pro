@@ -33,6 +33,11 @@ data class SystemFacts(
     val isMiui: Boolean,
 )
 
+/** O que foi aplicado no analógico quando um jogo abriu (registro do LPPS3). */
+data class AnalogApplied(val game: String, val systemId: String, val emulator: String, val mode: String, val how: String, val at: Long)
+
+data class AnalogFacts(val recent: List<AnalogApplied>, val eightWay: Boolean, val deadzonePercent: Int)
+
 /** Ferramentas que leem o app de verdade (o assistente nunca inventa o estado). */
 interface AssistantTools {
     suspend fun getWeather(): WeatherFacts
@@ -41,6 +46,8 @@ interface AssistantTools {
     suspend fun diagnoseEmulator(systemId: String): EmulatorFacts?
     suspend fun diagnoseController(): ControllerFacts
     suspend fun diagnoseSystem(): SystemFacts
+    /** Registro do analógico (o mais recente por último). */
+    suspend fun diagnoseAnalog(): AnalogFacts = AnalogFacts(emptyList(), eightWay = true, deadzonePercent = 25)
 }
 
 /** Correções que o usuário pode aprovar com um botão (runAction). */

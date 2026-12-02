@@ -19,6 +19,12 @@ interface XmbCatalogSource {
     suspend fun autoRescan(): Int = 0
     /** Relatório da última busca de jogos, em linhas. */
     suspend fun scanReport(): List<String> = emptyList()
+    /** Modo do analógico deste jogo, curto ("Setinha", "Nativo", "Os dois"). */
+    suspend fun analogLabel(gameId: String, systemId: String): String = ""
+    /** Troca o modo do analógico deste jogo e devolve o novo. */
+    suspend fun cycleAnalog(gameId: String, systemId: String): String = ""
+    /** Consoles com o modo do analógico (escolhido ou padrão), para "Analógico por console". */
+    suspend fun analogSystems(): List<AnalogSystemRow> = emptyList()
 
     suspend fun emulatorSummary(): List<SystemEmulatorInfo>
     suspend fun emulatorChoices(systemId: String, gameId: String?): EmulatorChoices
@@ -27,6 +33,9 @@ interface XmbCatalogSource {
     /** Último jogo aberto (para voltar focado nele se o app foi fechado durante o jogo). */
     suspend fun lastLaunchedGameId(): String?
 }
+
+/** [override] = nome de AnalogMode escolhido para o console (null = padrão do console). */
+data class AnalogSystemRow(val id: String, val name: String, val override: String?, val defaultLabel: String)
 
 /** Fonte de exemplo, sem banco (testes e pré-visualização). */
 object SampleCatalogSource : XmbCatalogSource {

@@ -72,6 +72,15 @@ class SettingsStoreTest {
         assertEquals("Campinas", s.weatherCity)
     }
 
+    @Test fun wavesDefaultTo1_3xAndPersist() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        assertEquals(1.3f, SettingsStore(ds).settings.first().waveSpeed, 0.001f)
+        assertEquals(false, SettingsStore(ds).settings.first().wavesPaused)
+        SettingsStore(ds).update { it.copy(waveSpeed = 0.55f, wavesPaused = true) }
+        assertEquals(0.55f, SettingsStore(ds).settings.first().waveSpeed, 0.001f)
+        assertEquals(true, SettingsStore(ds).settings.first().wavesPaused)
+    }
+
     @Test fun bootDefaults() = runTest(UnconfinedTestDispatcher()) {
         val s = SettingsStore(store()).settings.first()
         assertEquals(BootStyle.Full, s.bootStyle)

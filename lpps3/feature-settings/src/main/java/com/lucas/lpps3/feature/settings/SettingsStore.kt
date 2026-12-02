@@ -34,6 +34,9 @@ data class Settings(
     val pressAnyButton: Boolean = false,
     val weatherMode: WeatherMode = WeatherMode.Location,
     val weatherCity: String = "",
+    /** Velocidade das ondas do fundo (0,25x a 2,0x). */
+    val waveSpeed: Float = 1.3f,
+    val wavesPaused: Boolean = false,
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
     val fastForwardSpeed: Int = 2,
@@ -52,6 +55,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
     private val pressAnyKey = booleanPreferencesKey("press_any_button")
     private val weatherModeKey = stringPreferencesKey("weather_mode")
     private val weatherCityKey = stringPreferencesKey("weather_city")
+    private val waveSpeedKey = androidx.datastore.preferences.core.floatPreferencesKey("wave_speed")
+    private val wavesPausedKey = booleanPreferencesKey("waves_paused")
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
@@ -68,6 +73,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         pressAnyButton = p[pressAnyKey] ?: false,
         weatherMode = p[weatherModeKey]?.let { n -> WeatherMode.entries.firstOrNull { it.name == n } } ?: WeatherMode.Location,
         weatherCity = p[weatherCityKey] ?: "",
+        waveSpeed = (p[waveSpeedKey] ?: 1.3f).coerceIn(0.25f, 2.0f),
+        wavesPaused = p[wavesPausedKey] ?: false,
         gameModeDnd = p[dndKey] ?: false,
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
     )
@@ -86,6 +93,8 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
             p[pressAnyKey] = next.pressAnyButton
             p[weatherModeKey] = next.weatherMode.name
             p[weatherCityKey] = next.weatherCity.trim()
+            p[waveSpeedKey] = next.waveSpeed.coerceIn(0.25f, 2.0f)
+            p[wavesPausedKey] = next.wavesPaused
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)
         }

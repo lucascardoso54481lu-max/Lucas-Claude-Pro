@@ -6,6 +6,10 @@ import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
 import com.lucas.lpps3.feature.emulators.launch.SessionStore
 import com.lucas.lpps3.feature.settings.BackgroundColor
 import com.lucas.lpps3.feature.settings.BootStyle
+import com.lucas.lpps3.core.input.analog.AnalogDefaults
+import com.lucas.lpps3.core.input.analog.AnalogMode
+import com.lucas.lpps3.core.input.analog.AnalogSettingsStore
+import kotlinx.coroutines.flow.first
 import com.lucas.lpps3.feature.settings.WeatherMode
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlin.math.roundToInt
@@ -27,11 +31,32 @@ class LibraryCatalogSource @Inject constructor(
     private val settingsStore: SettingsStore,
     private val inputSettings: InputSettingsStore,
     private val sessionStore: SessionStore,
+    private val analog: AnalogSettingsStore,
 ) : XmbCatalogSource {
+
+    private fun short(m: AnalogMode) = when (m) {
+        AnalogMode.Dpad -> "Setinha"
+        AnalogMode.Native -> "Nativo"
+        AnalogMode.Both -> "Os dois"
+    }
+
+    override suspend fun analogLabel(gameId: String, systemId: String) = short(analog.modeFor(gameId, systemId))
+
+    override suspend fun cycleAnalog(gameId: String, systemId: String): String {
+        val next = analog.modeFor(gameId, systemId).next()
+        analog.setGame(gameId, next)
+        return short(next)
+    }
+
+    override suspend fun analogSystems(): List<AnalogSystemRow> = GameSystem.entries.map { sys ->
+        AnalogSystemRow(sys.name, sys.displayName, analog.system(sys.name).first()?.name, short(AnalogDefaults.forSystem(sys.name)))
+    }
 
     override suspend fun lastLaunchedGameId(): String? = sessionStore.lastLaunched()
 
-    private val summary: Flow<SettingsSummary> = combine(settingsStore.settings, inputSettings.deadzone, repository.downloadAccess) { s, deadzone, downloads ->
+    private val summary: Flow<SettingsSummary> = combine(
+        settingsStore.settings, inputSettings.deadzone, repository.downloadAccess, analog.global, analog.eightWay,
+    ) { s, deadzone, downloads, analogGlobal, eightWay ->
         SettingsSummary(
             colorKey = s.color.name,
             colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
@@ -41,6 +66,10 @@ class LibraryCatalogSource @Inject constructor(
             downloadsAccess = downloads,
             weatherMode = s.weatherMode.name,
             weatherCity = s.weatherCity,
+            analogGlobal = analogGlobal?.name,
+            analogEightWay = eightWay,
+            waveSpeed = s.waveSpeed,
+            wavesPaused = s.wavesPaused,
             bootStyle = s.bootStyle.name,
             bootVolume = s.bootVolume,
             pressAnyButton = s.pressAnyButton,
@@ -119,6 +148,10 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun applySetting(key: String, value: String) {
         val on = value == "on"
+        if (key.startsWith(XmbCatalog.ANALOG_SYSTEM_PREFIX)) {
+            analog.setSystem(key.removePrefix(XmbCatalog.ANALOG_SYSTEM_PREFIX), AnalogMode.entries.firstOrNull { it.name == value })
+            return
+        }
         when (key) {
             XmbCatalog.SETTINGS_COLOR -> {
                 val color = BackgroundColor.entries.firstOrNull { it.name == value } ?: BackgroundColor.Auto
@@ -132,6 +165,10 @@ class LibraryCatalogSource @Inject constructor(
                 else -> Unit
             }
             XmbCatalog.SETTINGS_WEATHER_CITY -> if (value.isNotBlank()) settingsStore.update { it.copy(weatherMode = WeatherMode.City, weatherCity = value.trim()) }
+            XmbCatalog.SETTINGS_WAVE_SPEED -> value.toFloatOrNull()?.let { v -> settingsStore.update { it.copy(waveSpeed = v) } }
+            XmbCatalog.SETTINGS_WAVE_PAUSE -> settingsStore.update { it.copy(wavesPaused = on) }
+            XmbCatalog.SETTINGS_ANALOG -> analog.setGlobal(AnalogMode.entries.firstOrNull { it.name == value })
+            XmbCatalog.SETTINGS_ANALOG_DIAGONALS -> analog.setEightWay(value == "8")
             XmbCatalog.SETTINGS_MUSIC -> settingsStore.update { it.copy(music = on) }
             XmbCatalog.SETTINGS_BOOT -> BootStyle.entries.firstOrNull { it.name == value }?.let { b -> settingsStore.update { it.copy(bootStyle = b) } }
             XmbCatalog.SETTINGS_BOOT_VOLUME -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(bootVolume = v) } }

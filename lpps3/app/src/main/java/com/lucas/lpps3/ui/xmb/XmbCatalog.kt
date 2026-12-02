@@ -31,6 +31,11 @@ data class SettingsSummary(
     /** Nome de WeatherMode: Location, City ou Off. */
     val weatherMode: String = "Location",
     val weatherCity: String = "",
+    /** Nome de AnalogMode, ou null = automático pelo console. */
+    val analogGlobal: String? = null,
+    val analogEightWay: Boolean = true,
+    val waveSpeed: Float = 1.3f,
+    val wavesPaused: Boolean = false,
     /** Nome de BootStyle: Full, Short ou Off. */
     val bootStyle: String = "Full",
     val bootVolume: Int = 70,
@@ -55,6 +60,13 @@ object XmbCatalog {
     const val SETTINGS_DOWNLOADS = "settings-downloads"
     const val SETTINGS_SCAN_LOG = "settings-scan-log"
     const val SETTINGS_WEATHER = "settings-weather"
+    const val SETTINGS_WAVE_SPEED = "settings-wave-speed"
+    const val SETTINGS_WAVE_PAUSE = "settings-wave-pause"
+    const val SETTINGS_ANALOG = "settings-analog"
+    const val SETTINGS_ANALOG_SYSTEM = "settings-analog-system"
+    /** Prefixo da escolha de um console: "analog-sys:NDS". */
+    const val ANALOG_SYSTEM_PREFIX = "analog-sys:"
+    const val SETTINGS_ANALOG_DIAGONALS = "settings-analog-diagonals"
     /** Valor = nome da cidade (vem da caixa de texto, não de uma escolha). */
     const val SETTINGS_WEATHER_CITY = "settings-weather-city"
     const val SETTINGS_COVERS = "settings-covers"
@@ -155,6 +167,8 @@ object XmbCatalog {
         XmbItem(SETTINGS_GAME_IMAGE, "Imagem dos jogos", if (s.showCovers) "Capas" else "Discos", kind = ItemKind.Setting),
         XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Acha a capa de cada jogo pelo nome", kind = ItemKind.Setting).takeIf { s.showCovers },
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
+        XmbItem(SETTINGS_WAVE_SPEED, "Velocidade das ondas", speedText(s.waveSpeed), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_WAVE_PAUSE, "Pausar ondas", onOff(s.wavesPaused), kind = ItemKind.Setting),
         XmbItem(
             SETTINGS_WEATHER,
             "Clima na barra",
@@ -171,7 +185,15 @@ object XmbCatalog {
         XmbItem(SETTINGS_BOOT_VOLUME, "Volume da abertura", "${s.bootVolume}%", kind = ItemKind.Setting),
         XmbItem(SETTINGS_PRESS_ANY, "Tela \"Pressione qualquer botão\"", onOff(s.pressAnyButton, female = true), kind = ItemKind.Setting),
         XmbItem(SETTINGS_DND, "Modo jogo: Não Perturbe", onOff(s.gameModeDnd), kind = ItemKind.Setting),
-        XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}%", kind = ItemKind.Setting),
+        XmbItem(
+            SETTINGS_ANALOG,
+            "Analógico nos jogos",
+            analogChoices.firstOrNull { it.value == (s.analogGlobal ?: "auto") }?.label ?: "Automático (pelo console)",
+            kind = ItemKind.Setting,
+        ),
+        XmbItem(SETTINGS_ANALOG_SYSTEM, "Analógico por console", "Ex.: DS = Setinha, N64 = Nativo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_ANALOG_DIAGONALS, "Diagonais do analógico", if (s.analogEightWay) "8 direções" else "4 direções", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_DEADZONE, "Zona morta do analógico", "${s.deadzonePercent}% · na launcher e nos jogos", kind = ItemKind.Setting),
         XmbItem(SETTINGS_FAST_FORWARD, "Velocidade do avanço rápido", "${s.fastForwardSpeed}x · Select + R1 no jogo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_CONTROLLER_TEST, "Testar controle", "Veja o que cada botão manda", kind = ItemKind.Setting),
         XmbItem(SETTINGS_REMAP, "Remapear botões", "Escolha o botão de cada ação", kind = ItemKind.Setting),
@@ -190,6 +212,16 @@ object XmbCatalog {
     val onOffChoices = listOf(ChoiceEntry("on", "Ligar"), ChoiceEntry("off", "Desligar"))
     val deadzoneChoices = listOf(10, 15, 20, 25, 30, 40).map { ChoiceEntry(it.toString(), "$it%") }
     val weatherChoices = listOf(ChoiceEntry("location", "Usar localização aproximada"), ChoiceEntry("city", "Digitar a cidade"), ChoiceEntry("off", "Desligar"))
+    fun speedText(v: Float) =
+        String.format(java.util.Locale("pt", "BR"), "%.2fx", v) + " · " + com.lucas.lpps3.core.ui.background.WaveClock.label(v)
+
+    val analogChoices = listOf(
+        ChoiceEntry("auto", "Automático (pelo console)"),
+        ChoiceEntry("Dpad", "Analógico = Setinha"),
+        ChoiceEntry("Native", "Analógico nativo"),
+        ChoiceEntry("Both", "Os dois"),
+    )
+    val diagonalChoices = listOf(ChoiceEntry("8", "8 direções (com diagonais)"), ChoiceEntry("4", "4 direções"))
     val bootChoices = listOf(ChoiceEntry("Full", "Completa (~6 s)"), ChoiceEntry("Short", "Curta (~2 s)"), ChoiceEntry("Off", "Desligada"))
     val bootVolumeChoices = listOf(0, 25, 50, 70, 100).map { ChoiceEntry(it.toString(), "$it%") }
     val gameImageChoices = listOf(ChoiceEntry("discs", "Discos"), ChoiceEntry("covers", "Capas"))

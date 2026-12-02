@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucas.lpps3.core.input.InputBus
 import com.lucas.lpps3.core.input.model.LauncherAction
+import com.lucas.lpps3.core.ui.background.WaveClock
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import com.lucas.lpps3.core.ui.sound.UiSound
 import com.lucas.lpps3.core.ui.sound.UiSoundSink
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -115,6 +118,9 @@ class XmbViewModel @Inject constructor(
 
     fun onTapOverlayEntry(index: Int) {
         when (val overlay = _overlay.value) {
+            // Botões de toque da barra: 0 = menos, 1 = mais, 2 = salvar, 3 = padrão, 4 = cancelar.
+            is Overlay.Slider -> listOf(LauncherAction.Left, LauncherAction.Right, LauncherAction.Confirm, LauncherAction.Options, LauncherAction.Back)
+                .getOrNull(index)?.let(::onAction)
             is Overlay.Options -> {
                 _overlay.value = overlay.copy(focused = index)
                 onAction(LauncherAction.Confirm)
@@ -183,6 +189,12 @@ class XmbViewModel @Inject constructor(
             is XmbEffect.Options -> {
                 sounds.play(UiSound.Confirm)
                 _overlay.value = Overlay.optionsFor(effect.item)
+                systemIdOf(effect.item)?.let { sys ->
+                    viewModelScope.launch {
+                        val label = runCatching { source.analogLabel(effect.item.id, sys) }.getOrDefault("")
+                        updateAnalogLabel(effect.item, label)
+                    }
+                }
             }
             XmbEffect.Search -> {
                 if (_state.value.visibleItems.isEmpty()) return
@@ -201,6 +213,12 @@ class XmbViewModel @Inject constructor(
                 when (result.option) {
                     OptionId.ToggleFavorite -> viewModelScope.launch { source.toggleFavorite(result.item.id) }
                     OptionId.ChooseCover -> _requests.tryEmit(XmbRequest.PickCover(result.item))
+                    OptionId.CycleAnalog -> systemIdOf(result.item)?.let { sys ->
+                        viewModelScope.launch {
+                            val label = runCatching { source.cycleAnalog(result.item.id, sys) }.getOrDefault("")
+                            updateAnalogLabel(result.item, label)
+                        }
+                    }
                     OptionId.ChooseEmulator -> {
                         val systemId = lastInput?.games?.firstOrNull { it.uri == result.item.id }?.systemId
                         if (systemId != null) openEmulatorPicker(EmulatorTarget.Game(result.item.id, systemId))
@@ -219,6 +237,10 @@ class XmbViewModel @Inject constructor(
             }
             is OverlayResult.ChoiceMade -> {
                 sounds.play(UiSound.Confirm)
+                if (result.key == XmbCatalog.SETTINGS_ANALOG_SYSTEM) {
+                    viewModelScope.launch { openAnalogFor(result.value) }
+                    return
+                }
                 if (result.key == XmbCatalog.SETTINGS_WEATHER) {
                     onWeatherChoice(result.value)
                     // Localização só vale depois da permissão; cidade, depois de digitar.
@@ -235,6 +257,40 @@ class XmbViewModel @Inject constructor(
             }
         }
     }
+
+    private var analogRows: List<AnalogSystemRow> = emptyList()
+
+    /** Lista de consoles com o modo atual; escolher um abre os modos daquele console. */
+    suspend fun openAnalogSystems() {
+        analogRows = runCatching { source.analogSystems() }.getOrDefault(emptyList())
+        if (analogRows.isEmpty()) return
+        _overlay.value = Overlay.choice(
+            XmbCatalog.SETTINGS_ANALOG_SYSTEM,
+            "Analógico por console",
+            analogRows.map { r -> ChoiceEntry(r.id, "${r.name}: ${XmbCatalog.analogChoices.firstOrNull { it.value == r.override }?.label ?: "padrão (${r.defaultLabel})"}") },
+            null,
+        )
+    }
+
+    private fun openAnalogFor(systemId: String) {
+        val row = analogRows.firstOrNull { it.id == systemId } ?: return
+        val entries = listOf(ChoiceEntry("auto", "Padrão do console (${row.defaultLabel})")) + XmbCatalog.analogChoices.drop(1)
+        _overlay.value = Overlay.choice(XmbCatalog.ANALOG_SYSTEM_PREFIX + systemId, "Analógico: ${row.name}", entries, row.override ?: "auto")
+    }
+
+    private fun systemIdOf(item: XmbItem): String? = lastInput?.games?.firstOrNull { it.uri == item.id }?.systemId
+
+    private fun updateAnalogLabel(item: XmbItem, label: String) {
+        val o = _overlay.value as? Overlay.Options ?: return
+        if (o.item.id == item.id && label.isNotEmpty()) _overlay.value = o.withAnalog(label)
+    }
+
+    /** Velocidade das ondas enquanto a barra está aberta (pré-visualização ao vivo); null = a salva. */
+    val wavePreview: StateFlow<Float?> = overlay.map { (it as? Overlay.Slider)?.takeIf { s -> s.key == XmbCatalog.SETTINGS_WAVE_SPEED }?.value }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+
+    /** Com o menu de um jogo aberto, Y/△ troca o analógico (não abre o assistente). */
+    fun consumesVoice(): Boolean = _overlay.value is Overlay.Options
 
     /** Localização pede permissão; cidade abre a caixa de texto (a escolha só vale depois). */
     fun onWeatherChoice(value: String) {
@@ -263,6 +319,13 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
             XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
             XmbCatalog.SETTINGS_WEATHER -> Overlay.choice(item.id, item.title, XmbCatalog.weatherChoices, s.weatherMode.lowercase())
+            XmbCatalog.SETTINGS_WAVE_SPEED -> Overlay.Slider(
+                item.id, item.title, s.waveSpeed, WaveClock.MIN_SPEED, WaveClock.MAX_SPEED, 0.05f, WaveClock.DEFAULT_SPEED, s.waveSpeed,
+            )
+            XmbCatalog.SETTINGS_WAVE_PAUSE -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.wavesPaused))
+            XmbCatalog.SETTINGS_ANALOG -> Overlay.choice(item.id, item.title, XmbCatalog.analogChoices, s.analogGlobal ?: "auto")
+            XmbCatalog.SETTINGS_ANALOG_DIAGONALS -> Overlay.choice(item.id, item.title, XmbCatalog.diagonalChoices, if (s.analogEightWay) "8" else "4")
+            XmbCatalog.SETTINGS_ANALOG_SYSTEM -> { viewModelScope.launch { openAnalogSystems() }; return }
             XmbCatalog.SETTINGS_GAME_IMAGE -> Overlay.choice(item.id, item.title, XmbCatalog.gameImageChoices, if (s.showCovers) "covers" else "discs")
             XmbCatalog.SETTINGS_MUSIC -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.music))
             XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.bootChoices, s.bootStyle)
@@ -302,7 +365,7 @@ class XmbViewModel @Inject constructor(
 
     private companion object {
         val CHOICE_SETTINGS = setOf(
-            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }

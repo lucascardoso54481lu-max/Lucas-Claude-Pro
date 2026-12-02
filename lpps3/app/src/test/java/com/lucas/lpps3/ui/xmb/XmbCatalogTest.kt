@@ -72,10 +72,28 @@ class XmbCatalogTest {
         assertEquals("Curta (~2 s)", items.getValue(XmbCatalog.SETTINGS_BOOT).subtitle)
         assertEquals("40%", items.getValue(XmbCatalog.SETTINGS_BOOT_VOLUME).subtitle)
         assertEquals("Ligada", items.getValue(XmbCatalog.SETTINGS_PRESS_ANY).subtitle)
-        assertEquals("25%", items.getValue(XmbCatalog.SETTINGS_DEADZONE).subtitle)
+        assertEquals("25% · na launcher e nos jogos", items.getValue(XmbCatalog.SETTINGS_DEADZONE).subtitle)
         assertEquals("Desligado", items.getValue(XmbCatalog.SETTINGS_DND).subtitle)
         listOf(XmbCatalog.SETTINGS_HOME, XmbCatalog.SETTINGS_MIUI, XmbCatalog.SETTINGS_BACKUP, XmbCatalog.SETTINGS_RESTORE)
             .forEach { assertTrue(it in items) }
+    }
+
+    @Test fun analogItemsShowCurrentValues() {
+        fun items(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
+            .first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        assertEquals("Automático (pelo console)", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_ANALOG).subtitle)
+        assertEquals("Analógico = Setinha", items(SettingsSummary(analogGlobal = "Dpad")).getValue(XmbCatalog.SETTINGS_ANALOG).subtitle)
+        assertEquals("8 direções", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_ANALOG_DIAGONALS).subtitle)
+        assertEquals("4 direções", items(SettingsSummary(analogEightWay = false)).getValue(XmbCatalog.SETTINGS_ANALOG_DIAGONALS).subtitle)
+        assertTrue(XmbCatalog.SETTINGS_ANALOG_SYSTEM in items(SettingsSummary()))
+    }
+
+    @Test fun waveItemsShowSpeedAndPause() {
+        fun items(s: SettingsSummary) = XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
+            .first { it.id == CategoryId.Settings }.items.associateBy { it.id }
+        assertEquals("1,30x · Normal", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_WAVE_SPEED).subtitle)
+        assertEquals("0,40x · Muito lento", items(SettingsSummary(waveSpeed = 0.4f)).getValue(XmbCatalog.SETTINGS_WAVE_SPEED).subtitle)
+        assertEquals("Desligado", items(SettingsSummary()).getValue(XmbCatalog.SETTINGS_WAVE_PAUSE).subtitle)
     }
 
     @Test fun weatherItemShowsSource() {

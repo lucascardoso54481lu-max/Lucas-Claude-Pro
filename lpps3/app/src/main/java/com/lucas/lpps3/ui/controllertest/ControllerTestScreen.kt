@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,8 +84,46 @@ fun ControllerTestScreen(
             }
             Spacer(Modifier.height(12.dp))
             Label(stringResource(R.string.test_axes))
+            LiveSticks(axes)
             AxesView(axes)
         }
+    }
+}
+
+/** Analógico esquerdo, setinha de verdade e a setinha que o jogo recebe no modo "Analógico = Setinha". */
+@Composable
+private fun LiveSticks(axes: AxisSnapshot?) {
+    val a = axes ?: AxisSnapshot(0f, 0f, 0f, 0f, 0f, 0f)
+    val fromStick = com.lucas.lpps3.core.input.analog.StickToDpad.convert(a.x, a.y, com.lucas.lpps3.core.input.InputSettingsStore.DEFAULT_DEADZONE, eightWay = true)
+    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+            androidx.compose.foundation.Canvas(Modifier.size(96.dp)) {
+                val r = size.minDimension / 2
+                drawCircle(Color.White.copy(alpha = 0.12f), r)
+                drawCircle(Color.White.copy(alpha = 0.35f), r * 0.25f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                drawCircle(Lpps3Colors.Accent, r * 0.16f, center + androidx.compose.ui.geometry.Offset(a.x * r * 0.84f, a.y * r * 0.84f))
+            }
+            Mono("analógico")
+        }
+        DpadView(a.hatX, a.hatY, "setinha")
+        DpadView(fromStick.first, fromStick.second, "jogo (setinha)")
+    }
+}
+
+@Composable
+private fun DpadView(x: Float, y: Float, label: String) {
+    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        androidx.compose.foundation.Canvas(Modifier.size(96.dp)) {
+            val s = size.minDimension / 3
+            fun cell(cx: Int, cy: Int, on: Boolean) = drawRoundRect(
+                if (on) Lpps3Colors.Accent else Color.White.copy(alpha = 0.14f),
+                topLeft = androidx.compose.ui.geometry.Offset(cx * s + 2, cy * s + 2),
+                size = androidx.compose.ui.geometry.Size(s - 4, s - 4),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f),
+            )
+            cell(1, 0, y < -0.5f); cell(1, 2, y > 0.5f); cell(0, 1, x < -0.5f); cell(2, 1, x > 0.5f); cell(1, 1, false)
+        }
+        Mono(label)
     }
 }
 

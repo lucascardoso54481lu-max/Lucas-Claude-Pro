@@ -10,7 +10,7 @@ import java.util.Locale
  */
 class Assistant(private val tools: AssistantTools) {
 
-    private enum class Topic { Weather, Library, Controller, Emulator, System, Greeting, Thanks }
+    private enum class Topic { Weather, Library, Controller, Emulator, System, Analog, Greeting, Thanks }
 
     private val topicKeywords: Map<Topic, List<String>> = mapOf(
         Topic.Weather to listOf("clima", "tempo hoje", "previsao", "chover", "chuva", "temperatura", "frio", "calor", "sol"),
@@ -18,6 +18,7 @@ class Assistant(private val tools: AssistantTools) {
         Topic.Controller to listOf("controle", "joystick", "gamepad", "manete", "bluetooth", "nao conecta"),
         Topic.Emulator to listOf("emulador", "nucleo", "core", "nao abre", "nao roda", "rodar", "qual usar", "travando no jogo"),
         Topic.System to listOf("memoria", "ram", "armazenamento", "espaco", "lento", "travando", "celular", "bateria", "miui"),
+        Topic.Analog to listOf("analogico", "stick", "setinha", "direcional", "alavanca"),
         Topic.Greeting to listOf("oi", "ola", "bom dia", "boa tarde", "boa noite", "e ai"),
         Topic.Thanks to listOf("obrigado", "obrigada", "valeu", "vlw"),
     )
@@ -27,6 +28,8 @@ class Assistant(private val tools: AssistantTools) {
         val system = Text.system(q)
         val topicScores = topicKeywords.mapValues { (_, k) -> Text.hits(q, k) }.toMutableMap()
         if (system != null) topicScores[Topic.Emulator] = (topicScores[Topic.Emulator] ?: 0) + 2
+        // Falar do analógico é sempre sobre o analógico, mesmo citando o console.
+        if ((topicScores[Topic.Analog] ?: 0) > 0) topicScores[Topic.Analog] = (topicScores[Topic.Analog] ?: 0) + 2
         val (topic, topicScore) = topicScores.maxBy { it.value }
         val faq = Faq.entries.map { it to Text.hits(q, it.keywords) }.maxBy { it.second }
 
@@ -39,6 +42,7 @@ class Assistant(private val tools: AssistantTools) {
                 Topic.Controller -> controller()
                 Topic.Emulator -> emulator(system)
                 Topic.System -> system()
+                Topic.Analog -> analog(q)
                 Topic.Greeting -> Reply("Oi! Posso ver o clima, descobrir por que um jogo não aparece, checar o controle, os emuladores e o celular.")
                 Topic.Thanks -> Reply("De nada! É só chamar.")
             }
@@ -152,6 +156,24 @@ class Assistant(private val tools: AssistantTools) {
             listOf(test, AssistantAction("Remapear botões", ActionKind.OpenRemap)),
             tool = "diagnoseController",
         )
+    }
+
+    private suspend fun analog(q: String): Reply {
+        val f = tools.diagnoseAnalog()
+        val actions = listOf(AssistantAction("Testar controle", ActionKind.OpenControllerTest))
+        val tips = " Para trocar só num jogo: na XMB, aperte Start no jogo → 🕹 Analógico (ou Y/△). Por console: Configurações → Analógico por console."
+        if (f.recent.isEmpty()) return Reply(
+            "Ainda não tenho registro de jogo aberto com o analógico. Padrão: DS, NES, SNES, GBA e Mega Drive = analógico vira setinha; N64 e PSP = analógico nativo.$tips",
+            actions,
+            tool = "diagnoseAnalog",
+        )
+        // O jogo citado na pergunta (pelas palavras do nome); sem citar, o último aberto.
+        val entry = f.recent.lastOrNull { e ->
+            val words = Text.normalize(e.game).trim().split(' ').filter { it.length > 2 }
+            words.isNotEmpty() && words.count { q.contains(" $it ") } >= (words.size + 1) / 2
+        } ?: f.recent.last()
+        val text = "Em ${entry.game} (${entry.emulator}): ${entry.mode}. ${entry.how}. Zona morta ${f.deadzonePercent}%, ${if (f.eightWay) "8" else "4"} direções.$tips"
+        return Reply(text.replace("..", "."), actions, tool = "diagnoseAnalog")
     }
 
     private suspend fun system(): Reply {

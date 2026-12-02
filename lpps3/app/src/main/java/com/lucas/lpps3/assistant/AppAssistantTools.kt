@@ -40,7 +40,20 @@ class AppAssistantTools(
     private val cores: CoreManager,
     private val gamepads: GamepadManager,
     private val profiles: ProfileStore,
+    private val analogStore: com.lucas.lpps3.core.input.analog.AnalogSettingsStore,
+    private val analogLog: com.lucas.lpps3.core.input.analog.AnalogLog,
+    private val inputSettings: com.lucas.lpps3.core.input.InputSettingsStore,
 ) : AssistantTools {
+
+    override suspend fun diagnoseAnalog(): com.lucas.lpps3.feature.assistant.AnalogFacts = withContext(Dispatchers.IO) {
+        com.lucas.lpps3.feature.assistant.AnalogFacts(
+            recent = analogLog.entries().map { e ->
+                com.lucas.lpps3.feature.assistant.AnalogApplied(e.game, e.systemId, e.emulator, e.mode.label, e.how, e.at)
+            },
+            eightWay = analogStore.eightWay.first(),
+            deadzonePercent = (inputSettings.deadzone.first() * 100).toInt(),
+        )
+    }
 
     override suspend fun getWeather(): WeatherFacts {
         val r = runCatching { weather.refresh() }.getOrNull() ?: weather.state.value

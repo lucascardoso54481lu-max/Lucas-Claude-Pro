@@ -35,6 +35,8 @@ class BackupService(
                     "color" to s.color.name,
                     "sounds" to s.sounds.toString(),
                     "music" to s.music.toString(),
+                    "waveSpeed" to s.waveSpeed.toString(),
+                    "wavesPaused" to s.wavesPaused.toString(),
                     "showCovers" to s.showCovers.toString(),
                     "bootStyle" to s.bootStyle.name,
                     "bootVolume" to s.bootVolume.toString(),
@@ -78,6 +80,8 @@ class BackupService(
                 color = BackgroundColor.entries.firstOrNull { it.name == backup.settings["color"] } ?: cur.color,
                 sounds = backup.settings["sounds"]?.toBooleanStrictOrNull() ?: cur.sounds,
                 music = backup.settings["music"]?.toBooleanStrictOrNull() ?: cur.music,
+                waveSpeed = backup.settings["waveSpeed"]?.toFloatOrNull() ?: cur.waveSpeed,
+                wavesPaused = backup.settings["wavesPaused"]?.toBooleanStrictOrNull() ?: cur.wavesPaused,
                 showCovers = backup.settings["showCovers"]?.toBooleanStrictOrNull() ?: cur.showCovers,
                 // Backups antigos guardavam só liga/desliga ("bootScreen").
                 bootStyle = backup.settings["bootStyle"]?.let { n -> com.lucas.lpps3.feature.settings.BootStyle.entries.firstOrNull { it.name == n } }

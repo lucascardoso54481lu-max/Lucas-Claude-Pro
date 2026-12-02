@@ -26,6 +26,8 @@ sealed interface LaunchOutcome {
     data class Message(val text: String) : LaunchOutcome
     data class OfferInstall(val emulator: EmulatorDef) : LaunchOutcome
     data object Ignored : LaunchOutcome
+    /** Antes de abrir: mostrar como deixar o analógico como setinha no emulador de fora. */
+    data class AnalogGuide(val gameUri: String, val emulatorName: String, val packageName: String, val steps: List<String>) : LaunchOutcome
 }
 
 /** Abre um jogo no emulador certo e registra o tempo jogado ao voltar. */
@@ -36,9 +38,11 @@ class GameLauncher(
     private val clock: () -> Long,
     private val gameMode: GameMode? = null,
     private val cores: CoreManager? = null,
+    private val analog: com.lucas.lpps3.core.input.analog.AnalogSettingsStore? = null,
+    private val analogLog: com.lucas.lpps3.core.input.analog.AnalogLog? = null,
 ) {
 
-    suspend fun launch(activity: Activity, gameUri: String): LaunchOutcome {
+    suspend fun launch(activity: Activity, gameUri: String, skipAnalogGuide: Boolean = false): LaunchOutcome {
         val game = library.byUri(gameUri) ?: return LaunchOutcome.Message("Jogo não encontrado. Procure os jogos de novo.")
         val systemName = game.system.name
 
@@ -87,6 +91,23 @@ class GameLauncher(
             is LaunchPlan.NeedsRealPath ->
                 return LaunchOutcome.Message("O ${emulator.name} precisa que a pasta de ROMs esteja na memória interna ou no cartão SD.")
             is LaunchPlan.Ready -> plan.spec
+        }
+
+        // Analógico: o LPPS3 não muda as entradas de outro app; registra o que vale e, se precisar, ensina.
+        if (analog != null) {
+            val mode = analog.modeFor(game.uri, system)
+            val plan = ExternalAnalog.plan(emulator.packageName, emulator.name, mode)
+            if (plan.needsGuide && !skipAnalogGuide && !analog.guideDone(emulator.packageName)) {
+                return LaunchOutcome.AnalogGuide(game.uri, emulator.name, emulator.packageName, plan.steps)
+            }
+            val how = when {
+                !plan.needsGuide -> plan.how
+                analog.guideDone(emulator.packageName) -> "${emulator.name}: mapeamento do analógico feito pelo usuário (passo a passo confirmado)."
+                else -> "${emulator.name}: passo a passo mostrado, mas o jogo foi aberto sem confirmar o mapeamento do analógico."
+            }
+            runCatching {
+                analogLog?.add(com.lucas.lpps3.core.input.analog.AnalogLogEntry(clock(), game.title, system, emulator.name, mode, how))
+            }
         }
 
         if (!session.start(game.uri)) return LaunchOutcome.Ignored

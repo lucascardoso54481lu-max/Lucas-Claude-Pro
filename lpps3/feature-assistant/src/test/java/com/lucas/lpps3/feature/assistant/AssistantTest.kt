@@ -19,7 +19,9 @@ class AssistantTest {
         var controllers: ControllerFacts = ControllerFacts(emptyList()),
         var system: SystemFacts = SystemFacts(2_000, 6_000, false, 30_000, batteryOptimized = true, isMiui = true),
         var emulators: Map<String, EmulatorFacts> = emptyMap(),
+        var analog: AnalogFacts = AnalogFacts(emptyList(), eightWay = true, deadzonePercent = 25),
     ) : AssistantTools {
+        override suspend fun diagnoseAnalog() = analog.also { called += "diagnoseAnalog" }
         val called = mutableListOf<String>()
         override suspend fun getWeather() = weather.also { called += "getWeather" }
         override suspend fun diagnoseLibrary() = library.also { called += "diagnoseLibrary" }
@@ -99,6 +101,28 @@ class AssistantTest {
         val ps1 = EmulatorFacts("PS1", "PlayStation", listOf(CoreFact("swanstation", "SwanStation", installed = true, partial = false, requiredBiosMissing = listOf("scph5501.bin"))), emptyList())
         val reply = Assistant(FakeTools(emulators = mapOf("PS1" to ps1))).answer("meu jogo de ps1 não abre")
         assertTrue(reply.text, reply.text.contains("scph5501.bin"))
+    }
+
+    @Test fun analogQuestionUsesTheLog() = runTest {
+        val tools = FakeTools(
+            analog = AnalogFacts(
+                listOf(
+                    AnalogApplied("Super Mario 64", "N64", "Motor embutido", "Analógico nativo", "analógico enviado como analógico", 0),
+                    AnalogApplied("Mario Kart DS", "NDS", "melonDS", "Analógico = Setinha", "melonDS: passo a passo mostrado, mas o jogo foi aberto sem confirmar", 0),
+                ),
+                eightWay = true, deadzonePercent = 25,
+            ),
+        )
+        val reply = Assistant(tools).answer("Meu analógico não funciona no Mario Kart DS")
+        assertEquals(listOf("diagnoseAnalog"), tools.called)
+        assertTrue(reply.text, reply.text.contains("Mario Kart DS"))
+        assertTrue(reply.text, reply.text.contains("sem confirmar"))
+        assertTrue(reply.actions.any { it.kind == ActionKind.OpenControllerTest })
+    }
+
+    @Test fun analogWithoutHistory() = runTest {
+        val reply = Assistant(FakeTools()).answer("o analógico não funciona")
+        assertTrue(reply.text, reply.text.contains("Start"))
     }
 
     @Test fun systemStatus() = runTest {

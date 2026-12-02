@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +41,7 @@ fun OverlayHost(overlay: Overlay?, onTapEntry: (Int) -> Unit, onDismiss: () -> U
             is Overlay.Choice -> SidePanelMenu(overlay.title, overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.EmulatorPicker -> SidePanelMenu("Emulador", overlay.entries.map { it.label }, overlay.focused, onTapEntry, Modifier.align(Alignment.CenterEnd))
             is Overlay.Letters -> LettersBar(overlay, onTapEntry, Modifier.align(Alignment.BottomCenter))
+            is Overlay.Slider -> SliderPanel(overlay, onTapEntry, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -94,4 +97,44 @@ private fun LettersBar(letters: Overlay.Letters, onTapEntry: (Int) -> Unit, modi
             )
         }
     }
+}
+
+/** Barra deslizante (ex.: velocidade das ondas): as ondas ao fundo mudam enquanto ajusta. */
+@Composable
+private fun SliderPanel(s: Overlay.Slider, onTap: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val fraction = ((s.value - s.min) / (s.max - s.min)).coerceIn(0f, 1f)
+    Column(
+        modifier.padding(bottom = 40.dp).width(560.dp).lpps3Panel().padding(horizontal = 24.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(s.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(XmbCatalog.speedText(s.value), color = Color.White, fontSize = 18.sp)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SliderButton("◀") { onTap(0) }
+            Box(Modifier.weight(1f).height(10.dp).background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(5.dp))) {
+                Box(Modifier.fillMaxWidth(fraction).height(10.dp).background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(5.dp)))
+            }
+            SliderButton("▶") { onTap(1) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SliderButton("Salvar") { onTap(2) }
+            SliderButton("Restaurar padrão (Start)") { onTap(3) }
+            SliderButton("Cancelar") { onTap(4) }
+        }
+    }
+}
+
+@Composable
+private fun SliderButton(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        color = Color.White,
+        fontSize = 14.sp,
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    )
 }

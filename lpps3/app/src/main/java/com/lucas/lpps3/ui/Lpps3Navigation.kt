@@ -56,6 +56,8 @@ fun Lpps3Navigation(
     /** Null enquanto as configurações carregam (alguns milissegundos): tela preta. */
     boot: BootConfig?,
     onBootFinished: () -> Unit = {},
+    analogGuide: com.lucas.lpps3.launch.LaunchOutcome.AnalogGuide? = null,
+    onGuideChoice: (com.lucas.lpps3.launch.GuideChoice) -> Unit = {},
     viewModel: NavViewModel = hiltViewModel(),
     xmbViewModel: XmbViewModel = hiltViewModel(),
 ) {
@@ -159,11 +161,11 @@ fun Lpps3Navigation(
     // Segurar Select (ou L3) abre o assistente; Y/△ abre e já escuta. Aberto, o controle vai para ele.
     LaunchedEffect(Unit) {
         viewModel.actions.collect { a ->
-            if (screen != Screen.Xmb) return@collect
+            if (screen != Screen.Xmb || analogGuide != null) return@collect
             when {
                 assistantOpen -> assistantVm.onAction(a)
                 a == LauncherAction.Assistant -> assistantOpen = true
-                a == LauncherAction.Voice -> { assistantOpen = true; startVoice() }
+                a == LauncherAction.Voice && !xmbViewModel.consumesVoice() -> { assistantOpen = true; startVoice() }
             }
         }
     }
@@ -196,7 +198,7 @@ fun Lpps3Navigation(
         Screen.PressAny -> PressAnyButtonScreen(viewModel.actions) { screen = Screen.Xmb }
         Screen.Xmb -> Box(Modifier.fillMaxSize()) {
             XmbScreen(
-            acceptInput = !assistantOpen,
+            acceptInput = !assistantOpen && analogGuide == null,
             viewModel = xmbViewModel,
             onRequest = { request ->
                 when (request) {
@@ -229,6 +231,7 @@ fun Lpps3Navigation(
                 }
             },
         )
+            analogGuide?.let { g -> com.lucas.lpps3.launch.AnalogGuideScreen(g, viewModel.actions, onGuideChoice) }
             AssistantOrb(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
             if (assistantOpen) {
                 AssistantPanel(

@@ -13,4 +13,7 @@ class StatusFormatTest {
     }
     @Test fun battery_percent() = assertEquals(73, batteryPercent(73, 100))
     @Test fun battery_scaled() = assertEquals(50, batteryPercent(128, 256))
+
+    @Test fun dateTimeLikeTheConsole() = assertEquals("2/12 9:40", formatDateTime(day = 2, month = 12, hour = 9, minute = 40))
+    @Test fun dateTimePadsMinutes() = assertEquals("15/1 21:05", formatDateTime(day = 15, month = 1, hour = 21, minute = 5))
 }

@@ -83,7 +83,7 @@ object Faq {
         ),
         FaqEntry(
             "deadzone", "O analógico está mexendo sozinho",
-            listOf("analogico", "mexendo sozinho", "zona morta", "deadzone", "drift"),
+            listOf("analogico", "mexendo sozinho", "mexendo", "zona morta", "deadzone", "drift"),
             "Aumente a zona morta em Configurações → Zona morta do analógico (ex.: 25% ou 30%).",
         ),
         FaqEntry(

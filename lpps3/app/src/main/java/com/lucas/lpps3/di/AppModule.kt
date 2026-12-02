@@ -63,6 +63,8 @@ object AppModule {
         sessionStore: SessionStore,
         settings: SettingsStore,
         cores: com.lucas.lpps3.feature.emulators.cores.CoreManager,
+        analog: com.lucas.lpps3.core.input.analog.AnalogSettingsStore,
+        analogLog: com.lucas.lpps3.core.input.analog.AnalogLog,
     ): GameLauncher = GameLauncher(
         emulators,
         library,
@@ -70,6 +72,8 @@ object AppModule {
         System::currentTimeMillis,
         GameMode(context, settings),
         cores,
+        analog,
+        analogLog,
     )
 
     @Provides @Singleton
@@ -87,6 +91,9 @@ object AppModule {
         cores: com.lucas.lpps3.feature.emulators.cores.CoreManager,
         gamepads: com.lucas.lpps3.core.input.GamepadManager,
         profiles: com.lucas.lpps3.core.input.ProfileStore,
+        analog: com.lucas.lpps3.core.input.analog.AnalogSettingsStore,
+        analogLog: com.lucas.lpps3.core.input.analog.AnalogLog,
+        inputSettings: com.lucas.lpps3.core.input.InputSettingsStore,
     ): com.lucas.lpps3.assistant.AppAssistantTools =
-        com.lucas.lpps3.assistant.AppAssistantTools(context, library, weather, cores, gamepads, profiles)
+        com.lucas.lpps3.assistant.AppAssistantTools(context, library, weather, cores, gamepads, profiles, analog, analogLog, inputSettings)
 }

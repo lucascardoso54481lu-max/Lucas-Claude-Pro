@@ -39,6 +39,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.lucas.lpps3.core.ui.components.MenuPill
 import com.lucas.lpps3.core.ui.components.lpps3Panel
+import com.lucas.lpps3.core.input.analog.AnalogDefaults
+import com.lucas.lpps3.core.input.analog.AnalogLog
+import com.lucas.lpps3.core.input.analog.AnalogLogEntry
+import com.lucas.lpps3.core.input.analog.AnalogMode
+import com.lucas.lpps3.core.input.analog.AnalogSettingsStore
+import com.lucas.lpps3.core.input.analog.StickToDpad
 import com.lucas.lpps3.feature.emulators.cores.CoreManager
 import com.lucas.lpps3.feature.settings.SettingsStore
 import kotlinx.coroutines.flow.first
@@ -64,6 +70,9 @@ class PlayerActivity : ComponentActivity() {
 
     @Inject lateinit var cores: CoreManager
     @Inject lateinit var settingsStore: SettingsStore
+    @Inject lateinit var analogStore: AnalogSettingsStore
+    @Inject lateinit var analogLog: AnalogLog
+    @Inject lateinit var inputSettings: com.lucas.lpps3.core.input.InputSettingsStore
 
     private var retroView: GLRetroView? = null
     private val input = PlayerInput()
@@ -76,6 +85,11 @@ class PlayerActivity : ComponentActivity() {
     /** Só depois do primeiro frame o núcleo carregou o jogo e o salvamento: antes disso não se grava SRAM. */
     @Volatile private var emulationStarted = false
     private var r2Down = false
+
+    // Analógico esquerdo: setinha, nativo ou os dois (perfil do jogo > console > geral > padrão do console).
+    private var analogMode by mutableStateOf(AnalogMode.Dpad)
+    private var deadzone = com.lucas.lpps3.core.input.InputSettingsStore.DEFAULT_DEADZONE
+    private var eightWay = true
 
     private val gameUri by lazy { intent.getStringExtra(EXTRA_URI)!! }
     private val fileName by lazy { intent.getStringExtra(EXTRA_FILE)!! }
@@ -93,7 +107,12 @@ class PlayerActivity : ComponentActivity() {
             fail("O núcleo $coreId não está baixado. Baixe no Gerenciador de Emuladores.")
             return
         }
+        analogMode = AnalogDefaults.forSystem(system)
         lifecycleScope.launch {
+            analogMode = analogStore.modeFor(gameUri, system)
+            deadzone = inputSettings.deadzone.first()
+            eightWay = analogStore.eightWay.first()
+            logAnalog()
             fastForward = FastForward(settingsStore.settings.first().fastForwardSpeed)
             val files = withContext(Dispatchers.IO) { prepareFiles() }
             files.onFailure { fail(it.message ?: "Não consegui abrir o jogo.") }.onSuccess { start(corePath.absolutePath, it) }
@@ -245,8 +264,17 @@ class PlayerActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val view = retroView ?: return super.dispatchGenericMotionEvent(event)
         if (menuOpen || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
-        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), 0)
-        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), 0)
+        val sx = event.getAxisValue(MotionEvent.AXIS_X)
+        val sy = event.getAxisValue(MotionEvent.AXIS_Y)
+        // Setinha de verdade (hat) tem prioridade; senão, o analógico vira setinha (se o modo pedir).
+        val stickDpad = if (analogMode == AnalogMode.Native) 0f to 0f else StickToDpad.convert(sx, sy, deadzone, eightWay)
+        val (dx, dy) = StickToDpad.merge(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), stickDpad)
+        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx, dy, 0)
+        if (analogMode == AnalogMode.Dpad) {
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, 0)
+        } else {
+            view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, sx, sy, 0)
+        }
         view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), 0)
         // Gatilhos analógicos viram botões L2/R2.
         val l2 = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)) > TRIGGER
@@ -261,6 +289,7 @@ class PlayerActivity : ComponentActivity() {
     private val menuItems get() = listOf(
         "Continuar",
         if (fastForwardOn) "Desligar avanço rápido" else "Ligar avanço rápido (Select + R1)",
+        "🕹 ${analogMode.label} (trocar)",
         "Salvar estado", "Carregar estado", "Reiniciar", "Sair do jogo",
     )
 
@@ -315,19 +344,35 @@ class PlayerActivity : ComponentActivity() {
                 closeMenu()
             }
             2 -> {
+                // Troca e grava só para este jogo; o menu continua aberto.
+                analogMode = analogMode.next()
+                lifecycleScope.launch { analogStore.setGame(gameUri, analogMode); logAnalog() }
+                toast("${analogMode.label} neste jogo.")
+            }
+            3 -> {
                 runCatching { stateFile.writeBytes(view.serializeState()) }
                     .onSuccess { toast("Estado salvo.") }.onFailure { toast("Este núcleo não salvou o estado.") }
                 closeMenu()
             }
-            3 -> {
+            4 -> {
                 if (!stateFile.exists()) toast("Nenhum estado salvo ainda.")
                 else if (runCatching { view.unserializeState(stateFile.readBytes()) }.getOrDefault(false)) toast("Estado carregado.")
                 else toast("Não consegui carregar o estado.")
                 closeMenu()
             }
-            4 -> { view.reset(); closeMenu() }
-            5 -> { saveSram(); finish() }
+            5 -> { view.reset(); closeMenu() }
+            6 -> { saveSram(); finish() }
         }
+    }
+
+    private fun logAnalog() {
+        val how = when (analogMode) {
+            AnalogMode.Dpad -> "analógico esquerdo enviado ao núcleo como setinha (zona morta ${(deadzone * 100).toInt()}%, ${if (eightWay) "8" else "4"} direções)"
+            AnalogMode.Native -> "analógico esquerdo enviado como analógico"
+            AnalogMode.Both -> "analógico esquerdo enviado como analógico e como setinha"
+        }
+        val entry = AnalogLogEntry(System.currentTimeMillis(), fileName.substringBeforeLast('.'), system, "Motor embutido ($coreId)", analogMode, how)
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { analogLog.add(entry) } }
     }
 
     @androidx.compose.runtime.Composable

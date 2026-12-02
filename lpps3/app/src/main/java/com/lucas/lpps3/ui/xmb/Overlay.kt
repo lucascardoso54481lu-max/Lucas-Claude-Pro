@@ -2,7 +2,7 @@ package com.lucas.lpps3.ui.xmb
 
 import com.lucas.lpps3.core.input.model.LauncherAction
 
-enum class OptionId { ToggleFavorite, ChooseEmulator, ChooseCover }
+enum class OptionId { ToggleFavorite, ChooseEmulator, ChooseCover, CycleAnalog }
 
 /** Para quem o emulador está sendo escolhido. */
 sealed interface EmulatorTarget {
@@ -37,10 +37,17 @@ sealed interface Overlay {
         override fun reduce(action: LauncherAction): OverlayStep = when (action) {
             LauncherAction.Up -> OverlayStep(copy(focused = (focused - 1).coerceAtLeast(0)))
             LauncherAction.Down -> OverlayStep(copy(focused = (focused + 1).coerceAtMost(entries.size - 1)))
-            LauncherAction.Confirm -> OverlayStep(null, OverlayResult.Chosen(item, entries[focused].id))
+            // Trocar o analógico deixa o painel aberto (dá para ver o modo novo).
+            LauncherAction.Confirm ->
+                if (entries[focused].id == OptionId.CycleAnalog) OverlayStep(this, OverlayResult.Chosen(item, OptionId.CycleAnalog))
+                else OverlayStep(null, OverlayResult.Chosen(item, entries[focused].id))
+            LauncherAction.Voice ->
+                if (entries.any { it.id == OptionId.CycleAnalog }) OverlayStep(this, OverlayResult.Chosen(item, OptionId.CycleAnalog)) else OverlayStep(this)
             LauncherAction.Back, LauncherAction.Options -> OverlayStep(null)
             else -> OverlayStep(this)
         }
+
+        fun withAnalog(label: String) = copy(entries = entries.map { if (it.id == OptionId.CycleAnalog) it.copy(label = analogText(label)) else it })
     }
 
     data class EmulatorPicker(val target: EmulatorTarget, val entries: List<PickerEntry>, val focused: Int = 0) : Overlay {
@@ -63,6 +70,30 @@ sealed interface Overlay {
         }
     }
 
+    /** Barra deslizante (D-pad ◀ ▶). Confirmar grava; Voltar desfaz; Start volta ao padrão. */
+    data class Slider(
+        val key: String,
+        val title: String,
+        val value: Float,
+        val min: Float,
+        val max: Float,
+        val step: Float,
+        val default: Float,
+        val original: Float,
+    ) : Overlay {
+        private fun snap(v: Float) = (kotlin.math.round(v / step) * step).coerceIn(min, max)
+        private fun text(v: Float) = String.format(java.util.Locale.ROOT, "%.2f", v)
+
+        override fun reduce(action: LauncherAction): OverlayStep = when (action) {
+            LauncherAction.Left, LauncherAction.Down -> OverlayStep(copy(value = snap(value - step)))
+            LauncherAction.Right, LauncherAction.Up -> OverlayStep(copy(value = snap(value + step)))
+            LauncherAction.Options -> OverlayStep(copy(value = default))
+            LauncherAction.Confirm -> OverlayStep(null, OverlayResult.ChoiceMade(key, text(value)))
+            LauncherAction.Back -> OverlayStep(null, OverlayResult.ChoiceMade(key, text(original)))
+            else -> OverlayStep(this)
+        }
+    }
+
     data class Letters(val focused: Int = 0) : Overlay {
         override fun reduce(action: LauncherAction): OverlayStep = when (action) {
             LauncherAction.Left, LauncherAction.Up -> OverlayStep(copy(focused = (focused - 1).coerceAtLeast(0)))
@@ -78,10 +109,13 @@ sealed interface Overlay {
     }
 
     companion object {
-        fun optionsFor(item: XmbItem) = Options(
+        fun analogText(label: String) = "🕹 Analógico: $label (Y/△ troca)"
+
+        fun optionsFor(item: XmbItem, analogLabel: String? = null) = Options(
             item,
-            listOf(
+            listOfNotNull(
                 OptionEntry(OptionId.ToggleFavorite, if (item.isFavorite) "Desfavoritar" else "Favoritar"),
+                OptionEntry(OptionId.CycleAnalog, analogText(analogLabel ?: "…")).takeIf { item.kind == ItemKind.Game },
                 OptionEntry(OptionId.ChooseEmulator, "Emulador deste jogo"),
                 OptionEntry(OptionId.ChooseCover, "Escolher capa"),
             ),

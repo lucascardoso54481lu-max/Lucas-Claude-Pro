@@ -34,6 +34,14 @@ object InputModule {
         DataStoreInputSettingsStore(context.inputDataStore)
 
     @Provides @Singleton
+    fun provideAnalogSettings(@ApplicationContext context: Context): com.lucas.lpps3.core.input.analog.AnalogSettingsStore =
+        com.lucas.lpps3.core.input.analog.AnalogSettingsStore(context.inputDataStore)
+
+    @Provides @Singleton
+    fun provideAnalogLog(@ApplicationContext context: Context): com.lucas.lpps3.core.input.analog.AnalogLog =
+        com.lucas.lpps3.core.input.analog.AnalogLog(java.io.File(context.filesDir, "analog"))
+
+    @Provides @Singleton
     fun provideGamepadManager(@ApplicationContext context: Context): GamepadManager =
         GamepadManager(AndroidGamepadSource(context))
 

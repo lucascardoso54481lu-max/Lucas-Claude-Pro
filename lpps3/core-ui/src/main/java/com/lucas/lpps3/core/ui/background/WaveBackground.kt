@@ -10,6 +10,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -27,14 +30,33 @@ import kotlin.math.sin
  * então a animação não recompõe a tela a cada frame.
  */
 @Composable
-fun WaveBackground(color: Color, modifier: Modifier = Modifier) {
+fun WaveBackground(
+    color: Color,
+    modifier: Modifier = Modifier,
+    /** Multiplicador da velocidade (1,3x por padrão). */
+    speed: Float = WaveClock.DEFAULT_SPEED,
+    /** Ondas paradas (economiza bateria: não redesenha). */
+    paused: Boolean = false,
+) {
     val animatedColor by animateColorAsState(color, tween(2_000), label = "waveColor")
     val time = remember { mutableFloatStateOf(0f) }
+    val target by rememberUpdatedState(if (paused) 0f else speed.coerceIn(WaveClock.MIN_SPEED, WaveClock.MAX_SPEED))
 
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
+        // A fase é acumulada (tempo × velocidade a cada quadro): mudar a velocidade nunca dá pulo.
+        val clock = WaveClock(target)
+        var last = withFrameNanos { it }
         while (true) {
-            withFrameNanos { time.floatValue = (it - start) / 1_000_000_000f }
+            if (clock.settled(0f) && target == 0f) {
+                // Pausado e parado: espera despausar sem pedir quadros.
+                snapshotFlow { target }.first { it > 0f }
+                last = withFrameNanos { it }
+            }
+            withFrameNanos { now ->
+                clock.advance((now - last) / 1_000_000_000f, target)
+                last = now
+                time.floatValue = clock.phase
+            }
         }
     }
 

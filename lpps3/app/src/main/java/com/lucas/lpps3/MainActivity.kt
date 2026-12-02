@@ -29,6 +29,7 @@ import com.lucas.lpps3.core.input.RawKey
 import com.lucas.lpps3.core.input.model.LauncherAction
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.lucas.lpps3.core.ui.background.WaveBackground
 import com.lucas.lpps3.core.ui.background.WaveColors
 import com.lucas.lpps3.core.ui.sound.SoundPlayer
@@ -83,7 +84,14 @@ class MainActivity : ComponentActivity() {
             val background = settings?.color?.let { WaveColors.fixed(it.name) } ?: timeColor
             Lpps3Theme {
                 Box(Modifier.fillMaxSize().background(Lpps3Colors.Background)) {
-                    WaveBackground(background)
+                    // Pré-visualização ao vivo da barra de velocidade (senão, a velocidade salva).
+                    val xmbVm: com.lucas.lpps3.ui.xmb.XmbViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                    val preview by xmbVm.wavePreview.collectAsState()
+                    WaveBackground(
+                        background,
+                        speed = preview ?: settings?.waveSpeed ?: com.lucas.lpps3.core.ui.background.WaveClock.DEFAULT_SPEED,
+                        paused = preview == null && settings?.wavesPaused == true,
+                    )
                     Lpps3Navigation(
                         onExitConsole = { ExitConsole.exit(this@MainActivity) },
                         onBootFinished = { music.bootFinished = true },
@@ -99,6 +107,8 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         onLaunchGame = { item -> launchGame(item.id) },
+                        analogGuide = analogGuide,
+                        onGuideChoice = ::onGuideChoice,
                     )
                     ControllerToast(gamepadManager)
                 }
@@ -113,9 +123,28 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { gameLauncher.onReturned() }
     }
 
-    private fun launchGame(gameUri: String) {
+    /** Passo a passo do analógico aberto (emulador de fora), ou null. */
+    private var analogGuide by androidx.compose.runtime.mutableStateOf<LaunchOutcome.AnalogGuide?>(null)
+
+    @Inject lateinit var analogStore: com.lucas.lpps3.core.input.analog.AnalogSettingsStore
+
+    private fun onGuideChoice(choice: com.lucas.lpps3.launch.GuideChoice) {
+        val guide = analogGuide ?: return
+        analogGuide = null
+        when (choice) {
+            com.lucas.lpps3.launch.GuideChoice.Configured -> lifecycleScope.launch {
+                analogStore.setGuideDone(guide.packageName)
+                launchGame(guide.gameUri, skipAnalogGuide = true)
+            }
+            com.lucas.lpps3.launch.GuideChoice.OpenOnce -> launchGame(guide.gameUri, skipAnalogGuide = true)
+            com.lucas.lpps3.launch.GuideChoice.Cancel -> Unit
+        }
+    }
+
+    private fun launchGame(gameUri: String, skipAnalogGuide: Boolean = false) {
         lifecycleScope.launch {
-            when (val outcome = gameLauncher.launch(this@MainActivity, gameUri)) {
+            when (val outcome = gameLauncher.launch(this@MainActivity, gameUri, skipAnalogGuide)) {
+                is LaunchOutcome.AnalogGuide -> analogGuide = outcome
                 is LaunchOutcome.Started -> outcome.note?.let { toast(it) }
                 is LaunchOutcome.Message -> toast(outcome.text)
                 is LaunchOutcome.OfferInstall -> {
