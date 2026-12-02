@@ -49,7 +49,12 @@ object CoverMatcher {
 
         // 2) nome abreviado: todas as palavras do arquivo estão no nome do catálogo.
         if (user.tokens.size >= 2) {
-            val sub = entries.filter { it.tokens.containsAll(user.tokens) && it.tokens.size - user.tokens.size <= MAX_EXTRA_WORDS }
+            // Um número a mais é outro jogo da série ("Pokemon Black" ≠ "Pokemon Black 2").
+            val sub = entries.filter {
+                it.tokens.containsAll(user.tokens) && it.tokens.size - user.tokens.size <= MAX_EXTRA_WORDS &&
+                    (it.tokens - user.tokens).none { w -> w.all(Char::isDigit) } &&
+                    inOrder(user.words, it.words)
+            }
             if (sub.isNotEmpty()) return best(sub, userDisc) { it.tokens.size - user.tokens.size }
         }
 
@@ -57,6 +62,13 @@ object CoverMatcher {
         val scored = entries.map { it to jaccard(user.tokens, it.tokens) }.filter { it.second >= FUZZY_MIN }
         val top = scored.maxOfOrNull { it.second } ?: return null
         return best(scored.filter { it.second == top }.map { it.first }, userDisc) { 0 }
+    }
+
+    /** As palavras do arquivo aparecem nessa ordem no nome do catálogo ("Super Metroid" ≠ "Metroid - Super Zero Mission"). */
+    private fun inOrder(small: List<String>, big: List<String>): Boolean {
+        var i = 0
+        for (w in big) if (i < small.size && w == small[i]) i++
+        return i == small.size
     }
 
     private fun entry(name: String): Entry {
