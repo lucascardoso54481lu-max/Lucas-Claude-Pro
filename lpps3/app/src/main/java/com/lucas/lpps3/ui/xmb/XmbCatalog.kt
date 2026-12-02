@@ -25,7 +25,7 @@ data class SettingsSummary(
     val colorLabel: String = "Automática",
     val sounds: Boolean = true,
     val music: Boolean = true,
-    val showCovers: Boolean = false,
+    val showCovers: Boolean = true,
     /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
     val downloadsAccess: Boolean = false,
     /** Nome de WeatherMode: Location, City ou Off. */

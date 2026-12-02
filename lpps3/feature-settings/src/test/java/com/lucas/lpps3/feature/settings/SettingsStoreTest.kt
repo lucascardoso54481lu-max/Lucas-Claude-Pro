@@ -43,10 +43,17 @@ class SettingsStoreTest {
         assertEquals(false, SettingsStore(ds).settings.first().music)
     }
 
-    @Test fun discsByDefaultCoversWhenChosen() = runTest(UnconfinedTestDispatcher()) {
+    @Test fun coversByDefaultDiscsWhenChosen() = runTest(UnconfinedTestDispatcher()) {
         val ds = store()
+        assertEquals(true, SettingsStore(ds).settings.first().showCovers)
+        SettingsStore(ds).update { it.copy(showCovers = false) }
         assertEquals(false, SettingsStore(ds).settings.first().showCovers)
-        SettingsStore(ds).update { it.copy(showCovers = true) }
+    }
+
+    @Test fun oldDiscsChoiceIsReplacedByCovers() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        // A escolha antiga ("Discos", chave show_covers) não vale mais: agora as capas ficam ligadas.
+        ds.edit { it[androidx.datastore.preferences.core.booleanPreferencesKey("show_covers")] = false }
         assertEquals(true, SettingsStore(ds).settings.first().showCovers)
     }
 

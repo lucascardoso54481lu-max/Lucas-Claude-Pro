@@ -158,7 +158,11 @@ class LibraryCatalogSource @Inject constructor(
                 settingsStore.update { it.copy(color = color) }
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
-            XmbCatalog.SETTINGS_GAME_IMAGE -> settingsStore.update { it.copy(showCovers = value == "covers") }
+            XmbCatalog.SETTINGS_GAME_IMAGE -> {
+                settingsStore.update { it.copy(showCovers = value == "covers") }
+                // Ligou as capas: procura já as que faltam (em segundo plano).
+                if (value == "covers") runCatching { repository.matchCovers() }
+            }
             XmbCatalog.SETTINGS_WEATHER -> when (value) {
                 "location" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Location) }
                 "off" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Off) }

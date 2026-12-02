@@ -157,6 +157,8 @@ private fun ItemRow(
     ) {
         Box(Modifier.size(ItemIconHalf * 2).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
             if (item.coverUri != null) {
+                // Disco por baixo: aparece enquanto a capa carrega ou se o jogo não tem capa no catálogo.
+                GameDisc(Modifier.fillMaxSize())
                 AsyncImage(model = item.coverUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 when (item.kind) {
