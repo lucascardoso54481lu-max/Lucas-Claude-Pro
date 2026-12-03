@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, Beta 14.3 = 42, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 
@@ -42,3 +42,11 @@ Os PNGs do ícone ficam em `icone/res/` (mesmos nomes dos arquivos `res/` do APK
 ## Controles nativos (14.2)
 
 Ver `nativo/LEIAME.md`: a `PadAtividade` (Java) entrega os controles físicos ao jogo; o build adiciona `nativo/classes2.dex` e troca a Activity de entrada no manifest.
+
+## Animação dos bonecos (14.3)
+
+Cada pose do corpo é desenhada uma vez num canvas e guardada (`M.spr`, chave `corpo|tamanho|pose`). Em `campo.js`:
+- `drawJogador` desenha a pose exata enquanto houver tempo no quadro (`M.sprOrc`, em ms, calculado da folga real do quadro);
+  sem tempo, `vizinha()` devolve a pose pronta mais próxima no ciclo (a 1–2 poses ela é usada sem gastar o orçamento);
+- `aquecer()` roda em todo quadro e pré-desenha do grosso para o fino (1 pose a cada 12, 6, 3, 2, 1 de cada passada),
+  cabeças primeiro; se tudo não cabe em `M.sprCap`, passa para uma pose sim, outra não (`M.passo = 2`).

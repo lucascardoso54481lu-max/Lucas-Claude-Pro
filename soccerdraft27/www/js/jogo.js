@@ -1,4 +1,4 @@
-const VERSAO='Beta 14.2';
+const VERSAO='Beta 14.3';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador

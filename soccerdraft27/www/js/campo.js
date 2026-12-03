@@ -2755,32 +2755,74 @@
       if (c) { M.spr.delete(key); M.spr.set(key, c); return c }
       M.sprNovos++;
       if (M.spr.size >= (M.sprCap || 300)) { let n = 0; for (const k of M.spr.keys()) { M.spr.delete(k); if (++n >= 40) break } }
-      c = mk(); M.spr.set(key, c); return c;
+      const t0 = agora(); c = mk(); M.figMs = (M.figMs || 0) + agora() - t0; M.figN = (M.figN || 0) + 1; M.spr.set(key, c); return c;
     }
-    /* 11.2: pré-desenho das poses durante as cutscenes (e na espera da saída de bola): com 60 poses por segundo há
-       muito mais desenhos de boneco; se eles só fossem feitos na hora em que aparecem, os primeiros segundos de jogo
-       perderiam FPS. Aqui, em fatias de no máximo ~3 ms por quadro, cada uniforme já ganha as poses de trote, sprint e
-       parado antes de a bola rolar. */
+    /* 11.2 / 14.3: pré-desenho das poses. Com 60 poses por segundo há muitos desenhos de boneco; se eles só fossem
+       feitos na hora em que aparecem, os primeiros segundos perderiam FPS (e, com o orçamento acabando, as pernas
+       travavam). A fila vai do grosso para o fino: primeiro 1 pose a cada 12 de cada passada para TODOS os uniformes
+       (logo cada passada já tem um ciclo de 3 a 5 poses), depois 1 a cada 6, 3, 2 e todas. Também os
+       quadros de passe, chute e preparação. Para antes de lotar a memória de imagens, para não ficar jogando fora o que
+       acabou de fazer. Roda em todo estado: entrada, espera da saída, jogo e no fundo da tela inicial. */
     function aquecer(lim) {
-      if (!M.Rfix || M.fast || M.demo) return;
+      if (!M.Rfix || M.fast || lim <= 0) return;
       const R = M.Rfix, R4 = R * 4 | 0;
-      if (!M.fila || M.filaR !== R4) {
-        M.filaR = R4; M.fila = [];
-        const vistos = new Set();
-        M.ap.forEach(p => {
-          if (!p._key || vistos.has(p._key)) return; vistos.add(p._key);
-          const qs = [];
-          [0, 1, 2].forEach(aL => { for (let q = 0; q < NRA[aL]; q += M.passo) qs.push('r' + aL + ':' + q) });   // 13.2: a caminhada (2) também
-          for (let q = 0; q < NI; q += M.passo) qs.push((p.role === 'GOL' ? 'g' : 'i') + q);
-          qs.forEach(fr => M.fila.push([p, fr]));
-        });
+      const corpos = [], vistos = new Set();
+      M.ap.forEach(p => { if (p._key && !vistos.has(p._key)) { vistos.add(p._key); corpos.push(p) } });
+      const assin = R4 + '#' + M.passo + '#' + [...vistos].join(',');
+      if (!M.fila || M.filaA !== assin) {
+        /* 14.3: se as poses de todos os uniformes em campo não cabem na memória de imagens (celular com 4 GB e muitas
+           cores de pele: ~2.400 poses para ~1.500 vagas), o cache ficava jogando fora e redesenhando sem parar. Nesse caso
+           usa uma pose sim, outra não (28/18/23 poses por passada: a 60 FPS a diferença não aparece). */
+        const porCorpo = (NRA[0] + NRA[1] + NRA[2] + NI + 30) / M.passo;
+        if (M.passo === 1 && M.animModo !== 'suave' && corpos.length * porCorpo > (M.sprCap || 300) * .8) { M.passo = 2; M.passoMin = 2; return }
+        M.filaA = assin; M.fila = []; M.filaI = 0;
+        const add = (fr) => corpos.forEach(p => M.fila.push([p, fr]));
+        const feitos = new Set();
+        for (const st of [12, 6, 3, 2, 1]) {
+          if (st < M.passo) break;
+          for (const aL of [0, 2, 1]) for (let q = 0; q < NRA[aL]; q += st) { if (q % M.passo) continue; const fr = 'r' + aL + ':' + q; if (!feitos.has(fr)) { feitos.add(fr); add(fr) } }
+          if (st <= 6) for (let q = 0; q < NI; q += st * 2) { if (q % M.passo) continue; for (const c of ['i', 'g']) { const fr = c + q; if (!feitos.has(fr)) { feitos.add(fr); M.fila.push(...corpos.filter(p => (p.role === 'GOL') === (c === 'g')).map(p => [p, fr])) } } }
+          if (st === 3) for (const sq of ['passe', 'chute', 'prep']) for (let q = 0; q <= ACAO[sq].S; q += 3) { const fr = 'A' + sq + '@' + (q - q % M.passo); if (!feitos.has(fr)) { feitos.add(fr); add(fr) } }
+        }
+        // cabeças de todos antes de tudo (são 2 por jogador)
+        M.filaCab = M.ap.slice();
       }
-      const t0 = global.performance ? performance.now() : 0;
-      while (M.fila.length) {
-        const [p, fr] = M.fila.shift(), T = p.t, gk = p.role === 'GOL', lk = lookOf(p), kC = p._key + '|' + R4 + '|' + fr;
-        if (!M.spr.has(kC)) sprite(kC, () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'corpo'));
-        if (!t0 || performance.now() - t0 > lim) break;
+      const t0 = agora(), cap = (M.sprCap || 300) * .85;
+      while (M.filaCab && M.filaCab.length) {
+        const p = M.filaCab.shift(); if (!p._keyH) continue;
+        const lk = lookOf(p), T = p.t, gk = p.role === 'GOL';
+        sprite(p._keyH + '|' + R4 + '|t', () => figura(lk, T.kit, gk, T.gkColor, 'parado', R, null, 'cabTras'));
+        sprite(p._keyH + '|' + R4 + '|f', () => figura(lk, T.kit, gk, T.gkColor, 'parado', R, null, 'cabFrente'));
+        if (agora() - t0 > lim) return;
       }
+      while (M.filaI < M.fila.length && M.spr.size < cap) {
+        const [p, fr] = M.fila[M.filaI++], T = p.t, gk = p.role === 'GOL', kC = p._key + '|' + R4 + '|' + fr;
+        if (!M.spr.has(kC)) { const lk = lookOf(p), t1 = agora(); M.spr.set(kC, figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'corpo')); M.figMs = (M.figMs || 0) + agora() - t1; M.figN = (M.figN || 0) + 1 }   // sem mexer na ordem do cache
+        if (agora() - t0 > lim) break;
+      }
+    }
+    /* 14.3: orçamento de desenhos de boneco por quadro, em tempo. Pelo menos um por quadro; depois, até M.sprOrc ms
+       (mais nas cutscenes, onde a bola não rola). */
+    const agora = () => global.performance ? performance.now() : Date.now();
+    function podeDesenhar() { return M.sprNovos < 1 || agora() - (M.sprT0 || 0) < (M.sprOrc || 3) }
+    function passouDoLimite() { return agora() - (M.sprT0 || 0) > (M.sprOrc || 3) + 9 }
+    // pose pronta mais próxima no ciclo (corrida, respiração, ação); na corrida, também a mesma fase de outra passada
+    function vizinha(base, fr) {
+      const has = f => M.spr.has(base + f);
+      let m = /^r(\d):(\d+)$/.exec(fr);
+      if (m) {
+        const L = +m[1], q = +m[2], n = NRA[L];
+        for (let d = 1; d <= n >> 1; d++) { const a = (q + d) % n, b = (q - d + n) % n; M.vizD = d; if (has('r' + L + ':' + b)) return 'r' + L + ':' + b; if (has('r' + L + ':' + a)) return 'r' + L + ':' + a }
+        M.vizD = 99;
+        for (const L2 of [0, 2, 1]) if (L2 !== L) { const n2 = NRA[L2], q2 = Math.round(q / n * n2) % n2; for (let d = 0; d <= 6; d++) for (const s of [q2 - d, q2 + d]) { const k = 'r' + L2 + ':' + ((s + n2) % n2); if (has(k)) return k } }
+        return null;
+      }
+      m = /^(A\w+@|[igf])(\d+)$/.exec(fr);
+      if (m) {
+        const q = +m[2], ciclo = m[1].length === 1 && m[1] !== 'f' ? NI : 0;
+        for (let d = 1; d <= 40; d++) for (const s of [q - d, q + d]) { M.vizD = d; const k = ciclo ? (s % ciclo + ciclo) % ciclo : s; if (k >= 0 && has(m[1] + k)) return m[1] + k }
+      }
+      return null;
     }
     function drawJogador(g, p, x, y, r, fr) {
       const lk = lookOf(p), T = p.t, gk = p.role === 'GOL';
@@ -2800,25 +2842,28 @@
         p._key = 'C|' + kt + (lk.chut || '') + (lk.imc > 25 ? 'b' + Math.round(lk.imc) : '');
         p._keyH = 'H|' + lk.sk + lk.hc + lk.hs + '.' + (lk.hv | 0) + (lk.bd ? 1 : 0) + (lk.ec || '') + (lk.faixa || '');
       }
-      const kC = p._key + '|' + R4 + '|' + fr, kT = p._keyH + '|' + R4 + '|t', kF = p._keyH + '|' + R4 + '|f';
-      let L0 = p._lay, P;
-      const falta = !M.spr.has(kC) + !M.spr.has(kT) + !M.spr.has(kF);
-      let alt = null;
-      if (falta && M.sprNovos + falta > (M.state === "entrada" || M.state === "ko" ? 8 : 2) && L0 && L0.R === R4) {
-        // 13.2: o orçamento de desenhos do quadro acabou. Em vez de repetir a pose anterior (o boneco travava e "andava duro"),
-        // usa a pose já pronta mais próxima da mesma passada/ação, e a perna continua mexendo.
-        const m = /^(r\d:|A\w+@)(\d+)$/.exec(fr);
-        if (m && M.spr.has(kT) && M.spr.has(kF)) for (const st of [2, 3, 4, 6, 8, 12]) { const f2 = m[1] + (m[2] - m[2] % st), k2 = p._key + '|' + R4 + '|' + f2; if (M.spr.has(k2)) { alt = f2; break } }
-        if (alt) { P = poseDe(alt); L0 = p._lay = { R: R4, P, c: sprite(p._key + '|' + R4 + '|' + alt, () => null), t: sprite(kT, () => null), f: sprite(kF, () => null) } }
-        else { P = L0.P; M.repete = (M.repete || 0) + 1 }
-      }   // orçamento do quadro acabou: repete o anterior (11.2: 2 por quadro no jogo, 8 nas cutscenes e na espera da saída)
+      /* 14.3: escolha da imagem do corpo. Antes havia um limite de 2 desenhos novos por quadro: com o cache ainda vazio
+         (começo da partida, fundo da tela inicial, troca de resolução) quem ficava sem desenho repetia a imagem anterior,
+         às vezes a pose "parado", e deslizava pelo campo com as pernas duras por mais de um segundo.
+         Agora: (1) a cabeça (2 imagens por jogador) é feita na hora; (2) o corpo exato é desenhado enquanto houver tempo no
+         quadro (orçamento em ms, não em quantidade); (3) sem tempo, usa a pose pronta mais próxima no ciclo da mesma
+         passada/ação (as pernas continuam mexendo, fora de fase por 1 ou 2 poses); (4) sem nenhuma vizinha pronta,
+         desenha mesmo assim: nunca mais aparece uma pose de outra coisa no lugar da corrida. */
+      const base = p._key + '|' + R4 + '|', kT = p._keyH + '|' + R4 + '|t', kF = p._keyH + '|' + R4 + '|f';
+      const mkT = () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'cabTras'), mkF = () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'cabFrente');
+      let fUse = fr;
+      if (!M.spr.has(base + fr)) {
+        // vizinha a 1–2 poses: igual a olho nu, não gasta o orçamento (que fica para o pré-desenho cobrir o ciclo todo)
+        const v2 = vizinha(base, fr), perto = v2 && M.vizD <= 2;
+        if (perto || (v2 && !podeDesenhar())) fUse = v2;
+        else if (!v2 && !podeDesenhar() && passouDoLimite() && p._lay && p._lay.R === R4) fUse = null;
+      }
+      let L0, P;
+      if (fUse === null) { L0 = p._lay; P = L0.P; M.repete = (M.repete || 0) + 1 }   // só num quadro muito sobrecarregado
       else {
-        P = poseDe(fr);
-        L0 = p._lay = {
-          R: R4, P, c: sprite(kC, () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'corpo')),
-          t: sprite(kT, () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'cabTras')),
-          f: sprite(kF, () => figura(lk, T.kit, gk, T.gkColor, fr, R, null, 'cabFrente'))
-        };
+        if (fUse !== fr) M.vizinhas = (M.vizinhas || 0) + 1;
+        P = poseDe(fUse);
+        L0 = p._lay = { R: R4, P, fr: fUse, c: sprite(base + fUse, () => figura(lk, T.kit, gk, T.gkColor, fUse, R, null, 'corpo')), t: sprite(kT, mkT), f: sprite(kF, mkF) };
       }
       const c = L0.c, w = c.width * sc, h = c.height * sc, foot = h - figPe(R) * sc;
       g.save(); g.translate(x, y);
@@ -3032,7 +3077,13 @@
         g.moveTo(x + ux * r * 2.1 * sl, y + uy * r * 1.2 * sl); g.lineTo(x + ux * r * 1.45 - uy * r * .45, y + uy * r * .8 + ux * r * .3); g.lineTo(x + ux * r * 1.45 + uy * r * .45, y + uy * r * .8 - ux * r * .3); g.fill();
       }
       // jogadores em pé (de trás para a frente); a bola entra na ordem certa de profundidade
-      M.sprNovos = 0;
+      M.sprNovos = 0; M.sprT0 = agora();
+      /* 14.3: ms por quadro para desenhar bonecos novos = o tempo que sobra do quadro (meta de FPS menos o custo
+         medido do resto do desenho). Usa 60% da folga: celular rápido até 6 ms (o cache enche em poucos segundos); lento, pelo menos 1,2. */
+      { const per = 1000 / (M.cap || 60), livre = per * .8 - (M.baseW || 8), cut = M.state === 'entrada' || M.state === 'ko';
+        // nos primeiros ~2,5 s (cache vazio: fundo da tela inicial abrindo, partida que pulou a entrada) pelo menos 2,5 ms
+        const ini = (M.qDes = (M.qDes || 0) + 1) < 150;
+        M.sprOrc = M.paused ? 2 : cut ? clamp(livre + 4, 6, 14) : clamp(livre * .6, ini ? 2.5 : 1.2, 6); M.figQ0 = M.figMs || 0 }
       const by0 = toS(b.x, b.y)[1];
       let bolaFeita = false;
       ps.forEach(p => {
@@ -3081,7 +3132,9 @@
       });
       if (!bolaFeita) drawBola(g, dt);
       // nas cutscenes e na espera da saída de bola: até 3 ms por quadro (com a bola rolando, não: custaria FPS)
-      if (M.state === 'entrada' || M.state === 'ko') aquecer(3);
+      // 14.3: pré-desenho em todo quadro (também no fundo da tela inicial e com a bola rolando), com o tempo que sobrou
+      // do orçamento: nas cutscenes e na espera da saída até 8 ms, com a bola rolando no máximo ~1,5 ms
+      aquecer((M.sprOrc || 3) - (agora() - M.sprT0));
       desenhaSubs(g, dt, r);
       drawGols(g, 1);
       // barra de força do chute
@@ -3168,7 +3221,7 @@
         M.needDraw = false; const w0 = global.performance ? performance.now() : 0;
         const dD = M.lastDraw ? Math.min(.1, (ts - M.lastDraw) / 1000) : dtR;
         draw(M.paused ? 0 : dD); M.lastDraw = ts;
-        if (w0) M.work += ((performance.now() - w0) / 1000 - M.work) * .06;
+        if (w0) { const dw = performance.now() - w0; M.work += (dw / 1000 - M.work) * .06; const sb = dw - ((M.figMs || 0) - (M.figQ0 || 0)); M.baseW = M.baseW == null ? sb : M.baseW + (sb - M.baseW) * .1 }   // 14.3: custo do quadro sem os bonecos novos
         /* 13.2: se a memória de imagens dos bonecos lota e eles começam a travar (repetir a pose), passa a usar
            uma pose sim, outra não: metade das imagens, e as pernas continuam mexendo. */
         if (!M.demo && M.state !== 'entrada') {
