@@ -107,6 +107,13 @@ class PlayerActivity : ComponentActivity() {
     }
     private val saveFile by lazy { File(profileDir, "saves/$system/$gameKey.srm").also { it.parentFile?.mkdirs() } }
     private val stateFile by lazy { File(profileDir, "states/$system/$gameKey.state").also { it.parentFile?.mkdirs() } }
+    /** "Continuar de onde parou": estado gravado sozinho ao sair. */
+    private val resumeFile by lazy { File(profileDir, "resume/$system/$gameKey.state").also { it.parentFile?.mkdirs() } }
+    private var resumeEnabled = true
+    /** Só grava o "continuar" depois que a pergunta foi respondida (senão gravaria o começo do jogo por cima). */
+    @Volatile private var resumeReady = false
+    private var batterySaver = false
+    private var screenFilter = com.lucas.lpps3.extras.ScreenFilter.None
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -122,7 +129,14 @@ class PlayerActivity : ComponentActivity() {
             deadzone = inputSettings.deadzone.first()
             eightWay = analogStore.eightWay.first()
             logAnalog()
-            fastForward = FastForward(settingsStore.settings.first().fastForwardSpeed)
+            val settings = settingsStore.settings.first()
+            fastForward = FastForward(settings.fastForwardSpeed)
+            resumeEnabled = settings.resumePrompt
+            screenFilter = com.lucas.lpps3.extras.ScreenFilters.decode(settings.screenFilters)[system] ?: com.lucas.lpps3.extras.ScreenFilter.None
+            batterySaver = com.lucas.lpps3.extras.BatteryWatch.active(this@PlayerActivity, settings.batteryMode)
+            if (batterySaver) {
+                window.attributes = window.attributes.apply { screenBrightness = SAVER_BRIGHTNESS }
+            }
             val files = withContext(Dispatchers.IO) { prepareFiles() }
             files.onFailure { fail(it.message ?: "Não consegui abrir o jogo.") }.onSuccess { start(corePath.absolutePath, it) }
         }
@@ -141,8 +155,10 @@ class PlayerActivity : ComponentActivity() {
             saveRAMState = saveFile.takeIf { it.exists() }?.readBytes()
             // Opções do núcleo (ex.: DS com as telas lado a lado).
             variables = CoreCatalog.byId(coreId)?.variables.orEmpty().map { (k, v) -> Variable(k, v) }.toTypedArray()
-            shader = ShaderConfig.Default
-            preferLowLatencyAudio = true
+            shader = shaderFor(screenFilter)
+            // Economia de bateria: não redesenha quadros repetidos e usa o áudio comum (gasta menos).
+            skipDuplicateFrames = batterySaver
+            preferLowLatencyAudio = !batterySaver
             rumbleEventsEnabled = true
         }
         val view = GLRetroView(this, data)
@@ -152,7 +168,12 @@ class PlayerActivity : ComponentActivity() {
             view.getGLRetroErrors().collect { code -> fail(errorText(code)) }
         }
         lifecycleScope.launch {
-            view.getGLRetroEvents().collect { if (it is GLRetroView.GLRetroEvents.FrameRendered) emulationStarted = true }
+            view.getGLRetroEvents().collect {
+                if (it is GLRetroView.GLRetroEvents.FrameRendered && !emulationStarted) {
+                    emulationStarted = true
+                    onFirstFrame()
+                }
+            }
         }
         val menu = ComposeView(this).apply { setContent { com.lucas.lpps3.core.ui.theme.Lpps3Theme { MenuOverlay() } } }
         setContentView(
@@ -266,6 +287,15 @@ class PlayerActivity : ComponentActivity() {
             fastForwardJustToggled = false
             return true
         }
+        if (event.repeatCount == 0 && input.isScreenshotCombo(code, down)) {
+            screenshotJustTaken = true
+            takeScreenshot()
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_L1 && !down && screenshotJustTaken) {
+            screenshotJustTaken = false
+            return true
+        }
         if (code == KeyEvent.KEYCODE_BACK) return true
         view.sendKeyEvent(event.action, PlayerInput.forCore(code), 0)
         return true
@@ -304,7 +334,10 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- Menu --------------------------------------------------------------------------------
 
-    private val menuItems get() = listOf(
+    /** Pergunta "continuar de onde parou?" aberta (usa o mesmo menu da pausa). */
+    private var askingResume by mutableStateOf(false)
+
+    private val menuItems get() = if (askingResume) listOf("Continuar de onde parou", "Começar do início") else listOf(
         "Continuar",
         if (fastForwardOn) "Desligar avanço rápido" else "Ligar avanço rápido (Select + R1)",
         "🕹 ${analogMode.label} (trocar)",
@@ -312,6 +345,56 @@ class PlayerActivity : ComponentActivity() {
     )
 
     private var fastForwardJustToggled = false
+    private var screenshotJustTaken = false
+
+    /** Primeiro quadro: o jogo carregou. Se há um "continuar" salvo, pergunta. */
+    private fun onFirstFrame() {
+        if (resumeEnabled && resumeFile.exists() && resumeFile.length() > 0) {
+            askingResume = true
+            openMenu()
+        } else {
+            resumeReady = true
+        }
+    }
+
+    private fun answerResume(resume: Boolean) {
+        askingResume = false
+        resumeReady = true
+        closeMenu()
+        if (!resume) return
+        val ok = runCatching { retroView?.unserializeState(resumeFile.readBytes()) == true }.getOrDefault(false)
+        toast(if (ok) "Continuando de onde parou." else "Não consegui voltar de onde parou. Começando do início.")
+    }
+
+    private fun saveResume() {
+        val view = retroView ?: return
+        if (!resumeEnabled || !resumeReady || !emulationStarted) return
+        runCatching { view.serializeState() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { bytes ->
+            runCatching { resumeFile.writeBytes(bytes) }
+        }
+    }
+
+    /** Foto da tela do jogo (só a imagem do jogo, sem menus) para a Galeria e a categoria Fotos. */
+    private fun takeScreenshot() {
+        val view = retroView ?: return
+        if (view.width <= 0 || view.height <= 0) return
+        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val title = fileName.substringBeforeLast('.')
+        runCatching {
+            android.view.PixelCopy.request(view, bitmap, { result ->
+                if (result != android.view.PixelCopy.SUCCESS) {
+                    bitmap.recycle()
+                    toast("Não consegui tirar a foto.")
+                    return@request
+                }
+                lifecycleScope.launch {
+                    val ok = withContext(Dispatchers.IO) { com.lucas.lpps3.photos.PhotoStore.save(applicationContext, bitmap, title) }
+                    bitmap.recycle()
+                    Toast.makeText(this@PlayerActivity, if (ok) "📷 Foto salva em Fotos." else "Não consegui salvar a foto.", Toast.LENGTH_SHORT).show()
+                }
+            }, android.os.Handler(mainLooper))
+        }.onFailure { bitmap.recycle(); toast("Não consegui tirar a foto.") }
+    }
 
     private fun toggleFastForward() {
         val view = retroView ?: return
@@ -346,6 +429,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun onMenuKey(code: Int) {
+        if (askingResume && code in setOf(KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START)) {
+            answerResume(false)
+            return
+        }
         when (code) {
             KeyEvent.KEYCODE_DPAD_UP -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
             KeyEvent.KEYCODE_DPAD_DOWN -> menuIndex = (menuIndex + 1).coerceAtMost(menuItems.size - 1)
@@ -356,6 +443,10 @@ class PlayerActivity : ComponentActivity() {
 
     private fun choose(index: Int) {
         val view = retroView ?: return
+        if (askingResume) {
+            answerResume(index == 0)
+            return
+        }
         when (index) {
             0 -> closeMenu()
             1 -> {
@@ -381,7 +472,7 @@ class PlayerActivity : ComponentActivity() {
                 closeMenu()
             }
             5 -> { view.reset(); closeMenu() }
-            6 -> { saveSram(); finish() }
+            6 -> { saveSram(); saveResume(); finish() }
         }
     }
 
@@ -413,7 +504,7 @@ class PlayerActivity : ComponentActivity() {
                 Modifier.width(380.dp).padding(vertical = 12.dp).lpps3Panel().padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text("Jogo pausado", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 21.dp, bottom = 6.dp))
+                Text(if (askingResume) "Você parou no meio deste jogo" else "Jogo pausado", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 21.dp, bottom = 6.dp))
                 // Rola junto com o controle: o item escolhido nunca fica fora da tela.
                 com.lucas.lpps3.core.ui.components.FocusedMenuList(
                     menuItems, menuIndex, { i -> menuIndex = i; choose(i) }, Modifier.weight(1f, fill = false), fontSize = 18,
@@ -426,6 +517,8 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onPause() {
         saveSram()
+        // Saiu pelo Home, trocou de app ou apagou a tela: guarda o "continuar de onde parou".
+        saveResume()
         super.onPause()
     }
 
@@ -470,6 +563,15 @@ class PlayerActivity : ComponentActivity() {
         private const val EXTRA_SYSTEM = "system"
         private const val TRIGGER = 0.5f
         private const val MAIN_MARKER = ".lpps3-main"
+        private const val SAVER_BRIGHTNESS = 0.3f
+
+        fun shaderFor(filter: com.lucas.lpps3.extras.ScreenFilter): ShaderConfig = when (filter) {
+            com.lucas.lpps3.extras.ScreenFilter.None -> ShaderConfig.Default
+            com.lucas.lpps3.extras.ScreenFilter.Crt -> ShaderConfig.CRT
+            com.lucas.lpps3.extras.ScreenFilter.Lcd -> ShaderConfig.LCD
+            com.lucas.lpps3.extras.ScreenFilter.Sharp -> ShaderConfig.Sharp
+            com.lucas.lpps3.extras.ScreenFilter.Smooth -> ShaderConfig.CUT()
+        }
 
         fun intent(context: Context, gameUri: String, fileName: String, system: String, coreId: String): Intent =
             Intent(context, PlayerActivity::class.java)

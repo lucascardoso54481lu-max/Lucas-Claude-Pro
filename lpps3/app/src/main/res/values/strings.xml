@@ -32,6 +32,7 @@
     <string name="action_assistant">Assistente</string>
     <string name="action_voice">Falar com o assistente</string>
     <string name="action_favorite">Favoritar jogo</string>
+    <string name="action_sort">Trocar a ordem dos jogos</string>
     <string name="action_prev_category">Categoria anterior</string>
     <string name="action_next_category">Próxima categoria</string>
     <string name="action_up">Cima</string>

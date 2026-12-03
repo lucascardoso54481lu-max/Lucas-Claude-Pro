@@ -67,6 +67,8 @@ fun Lpps3Navigation(
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
     var askCity by remember { mutableStateOf(false) }
     var userName by remember { mutableStateOf<XmbRequest.UserName?>(null) }
+    var searchText by remember { mutableStateOf<XmbRequest.SearchText?>(null) }
+    var photo by remember { mutableStateOf<XmbRequest.OpenPhoto?>(null) }
     val profileList by viewModel.profiles.collectAsState()
     val currentUser by viewModel.currentProfile.collectAsState()
     // Depois da abertura: escolher quem joga, se houver mais de um usuário (espera a lista carregar).
@@ -124,6 +126,12 @@ fun Lpps3Navigation(
     val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.restoreBackup(it) { msg -> toast(msg) } }
     }
+    val exportSaves = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let { viewModel.exportSaves(it) { msg -> toast(msg) } }
+    }
+    val importSaves = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importSaves(it) { msg -> toast(msg) } }
+    }
 
     fun openPlayStore(pkg: String) {
         val market = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -167,7 +175,7 @@ fun Lpps3Navigation(
     // Segurar Select (ou L3) abre o assistente; Y/△ abre e já escuta. Aberto, o controle vai para ele.
     LaunchedEffect(Unit) {
         viewModel.actions.collect { a ->
-            if (screen != Screen.Xmb || guideNow != null || userName != null) return@collect
+            if (screen != Screen.Xmb || guideNow != null || userName != null || searchText != null || photo != null) return@collect
             when {
                 assistantOpen -> if (!(a == LauncherAction.Back && android.os.SystemClock.uptimeMillis() - assistantOpenedAt < 400)) assistantVm.onAction(a)
                 a == LauncherAction.Assistant -> assistantOpen = true
@@ -209,7 +217,7 @@ fun Lpps3Navigation(
         }
         Screen.Xmb -> Box(Modifier.fillMaxSize()) {
             XmbScreen(
-            acceptInput = !assistantOpen && analogGuide == null && userName == null,
+            acceptInput = !assistantOpen && analogGuide == null && userName == null && searchText == null && photo == null,
             viewModel = xmbViewModel,
             onRequest = { request ->
                 when (request) {
@@ -218,6 +226,8 @@ fun Lpps3Navigation(
                     XmbRequest.AskCity -> askCity = true
                     XmbRequest.OpenAssistant -> assistantOpen = true
                     is XmbRequest.UserName -> userName = request
+                    is XmbRequest.SearchText -> searchText = request
+                    is XmbRequest.OpenPhoto -> photo = request
                     is XmbRequest.Activate -> when {
                         request.item.kind == ItemKind.Game -> { assistantOpen = false; onLaunchGame(request.item) }
                         request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
@@ -234,6 +244,9 @@ fun Lpps3Navigation(
                         request.item.id == XmbCatalog.SETTINGS_SELF_UPDATE -> viewModel.selfUpdate { toast(it) }
                         request.item.id == XmbCatalog.SETTINGS_BACKUP ->
                             createBackup.launch("lpps3-backup-${java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())}.json")
+                        request.item.id == XmbCatalog.SETTINGS_SAVES_EXPORT ->
+                            exportSaves.launch("lpps3-saves-${java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())}.zip")
+                        request.item.id == XmbCatalog.SETTINGS_SAVES_IMPORT -> importSaves.launch(arrayOf("application/zip", "application/octet-stream"))
                         request.item.id == XmbCatalog.SETTINGS_RESTORE -> openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
                         request.item.id == XmbCatalog.SETTINGS_HOME -> runCatching {
                             context.startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -253,6 +266,19 @@ fun Lpps3Navigation(
                     if (name != null) xmbViewModel.onUserName(req.profileId, name)
                 }
             }
+            searchText?.let { req ->
+                com.lucas.lpps3.ui.users.UserNameScreen(
+                    "Buscar jogo",
+                    req.current,
+                    viewModel.actions,
+                    hint = "Parte do nome (D-pad e ✕/A; Start busca; ◯/B cancela)",
+                    sendLabel = "Buscar",
+                ) { q ->
+                    searchText = null
+                    xmbViewModel.onSearch(q)
+                }
+            }
+            photo?.let { p -> com.lucas.lpps3.photos.PhotoViewer(p.photos, p.index, viewModel.actions) { photo = null } }
             AssistantOrb(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
             if (assistantOpen) {
                 // Tocar fora do painel fecha o assistente.

@@ -19,7 +19,7 @@ import javax.inject.Inject
 /** Acesso da navegação às ações do controle e aos controles conectados. */
 @HiltViewModel
 class NavViewModel @Inject constructor(
-    @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     bus: InputBus,
     manager: GamepadManager,
     private val backup: BackupService,
@@ -68,4 +68,35 @@ class NavViewModel @Inject constructor(
     fun exportBackup(target: Uri, onDone: (String) -> Unit) = viewModelScope.launch { onDone(backup.export(target)) }
 
     fun restoreBackup(source: Uri, onDone: (String) -> Unit) = viewModelScope.launch { onDone(backup.restore(source)) }
+
+    /** Copia todos os saves (de todos os usuários) para um .zip escolhido (ex.: no Google Drive). */
+    fun exportSaves(target: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openOutputStream(target)?.use { com.lucas.lpps3.extras.SavesArchive.write(context.filesDir, it) } ?: -1
+            }.getOrDefault(-1)
+        }
+        onDone(
+            when {
+                n < 0 -> "Não consegui gravar o arquivo."
+                n == 0 -> "Ainda não há saves para copiar."
+                else -> "$n arquivos de save copiados."
+            },
+        )
+    }
+
+    fun importSaves(source: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(source)?.use { com.lucas.lpps3.extras.SavesArchive.restore(it, context.filesDir) } ?: -1
+            }.getOrDefault(-1)
+        }
+        onDone(
+            when {
+                n < 0 -> "Não consegui ler o arquivo."
+                n == 0 -> "Nenhum save neste arquivo."
+                else -> "$n arquivos de save restaurados."
+            },
+        )
+    }
 }

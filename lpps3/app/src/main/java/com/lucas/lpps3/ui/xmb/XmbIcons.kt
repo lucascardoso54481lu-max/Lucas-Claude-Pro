@@ -144,6 +144,14 @@ object XmbIcons {
         else -> Settings
     }
 
+    /** Moldura com montanha e sol: categoria Fotos. */
+    val Photos = filled("photos") {
+        rect(2.5f, 4.5f, 21.5f, 19.5f)
+        rect(4.5f, 6.5f, 19.5f, 17.5f)
+        moveTo(5.5f, 16.5f); lineTo(10f, 10.5f); lineTo(13f, 14f); lineTo(15f, 12f); lineTo(18.5f, 16.5f); close()
+        circle(16f, 9f, 1.4f)
+    }
+
     /** Disco de jogo (quando não há capa). */
     val Item = filled("item") {
         circle(12f, 12f, 10f)
@@ -174,6 +182,7 @@ object XmbIcons {
         CategoryId.Systems -> Systems
         CategoryId.Favorites -> Favorites
         CategoryId.Recent -> Recent
+        CategoryId.Photos -> Photos
         CategoryId.Settings -> Settings
         CategoryId.Exit -> Exit
     }

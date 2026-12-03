@@ -9,4 +9,6 @@ enum class LauncherAction {
     Voice,
     /** Favoritar / desfavoritar o jogo focado (X / □). */
     Favorite,
+    /** Troca a ordem da lista de jogos (R2). */
+    Sort,
 }

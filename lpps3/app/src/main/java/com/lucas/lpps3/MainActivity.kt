@@ -79,7 +79,10 @@ class MainActivity : ComponentActivity() {
             }
             val settings by settingsStore.settings.collectAsState(initial = null)
             LaunchedEffect(settings?.sounds) { settings?.let { soundPlayer.enabled = it.sounds } }
-            LaunchedEffect(settings?.music) { settings?.let { music.enabled = it.music } }
+            // Economia de bateria: ondas paradas, sem música e tela um pouco mais escura.
+            val saver = com.lucas.lpps3.extras.rememberBatterySaver(settings?.batteryMode)
+            LaunchedEffect(settings?.music, saver) { settings?.let { music.enabled = it.music && !saver } }
+            LaunchedEffect(saver) { applySaverBrightness(saver) }
             val timeColor = rememberTimeOfDayColor()
             val background = settings?.color?.let { WaveColors.fixed(it.name) } ?: timeColor
             Lpps3Theme {
@@ -90,7 +93,7 @@ class MainActivity : ComponentActivity() {
                     WaveBackground(
                         background,
                         speed = preview ?: settings?.waveSpeed ?: com.lucas.lpps3.core.ui.background.WaveClock.DEFAULT_SPEED,
-                        paused = preview == null && settings?.wavesPaused == true,
+                        paused = preview == null && (settings?.wavesPaused == true || saver),
                     )
                     Lpps3Navigation(
                         onExitConsole = { ExitConsole.exit(this@MainActivity) },
@@ -154,6 +157,16 @@ class MainActivity : ComponentActivity() {
                 LaunchOutcome.Ignored -> Unit
             }
         }
+    }
+
+    private fun applySaverBrightness(on: Boolean) {
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (on) SAVER_BRIGHTNESS else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    private companion object {
+        const val SAVER_BRIGHTNESS = 0.3f
     }
 
     private fun toast(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()

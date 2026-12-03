@@ -163,6 +163,8 @@ private fun ItemRow(
                         val key = item.iconKey
                         if (key != null && key.startsWith("avatar-")) {
                             Avatar(key.removePrefix("avatar-").toIntOrNull() ?: -1, ItemIconHalf * 2)
+                        } else if (key == "photo") {
+                            androidx.compose.foundation.Image(XmbIcons.Photos, contentDescription = null, modifier = Modifier.size(40.dp))
                         } else if (key == null) {
                             androidx.compose.foundation.Image(XmbIcons.Settings, contentDescription = null, modifier = Modifier.size(40.dp))
                         } else {

@@ -74,6 +74,18 @@ class SettingsStoreTest {
         assertEquals(true, SettingsStore(ds).settings.first().wavesPaused)
     }
 
+    @Test fun newOptionsPersist() = runTest(UnconfinedTestDispatcher()) {
+        val ds = store()
+        val d = SettingsStore(ds).settings.first()
+        assertEquals("Name", d.gameSort)
+        assertEquals("", d.screenFilters)
+        assertEquals("Off", d.batteryMode)
+        assertEquals(true, d.resumePrompt)
+        SettingsStore(ds).update { it.copy(gameSort = "MostPlayed", screenFilters = "SNES=Crt", batteryMode = "Auto", resumePrompt = false) }
+        val s = SettingsStore(ds).settings.first()
+        assertEquals(listOf("MostPlayed", "SNES=Crt", "Auto", "false"), listOf(s.gameSort, s.screenFilters, s.batteryMode, s.resumePrompt.toString()))
+    }
+
     @Test fun bootDefaults() = runTest(UnconfinedTestDispatcher()) {
         val s = SettingsStore(store()).settings.first()
         assertEquals(BootStyle.Full, s.bootStyle)

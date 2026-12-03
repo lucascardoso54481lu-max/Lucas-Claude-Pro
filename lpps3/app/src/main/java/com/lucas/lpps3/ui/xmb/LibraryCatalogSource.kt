@@ -21,6 +21,7 @@ import com.lucas.lpps3.feature.library.LibraryRepository
 import com.lucas.lpps3.feature.library.data.GameEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** A biblioteca real (Room + SAF) no formato da tela em cruz. */
@@ -32,8 +33,11 @@ class LibraryCatalogSource @Inject constructor(
     private val sessionStore: SessionStore,
     private val analog: AnalogSettingsStore,
     private val profiles: com.lucas.lpps3.core.profile.ProfileRegistry,
+    private val photoStore: com.lucas.lpps3.photos.PhotoStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : XmbCatalogSource {
+
+    private val ioScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     private val profileRows: Flow<List<ProfileRow>> = combine(profiles.profiles, profiles.current) { list, cur ->
         list.map { ProfileRow(it.id, it.name, it.avatar, current = it.id == cur) }
@@ -104,6 +108,10 @@ class LibraryCatalogSource @Inject constructor(
             deadzonePercent = (deadzone * 100).roundToInt(),
             gameModeDnd = s.gameModeDnd,
             fastForwardSpeed = s.fastForwardSpeed,
+            gameSort = s.gameSort,
+            screenFilters = s.screenFilters,
+            batteryMode = s.batteryMode,
+            resumePrompt = s.resumePrompt,
         )
     }
 
@@ -127,7 +135,7 @@ class LibraryCatalogSource @Inject constructor(
         )
     }
 
-    override val input: Flow<CatalogInput> = combine(baseInput, profileRows) { i, rows -> i.copy(profiles = rows) }
+    override val input: Flow<CatalogInput> = combine(baseInput, profileRows, photoStore.photos) { i, rows, photos -> i.copy(profiles = rows, photos = photos) }
 
 
     override suspend fun toggleFavorite(gameId: String) = repository.toggleFavorite(gameId)
@@ -139,7 +147,10 @@ class LibraryCatalogSource @Inject constructor(
     override suspend fun rescan(): String = runCatching { message(repository.rescan()) }.getOrElse { READ_ERROR }
 
 
-    override fun refresh() = repository.refreshFolderState()
+    override fun refresh() {
+        repository.refreshFolderState()
+        ioScope.launch { photoStore.refresh() }
+    }
 
     override suspend fun scanReport(): List<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val log = repository.lastScanLog() ?: return@withContext emptyList()
@@ -168,6 +179,16 @@ class LibraryCatalogSource @Inject constructor(
 
     override suspend fun applySetting(key: String, value: String) {
         val on = value == "on"
+        if (key.startsWith(XmbCatalog.FILTER_SYSTEM_PREFIX)) {
+            val sys = key.removePrefix(XmbCatalog.FILTER_SYSTEM_PREFIX)
+            val filter = com.lucas.lpps3.extras.ScreenFilter.entries.firstOrNull { it.name == value } ?: com.lucas.lpps3.extras.ScreenFilter.None
+            settingsStore.update { st ->
+                val map = com.lucas.lpps3.extras.ScreenFilters.decode(st.screenFilters).toMutableMap()
+                map[sys] = filter
+                st.copy(screenFilters = com.lucas.lpps3.extras.ScreenFilters.encode(map))
+            }
+            return
+        }
         if (key.startsWith(XmbCatalog.ANALOG_SYSTEM_PREFIX)) {
             analog.setSystem(key.removePrefix(XmbCatalog.ANALOG_SYSTEM_PREFIX), AnalogMode.entries.firstOrNull { it.name == value })
             return
@@ -195,6 +216,9 @@ class LibraryCatalogSource @Inject constructor(
             XmbCatalog.SETTINGS_DND -> settingsStore.update { it.copy(gameModeDnd = on) }
             XmbCatalog.SETTINGS_DEADZONE -> value.toIntOrNull()?.let { inputSettings.setDeadzone(it / 100f) }
             XmbCatalog.SETTINGS_FAST_FORWARD -> value.toIntOrNull()?.let { v -> settingsStore.update { it.copy(fastForwardSpeed = v) } }
+            XmbCatalog.SETTINGS_SORT -> settingsStore.update { it.copy(gameSort = value) }
+            XmbCatalog.SETTINGS_BATTERY -> settingsStore.update { it.copy(batteryMode = value) }
+            XmbCatalog.SETTINGS_RESUME -> settingsStore.update { it.copy(resumePrompt = on) }
         }
     }
 
@@ -225,5 +249,8 @@ class LibraryCatalogSource @Inject constructor(
         systemName = system.displayName,
         favorite = favorite,
         sortTitle = sortTitle,
+        playTimeMs = playTimeMs,
+        lastPlayedAt = lastPlayedAt,
+        addedAt = lastModified,
     )
 }

@@ -40,7 +40,14 @@ import kotlinx.coroutines.flow.Flow
 
 /** Digitar o nome do usuário pelo controle (D-pad + ✕; Start salva; ◯ cancela). */
 @Composable
-fun UserNameScreen(title: String, initial: String, actions: Flow<LauncherAction>, onDone: (String?) -> Unit) {
+fun UserNameScreen(
+    title: String,
+    initial: String,
+    actions: Flow<LauncherAction>,
+    hint: String = "Nome (D-pad e ✕/A; Start salva; ◯/B cancela)",
+    sendLabel: String = "Salvar",
+    onDone: (String?) -> Unit,
+) {
     val done by rememberUpdatedState(onDone)
     var k by remember { mutableStateOf(Keyboard(text = initial)) }
     fun press(key: String) { if (key == Keyboard.SEND) done(k.text.trim().ifEmpty { null }) else k = k.press(key) }
@@ -62,7 +69,7 @@ fun UserNameScreen(title: String, initial: String, actions: Flow<LauncherAction>
         Column(Modifier.widthIn(max = 640.dp).lpps3Panel().padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                (k.text.ifEmpty { "Nome (D-pad e ✕/A; Start salva; ◯/B cancela)" }) + if (k.text.isNotEmpty()) "▏" else "",
+                (k.text.ifEmpty { hint }) + if (k.text.isNotEmpty()) "▏" else "",
                 color = Color.White.copy(alpha = if (k.text.isEmpty()) 0.5f else 1f),
                 fontSize = 18.sp,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.3f)).padding(10.dp),
@@ -77,7 +84,7 @@ fun UserNameScreen(title: String, initial: String, actions: Flow<LauncherAction>
                                 .border(1.dp, Color.White.copy(alpha = if (focused) 0.9f else 0.15f), RoundedCornerShape(8.dp))
                                 .clickable { press(key) },
                             contentAlignment = Alignment.Center,
-                        ) { Text(if (key == Keyboard.SEND) "Salvar" else key, color = Color.White, fontSize = if (key.length > 1) 13.sp else 15.sp) }
+                        ) { Text(if (key == Keyboard.SEND) sendLabel else key, color = Color.White, fontSize = if (key.length > 1) 13.sp else 15.sp) }
                     }
                 }
             }

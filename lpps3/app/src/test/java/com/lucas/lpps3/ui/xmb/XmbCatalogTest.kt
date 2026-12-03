@@ -28,7 +28,7 @@ class XmbCatalogTest {
     }
 
     @Test fun allCategoriesInOrder() = assertEquals(
-        listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
+        listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Photos, CategoryId.Settings, CategoryId.Exit),
         XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).map { it.id },
     )
 
@@ -39,10 +39,10 @@ class XmbCatalogTest {
         )
         val users = XmbCatalog.build(input).first { it.id == CategoryId.Users }
         assertEquals("Usuários", users.title)
-        assertEquals(listOf("user-p0", "user-p1", XmbCatalog.USER_NEW), users.items.map { it.id })
-        assertEquals("Usuário atual · Start: opções", users.items[0].subtitle)
-        assertEquals("Trocar para este usuário", users.items[1].subtitle)
-        assertEquals(listOf("avatar-0", "avatar-3", "avatar-new"), users.items.map { it.iconKey })
+        assertEquals(listOf("user-p0", XmbCatalog.USER_STATS_PREFIX + "p0", "user-p1", XmbCatalog.USER_NEW), users.items.map { it.id })
+        assertEquals("Usuário atual · Ainda não jogou nada · Start: opções", users.items[0].subtitle)
+        assertEquals("Trocar para este usuário", users.items[2].subtitle)
+        assertEquals(listOf("avatar-0", "avatar-0", "avatar-3", "avatar-new"), users.items.map { it.iconKey })
     }
 
     @Test fun xmbStartsOnGamesEvenWithUsersFirst() {

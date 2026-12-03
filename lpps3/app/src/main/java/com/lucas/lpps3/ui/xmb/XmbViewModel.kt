@@ -31,6 +31,10 @@ sealed interface XmbRequest {
     data object OpenAssistant : XmbRequest
     /** Digitar o nome de um usuário novo ([profileId] null) ou renomear. */
     data class UserName(val profileId: String?, val current: String) : XmbRequest
+    /** Abrir o teclado da busca por nome. */
+    data class SearchText(val current: String) : XmbRequest
+    /** Mostrar uma foto em tela cheia ([index] na lista de fotos). */
+    data class OpenPhoto(val photos: List<PhotoRow>, val index: Int) : XmbRequest
 }
 
 @HiltViewModel
@@ -191,6 +195,8 @@ class XmbViewModel @Inject constructor(
                     effect.item.id.startsWith(XmbCatalog.GROUP_PREFIX) -> lastInput?.let { input ->
                         _state.value = _state.value.drillDown(SubList(effect.item.id, effect.item.title, XmbCatalog.groupItems(effect.item.id, input)))
                     }
+                    effect.item.id.startsWith(XmbCatalog.USER_STATS_PREFIX) -> openStats()
+                    effect.item.id.startsWith(XmbCatalog.PHOTO_PREFIX) -> openPhoto(effect.item.id.removePrefix(XmbCatalog.PHOTO_PREFIX))
                     effect.item.id == XmbCatalog.SETTINGS_EMULATORS -> openEmulatorSystems()
                     effect.item.id == XmbCatalog.SETTINGS_SCAN_LOG -> viewModelScope.launch { openScanReport() }
                     effect.item.id in CHOICE_SETTINGS -> openChoice(effect.item)
@@ -226,10 +232,16 @@ class XmbViewModel @Inject constructor(
                 }
             }
             XmbEffect.Search -> {
-                if (_state.value.visibleItems.isEmpty()) return
                 sounds.play(UiSound.Confirm)
-                val initial = _state.value.focusedItem?.let { initialOf(it.sortKey ?: it.title) } ?: 'A'
-                _overlay.value = Overlay.Letters(focused = Overlay.Letters.LETTERS.indexOf(initial).coerceAtLeast(0))
+                _requests.tryEmit(XmbRequest.SearchText(lastQuery))
+            }
+            XmbEffect.CycleSort -> {
+                val current = com.lucas.lpps3.extras.GameSort.entries.firstOrNull { it.name == lastInput?.settings?.gameSort }
+                    ?: com.lucas.lpps3.extras.GameSort.Name
+                val next = current.next()
+                sounds.play(UiSound.Confirm)
+                viewModelScope.launch { source.applySetting(XmbCatalog.SETTINGS_SORT, next.name) }
+                _requests.tryEmit(XmbRequest.Message("Ordem dos jogos: ${next.label}"))
             }
         }
     }
@@ -294,6 +306,12 @@ class XmbViewModel @Inject constructor(
                     }
                     return
                 }
+                if (result.key == XmbCatalog.SETTINGS_FILTERS) {
+                    openFilterFor(result.value)
+                    return
+                }
+                // Painéis só de leitura: escolher uma linha só fecha.
+                if (result.key == XmbCatalog.SETTINGS_SCAN_LOG || result.key.startsWith(XmbCatalog.USER_STATS_PREFIX)) return
                 if (result.key == XmbCatalog.SETTINGS_ANALOG_SYSTEM) {
                     viewModelScope.launch { openAnalogFor(result.value) }
                     return
@@ -333,6 +351,68 @@ class XmbViewModel @Inject constructor(
         val row = analogRows.firstOrNull { it.id == systemId } ?: return
         val entries = listOf(ChoiceEntry("auto", "Padrão do console (${row.defaultLabel})")) + XmbCatalog.analogChoices.drop(1)
         _overlay.value = Overlay.choice(XmbCatalog.ANALOG_SYSTEM_PREFIX + systemId, "Analógico: ${row.name}", entries, row.override ?: "auto")
+    }
+
+    private var lastQuery = ""
+
+    /** Texto digitado na busca: abre a lista com os jogos achados. */
+    fun onSearch(query: String?) {
+        val q = query?.trim().orEmpty()
+        if (q.isEmpty()) return
+        lastQuery = q
+        val input = lastInput ?: return
+        val found = XmbCatalog.search(input, q)
+        if (found.isEmpty()) {
+            _requests.tryEmit(XmbRequest.Message("Nenhum jogo com \"$q\"."))
+            return
+        }
+        // A busca mostra os resultados dentro da categoria Jogos.
+        val games = _state.value.categories.indexOfFirst { it.id == CategoryId.Games }.coerceAtLeast(0)
+        _state.value = _state.value.drillUp().selectCategory(games).drillDown(SubList(XmbCatalog.SEARCH_PARENT, "Busca: $q", found))
+        sounds.play(UiSound.Confirm)
+    }
+
+    private fun openStats() {
+        val input = lastInput ?: return
+        val me = input.profiles.firstOrNull { it.current }
+        val name = me?.name ?: "Jogador 1"
+        val stats = input.games.map { com.lucas.lpps3.extras.StatGame(it.title, it.systemName, it.playTimeMs, it.lastPlayedAt, it.addedAt) }
+        _overlay.value = Overlay.choice(
+            XmbCatalog.USER_STATS_PREFIX + (me?.id ?: "p0"),
+            "Estatísticas",
+            com.lucas.lpps3.extras.Stats.lines(name, stats).map { ChoiceEntry("", it) },
+            null,
+        )
+    }
+
+    private fun openPhoto(uri: String) {
+        val photos = lastInput?.photos.orEmpty()
+        if (uri.isEmpty() || photos.isEmpty()) {
+            _requests.tryEmit(XmbRequest.Message("No jogo, aperte Select + L1 para tirar uma foto da tela."))
+            return
+        }
+        _requests.tryEmit(XmbRequest.OpenPhoto(photos, photos.indexOfFirst { it.uri == uri }.coerceAtLeast(0)))
+    }
+
+    /** Lista de consoles com o filtro atual; escolher um abre os filtros daquele console. */
+    private fun openFilterSystems() {
+        val s = lastInput?.settings ?: SettingsSummary()
+        val map = com.lucas.lpps3.extras.ScreenFilters.decode(s.screenFilters)
+        _overlay.value = Overlay.choice(
+            XmbCatalog.SETTINGS_FILTERS,
+            "Filtro de tela por console",
+            com.lucas.lpps3.feature.library.domain.GameSystem.entries.map { sys ->
+                ChoiceEntry(sys.name, "${sys.displayName}: ${(map[sys.name] ?: com.lucas.lpps3.extras.ScreenFilter.None).label}")
+            },
+            null,
+        )
+    }
+
+    private fun openFilterFor(systemId: String) {
+        val s = lastInput?.settings ?: SettingsSummary()
+        val current = com.lucas.lpps3.extras.ScreenFilters.decode(s.screenFilters)[systemId] ?: com.lucas.lpps3.extras.ScreenFilter.None
+        val name = com.lucas.lpps3.feature.library.domain.GameSystem.entries.firstOrNull { it.name == systemId }?.displayName ?: systemId
+        _overlay.value = Overlay.choice(XmbCatalog.FILTER_SYSTEM_PREFIX + systemId, "Filtro: $name", XmbCatalog.filterChoices, current.name)
     }
 
     private fun openUserActions(item: XmbItem) {
@@ -415,6 +495,10 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_DND -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.gameModeDnd))
             XmbCatalog.SETTINGS_DEADZONE -> Overlay.choice(item.id, item.title, XmbCatalog.deadzoneChoices, s.deadzonePercent.toString())
             XmbCatalog.SETTINGS_FAST_FORWARD -> Overlay.choice(item.id, item.title, XmbCatalog.fastForwardChoices, s.fastForwardSpeed.toString())
+            XmbCatalog.SETTINGS_SORT -> Overlay.choice(item.id, item.title, XmbCatalog.sortChoices, s.gameSort)
+            XmbCatalog.SETTINGS_BATTERY -> Overlay.choice(item.id, item.title, XmbCatalog.batteryChoices, s.batteryMode)
+            XmbCatalog.SETTINGS_RESUME -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.resumePrompt))
+            XmbCatalog.SETTINGS_FILTERS -> { openFilterSystems(); return }
             else -> return
         }
     }
@@ -448,10 +532,12 @@ class XmbViewModel @Inject constructor(
         val CHOICE_SETTINGS = setOf(
             XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
+            XmbCatalog.SETTINGS_SORT, XmbCatalog.SETTINGS_BATTERY, XmbCatalog.SETTINGS_RESUME, XmbCatalog.SETTINGS_FILTERS,
         )
     }
 
-    private fun applyInput(input: CatalogInput) {
+    private fun applyInput(raw: CatalogInput) {
+        val input = XmbCatalog.sorted(raw)
         lastInput = input
         if (input.folder == FolderStatus.PermissionLost && lastFolder != FolderStatus.PermissionLost) {
             _requests.tryEmit(XmbRequest.Message("Perdi o acesso à pasta de ROMs. Escolha a pasta de novo em Configurações."))
@@ -479,6 +565,10 @@ class XmbViewModel @Inject constructor(
         val sub = current.subList?.let { s ->
             // Grupo de Configurações aberto: mostra os valores novos (ex.: depois de trocar uma opção).
             if (s.parentItemId.startsWith(XmbCatalog.GROUP_PREFIX)) return@let s.copy(items = XmbCatalog.groupItems(s.parentItemId, input))
+            if (s.parentItemId == XmbCatalog.SEARCH_PARENT) {
+                val items = XmbCatalog.search(input, lastQuery)
+                return@let if (items.isEmpty()) null else s.copy(items = items, focused = s.focused.coerceAtMost(items.size - 1))
+            }
             if (!s.parentItemId.startsWith(XmbCatalog.SYSTEM_PREFIX)) return@let s
             val systemId = s.parentItemId.removePrefix(XmbCatalog.SYSTEM_PREFIX)
             val items = input.games.filter { it.systemId == systemId }.map(XmbCatalog::gameItem)

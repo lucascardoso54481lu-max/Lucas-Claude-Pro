@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.lucas.lpps3"
-        versionCode = 33
-        versionName = "1.1.0"
+        versionCode = 34
+        versionName = "1.2.0"
         // Só ARM 64 (o Mi 9T Pro e os núcleos dos emuladores): o APK não leva bibliotecas de outros processadores.
         ndk { abiFilters += "arm64-v8a" }
     }

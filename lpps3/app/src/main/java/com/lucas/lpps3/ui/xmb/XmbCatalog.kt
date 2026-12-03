@@ -11,6 +11,10 @@ data class CatalogGame(
     val systemName: String,
     val favorite: Boolean,
     val sortTitle: String = title.lowercase(),
+    val playTimeMs: Long = 0,
+    val lastPlayedAt: Long? = null,
+    /** Quando o arquivo entrou na pasta (para "Adicionados por último"). */
+    val addedAt: Long = 0,
 )
 
 /** Emulador atual de um sistema (para a lista em Configurações). */
@@ -41,6 +45,13 @@ data class SettingsSummary(
     val deadzonePercent: Int = 25,
     val gameModeDnd: Boolean = false,
     val fastForwardSpeed: Int = 2,
+    /** Nome de GameSort. */
+    val gameSort: String = "Name",
+    /** Filtros por console, "SNES=Crt;NDS=Lcd". */
+    val screenFilters: String = "",
+    /** Nome de BatteryMode. */
+    val batteryMode: String = "Off",
+    val resumePrompt: Boolean = true,
 )
 
 data class CatalogInput(
@@ -51,7 +62,12 @@ data class CatalogInput(
     val settings: SettingsSummary = SettingsSummary(),
     /** Perfis de usuário (vazio = só o primeiro). */
     val profiles: List<ProfileRow> = emptyList(),
+    /** Fotos tiradas nos jogos (mais nova primeiro). */
+    val photos: List<PhotoRow> = emptyList(),
 )
+
+/** Uma foto da categoria Fotos. */
+data class PhotoRow(val uri: String, val title: String, val takenAt: Long)
 
 /** Um perfil na categoria Usuários. [avatar] = 0..7. */
 data class ProfileRow(val id: String, val name: String, val avatar: Int, val current: Boolean)
@@ -91,6 +107,16 @@ object XmbCatalog {
     const val SETTINGS_RESTORE = "settings-restore"
     const val SETTINGS_CONTROLLER_TEST = "settings-controller-test"
     const val SETTINGS_REMAP = "settings-remap"
+    const val SETTINGS_SORT = "settings-sort"
+    const val SETTINGS_FILTERS = "settings-filters"
+    const val FILTER_SYSTEM_PREFIX = "filter-sys:"
+    const val SETTINGS_BATTERY = "settings-battery"
+    const val SETTINGS_RESUME = "settings-resume"
+    const val SETTINGS_SAVES_EXPORT = "settings-saves-export"
+    const val SETTINGS_SAVES_IMPORT = "settings-saves-import"
+    const val USER_STATS_PREFIX = "user-stats:"
+    const val PHOTO_PREFIX = "photo:"
+    const val SEARCH_PARENT = "search"
     const val EXIT_CONSOLE = "exit-console"
     const val SYSTEM_PREFIX = "sys-"
     const val USER_PREFIX = "user-"
@@ -101,14 +127,17 @@ object XmbCatalog {
 
     private fun users(input: CatalogInput): List<XmbItem> {
         val rows = input.profiles.ifEmpty { listOf(ProfileRow("p0", "Jogador 1", 0, current = true)) }
-        return rows.map { p ->
-            XmbItem(
+        val stats = input.games.map { com.lucas.lpps3.extras.StatGame(it.title, it.systemName, it.playTimeMs, it.lastPlayedAt, it.addedAt) }
+        return rows.flatMap { p ->
+            val item = XmbItem(
                 USER_PREFIX + p.id,
                 p.name,
-                if (p.current) "Usuário atual · Start: opções" else "Trocar para este usuário",
+                if (p.current) "Usuário atual · ${com.lucas.lpps3.extras.Stats.subtitle(stats)} · Start: opções" else "Trocar para este usuário",
                 kind = ItemKind.Setting,
                 iconKey = "avatar-${p.avatar}",
             )
+            if (!p.current) listOf(item)
+            else listOf(item, XmbItem(USER_STATS_PREFIX + p.id, "Estatísticas de ${p.name}", "Tempo jogado e os jogos mais jogados", kind = ItemKind.Setting, iconKey = "avatar-${p.avatar}"))
         } + XmbItem(USER_NEW, "Criar novo usuário", "Cada usuário tem favoritos, saves e configurações próprios", kind = ItemKind.Setting, iconKey = "avatar-new")
     }
 
@@ -122,23 +151,24 @@ object XmbCatalog {
 
     private val groups = listOf(
         Group(
-            "system", "Configurações do Sistema", "Pastas de jogos, capas, atualização, backup e permissões",
+            "system", "Configurações do Sistema", "Pastas de jogos, atualização, backup, saves e bateria",
             listOf(
                 SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG,
                 SETTINGS_SELF_UPDATE, SETTINGS_HOME, SETTINGS_MIUI, SETTINGS_BACKUP, SETTINGS_RESTORE,
+                SETTINGS_SAVES_EXPORT, SETTINGS_SAVES_IMPORT, SETTINGS_BATTERY,
             ),
         ),
         Group(
-            "theme", "Configurações de Tema", "Cor, ondas, abertura, sons e música",
-            listOf(SETTINGS_COLOR, SETTINGS_WAVE_SPEED, SETTINGS_WAVE_PAUSE, SETTINGS_BOOT, SETTINGS_BOOT_VOLUME, SETTINGS_PRESS_ANY, SETTINGS_SOUNDS, SETTINGS_MUSIC),
+            "theme", "Configurações de Tema", "Cor, ondas, abertura, sons, música e ordem dos jogos",
+            listOf(SETTINGS_SORT, SETTINGS_COLOR, SETTINGS_WAVE_SPEED, SETTINGS_WAVE_PAUSE, SETTINGS_BOOT, SETTINGS_BOOT_VOLUME, SETTINGS_PRESS_ANY, SETTINGS_SOUNDS, SETTINGS_MUSIC),
         ),
         Group(
             "controller", "Configurações de Controle", "Analógico, zona morta, teste e botões",
             listOf(SETTINGS_ANALOG, SETTINGS_ANALOG_SYSTEM, SETTINGS_ANALOG_DIAGONALS, SETTINGS_DEADZONE, SETTINGS_CONTROLLER_TEST, SETTINGS_REMAP),
         ),
         Group(
-            "game", "Configurações de Jogo", "Emuladores, avanço rápido e modo jogo",
-            listOf(SETTINGS_MANAGER, SETTINGS_FAST_FORWARD, SETTINGS_DND),
+            "game", "Configurações de Jogo", "Emuladores, filtros de tela, continuar de onde parou e modo jogo",
+            listOf(SETTINGS_MANAGER, SETTINGS_FILTERS, SETTINGS_RESUME, SETTINGS_FAST_FORWARD, SETTINGS_DND),
         ),
         Group("clock", "Data, Hora e Clima", "Clima na barra e data do celular", listOf(SETTINGS_WEATHER, SETTINGS_DATE_TIME)),
     )
@@ -173,6 +203,7 @@ object XmbCatalog {
             XmbCategory(CategoryId.Systems, "Sistemas", systems),
             XmbCategory(CategoryId.Favorites, "Favoritos", input.favorites.map(::gameItem)),
             XmbCategory(CategoryId.Recent, "Recentes", input.recent.map(::gameItem)),
+            XmbCategory(CategoryId.Photos, "Fotos", photos(input.photos)),
             XmbCategory(CategoryId.Settings, "Configurações", groupHeaders()),
             XmbCategory(
                 CategoryId.Exit,
@@ -181,6 +212,23 @@ object XmbCatalog {
             ),
         )
     }
+
+    private fun photos(list: List<PhotoRow>): List<XmbItem> =
+        if (list.isEmpty()) listOf(XmbItem(PHOTO_PREFIX, "Nenhuma foto ainda", "No jogo: Select + L1 tira uma foto da tela", kind = ItemKind.Setting))
+        else list.map { XmbItem(PHOTO_PREFIX + it.uri, it.title, photoDate(it.takenAt), kind = ItemKind.Setting, iconKey = "photo") }
+
+    private fun photoDate(at: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale("pt", "BR")).format(java.util.Date(at))
+
+    /** Aplica a ordem escolhida em Jogos e Favoritos (Recentes fica por data). */
+    fun sorted(input: CatalogInput): CatalogInput {
+        val sort = com.lucas.lpps3.extras.GameSort.entries.firstOrNull { it.name == input.settings.gameSort } ?: com.lucas.lpps3.extras.GameSort.Name
+        fun List<CatalogGame>.s() = sort.apply(this, { it.sortTitle }, { it.playTimeMs }, { it.addedAt })
+        return input.copy(games = input.games.s(), favorites = input.favorites.s())
+    }
+
+    /** Resultado da busca por texto. */
+    fun search(input: CatalogInput, query: String): List<XmbItem> =
+        input.games.filter { com.lucas.lpps3.extras.Search.matches(it.title, query) || com.lucas.lpps3.extras.Search.matches(it.fileName, query) }.map(::gameItem)
 
     fun emulatorSystems(infos: List<SystemEmulatorInfo>): List<XmbItem> = infos.map {
         XmbItem(
@@ -261,6 +309,12 @@ object XmbCatalog {
         XmbItem(SETTINGS_MIUI, "Assistente da MIUI", "Permissões para a launcher funcionar bem", kind = ItemKind.Setting),
         XmbItem(SETTINGS_BACKUP, "Fazer backup", "Salva favoritos, tempo jogado e configurações", kind = ItemKind.Setting),
         XmbItem(SETTINGS_RESTORE, "Restaurar backup", "Volta um backup salvo", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SAVES_EXPORT, "Copiar saves", "Guarda todos os saves num arquivo (ex.: no Google Drive)", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SAVES_IMPORT, "Restaurar saves", "Volta os saves de um arquivo copiado antes", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_BATTERY, "Economia de bateria", batteryChoices.firstOrNull { it.value == s.batteryMode }?.label ?: "Desligada", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_SORT, "Ordem da lista de jogos", sortChoices.firstOrNull { it.value == s.gameSort }?.label + " · R2 troca", kind = ItemKind.Setting),
+        XmbItem(SETTINGS_FILTERS, "Filtro de tela por console", filterSummary(s.screenFilters), kind = ItemKind.Setting),
+        XmbItem(SETTINGS_RESUME, "Continuar de onde parou", if (s.resumePrompt) "Ligado: pergunta ao abrir o jogo" else "Desligado", kind = ItemKind.Setting),
         XmbItem(SETTINGS_SELF_UPDATE, "Atualizar LPPS3", "Procura a versão nova e atualiza sem perder nada", kind = ItemKind.Setting),
         XmbItem(SETTINGS_DATE_TIME, "Data e hora do celular", "Abre o ajuste de data e hora do Android", kind = ItemKind.Setting),
     )
@@ -285,5 +339,14 @@ object XmbCatalog {
     val diagonalChoices = listOf(ChoiceEntry("8", "8 direções (com diagonais)"), ChoiceEntry("4", "4 direções"))
     val bootChoices = listOf(ChoiceEntry("Full", "Completa (~6 s)"), ChoiceEntry("Short", "Curta (~2 s)"), ChoiceEntry("Off", "Desligada"))
     val bootVolumeChoices = listOf(0, 25, 50, 70, 100).map { ChoiceEntry(it.toString(), "$it%") }
+    val sortChoices = com.lucas.lpps3.extras.GameSort.entries.map { ChoiceEntry(it.name, it.label) }
+    val batteryChoices = com.lucas.lpps3.extras.BatteryMode.entries.map { ChoiceEntry(it.name, it.label) }
+    val filterChoices = com.lucas.lpps3.extras.ScreenFilter.entries.map { ChoiceEntry(it.name, it.label) }
+
+    private fun filterSummary(encoded: String): String {
+        val map = com.lucas.lpps3.extras.ScreenFilters.decode(encoded).filterValues { it != com.lucas.lpps3.extras.ScreenFilter.None }
+        return if (map.isEmpty()) "Normal em todos · só no motor embutido" else map.entries.joinToString(", ") { "${it.key}: ${it.value.label}" }
+    }
+
     val fastForwardChoices = listOf(2, 3, 4).map { ChoiceEntry(it.toString(), "${it}x") }
 }

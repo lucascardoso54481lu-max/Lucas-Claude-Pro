@@ -43,7 +43,7 @@ class XmbViewModelTest {
 
     @Test fun sampleData_hasAllCategoriesInOrder() {
         assertEquals(
-            listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Settings, CategoryId.Exit),
+            listOf(CategoryId.Users, CategoryId.Games, CategoryId.Systems, CategoryId.Favorites, CategoryId.Recent, CategoryId.Photos, CategoryId.Settings, CategoryId.Exit),
             SampleData.categories().map { it.id },
         )
     }
@@ -85,14 +85,27 @@ class XmbViewModelTest {
         assertEquals(null, vm.overlay.value)
     }
 
-    @Test fun searchOverlay_jumpsToLetter() {
+    @Test fun search_opensKeyboard_thenShowsResults() = runTest {
         val vm = vm()
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
         vm.onAction(LauncherAction.Search)
-        val letters = vm.overlay.value as Overlay.Letters
-        repeat(Overlay.Letters.LETTERS.indexOf('M') - letters.focused) { vm.onAction(LauncherAction.Right) }
-        vm.onAction(LauncherAction.Confirm)
-        assertEquals(null, vm.overlay.value)
-        assertEquals('M', initialOf(vm.state.value.focusedItem!!.title))
+        assertEquals(XmbRequest.SearchText(""), requests.last())
+        vm.onSearch("missao neon")
+        val sub = vm.state.value.subList!!
+        assertEquals(XmbCatalog.SEARCH_PARENT, sub.parentItemId)
+        assertEquals(listOf("Missão Neon"), sub.items.map { it.title })
+        assertEquals(CategoryId.Games, vm.state.value.currentCategory?.id)
+        vm.onSearch("zzzz")
+        assertTrue(requests.last() is XmbRequest.Message)
+    }
+
+    @Test fun sortButton_requestsNextOrder() = runTest {
+        val vm = vm()
+        val requests = mutableListOf<XmbRequest>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.requests.toList(requests) }
+        vm.onAction(LauncherAction.Sort)
+        assertEquals(XmbRequest.Message("Ordem dos jogos: Mais jogados"), requests.last())
     }
 
     // Revisão da etapa 4, item 5: perder o acesso à pasta avisa uma vez.

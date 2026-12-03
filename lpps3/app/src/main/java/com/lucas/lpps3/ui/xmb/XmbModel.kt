@@ -2,7 +2,7 @@ package com.lucas.lpps3.ui.xmb
 
 import com.lucas.lpps3.core.input.model.LauncherAction
 
-enum class CategoryId { Users, Games, Systems, Favorites, Recent, Settings, Exit }
+enum class CategoryId { Users, Games, Systems, Favorites, Recent, Photos, Settings, Exit }
 
 enum class ItemKind { Game, System, Setting, Action }
 
@@ -33,6 +33,7 @@ sealed interface XmbEffect {
     /** ◯/B no nível principal: abrir o assistente. */
     data object OpenAssistant : XmbEffect
     data class ToggleFavorite(val item: XmbItem) : XmbEffect
+    data object CycleSort : XmbEffect
 }
 
 data class XmbResult(val state: XmbState, val effect: XmbEffect?)
@@ -91,6 +92,7 @@ fun XmbState.reduce(action: LauncherAction): XmbResult = when (action) {
         focusedItem?.takeIf { it.kind == ItemKind.Game || it.id.startsWith(XmbCatalog.USER_PREFIX + "p") }?.let { XmbEffect.Options(it) },
     )
     LauncherAction.Search -> XmbResult(this, XmbEffect.Search)
+    LauncherAction.Sort -> XmbResult(this, XmbEffect.CycleSort)
     // Abrir o assistente é com a navegação (fica por cima da XMB).
     LauncherAction.Assistant, LauncherAction.Voice -> XmbResult(this, null)
 }

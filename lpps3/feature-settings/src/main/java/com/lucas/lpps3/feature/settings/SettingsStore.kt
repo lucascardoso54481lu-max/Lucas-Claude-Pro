@@ -37,6 +37,14 @@ data class Settings(
     /** Velocidade das ondas do fundo (0,25x a 2,0x). */
     val waveSpeed: Float = 1.3f,
     val wavesPaused: Boolean = false,
+    /** Ordem da lista de jogos: Name, MostPlayed ou Newest. */
+    val gameSort: String = "Name",
+    /** Filtro de tela por console ("SNES=Crt;NDS=Lcd"). */
+    val screenFilters: String = "",
+    /** Economia de bateria: Off, Auto ou Always. */
+    val batteryMode: String = "Off",
+    /** Perguntar "continuar de onde parou?" ao abrir um jogo no motor embutido. */
+    val resumePrompt: Boolean = true,
     val gameModeDnd: Boolean = false,
     /** Velocidade do avanço rápido no motor embutido (2x a 4x). */
     val fastForwardSpeed: Int = 2,
@@ -66,6 +74,10 @@ class SettingsStore(
     private val weatherCityKey = stringPreferencesKey("weather_city")
     private val waveSpeedKey = androidx.datastore.preferences.core.floatPreferencesKey("wave_speed")
     private val wavesPausedKey = booleanPreferencesKey("waves_paused")
+    private val gameSortKey = stringPreferencesKey("game_sort")
+    private val screenFiltersKey = stringPreferencesKey("screen_filters")
+    private val batteryModeKey = stringPreferencesKey("battery_mode")
+    private val resumePromptKey = booleanPreferencesKey("resume_prompt")
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
@@ -82,6 +94,10 @@ class SettingsStore(
         weatherCity = p[weatherCityKey] ?: "",
         waveSpeed = (p[waveSpeedKey] ?: 1.3f).coerceIn(0.25f, 2.0f),
         wavesPaused = p[wavesPausedKey] ?: false,
+        gameSort = p[gameSortKey] ?: "Name",
+        screenFilters = p[screenFiltersKey] ?: "",
+        batteryMode = p[batteryModeKey] ?: "Off",
+        resumePrompt = p[resumePromptKey] ?: true,
         gameModeDnd = p[dndKey] ?: false,
         fastForwardSpeed = (p[ffKey] ?: 2).coerceIn(2, 4),
     )
@@ -101,6 +117,10 @@ class SettingsStore(
             p[weatherCityKey] = next.weatherCity.trim()
             p[waveSpeedKey] = next.waveSpeed.coerceIn(0.25f, 2.0f)
             p[wavesPausedKey] = next.wavesPaused
+            p[gameSortKey] = next.gameSort
+            p[screenFiltersKey] = next.screenFilters
+            p[batteryModeKey] = next.batteryMode
+            p[resumePromptKey] = next.resumePrompt
             p[dndKey] = next.gameModeDnd
             p[ffKey] = next.fastForwardSpeed.coerceIn(2, 4)
         }

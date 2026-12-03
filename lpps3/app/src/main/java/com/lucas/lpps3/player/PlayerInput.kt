@@ -20,6 +20,10 @@ class PlayerInput {
     fun isFastForwardCombo(keyCode: Int, down: Boolean): Boolean =
         down && keyCode == KeyEvent.KEYCODE_BUTTON_R1 && KeyEvent.KEYCODE_BUTTON_SELECT in held
 
+    /** Select + L1 tira uma foto da tela (o L1 não vai para o núcleo). */
+    fun isScreenshotCombo(keyCode: Int, down: Boolean): Boolean =
+        down && keyCode == KeyEvent.KEYCODE_BUTTON_L1 && KeyEvent.KEYCODE_BUTTON_SELECT in held
+
     /** Botões apertados agora (para soltá-los no núcleo quando o menu abre). */
     fun held(): Set<Int> = held.toSet()
 
