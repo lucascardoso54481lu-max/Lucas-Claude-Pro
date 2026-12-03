@@ -664,7 +664,7 @@
       pose(p, 'mergulho', dur, lado * (p.t.side === 0 ? 1 : -1));
       p.mgS = lado;
       const d0 = Math.min(.09, dur * .16), t = Math.max(.12, (tv || dur * .5) - d0);
-      p.mg = { d: d0, t, T: t, vy: lado * clamp(desloc / t, 0, 9.5), vx: (p.t.side === 0 ? 1 : -1) * .5, alt: alt == null ? .3 : alt };
+      p.mg = { d: d0, t, T: t, vy: lado * clamp(desloc / t, 0, 9.5), vx: (p.t.side === 0 ? 1 : -1) * .15, alt: Math.max(.4, alt == null ? .3 : alt) };   // voo sempre visível (antes, em bola rasteira, ele mal saía do chão)
       return p.mg;
     }
     // 15.1: onde estão as mãos do goleiro, no mundo (no mergulho, esticadas para o lado do pulo)
@@ -1351,7 +1351,8 @@
       if (sh && sh.decided && sh.gk === p) {
         // 11.0: o goleiro só reage depois do tempo de reação dele
         if (sh.reac && M.t - sh.t0 < sh.reac) { p.tx = p.x; p.ty = p.y; p.run = .3; return }
-        if (!sh.reagiu && sh.dy == null) { sh.reagiu = true; if (gkReage(p, sh)) { p.tx = p.x; p.ty = p.y; p.run = 0; return } }
+        if (sh.dy == null && (!sh.reagiu || (sh.mgEm && M.t >= sh.mgEm))) { sh.reagiu = true; const rr = gkReage(p, sh); if (rr === true) { p.tx = p.x; p.ty = p.y; p.run = 0; return } }
+        if (sh.mgEm && M.t < sh.mgEm) { p.tx = p.x; p.ty = p.y + sh.mgLado * .5; p.run = .45; return }   // passinho para o lado do pulo
         p.tx = wx(T, .8); p.ty = sh.dy != null ? sh.dy : sh.save ? sh.cy : p.y + (sh.cy - p.y) * .35; p.run = 1.7; return;
       }
       if (M.treino && M.state === 'pen') { p.tx = wx(T, .3); p.ty = HW; p.run = .5; return }
@@ -2007,6 +2008,16 @@
         p.x += p.vx * dt; p.y += p.vy * dt;
         const v = hyp(p.vx, p.vy);
         if (v > .6 && !(deitado(p) && p.mgS)) { p.fx = p.vx / v; p.fy = p.vy / v }
+        /* 15.1: o goleiro fica de frente para a bola enquanto se posiciona (antes virava para onde andava e voltava para o
+           gol de costas para ela). Só vira de costas para correr atrás de uma bola que passou por ele. */
+        if (p.role === 'GOL' && b.owner !== p && !(deitado(p) && p.mgS)) {
+          const dx = b.x - p.x, dy = b.y - p.y, d = hyp(dx, dy);
+          // bola na frente dele (não passou por ele): sempre de frente para ela; recuando, anda de costas para o gol (até 5,5 m/s)
+          if (d > .4 && (fwd(p.t, b.x) > fwd(p.t, p.x) - .5 || dx * p.vx + dy * p.vy > 0)) {
+            p.fx = dx / d; p.fy = dy / d;
+            if (dx * p.vx + dy * p.vy < 0 && v > 5.5) { p.vx *= 5.5 / v; p.vy *= 5.5 / v }
+          }
+        }
         limita(p);
       });
     }
@@ -2328,7 +2339,12 @@
       sh.cyG = r.cy;
       const lat = r.cy - p.y, need = Math.abs(lat), braco = (p.st.env || 1.9) * .8;
       if (need < .8 || r.cy < GY1 - 1.1 || r.cy > GY2 + 1.1) return false;
-      let desloc = clamp(need - braco, 0, alcVoo(p, r.tl));
+      if (!sh.voo0) sh.voo0 = alcVoo(p, r.tl);   // alcance do voo medido na primeira leitura (esperar não encurta o pulo)
+      // bola ainda longe: firma os pés e espera; o pulo sai explosivo, ~0,4 s antes de a bola chegar (antes ele pulava
+      // na hora e voava devagar por quase 1 s)
+      if (r.tl > .5) { sh.mgEm = M.t + r.tl - .4; sh.mgLado = Math.sign(lat); return 'espera' }
+      sh.mgEm = 0;
+      let desloc = clamp(need - braco, 0, Math.max(sh.voo0, alcVoo(p, r.tl)) + (sh.save ? .4 : 0));
       if (!sh.save) desloc = Math.max(0, Math.min(desloc, need - braco - rnd(.4, .75)));
       const tv = Math.max(.14, r.tl);
       mergulha(p, lat, clamp(tv / .5, .42, .95), desloc, clamp(r.zl * .55, .06, 1), tv);
@@ -2940,18 +2956,16 @@
     /* 15.1: giro do corpo no mergulho, pela direção do pulo NA TELA. Antes o giro usava o lado no mundo: no celular em
        pé o goleiro de cima caía para o lado contrário ao da bola, e deitado (paisagem) ele "caía para trás". Agora a
        cabeça aponta para onde ele pula; pulo para a câmera ou para o fundo (paisagem): deita para a frente ou sobe. */
+    /* 15.1: giro do corpo no mergulho = direção do pulo NA TELA (a cabeça aponta para onde ele pula). Antes o giro usava o
+       lado do campo: no celular em pé o goleiro de cima caía para o lado contrário ao da bola. 15.1 (2ª): na tela deitada o
+       pulo era limitado e saía na diagonal ("transversal"); agora é o lado exato: para cima, sobe esticado e deita para
+       cima; para baixo, mergulha com a cabeça para baixo (é assim que um mergulho lateral aparece visto da arquibancada). */
     function giroMg(p) {
       const a = toS(p.x, p.y), ax = a[0], ay = a[1], c = toS(p.x, p.y + p.mgS), dx = c[0] - ax, dy = c[1] - ay;
       p._mgUp = Math.max(0, -dy / (hyp(dx, dy) || 1));   // quanto o pulo vai "para o fundo" da tela (sobe mais)
       let th = Math.atan2(dy, dx) + Math.PI / 2;
       th = Math.atan2(Math.sin(th), Math.cos(th));
-      const lim = 1.32, d = p.dir || 1;
-      if (Math.abs(th) > 2.5) th = lim * d;                 // para a câmera: deita para a frente, voando para baixo
-      else if (Math.abs(th) < .5) {                         // para o fundo: sobe esticado, inclinado para a frente, e cai deitado
-        const cai = p.poseSeq === 'mergulho' ? clamp(((1 - p.poseT / p.poseD) - .5) / .3, 0, 1) : 1;
-        th = (.5 + (lim - .5) * cai) * d;
-      }
-      else th = clamp(th, -lim, lim);
+      if (Math.abs(th) > 3.1) th = 3.1 * (p.dir || 1);
       return th;
     }
     function drawJogador(g, p, x, y, r, fr) {
@@ -2997,13 +3011,24 @@
       }
       const c = L0.c, w = c.width * sc, h = c.height * sc, foot = h - figPe(R) * sc;
       // 15.1: voo do mergulho (o corpo sai do chão; a sombra fica) e giro para o lado certo NA TELA
-      const giro = deitado(p) && p.mgS ? P.rot / 1.08 * giroMg(p) : P.rot ? P.rot * p.dir : p.lean ? p.dir * p.lean : 0;   // mergulho; carrinho e queda; corrida
-      const vo = p.voo > 0 ? p.voo * M.s * .9 * (1 + 1.6 * (p._mgUp || 0)) : 0, yb = y - vo;
+      let giro = P.rot ? P.rot * p.dir : p.lean ? p.dir * p.lean : 0, sy = 1;   // carrinho e queda; corrida
+      if (deitado(p) && p.mgS) {
+        /* mergulho: de lado na tela (celular em pé) o corpo gira para o lado do pulo. Pulo para a câmera (tela deitada):
+           o corpo "cai para frente da tela": achata e vira de cabeça para baixo, sem passar pela diagonal. Pulo para o
+           fundo: sobe esticado e, deitado, fica mais curto (longe da câmera). */
+        const th = giroMg(p), k = clamp(Math.abs(P.rot) / 1.08, 0, 1);
+        if (Math.abs(th) > 2.4) { giro = 0; sy = Math.cos(k * Math.PI); if (Math.abs(sy) < .06) sy = sy < 0 ? -.06 : .06 }
+        else if (Math.abs(th) < .7) { giro = th * k; sy = 1 - .5 * k }
+        else giro = th * k;
+        p._mgTh = th; p._mgK = k;
+      } else p._mgTh = null;
+      const vo = p.voo > 0 ? p.voo * M.s * .9 * (1 + 3.2 * (p._mgUp || 0)) : 0, yb = y - vo;
       g.save(); g.translate(x, yb);
       if (giro) g.rotate(giro);
+      if (sy !== 1) g.scale(1, sy);
       // 15.1: onde ficam as mãos nesta pose (na tela), para a bola ficar nelas de verdade
       if ((M.ball.owner === p && p.gkMao) || (gk && deitado(p))) {
-        const ux = u * sc * (p.dir < 0 ? -1 : 1) * (lk.wm || 1), uy = u * sc * (lk.hm || 1), gc = Math.cos(giro), gs = Math.sin(giro);
+        const ux = u * sc * (p.dir < 0 ? -1 : 1) * (lk.wm || 1), uy = u * sc * (lk.hm || 1) * sy, gc = Math.cos(giro), gs = Math.sin(giro);
         const hip = quadrilY(P), cl = Math.cos(P.lean), sl = Math.sin(P.lean);
         const mao = k => {
           const [a, cot] = P.a[k], sx = k ? .3 : -.3, ex = sx + Math.sin(a) * BR1, ey = -OMB + Math.cos(a) * BR1, hx = ex + Math.sin(a + cot) * BR2, hy = ey + Math.cos(a + cot) * BR2;
@@ -3228,6 +3253,11 @@
       ps.forEach(p => {
         const [x, y] = toS(p.x, p.y);
         g.moveTo(x + r * .8, y); g.ellipse(x, y, r * .8, r * .3, 0, 0, 6.2832);
+        // 15.1: goleiro no mergulho: sombra comprida no chão, na direção do corpo (mostra que ele está deitado no ar/no chão)
+        if (p._mgTh != null && deitado(p) && p._mgK > .2) {
+          const Lc = r * 2.6 * p._mgK, ux = Math.sin(p._mgTh), uy = -Math.cos(p._mgTh) * M._ty, cx = x + ux * Lc / 2, cy = y + uy * Lc / 2, rl = hyp(ux * Lc, uy * Lc) / 2;
+          g.moveTo(cx + rl, cy); g.ellipse(cx, cy, rl + r * .3, r * .32, Math.atan2(uy, ux), 0, 6.2832);
+        }
       });
       g.fill();
       drawFx(g, 0, true);   // poeira fica embaixo dos jogadores (só desenha; atualiza no fim)
@@ -3267,7 +3297,8 @@
         // três passadas (caminhada < trote < sprint), com folga para não ficar trocando
         const aL = p.amL === 1 ? (p.amp < .76 ? 0 : 1) : p.amL === 2 ? (p.amp > .6 ? 0 : 2) : (p.amp > .9 ? 1 : p.amp < .52 ? 2 : 0);
         p.amL = aL;
-        if (p.corre) p.anim += dt * v / (PASSADA[aL] * r / 10 / s * ((lookOf(p).hm) || 1)) * 6.2832;
+        // 15.1: andando de costas (goleiro recuando de frente para a bola) as pernas giram ao contrário
+        if (p.corre) p.anim += dt * v / (PASSADA[aL] * r / 10 / s * ((lookOf(p).hm) || 1)) * 6.2832 * (p.vx * p.fx + p.vy * p.fy < -.3 * v ? -1 : 1);
         const lv = p.corre && !(p.slide > 0) && !(p.stun > 0) ? Math.min(1, v / 8) * .14 : 0;
         p.lean = (p.lean || 0) + (lv - (p.lean || 0)) * Math.min(1, dt * 8);
         const [x, y0] = toS(p.x, p.y);

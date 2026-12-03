@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, Beta 14.3 = 42, Beta 15.0 = 43, Beta 15.1 = 44, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, Beta 14.3 = 42, Beta 15.0 = 43, Beta 15.1 = 44, Beta 15.2 = 45, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 
@@ -67,3 +67,4 @@ Cada pose do corpo é desenhada uma vez num canvas e guardada (`M.spr`, chave `c
 - **Envergadura**: `st.alt`/`st.env` em `stOf` (altura fixa por nome, 1,82–1,97 m). Entra no alcance do mergulho, na saída nos pés (`abafa`) e no chute colocado.
 - **1 contra 1** (`abafa`): o goleiro encurta até a bola e se joga; o resultado depende de qualidade, envergadura, drible e bola solta do pé. Errou: fica no chão.
 - **Chute colocado** (`chuteColocado`): `input.colocado` (CHUTE arrastado para a esquerda, tecla U, botão `col` do controle, padrão R1). Menos força, mais precisão, `b.spin` em arco; a direção de saída é achada com `simula` para a curva terminar no canto.
+- **15.2**: goleiro sempre de frente para a bola (`fx` aponta para ela enquanto ela não passou por ele; recuo até 5,5 m/s com a passada ao contrário). Mergulho na tela deitada reto para o lado: para a câmera, `scale(1, cos)` (achata e vira de cabeça para baixo, sem diagonal); para o fundo, salta e encurta. O pulo espera até ~0,4 s antes da bola (`sh.mgEm`), com o alcance da primeira leitura (`sh.voo0`); voo mínimo de 0,4 m.
