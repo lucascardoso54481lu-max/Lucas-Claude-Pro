@@ -13,7 +13,7 @@ Quem já tem o jogo não pode perder o progresso. Toda versão nova:
 
 - mantém o pacote `com.lucas.soccerdraft27`;
 - é assinada com a **mesma chave** da Beta 7.2 em diante (a chave **não** fica no repositório);
-- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, Beta 14.3 = 42, Beta 15.0 = 43, ...);
+- sobe o `versionCode` (Beta 10.2 = 24, Beta 10.3 = 25, Beta 11.0 = 26, Beta 11.1 = 27, Beta 11.2 = 28, Beta 11.3 = 29, Beta 12.0 = 30, Beta 12.1 = 31, Beta 12.2 = 32, Beta 12.3 = 33, Beta 13.0 = 34 (saiu com o nome 12.4), Beta 13.1 = 36 (o 35 saiu como 12.5), Beta 13.2 = 37, Beta 13.3 = 38, Beta 14.0 = 39, Beta 14.1 = 40, Beta 14.2 = 41, Beta 14.3 = 42, Beta 15.0 = 43, Beta 15.1 = 44, ...);
 - não renomeia nem apaga os saves do aparelho (chaves `sd27_*` no armazenamento do WebView). Se o formato de um
   save mudar, o dado antigo é convertido para o novo.
 
@@ -58,3 +58,12 @@ Cada pose do corpo é desenhada uma vez num canvas e guardada (`M.spr`, chave `c
 - `blindaModo()` envolve `entrarManager/Carreira/Amistoso/Arena`: limpa `#mgr` antes e mostra aviso em caso de erro;
   erros ficam em `localStorage.sd27_erros` (Opções → Erros recentes).
 - Narração só em texto (`opts.narra`: 'texto' ou 'off'; o antigo 'voz' vale como texto).
+
+## Goleiro e chute colocado (15.1)
+
+- **Mergulho** (`campo.js`: `mergulha`, `gkReage`, `maosMundo`, `giroMg`): passado o tempo de reação, o goleiro simula o trajeto da bola (com curva) até a linha dele e decide entre o passo (agarra em pé) e o mergulho. O corpo voa de lado (`p.mg`: velocidade, tempo e altura do voo; `p.voo` sobe o desenho e a sombra fica no chão), depois vem `levantaMg`. O giro do boneco sai da direção do pulo **na tela** (`toS`), não do mundo — era isso que fazia o goleiro de cima, no celular em pé, cair para o lado errado.
+- **Defesa pelas mãos**: `saves()` só defende quando a bola chega às mãos (`maosMundo`), com rede de segurança se a bola passar pelo corpo. Defesa decidida: o voo leva as luvas até a bola; gol: o voo fica curto.
+- **Bola nas mãos no desenho**: `drawJogador` calcula a posição das duas mãos da pose atual (mesmo esqueleto de `figura`) em `p._mao`; `drawBola` desenha a bola entre as luvas (viaja até elas em 0,1 s ao agarrar e sai delas ao soltar) e a luva da frente por cima. Vale também para o lateral.
+- **Envergadura**: `st.alt`/`st.env` em `stOf` (altura fixa por nome, 1,82–1,97 m). Entra no alcance do mergulho, na saída nos pés (`abafa`) e no chute colocado.
+- **1 contra 1** (`abafa`): o goleiro encurta até a bola e se joga; o resultado depende de qualidade, envergadura, drible e bola solta do pé. Errou: fica no chão.
+- **Chute colocado** (`chuteColocado`): `input.colocado` (CHUTE arrastado para a esquerda, tecla U, botão `col` do controle, padrão R1). Menos força, mais precisão, `b.spin` em arco; a direção de saída é achada com `simula` para a curva terminar no canto.

@@ -273,8 +273,8 @@ function padLoop() {
 /* ----- 12.2: mapa de botões configurável (Bluetooth ou fio) -----
    Índices do padrão de controle: 0 X/A · 1 Bolinha/B · 2 Quadrado/X · 3 Triângulo/Y · 4 L1 · 5 R1 · 6 L2 · 7 R2 · 8 Share · 9 Options
    Padrão: X passe, Quadrado chute, Bolinha cruzamento, Triângulo enfiada, R2 correr, L1 trocar (na Carreira, sem a bola: pedir). */
-const PAD_ACOES = [['pass', 'Passe'], ['shoot', 'Chute (segure para força) · sem a bola: carrinho'], ['cross', 'Cruzamento'], ['thru', 'Bola enfiada'], ['sprint', 'Correr'], ['sw', 'Trocar jogador · na Carreira: pedir a bola'], ['pause', 'Pausar']];
-const PAD_PADRAO = { pass: 0, shoot: 2, cross: 1, thru: 3, sprint: 7, sw: 4, pause: 9 };
+const PAD_ACOES = [['pass', 'Passe'], ['shoot', 'Chute (segure para força) · sem a bola: carrinho'], ['cross', 'Cruzamento'], ['thru', 'Bola enfiada'], ['col', 'Chute colocado (com curva; segure para força)'], ['sprint', 'Correr'], ['sw', 'Trocar jogador · na Carreira: pedir a bola'], ['pause', 'Pausar']];
+const PAD_PADRAO = { pass: 0, shoot: 2, cross: 1, thru: 3, col: 5, sprint: 7, sw: 4, pause: 9 };
 /* ----- 14.1: reconhecimento automático do modelo do controle -----
    O jogo lê o nome que o controle informa e descobre o modelo (Xbox, PlayStation, Switch ou outro). Os nomes dos
    botões na tela seguem o modelo. Por dentro, tudo usa a ordem padrão (0 = botão de baixo, 1 = direita, 2 = esquerda,
@@ -376,8 +376,13 @@ window.addEventListener('gamepadconnected', e => {
   }, 2600);
 });
 const PAD_TECLA_ACAO = { pass: 'KeyJ', shoot: 'KeyK', cross: 'KeyI', thru: 'KeyL', sprint: 'ShiftLeft', sw: 'KeyQ', pause: 'Escape' };
-function padMapa() { return { ...PAD_PADRAO, ...(opts.padMapa || {}) } }
-function padResumo(car) { const m = padMapa(), n = i => PAD_NOMES[i] || ('Botão ' + i); return `${n(m.pass)} passe · ${n(m.shoot)} chute · ${n(m.cross)} cruzamento · ${n(m.thru)} enfiada · ${n(m.sprint)} correr · ${n(m.sw)} ${car ? 'pedir a bola' : 'trocar'} · ${n(m.pause)} pausa` }
+function padMapa() {
+  const u = opts.padMapa || {}, m = { ...PAD_PADRAO, ...u };
+  // 15.1: mapa salvo antes do chute colocado existir: se o R1 já faz outra coisa, o colocado fica sem botão até ser mapeado
+  if (u.col == null && Object.keys(u).some(k => k !== 'col' && u[k] === PAD_PADRAO.col)) m.col = -1;
+  return m;
+}
+function padResumo(car) { const m = padMapa(), n = i => PAD_NOMES[i] || ('Botão ' + i); return `${n(m.pass)} passe · ${n(m.shoot)} chute · ${n(m.cross)} cruzamento · ${n(m.thru)} enfiada ·${m.col >= 0 ? ` ${n(m.col)} colocado ·` : ''} ${n(m.sprint)} correr · ${n(m.sw)} ${car ? 'pedir a bola' : 'trocar'} · ${n(m.pause)} pausa` }
 let padCaptura = null, padCapPrev = {};
 function padTelaMapa(aviso) {
   const m = padMapa();
@@ -578,6 +583,11 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 15.1', d: '03/12/2026', s: [
+    ['Goleiro de verdade', ['Achamos por que o goleiro pulava para o lado errado: o giro do corpo no mergulho era calculado pelo lado do campo, não pelo lado da tela. Com o celular em pé, o goleiro de cima caía para o lado contrário ao da bola; com o celular deitado, parecia cair para trás. Agora ele mergulha sempre para o lado da bola, na tela.', 'O mergulho ficou de verdade: ele espera o tempo de reação, agacha, empurra o chão e o corpo voa até a bola (antes quase não saía do lugar e levantava num quadro só). Depois fica um instante no chão e levanta.', 'Mais decisão: ele lê o trajeto da bola (inclusive a curva) e escolhe entre dar o passo e agarrar em pé ou mergulhar. No 1 contra 1 ele encurta até a bola e se joga nos pés do atacante; dá certo conforme a qualidade e a envergadura dele e o seu drible. Se errar, fica no chão e você passa.', 'Cada goleiro tem uma altura e envergadura: goleiro alto alcança mais longe.']],
+    ['Defesa com as mãos', ['Antes a bola "teletransportava" para o goleiro e ficava na altura da cintura, sem as mãos nela. Agora a bola vai até as luvas e fica entre elas em todas as poses: agachando, no peito, no alto, deitado no mergulho e armando a reposição, com a luva da frente por cima da bola.']],
+    ['Chute colocado', ['Arraste o botão CHUTE para a esquerda (aparece a setinha, como no PASSE): o botão mostra COLOCADO e a bola sai com menos força, mais precisão e faz uma curva em arco para o canto (com o analógico você escolhe o canto; solto, vai no canto mais longe). Segure para dar força, como no chute normal.', 'No teclado: U. No controle: R1 (dá para trocar em Botões do controle).', 'O goleiro tenta prever a curva, mas o que decide a defesa é a envergadura e a qualidade dele. Os atacantes do computador também batem colocado de vez em quando.']]
+  ] },
   { v: 'Beta 15.0', d: '03/12/2026', s: [
     ['Manager abrindo outra tela: corrigido', ['Causa 1 · controle "fantasma": quando o controle desliga, dorme ou perde o Bluetooth, o Android não avisa que os botões e o analógico foram soltos. O jogo ficava com o último estado preso para sempre (analógico empurrado, botão apertado): o foco andava sozinho e confirmava, abrindo Amistoso, Carreira ou Arena no lugar do que você tocou. Agora o app avisa o jogo quando o controle sai (e quando o app vai para o fundo) e tudo é zerado.', 'Além disso, tocar na tela "desarma" o controle até tudo estar solto: um botão ou analógico preso nunca mais navega nem confirma por cima do seu toque.', 'Causa 2 · tela compartilhada: todos os modos usam a mesma tela; se um deles falhasse ao abrir, aparecia o último modo visitado. Agora a tela é limpa antes de abrir cada modo e, se algo der errado, aparece um aviso com o motivo (nunca mais outro modo).', 'Tela inicial em celulares de tela mais baixa: os cartões Draft, Manager e Carreira ficavam cortados para fora do topo. Agora tudo aparece (e rola se não couber).']],
     ['Polimento', ['A narração por voz saiu (o aparelho não tem voz de narrador). A narração continua em texto na tela, e dá para desligar em Opções.', 'Novo em Opções: "Erros recentes", que guarda qualquer erro que aconteça no jogo para os desenvolvedores corrigirem (só aparece se houver algum).', 'Varredura com milhares de toques aleatórios em todos os modos, temporadas inteiras do Manager e da Carreira, copas, calendário, Draft, saves das versões 12.0 a 14.2 e controles: sem erros.']]

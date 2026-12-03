@@ -109,6 +109,8 @@
     alto: { S: 30, k: [[0, 'parado'], [.32, 'alcanca'], [.62, 'agarra'], [1, 'peito']] },
     segura: { S: 17, k: [[0, 'parado'], [.5, 'recebe'], [1, 'peito']] },
     mergulho: { S: 42, k: [[0, 'carga'], [.2, 'impulso'], [.5, 'esticado'], [.8, 'deitado'], [1, 'deitado']] },
+    // 15.1: depois do mergulho ele fica um instante no chão e levanta (antes ficava de pé num quadro só)
+    levantaMg: { S: 36, k: [[0, 'deitado'], [.3, 'deitado'], [.65, 'agacha'], [1, 'gkPronto']] },
     arma: { S: 18, k: [[0, 'peito'], [.5, 'lancaMeio'], [1, 'lanca0']] },
     repoe: { S: 24, k: [[0, 'lanca0'], [.28, 'lanca1'], [.62, 'lanca2'], [1, 'parado']] }
   };
@@ -467,15 +469,20 @@
     // 14.0: a Lenda (6 estrelas) é absurda: mais rápida, quase não erra passe nem chute, dribla e desarma
     // como ninguém, ganha as divididas e lê o jogo melhor
     if ((p.s || 0) >= 6) { st.spd *= 1.12; st.passErr *= .45; st.shotErr *= .4; st.tk += 1.2; st.dr += 1.6; st.forca += .12; st.iq += .15; st.lenda = true }
+    // 15.1: envergadura (m), usada pelo goleiro: sai da altura (1,82 a 1,97 m, sempre a mesma para cada nome; o
+    // goleiro da carreira usa a altura dele). Goleiro alto alcança mais longe no mergulho e na bola colocada.
+    let h = 0; const nm = String(r.name || p.name || '');
+    for (let i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) >>> 0;
+    st.alt = r.alt || (182 + h % 16); st.env = st.alt / 100 * 1.03;
     return st;
   };
   function create(o) {
     const M = {
       teams: [], ball: { x: HL, y: HW, z: 0, vx: 0, vy: 0, vz: 0, owner: null, last: null, passTo: null, shot: null, tried: null },
       t: 0, clima: (o.clima && o.clima.t) || 'ameno', camJog: o.camera === 'jogador', radar: o.radar !== false, rit: o.ritmo || 1, subQ: [], dur: o.duration || 120, hinoD: clamp(+o.hino || 7, 3, 45), score: [0, 0], state: 'pause', hold: 0, half: 1, speed: 1, paused: false, ended: false,
-      prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false, cross: false },
+      prot: 0, human: o.human ? 0 : -1, ctrl: null, input: { x: 0, y: 0, sprint: false, pass: false, shoot: false, shootPress: false, shootHeld: false, sw: false, thru: false, cross: false, colocado: false },
       // buffer de comandos: um toque vale por alguns décimos de segundo (passe/chute de primeira)
-      buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, skipRel: false },
+      buf: { pass: 0, press: 0, shot: 0, thru: 0, cross: 0, pw: 0, col: false, skipRel: false },
       charge: 0, flash: '', flashT: 0, cv: o.canvas || null, ctx: null, pitch: null, pw: 0, ph: 0, raf: 0, dead: false, demo: !!o.demo,
       scorers: [], nextKick: 0, sn: 0, swCd: 0, lastOwnT: null, autoQ: !!o.autoQ, dynDpr: 9, ema: 1 / 60, qT: 0, goodT: 0, esc: 1, work: .004, per: 1 / 60, amostras: [], orc: o.orcPx || orcPadrao(), vigOn: o.vig !== false, cap: o.fpsCap || 60, lastDraw: 0, dAcc: 0, emaD: 1 / 60, lentoT: 0, maxDpr: o.maxDpr || 2, rect: null, ro: null, needDraw: true, spr: new Map()
     };
@@ -548,7 +555,7 @@
     // reinício da arena: chute de um ponto sorteado perto da área, ou a marca do pênalti
     function trReset() {
       const b = M.ball, p = M.teams[0].players[0], gk = M.teams[1].players[0];
-      gk.x = L - .6; gk.y = HW; gk.vx = gk.vy = 0; gk.gkMao = false; gk.poseT = 0; gk.stun = 0; gk.cool = 0; gk.hold = 0;
+      gk.x = L - .6; gk.y = HW; gk.vx = gk.vy = 0; gk.gkMao = false; gk.poseT = 0; gk.mg = null; gk.mgS = 0; gk.voo = 0; gk.stun = 0; gk.cool = 0; gk.hold = 0;
       p.vx = p.vy = 0; p.stun = 0; p.slide = 0; p.cool = 0; p.poseT = 0; p.fx = 1; p.fy = 0;
       b.z = b.vx = b.vy = b.vz = 0; b.passTo = null; b.shot = null; b.pf = null; b.tried = new Set();
       M.charge = 0; M.trIdle = 0; M.trT = 0; clearInput(false);
@@ -598,7 +605,9 @@
       const dy = HW + esc * 2.6, noAlvo = ty > GY1 && ty < GY2 && zl < GH, reach = Math.abs(ty - dy);
       const save = noAlvo && Math.random() < clamp(gk.st.gk + .14 - reach * .32 - (zl > 1.8 ? .22 : 0) - (sp - 20) * .012, .02, .85);
       b.shot = { by: p, decided: true, save, pega: save && Math.random() < .45, gk, cy: ty, dy, wide: !noAlvo };
-      if (esc) pose(gk, 'mergulho', .7, esc * (D.side === 0 ? 1 : -1)); else pose(gk, 'alto', .5);
+      // 15.1: mergulho com voo de verdade para o canto escolhido; defesa decidida: o voo leva as luvas até a bola
+      if (esc) { const br = (gk.st.env || 1.9) * .8, need = Math.abs(ty - gk.y); mergulha(gk, esc, .8, save ? clamp(need - br, .2, 2.6) : rnd(.9, 2), clamp(zl * .55, .06, 1), Math.max(.2, tl)) }
+      else pose(gk, 'alto', .5);
       pose(p, 'chute', .5);
       emit({ type: 'shot', team: T.side, p: p.ref, name: p.name });
     }
@@ -610,7 +619,7 @@
         let f = p.role === 'GOL' ? 3 : Math.min(p.bx - 3, 47);
         const dy = p.by - HW;
         if (T.side !== side && p.role !== 'GOL' && Math.abs(dy) < 9.8 && hyp(f - HL, dy) < 9.8) f = HL - Math.sqrt(9.8 * 9.8 - dy * dy) - .4;
-        p.x = wx(T, f); p.y = p.by; p.vx = p.vy = 0; p.stun = 0; p.slide = 0; p.slid = false; p.cool = 0; p.hold = 0; p.lean = 0; p.wind = null; p.poseT = 0;
+        p.x = wx(T, f); p.y = p.by; p.vx = p.vy = 0; p.stun = 0; p.slide = 0; p.slid = false; p.cool = 0; p.hold = 0; p.lean = 0; p.wind = null; p.poseT = 0; p.mg = null; p.mgS = 0; p.voo = 0;
         p.tx = p.x; p.ty = p.y; p.fx = T.side ? -1 : 1; p.fy = 0;
       }));
       // 11.1: quem acabou de entrar volta para a lateral e trota até o lugar da saída
@@ -644,6 +653,29 @@
     const PLANTA = { chute: 1, pegaChao: 1, alto: 1, segura: 1, repoe: 1 };
     function pose(p, seq, dur, dv) { p.poseSeq = seq; p.poseT = p.poseD = dur; p.dv = dv || 0; if (PLANTA[seq]) { p.vx *= .1; p.vy *= .1 } }
     const plantado = p => p.poseT > p.poseD * .25 && PLANTA[p.poseSeq] === 1;
+    // 15.1: goleiro no mergulho ou levantando dele: não anda, não sai no bote e a IA espera ele levantar
+    const deitado = p => (p.poseSeq === 'mergulho' || p.poseSeq === 'levantaMg') && p.poseT > 0;
+    /* 15.1: mergulho com o corpo voando de verdade. Antes a pose de mergulho era só um desenho girado (no celular em
+       pé o giro saía para o lado contrário ao da bola) e o corpo quase não saía do lugar. Agora: lado = para onde, no
+       eixo y do mundo; dur = duração da pose; desloc = quanto o corpo voa de lado; alt = altura do voo; tv = tempo até
+       a bola chegar. O voo começa depois do impulso (agachar e empurrar o chão). O giro na tela sai de p.mgS. */
+    function mergulha(p, lado, dur, desloc, alt, tv) {
+      lado = lado < 0 ? -1 : 1;
+      pose(p, 'mergulho', dur, lado * (p.t.side === 0 ? 1 : -1));
+      p.mgS = lado;
+      const d0 = Math.min(.09, dur * .16), t = Math.max(.12, (tv || dur * .5) - d0);
+      p.mg = { d: d0, t, T: t, vy: lado * clamp(desloc / t, 0, 9.5), vx: (p.t.side === 0 ? 1 : -1) * .5, alt: alt == null ? .3 : alt };
+      return p.mg;
+    }
+    // 15.1: onde estão as mãos do goleiro, no mundo (no mergulho, esticadas para o lado do pulo)
+    function maosMundo(p) {
+      const fx = p.t.side === 0 ? 1 : -1;
+      if (deitado(p) && p.mgS) {
+        const k = p.poseSeq === 'mergulho' ? clamp((1 - p.poseT / p.poseD) / .45, .3, 1) : 1;
+        return { x: p.x + fx * .2, y: p.y + p.mgS * (p.st.env || 1.9) * .8 * k, z: (p.mg ? p.mg.alt : .2) * 1.5 + .25 };
+      }
+      return { x: p.x + fx * .35, y: p.y, z: p.poseSeq === 'alto' && p.poseT > 0 ? 2.2 : 1.1 };
+    }
     function kick(p, dx, dy, sp, vz) {
       const b = M.ball, m = hyp(dx, dy) || 1;
       predSn = -1;
@@ -662,7 +694,10 @@
       if (p.role === 'GOL' && fwd(p.t, p.x) < 16.8 && Math.abs(p.y - HW) < 20.4 && !(b.pf && b.pf.t === p.t && prev && prev.t === p.t)) {
         const sp = hyp(b.vx, b.vy);
         p.gkMao = true;
-        if (b.z > 1.35) pose(p, 'alto', .5);
+        // 15.1: a bola vai até as mãos (desenho) em vez de aparecer nelas; agarrou no mergulho: continua a queda com ela
+        if (M.bolaTela) { b.maoDe = M.bolaTela.slice(); b.maoT = M.t }
+        if (deitado(p)) { }
+        else if (b.z > 1.35) pose(p, 'alto', .5);
         else if (b.z < .45 && sp < 13 && !b.shot) { pose(p, 'pegaChao', .6); p.pega = .5 }
         else pose(p, 'segura', .28);
       } else p.gkMao = false;
@@ -681,7 +716,31 @@
       if (prev && prev.t !== p.t) emit({ type: 'turnover', team: p.t.side });
     }
     function rotate(dx, dy, a) { const c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; }
-    function shoot(p, aimY, power) {
+    /* 15.1: chute colocado: menos força, mais precisão e efeito. A bola sai por dentro e faz a curva em arco para o canto
+       (com o analógico, o canto pedido; sem ele, o canto mais longe). A direção de saída é achada com a própria física
+       (simula), para a curva terminar no canto. */
+    function chuteColocado(p, aimY, pw) {
+      const T = p.t, b = M.ball, gx = T.side === 0 ? L + .5 : -.5, dirx = T.side === 0 ? 1 : -1;
+      const lado = aimY != null && Math.abs(aimY - HW) > .4 ? Math.sign(aimY - HW) : (p.y < HW ? 1 : -1);
+      const alvo = HW + lado * (GW / 2 - .62), sp = 15.5 + pw * 6.5, vz = .9 + pw * 2;
+      const spin = lado * dirx * (5.2 + pw * 2.2) * (1 + rnd(-.08, .08));
+      kick(p, gx - p.x, alvo - p.y, sp, vz);
+      const base = Math.atan2(alvo - b.y, gx - b.x);
+      let lo = base - .6, hi = base + .6;
+      const cyDe = a => { const r = simula(b.x, b.y, b.z, Math.cos(a) * sp, Math.sin(a) * sp, vz, spin, gx); return r ? r.cy : null };
+      const sobe = (cyDe(base + .05) || 0) > (cyDe(base - .05) || 0);
+      for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2, c = cyDe(m); if (c == null) break; if ((c < alvo) === sobe) lo = m; else hi = m }
+      const err = p.st.shotErr * .55 * (1 + hyp(gx - p.x, HW - p.y) / 45) * (M.human === T.side && p === M.ctrl ? 1 : nvDe(T).chute);
+      const a = (lo + hi) / 2 + err * rnd(-1, 1);
+      b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.spin = spin;
+      b.shot = { by: p, decided: false, save: false, col: true };
+      pose(p, 'chute', .5);
+      if (M.treino) M.tr.chutes++;
+      if (p === M.car) M.cs.chutes++;
+      emit({ type: 'shot', team: T.side, p: p.ref, name: p.name, col: true });
+    }
+    function shoot(p, aimY, power, col) {
+      if (col) return chuteColocado(p, aimY, power != null ? power : rnd(.4, .85));
       const T = p.t, gx = T.side === 0 ? L + .5 : -.5;
       const ty = aimY != null ? aimY : HW + (Math.random() < .5 ? -1 : 1) * rnd(.6, GW / 2 - .25);
       let dx = gx - p.x, dy = ty - p.y;
@@ -886,7 +945,7 @@
       // 9.3: a IA puxa a perna para trás antes de chutar (dá para chegar no bote nesse tempo)
       if (p.wind) {
         p.wind.t -= dt; p.tx = p.x + p.vx * .8 + p.fx * .3; p.ty = p.y + p.vy * .8 + p.fy * .3; p.run = .95;   // mantém a passada
-        if (p.wind.t <= 0) { const a = p.wind.a; p.wind = null; return shoot(p, a) }
+        if (p.wind.t <= 0) { const a = p.wind.a, col = p.wind.col; p.wind = null; return shoot(p, a, col ? rnd(.45, .8) : null, col) }
         return;
       }
       const C = M.car;
@@ -902,6 +961,7 @@
       }
       if (p.role === 'GOL') {
         p.tx = p.x; p.ty = p.y; p.run = 0;
+        if (deitado(p)) { p.hold = Math.min(p.hold, .4); return }   // 15.1: agarrou no mergulho: levanta antes de repor
         // 9.2: com a bola nas mãos, espera o time abrir e prefere lançar com a mão para um defensor livre;
         // ninguém livre (ou já segurou demais): chutão para o atacante mais livre
         if (p.gkMao && p.hold > 1.2) {
@@ -937,7 +997,7 @@
       // 10.3: recebeu o cruzamento na área: finaliza de primeira quando há ângulo
       if (p.primeira) {
         p.primeira = false;
-        if (shotQuality(p) > .05 || fg < 11) return shoot(p, aimFor(p), rnd(.45, .85));
+        if (shotQuality(p) > .05 || fg < 11) return shoot(p, aimFor(p), rnd(.45, .85), fg > 12 && Math.random() < .15);
       }
       // 10.3: perto da linha de fundo ou da lateral a IA decide: cruza, toca para trás ou sai da marcação
       if (p.think <= 0 && jogadaBorda(p, pressured, pr)) return;
@@ -949,7 +1009,7 @@
       if (p.think <= 0) {
         p.think = rnd(.15, .27) / p.st.iq * nvDe(T).think;
         const sq = shotQuality(p);
-        if (sq > nvDe(T).sqMin && fg < tac.shootR + 3 && Math.random() < (sq * .75 + (pressured && fg < 22 ? .35 : 0)) * nvDe(T).atira) { p.wind = { t: .12, a: aimFor(p) }; pose(p, 'prep', .12); return }
+        if (sq > nvDe(T).sqMin && fg < tac.shootR + 3 && Math.random() < (sq * .75 + (pressured && fg < 22 ? .35 : 0)) * nvDe(T).atira) { p.wind = { t: .12, a: aimFor(p), col: fg > 13 && fg < 27 && !pressured && Math.random() < .12 + (p.st.s || 3) * .025 }; pose(p, 'prep', .12); return }   // 15.1: às vezes, colocado
         // de vez em quando, com alguém correndo e espaço nas costas da defesa, enfia a bola
         if (!pressured && fwd(T, p.x) > 38 && Math.random() < .22 * tac.passFwd * nvDe(T).ataque) {
           const tp = thruPass(p, null, null, true);
@@ -1287,9 +1347,11 @@
     function gkAI(p) {
       const T = p.t, b = M.ball, gx = T.side === 0 ? 0 : L, fb = fwd(T, b.x), O = other(T);
       const sh = b.shot;
+      if (deitado(p) && p.mgS) { p.tx = p.x; p.ty = p.y; p.run = 0; return }   // 15.1: no chão, levanta antes de qualquer coisa
       if (sh && sh.decided && sh.gk === p) {
         // 11.0: o goleiro só reage depois do tempo de reação dele
         if (sh.reac && M.t - sh.t0 < sh.reac) { p.tx = p.x; p.ty = p.y; p.run = .3; return }
+        if (!sh.reagiu && sh.dy == null) { sh.reagiu = true; if (gkReage(p, sh)) { p.tx = p.x; p.ty = p.y; p.run = 0; return } }
         p.tx = wx(T, .8); p.ty = sh.dy != null ? sh.dy : sh.save ? sh.cy : p.y + (sh.cy - p.y) * .35; p.run = 1.7; return;
       }
       if (M.treino && M.state === 'pen') { p.tx = wx(T, .3); p.ty = HW; p.run = .5; return }
@@ -1309,8 +1371,11 @@
         T.players.forEach(q => { if (livre && q !== p && q.stun <= 0 && fwd(T, q.x) < fc - .5 && segDist(c.x, c.y, gx, HW, q.x, q.y) < 1.8) livre = false });
         const vaiGol = ((gx - c.x) * c.vx + (HW - c.y) * c.vy) / dc > 3;
         if ((fc < 21 || (fc < 26 && vaiGol)) && Math.abs(c.y - HW) < 17 && livre) {
-          const ux = (c.x - gx) / dc, uy = (c.y - HW) / dc, dist = clamp(dc - 3.2, 1.2, 11);
-          p.tx = gx + ux * dist; p.ty = HW + uy * dist; p.run = 1.18; p.saiu = true; return;
+          // 15.1: sai fechando o ângulo e, de perto, encurta até a bola (onde ela vai estar daqui a pouco) para abafar
+          const px = c.x + c.vx * .25, py = c.y + c.vy * .25, d2 = hyp(px - gx, py - HW) || 1;
+          const folga = d2 > 14 ? 3 : d2 > 9 ? 2.2 : 1.2;
+          const ux = (px - gx) / d2, uy = (py - HW) / d2, dist = clamp(d2 - folga, 1.2, 11);
+          p.tx = gx + ux * dist; p.ty = HW + uy * dist; p.run = 1.3; p.saiu = true; return;
         }
       }
       p.saiu = false;
@@ -1335,8 +1400,8 @@
     }
     function clearInput(keepHeld) {
       const I = M.input, B = M.buf;
-      I.pass = I.shoot = I.shootPress = I.sw = I.thru = I.cross = false;
-      B.pass = B.press = B.shot = B.thru = B.cross = 0; M.charge = 0;
+      I.pass = I.shoot = I.shootPress = I.sw = I.thru = I.cross = I.colocado = false;
+      B.pass = B.press = B.shot = B.thru = B.cross = 0; B.col = false; M.charge = 0;
       // se o dedo ainda está no CHUTE, a próxima soltura não deve disparar um chute
       B.skipRel = keepHeld ? !!I.shootHeld : false;
     }
@@ -1374,7 +1439,8 @@
       if (I.shoot) {
         I.shoot = false;
         if (B.skipRel) B.skipRel = false;
-        else { B.shot = .4; B.pw = Math.max(.15, M.charge) }
+        else { B.shot = .4; B.pw = Math.max(.15, M.charge); B.col = !!I.colocado }   // 15.1: CHUTE arrastado para a esquerda = colocado
+        I.colocado = false;
       }
       // bola chegando para o jogador controlado (passe para ele ou bola solta bem perto)
       const incoming = !has && (b.passTo === p || (!b.owner && hyp(b.x - p.x, b.y - p.y) < 3.2));
@@ -1387,6 +1453,7 @@
       if (p.slide > 0) { B.pass = B.press = B.shot = 0; return }
       let sp = p.st.spd * (I.sprint ? 1.22 : .95) * (has ? .93 : 1);
       // 11.3: goleiro com a bola nas mãos só caminha; segurou mais de 6 s, ele mesmo repõe (a IA faz a reposição)
+      if (has && p.role === 'GOL' && deitado(p)) { p.hvx = p.hvy = 0; B.pass = B.thru = B.cross = B.shot = B.press = 0; return }   // 15.1: no chão com a bola: levanta primeiro
       if (has && p.role === 'GOL') {
         p.hold = (p.hold || 0) + dt;
         if (p.gkMao) { sp *= .4; if (p.hold > 6) { M.ctrl = nearestOwn(T, b.x, b.y) || p; p.hold = 1.3; return } }
@@ -1443,8 +1510,8 @@
           const gx = L, gdx = gx - p.x, gdy = HW - p.y;
           const facingGoal = (p.fx * gdx + p.fy * gdy) / (hyp(gdx, gdy) || 1) > -.1;
           if (facingGoal || fwd(T, p.x) > 60) {
-            const aim = HW + (im > .2 ? clamp(iy, -1, 1) : rnd(-.8, .8)) * (GW / 2 - .3);
-            shoot(p, aim, pw);
+            const aim = B.col && im <= .2 ? null : HW + (im > .2 ? clamp(iy, -1, 1) : rnd(-.8, .8)) * (GW / 2 - .3);
+            shoot(p, aim, pw, B.col); B.col = false;
           } else kick(p, p.fx, p.fy, 16 + pw * 12, pw * 5);
         }
       } else {
@@ -1901,7 +1968,15 @@
         if (p.cool > 0) p.cool -= dt;
         if (p.safe > 0) p.safe -= dt;
         if (p.poseT > 0) p.poseT -= dt;
+        // 15.1: terminou o mergulho: fica um instante no chão e levanta
+        if (p.mgS && p.poseT <= 0) { if (p.mg && p.poseSeq === 'mergulho') { p.mg = null; pose(p, 'levantaMg', .6) } else { p.mgS = 0; p.mg = null; p.voo = 0 } }
         if (p.stun > 0) { p.stun -= dt; p.vx *= .85; p.vy *= .85 }
+        else if (deitado(p) && p.mgS) {
+          const mg = p.mg;
+          if (mg && mg.d > 0) { mg.d -= dt; p.vx *= .6; p.vy *= .6 }
+          else if (mg && mg.t > 0) { mg.t -= dt; p.vx = mg.vx; p.vy = mg.vy; p.voo = Math.sin(Math.PI * clamp(1 - mg.t / mg.T, 0, 1)) * mg.alt }
+          else { p.vx *= .78; p.vy *= .78; p.voo = 0 }
+        }
         else if (p.slide > 0) {
           p.slide -= dt; p.vx *= .97; p.vy *= .97;
           if ((M.sn & 15) === 0) dust(p.x, p.y, 1, .6);
@@ -1931,7 +2006,7 @@
         }
         p.x += p.vx * dt; p.y += p.vy * dt;
         const v = hyp(p.vx, p.vy);
-        if (v > .6) { p.fx = p.vx / v; p.fy = p.vy / v }
+        if (v > .6 && !(deitado(p) && p.mgS)) { p.fx = p.vx / v; p.fy = p.vy / v }
         limita(p);
       });
     }
@@ -2155,9 +2230,9 @@
         other(o2.t).players.forEach(q => {
           if (b.owner !== o2 || q.stun > 0 || q.slide > 0 || o2.gkMao) return;
           if (M.human === q.t.side && q === M.ctrl) return;
-          if (q.role === 'GOL' && fwd(q.t, o2.x) > 17) return;
+          if (q.role === 'GOL' && (fwd(q.t, o2.x) > 17 || deitado(q) || q.cool > 0)) return;
           const dq = hyp(q.x - o2.x, q.y - o2.y);
-          if (dq > (q.role === 'GOL' ? 1.8 : 1.35)) return;
+          if (dq > (q.role === 'GOL' ? 2.1 + ((q.st.env || 1.9) - 1.9) : 1.35)) return;
           let rate = clamp(.3 + (q.st.tk - o2.st.dr) * .13, .1, .95) * tacOf(q.t).press * nvDe(q.t).bote;
           // 9.2: bote na hora certa: de frente vale mais que por trás, com um companheiro dobrando a marcação
           // fica mais fácil, e o momento do domínio (bola ainda solta do pé) é o melhor para roubar
@@ -2165,14 +2240,14 @@
           rate *= fr2 > .2 ? 1.4 : fr2 < -.3 ? .8 : 1.1;
           if (other(o2.t).players.some(r => r !== q && r.stun <= 0 && hyp(r.x - o2.x, r.y - o2.y) < 3)) rate *= 1.35;
           if (o2.hold < .5 && !(o2.safe > 0)) rate *= 1.3;
-          if (q.role === 'GOL') rate = clamp(.9 + q.st.gk, .9, 1.6) * (M.human === o2.t.side && o2 === M.ctrl ? .75 : 1);   // goleiro abafa
+          if (q.role === 'GOL') rate = clamp(2.2 + q.st.gk * 2.4, 2.4, 4.2);   // 15.1: o goleiro decide rápido e vai na bola (o resultado sai em abafa)
           if (M.human === o2.t.side && o2 === M.ctrl) rate *= .7;
           rate *= clamp(1 + q.st.forca - o2.st.forca, .7, 1.3);
           if (o2.safe > 0) rate *= .3;
           // 11.1: chegada atrasada por trás, correndo: às vezes é falta mesmo sem o bote dar certo
           if (!M.treino && q.role !== 'GOL' && dq < 1.05 && fr2 < -.2 && hyp(q.vx, q.vy) > 3 && Math.random() < .5 * dt * nvDe(q.t).press) return falta(q, o2);
           if (Math.random() < rate * dt) {
-            if (q.role === 'GOL') { pose(q, 'pegaChao', .5); take(q); o2.stun = .3; emit({ type: 'save', team: q.t.side, gk: q.name, shooter: o2.name }); return }
+            if (q.role === 'GOL') return abafa(q, o2, dq);
             // 11.1: parte dos botes vira falta (bem mais quando chega por trás)
             if (!M.treino && Math.random() < FALTA_BOTE + (fr2 < -.3 ? .3 : 0)) return falta(q, o2);
             if (Math.random() < .55) take(q);
@@ -2203,7 +2278,7 @@
       if (M.treino && M.state === 'play') {
         // goleiro com a bola, ou a bola parou / ficou longe: encerra a tentativa
         const gk = M.teams[1].players[0];
-        if (b.owner === gk) { M.trT = (M.trT || 0) + dt; if (M.trT > .7) trFim('defesa') }
+        if (b.owner === gk) { if (!deitado(gk)) M.trT = (M.trT || 0) + dt; if (M.trT > .6) trFim('defesa') }   // 15.1: espera ele levantar com a bola
         else if (!b.owner && hyp(b.vx, b.vy) < .6 && b.z < .1) { M.trIdle += dt; if (M.trIdle > 1.6) trFim(b.last && b.last.role === 'GOL' ? 'defesa' : 'fora') }
         else if (b.owner && b.owner !== gk && b.x < L - 45) trReset();
         else M.trIdle = 0;
@@ -2227,6 +2302,38 @@
       }
       return null;
     }
+    // 15.1: quanto o corpo do goleiro voa de lado no mergulho (m): qualidade, envergadura e passos antes do pulo
+    /* 15.1: o goleiro sai nos pés do atacante. Antes: a 1,8 m a bola era dele cedo ou tarde, e entre 1,8 e 3 m ele só
+       esperava, então contornar era fácil. Agora ele chega mais perto e se joga na bola; dá certo conforme a qualidade e
+       a envergadura dele, o drible do atacante e a bola estar ou não colada no pé. Errou: fica no chão e o atacante passa. */
+    function abafa(q, o2, dq) {
+      const b = M.ball, g = q.st.gk, lado = (b.y - q.y) || (o2.y - q.y) || 1, lat = Math.abs(b.y - q.y);
+      const solta = hyp(b.x - o2.x, b.y - o2.y) > .85;
+      let pc = .48 + g * .7 + ((q.st.env || 1.9) - 1.9) * .8 - (o2.st.dr - 3) * .06 + (solta ? .12 : 0) - (o2.safe > 0 ? .15 : 0) + nvDe(q.t).gkDef * .5;
+      if (M.human === o2.t.side && o2 === M.ctrl) pc -= .06;
+      pc = clamp(pc, .25, .92);
+      const ok = Math.random() < pc, tx = ok ? b.x : o2.x - o2.vx * .15, ty = ok ? b.y : o2.y - o2.vy * .15;
+      if (lat > .6 || dq > 1.2) { const mg = mergulha(q, lado, .62, 0, .1, .22); mg.vx = (tx - q.x) / mg.T * .85; mg.vy = (ty - q.y) / mg.T * .85 }
+      else pose(q, 'pegaChao', .5);
+      if (ok) { take(q); o2.stun = .3; emit({ type: 'save', team: q.t.side, gk: q.name, shooter: o2.name }) }
+      else { q.cool = .8; o2.safe = Math.max(o2.safe || 0, .4) }
+    }
+    function alcVoo(gk, ta) { return .7 + gk.st.gk * 1.5 + ((gk.st.env || 1.9) - 1.9) * 1.2 + gk.st.spd * .5 * clamp(ta - .25, 0, .6) }
+    /* 15.1: passado o tempo de reação, o goleiro lê o trajeto (com a curva, se houver) até a linha dele e decide:
+       bola perto do corpo -> dá o passo e agarra em pé; bola longe -> mergulha para o lado dela, sempre o lado certo.
+       Defesa decidida: o voo leva as mãos até a bola. Gol: o voo fica curto e as luvas passam perto. */
+    function gkReage(p, sh) {
+      const b = M.ball, r = simula(b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin || 0, p.x);
+      if (!r) return false;
+      sh.cyG = r.cy;
+      const lat = r.cy - p.y, need = Math.abs(lat), braco = (p.st.env || 1.9) * .8;
+      if (need < .8 || r.cy < GY1 - 1.1 || r.cy > GY2 + 1.1) return false;
+      let desloc = clamp(need - braco, 0, alcVoo(p, r.tl));
+      if (!sh.save) desloc = Math.max(0, Math.min(desloc, need - braco - rnd(.4, .75)));
+      const tv = Math.max(.14, r.tl);
+      mergulha(p, lat, clamp(tv / .5, .42, .95), desloc, clamp(r.zl * .55, .06, 1), tv);
+      return true;
+    }
     function saves() {
       const b = M.ball, sh = b.shot;
       if (!sh) return;
@@ -2236,8 +2343,7 @@
         let tl = (lineX - b.x) / b.vx, cy = b.y + b.vy * tl, zcur = null;
         if (b.spin) { const r = simula(b.x, b.y, b.z, b.vx, b.vy, b.vz, b.spin, lineX); if (r) { tl = r.tl; cy = r.cy; zcur = r.zl } }
         sh.decided = true; sh.gk = gk; sh.cy = cy;
-        // mergulho quando a bola vai longe dele
-        if (Math.abs(cy - gk.y) > 1.3 && cy > GY1 - 1 && cy < GY2 + 1) pose(gk, 'mergulho', Math.min(.7, Math.max(.35, tl + .25)), (cy > gk.y ? 1 : -1) * (D.side === 0 ? 1 : -1));
+        // 15.1: o mergulho sai depois do tempo de reação, em gkAI (gkReage), com o trajeto da bola naquele instante
         const zl = zcur != null ? zcur : b.z + b.vz * tl - 4.9 * tl * tl;
         if (cy > GY1 - .3 && cy < GY2 + .3 && zl < GH + .3) {
           /* 11.0: defesa pelo alcance físico. Antes era uma fórmula plana: chute fraco e central entrava 1 vez em 4,
@@ -2246,8 +2352,9 @@
              alcance entra; dentro, a chance cai com a distância que ele precisa cobrir, a força, a altura e o canto. */
           const reach = Math.abs(cy - gk.y), sp = hyp(b.vx, b.vy), g = gk.st.gk;   // g: ~0,41 (1★) a ~0,67 (6★)
           const reac = clamp(.34 - g * .28 + nvDe(D).gkReac, .1, .4), ta = Math.max(0, tl - reac);
-          const corpo = .55, mergulho = 1.55 + g * 1.3, anda = gk.st.spd * .55 * Math.min(ta, .9);
-          const alcance = corpo + anda + mergulho, precisa = Math.max(0, reach - corpo);
+          // 15.1: alcance = braços esticados (envergadura) + o voo do corpo (melhor goleiro voa mais) + passos antes do pulo
+          const env = gk.st.env || 1.9, corpo = .55, voo = alcVoo(gk, ta);
+          const alcance = env * .8 + voo, precisa = Math.max(0, reach - corpo);
           const canto = Math.min(Math.abs(cy - GY1), Math.abs(cy - GY2));   // distância da trave mais perto
           let p;
           if (reach > alcance) p = 0;
@@ -2255,7 +2362,9 @@
             const fr = precisa / (alcance - corpo || 1);
             p = .995 - .78 * Math.pow(fr, 1.4) - Math.max(0, sp - 18) * .016 - (zl > 1.8 && reach > 1.2 ? .1 : 0) - (canto < .7 ? .12 : 0) - (tl < .3 ? .15 : 0) + (g - .52) * .35 + (gk.saiu ? .04 : 0);
             p += nvDe(D).gkDef;
-            if (precisa < .6 && sp < 20) p = Math.max(p, .96 + g * .04 + Math.min(0, nvDe(D).gkDef) * .3);   // bola no corpo, sem força: defesa quase certa
+            // 15.1: chute colocado: a curva tira a bola do goleiro no fim; quem salva é a envergadura e a qualidade dele
+            if (sh.col) p += -.16 + (env - 1.9) * 1.1 + (g - .52) * .45 - Math.max(0, Math.abs(b.spin) - 5) * .02;
+            if (precisa < .6 && sp < 20 && !sh.col) p = Math.max(p, .96 + g * .04 + Math.min(0, nvDe(D).gkDef) * .3);   // bola no corpo, sem força: defesa quase certa
             p = clamp(p, .04, .985);
           }
           sh.save = Math.random() < p; sh.t0 = M.t; sh.reac = reac;
@@ -2264,7 +2373,11 @@
         } else sh.save = false;
         if (!sh.save && (cy < GY1 - .3 || cy > GY2 + .3 || zl > GH + .3)) sh.wide = true;
       }
-      if (sh.save && hyp(b.x - gk.x, b.y - gk.y) < (gk.poseSeq === 'mergulho' && gk.poseT > 0 ? 2.4 : 2) && b.z < GH + .4) {
+      /* 15.1: a defesa acontece onde estão as mãos (antes: a bola a 2–2,4 m do corpo já "teletransportava" para ele).
+         Rede de segurança: defesa decidida e a bola passando pelo corpo dele sem encostar nas mãos. */
+      const mm = sh.save && b.z < GH + .4 ? maosMundo(gk) : null;
+      const passou = mm && (b.x - gk.x) * (D.side === 0 ? -1 : 1) > .3 && hyp(b.x - gk.x, b.y - gk.y) < 3.2;
+      if (mm && ((hyp(b.x - mm.x, b.y - mm.y) < .85 && Math.abs(b.z - mm.z) < 1.4) || passou)) {
         emit({ type: 'save', team: D.side, gk: gk.name, shooter: sh.by.name });
         dust(gk.x, gk.y, 3, 1.5);
         if (sh.pega) take(gk);
@@ -2303,7 +2416,7 @@
         if (p.barreira > M.t && b.z > 2.05) return;   // barreira pula até ~2 m
         // saiu do raio depois de chegar perto: a tentativa vale pela menor distância que teve
         if (d > r) { if (corta && perto.has(p) && resolveCorte(p, perto.get(p), r, sp)) { b.interc = true; if (d < gd) { got = p; gd = d } } return }
-        if (b.shot && b.shot.gk === p && !b.shot.save) return;
+        if (b.shot && b.shot.gk === p && b.shot.decided) return;   // 15.1: chute no gol: quem decide é saves() (pelas mãos)
         if (corta) {
           if (b.tried && b.tried.has(p)) return;
           const ant = perto.get(p);
@@ -2740,7 +2853,7 @@
       if (p.slide > 0) return 'carrinho';
       if (p.stun > 0) return 'caido';
       // golpe plantado aparece sempre; fora do trecho plantado (passe, preparação, volta da perna), só se ele estiver quase parado
-      if (p.poseT > 0 && ACAO[p.poseSeq] && (p.poseSeq === 'mergulho' || plantado(p) || !correndo)) { const S = ACAO[p.poseSeq].S, q = Math.min(S, Math.round((1 - p.poseT / p.poseD) * S)); return 'A' + p.poseSeq + '@' + (q - q % M.passo) }
+      if (p.poseT > 0 && ACAO[p.poseSeq] && (p.poseSeq === 'mergulho' || p.poseSeq === 'levantaMg' || plantado(p) || !correndo)) { const S = ACAO[p.poseSeq].S, q = Math.min(S, Math.round((1 - p.poseT / p.poseD) * S)); return 'A' + p.poseSeq + '@' + (q - q % M.passo) }
       if (festa) return 'f' + Math.round(fph * NF);
       if (b.owner === p && p.gkMao && !correndo) return p.hold > .85 ? 'Aarma@' + Math.min(18, Math.round((p.hold - .85) / .3 * 18)) : 'peito';
       if (b.owner === p && p === M.ctrl && M.charge > 0 && !correndo) return 'Aprep@' + Math.min(8, Math.round((.3 + M.charge * 3) * 8));
@@ -2824,6 +2937,23 @@
       }
       return null;
     }
+    /* 15.1: giro do corpo no mergulho, pela direção do pulo NA TELA. Antes o giro usava o lado no mundo: no celular em
+       pé o goleiro de cima caía para o lado contrário ao da bola, e deitado (paisagem) ele "caía para trás". Agora a
+       cabeça aponta para onde ele pula; pulo para a câmera ou para o fundo (paisagem): deita para a frente ou sobe. */
+    function giroMg(p) {
+      const a = toS(p.x, p.y), ax = a[0], ay = a[1], c = toS(p.x, p.y + p.mgS), dx = c[0] - ax, dy = c[1] - ay;
+      p._mgUp = Math.max(0, -dy / (hyp(dx, dy) || 1));   // quanto o pulo vai "para o fundo" da tela (sobe mais)
+      let th = Math.atan2(dy, dx) + Math.PI / 2;
+      th = Math.atan2(Math.sin(th), Math.cos(th));
+      const lim = 1.32, d = p.dir || 1;
+      if (Math.abs(th) > 2.5) th = lim * d;                 // para a câmera: deita para a frente, voando para baixo
+      else if (Math.abs(th) < .5) {                         // para o fundo: sobe esticado, inclinado para a frente, e cai deitado
+        const cai = p.poseSeq === 'mergulho' ? clamp(((1 - p.poseT / p.poseD) - .5) / .3, 0, 1) : 1;
+        th = (.5 + (lim - .5) * cai) * d;
+      }
+      else th = clamp(th, -lim, lim);
+      return th;
+    }
     function drawJogador(g, p, x, y, r, fr) {
       const lk = lookOf(p), T = p.t, gk = p.role === 'GOL';
       // 10.0: tamanho em degraus (2 px nos pequenos, 4 px nos grandes): quando o gráfico automático muda a resolução, os bonecos já desenhados continuam servindo
@@ -2866,9 +2996,23 @@
         L0 = p._lay = { R: R4, P, fr: fUse, c: sprite(base + fUse, () => figura(lk, T.kit, gk, T.gkColor, fUse, R, null, 'corpo')), t: sprite(kT, mkT), f: sprite(kF, mkF) };
       }
       const c = L0.c, w = c.width * sc, h = c.height * sc, foot = h - figPe(R) * sc;
-      g.save(); g.translate(x, y);
-      if (P.rot) g.rotate(p.dv && p.poseT > 0 ? P.rot * p.dv * 1.15 : P.rot * p.dir);   // mergulho, carrinho e queda
-      else if (p.lean) g.rotate(p.dir * p.lean);   // inclina o corpo para a frente conforme a velocidade
+      // 15.1: voo do mergulho (o corpo sai do chão; a sombra fica) e giro para o lado certo NA TELA
+      const giro = deitado(p) && p.mgS ? P.rot / 1.08 * giroMg(p) : P.rot ? P.rot * p.dir : p.lean ? p.dir * p.lean : 0;   // mergulho; carrinho e queda; corrida
+      const vo = p.voo > 0 ? p.voo * M.s * .9 * (1 + 1.6 * (p._mgUp || 0)) : 0, yb = y - vo;
+      g.save(); g.translate(x, yb);
+      if (giro) g.rotate(giro);
+      // 15.1: onde ficam as mãos nesta pose (na tela), para a bola ficar nelas de verdade
+      if ((M.ball.owner === p && p.gkMao) || (gk && deitado(p))) {
+        const ux = u * sc * (p.dir < 0 ? -1 : 1) * (lk.wm || 1), uy = u * sc * (lk.hm || 1), gc = Math.cos(giro), gs = Math.sin(giro);
+        const hip = quadrilY(P), cl = Math.cos(P.lean), sl = Math.sin(P.lean);
+        const mao = k => {
+          const [a, cot] = P.a[k], sx = k ? .3 : -.3, ex = sx + Math.sin(a) * BR1, ey = -OMB + Math.cos(a) * BR1, hx = ex + Math.sin(a + cot) * BR2, hy = ey + Math.cos(a + cot) * BR2;
+          const qx = (hx * cl - hy * sl) * ux, qy = (hip + hx * sl + hy * cl) * uy;
+          return [x + qx * gc - qy * gs, yb + qx * gs + qy * gc];
+        };
+        const m0 = mao(0), m1 = mao(1);
+        p._mao = [(m0[0] + m1[0]) / 2, (m0[1] + m1[1]) / 2]; p._mao0 = m0; p._maoR = u * sc * 1.8; p._maoF = M.fid;
+      }
       const alfa = (p.stun > 0 ? .8 : 1) * (p.alfa == null ? 1 : p.alfa);
       if (alfa < 1) g.globalAlpha = alfa;
       if (p.dir < 0) g.scale(-1, 1);
@@ -2919,7 +3063,26 @@
     function drawBola(g, dt) {
       const s = M.s, b = M.ball;
       // bola: rastro quando vai forte, giro proporcional à velocidade
-      const [bx, by] = toS(b.x, b.y), br = Math.max(3.5, s * .55), lift = b.z * s * .9, bv = hyp(b.vx, b.vy);
+      let [bx, by] = toS(b.x, b.y), lift = b.z * s * .9;
+      const br = Math.max(3.5, s * .55), bv = hyp(b.vx, b.vy);
+      /* 15.1: bola nas mãos de verdade. Antes ela ficava na altura da cintura, na frente do corpo, sem as mãos nela, e
+         aparecia ali de uma vez. Agora o centro dela fica entre as luvas da pose do momento (agachando, no peito, no
+         alto, deitado no mergulho, armando a reposição); ao agarrar, ela viaja até as luvas em 0,1 s; ao soltar, sai delas. */
+      const dono = b.owner && b.owner.gkMao && b.owner._mao && b.owner._maoF === M.fid ? b.owner : null;
+      if (dono) {
+        let mx = dono._mao[0], my = dono._mao[1];
+        if (b.maoDe && b.maoT != null) {
+          const k = clamp((M.t - b.maoT) / .1, 0, 1), e = k * k * (3 - 2 * k);
+          if (k < 1) { mx = b.maoDe[0] + (mx - b.maoDe[0]) * e; my = b.maoDe[1] + (my - b.maoDe[1]) * e } else b.maoDe = null;
+        }
+        const g0 = toS(dono.x, dono.y);
+        M.maoUlt = { o: dono, dx: mx - bx, dy: (my) - (by - lift), t: M.t };
+        bx = mx; by = g0[1]; lift = by - my;
+      } else if (M.maoUlt && !b.owner && b.last === M.maoUlt.o && M.t - M.maoUlt.t < .25) {
+        const k = 1 - (M.t - M.maoUlt.t) / .25, U = M.maoUlt;   // acabou de soltar: sai das mãos, sem pulo
+        bx += U.dx * k; lift -= U.dy * k;
+      } else if (b.owner) M.maoUlt = null;
+      if (!b.owner) M.bolaTela = [bx, by - lift];
       const tr = M.trail || (M.trail = []);
       if (!b.owner && b.shot && bv > 15) { tr.push(bx, by - lift); if (tr.length > 10) tr.splice(0, 2) } else if (tr.length) tr.splice(0, 2);
       const tc = b.shot ? '253,224,71' : '255,255,255';
@@ -2961,6 +3124,12 @@
         g.beginPath(); g.ellipse(sx, sy, rr * (.3 + .7 * face), rr * .95, Math.atan2(sy - byl, sx - bx), 0, 6.2832); g.fill();
       }
       g.strokeStyle = '#111'; g.lineWidth = Math.max(1, br * .2); g.beginPath(); g.arc(bx, byl, bR, 0, 7); g.stroke();
+      // 15.1: a luva da frente por cima da bola (a de trás fica atrás dela): as mãos envolvem a bola
+      if (dono && dono.role === 'GOL' && dono._mao0 && !b.maoDe) {
+        const m = dono._mao0, rr = Math.min(dono._maoR, bR * .62);
+        g.fillStyle = '#f8fafc'; g.strokeStyle = 'rgba(24,18,16,.55)'; g.lineWidth = Math.max(1, rr * .35);
+        g.beginPath(); g.arc(m[0], m[1], rr, 0, 6.2832); g.fill(); g.stroke();
+      }
     }
     // etiqueta de nome acima do jogador (fundo escuro, texto colorido)
     function tagNome(g, x, y, r, txt, cor, alfa) {
@@ -3077,7 +3246,7 @@
         g.moveTo(x + ux * r * 2.1 * sl, y + uy * r * 1.2 * sl); g.lineTo(x + ux * r * 1.45 - uy * r * .45, y + uy * r * .8 + ux * r * .3); g.lineTo(x + ux * r * 1.45 + uy * r * .45, y + uy * r * .8 - ux * r * .3); g.fill();
       }
       // jogadores em pé (de trás para a frente); a bola entra na ordem certa de profundidade
-      M.sprNovos = 0; M.sprT0 = agora();
+      M.sprNovos = 0; M.sprT0 = agora(); M.fid = (M.fid || 0) + 1;
       /* 14.3: ms por quadro para desenhar bonecos novos = o tempo que sobra do quadro (meta de FPS menos o custo
          medido do resto do desenho). Usa 60% da folga: celular rápido até 6 ms (o cache enche em poucos segundos); lento, pelo menos 1,2. */
       { const per = 1000 / (M.cap || 60), livre = per * .8 - (M.baseW || 8), cut = M.state === 'entrada' || M.state === 'ko';
@@ -3102,7 +3271,8 @@
         const lv = p.corre && !(p.slide > 0) && !(p.stun > 0) ? Math.min(1, v / 8) * .14 : 0;
         p.lean = (p.lean || 0) + (lv - (p.lean || 0)) * Math.min(1, dt * 8);
         const [x, y0] = toS(p.x, p.y);
-        if (!bolaFeita && !M.portrait && !M.rot && y0 > by0 + .5) { drawBola(g, dt); bolaFeita = true }
+        const naMao = b.owner && b.owner.gkMao;   // 15.1: bola nas mãos: é desenhada logo depois de quem a segura (por cima do corpo)
+        if (!bolaFeita && !naMao && !M.portrait && !M.rot && y0 > by0 + .5) { drawBola(g, dt); bolaFeita = true }
         if (!vis(p)) return;
         const festa = M.state === 'goal' && M.celeb === p.t.side, fph = festa ? Math.max(0, Math.sin(((M.vt || 0) * 1.5 + p.i * .37) * 6.2832)) : 0;
         const celebra = fph * r * .6;
@@ -3123,6 +3293,7 @@
           g.restore();
           if (sEnt > .5) tagNome(g, x, y0 - r * 4.1, r, '▲ ' + p.name.split(' ')[0], '#4ade80', k2);   // depois que quem sai já se afastou
         } else { if (p.subT0 != null) p.subT0 = null; drawJogador(g, p, x, y0 - celebra, r, fr) }
+        if (!bolaFeita && b.owner === p && p.gkMao && !M.portrait && !M.rot) { drawBola(g, dt); bolaFeita = true }
         if (M.state !== 'entrada' && (p === ctrl || (b.owner === p && r >= 7 && !(ctrl && hyp(ctrl.x - p.x, ctrl.y - p.y) < 4)))) {
           g.font = `700 ${Math.round(Math.max(10, r * .9))}px system-ui,sans-serif`;
           const nm = (p === ctrl && M.ask > 0 ? '✋ ' : '') + p.name.split(' ')[0], tw = g.measureText(nm).width, bh = Math.max(14, r * 1.2), ty = y0 - celebra - r * 4.1 - bh;

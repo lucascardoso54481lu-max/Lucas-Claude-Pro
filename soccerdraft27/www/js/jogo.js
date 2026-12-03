@@ -1,4 +1,4 @@
-const VERSAO='Beta 15.0';
+const VERSAO='Beta 15.1';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -1216,8 +1216,8 @@ function showPlay(){
  <button class='ab' data-hud='bsw' id='bsw' style='--c:#7c3aed'><i>${car?'✋':'⇄'}</i><span>${car?'PEDIR':'TROCAR'}</span></button>
  <button class='ab' data-hud='bspr' id='bspr' style='--c:#0891b2'><i>»</i><span>CORRER</span></button>
  <button class='ab' data-hud='bpass' id='bpass' style='--c:#16a34a'><i>➜</i><span>PASSE</span><em class='abseta' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M5 15.5l7-7 7 7'/></svg></em><em class='abseta2' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M15.5 5l-7 7 7 7'/></svg></em></button>
- <button class='ab shot' data-hud='bshot' id='bshot' style='--c:#dc2626'><i>⚽</i><span>CHUTE</span></button>`
- :`<div class='kbhint'><b>WASD/Setas</b> mover · <b>Shift</b> correr · <b>J</b> passe · <b>I</b> cruzamento · <b>L</b> enfiada · <b>K/Espaço</b> chute (segure) / carrinho · <b>Q</b> trocar · <b>Esc</b> pausa</div>`.replace('<b>Q</b> trocar',car?'<b>Q</b> pedir a bola':'<b>Q</b> trocar')}
+ <button class='ab shot' data-hud='bshot' id='bshot' style='--c:#dc2626'><i>⚽</i><span>CHUTE</span><em class='abseta2' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M15.5 5l-7 7 7 7'/></svg></em></button>`
+ :`<div class='kbhint'><b>WASD/Setas</b> mover · <b>Shift</b> correr · <b>J</b> passe · <b>I</b> cruzamento · <b>L</b> enfiada · <b>K/Espaço</b> chute (segure) / carrinho · <b>U</b> chute colocado · <b>Q</b> trocar · <b>Esc</b> pausa</div>`.replace('<b>Q</b> trocar',car?'<b>Q</b> pedir a bola':'<b>Q</b> trocar')}
  <div class='arov' id='aov'></div>`;
  A.classList.add('open');
  A.classList.toggle('arenaLivre',!!(lgCtx&&lgCtx.arena));A.classList.toggle('arenaPen',!!(lgCtx&&lgCtx.arena&&lgCtx.modo==='penalti'));
@@ -1345,8 +1345,8 @@ function showPlay(){
     A partir de 12 px de arrasto o botão já mostra o que vai sair (seta e texto) e soltar ali vale esse gesto; a 30 px
     ele dispara na hora, na direção que predominar. O passe automático por segurar parado (para o passe de primeira) só vale com o dedo parado,
     para não disparar um passe no meio de um arrasto lento. */
- {const b=$('#bpass');btns.push(b);let pid=null,x0=0,y0=0,usado=false,tm=null,mexeu=false,prev=null;const lab=b.querySelector(':scope>span'),ic=b.querySelector(':scope>i');
-  const vis=k=>{b.classList.toggle('cruz',k==='cruz');b.classList.toggle('thru',k==='thru');if(lab)lab.textContent=k==='cruz'?'CRUZAR':k==='thru'?'ENFIADA':'PASSE';if(ic)ic.textContent=k==='cruz'?'↑':k==='thru'?'←':'➜'};
+ {const b=$('#bpass');btns.push(b);let pid=null,x0=0,y0=0,usado=false,tm=null,mexeu=false,prev=null,ic0=null;const lab=b.querySelector(':scope>span'),ic=b.querySelector(':scope>i');
+  const vis=k=>{b.classList.toggle('cruz',k==='cruz');b.classList.toggle('thru',k==='thru');if(lab)lab.textContent=k==='cruz'?'CRUZAR':k==='thru'?'ENFIADA':'PASSE';if(ic){if(k){if(ic0==null)ic0=ic.innerHTML;ic.textContent=k==='cruz'?'↑':'←'}else if(ic0!=null){ic.innerHTML=ic0;ic0=null}}};   // 15.1: volta o ícone original (antes virava texto para sempre)
   const fim=()=>{pid=null;b.classList.remove('on');vis(null);clearTimeout(tm)};
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(pid!=null)return;pid=e.pointerId;x0=e.clientX;y0=e.clientY;usado=false;mexeu=false;prev=null;try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');buzz(12);
    tm=setTimeout(()=>{if(pid!=null&&!usado&&!mexeu){usado=true;I().pass=true}},230)});
@@ -1362,7 +1362,16 @@ function showPlay(){
   b._rel=fim;}
  hold('bsw',()=>{I().sw=true});
  hold('bspr',()=>{I().sprint=true},()=>{I().sprint=false});
- hold('bshot',()=>{const i=I();i.shootPress=true;i.shootHeld=true},()=>{const i=I();i.shootHeld=false;i.shoot=true});
+ /* 15.1: CHUTE: segurar = força; arrastar para a ESQUERDA (a partir de 14 px) = chute colocado, com curva em arco
+    para o canto. O botão mostra COLOCADO enquanto o dedo está lá; voltar o dedo para o meio desfaz. */
+ {const b=$('#bshot');btns.push(b);let pid=null,x0=0,y0=0;const lab=b.querySelector(':scope>span'),ic=b.querySelector(':scope>i');
+  let txt0=null,ic0=null;const vis=k=>{b.classList.toggle('col',k);if(k&&txt0==null&&lab)txt0=lab.textContent;if(lab&&(k||txt0!=null))lab.textContent=k?'COLOCADO':txt0;if(!k)txt0=null;if(ic){if(k&&ic0==null){ic0=ic.innerHTML;ic.textContent='↶'}else if(!k&&ic0!=null){ic.innerHTML=ic0;ic0=null}}};
+  const fim=()=>{pid=null;b.classList.remove('on');setTimeout(()=>vis(false),140)};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(pid!=null)return;pid=e.pointerId;x0=e.clientX;y0=e.clientY;try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');buzz(12);const i=I();i.colocado=false;i.shootPress=true;i.shootHeld=true});
+  b.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const dx=e.clientX-x0,dy=e.clientY-y0,k=dx<-14&&-dx>Math.abs(dy)*.8,i=I();if(k!==i.colocado){i.colocado=k;vis(k);if(k)buzz(10)}});
+  const u=e=>{if(pid==null||(e&&e.pointerId!==pid))return;const i=I();i.shootHeld=false;i.shoot=true;fim()};
+  b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u);
+  b._rel=()=>{if(pid!=null){pid=null;b.classList.remove('on');I().colocado=false;vis(false)}};}
  // ao pausar, solta tudo (evita botão "preso" ao voltar)
  resetTouch=()=>{btns.forEach(b=>b._rel());const i=I();i.sprint=false;i.shootHeld=false;if(joyId!=null){try{joy.releasePointerCapture(joyId)}catch(_){}}joyId=null;delete joy.dataset.act;jx=jy=0;setKnob(0,0);hudApply();apply()};
  }
@@ -1383,13 +1392,14 @@ function showPlay(){
  if(e.code=='KeyJ'||e.code=='KeyX')i.pass=true;
  if(e.code=='KeyL')i.thru=true;
  if(e.code=='KeyI')i.cross=true;   // 11.0: cruzamento
- if(SHK.includes(e.code)){i.shootHeld=true;i.shootPress=true}
+ if(SHK.includes(e.code)){i.shootHeld=true;i.shootPress=true;i.colocado=false}
+ if(e.code=='KeyU'){i.shootHeld=true;i.shootPress=true;i.colocado=true}   // 15.1: chute colocado (segure para força)
  if(e.code=='KeyQ')i.sw=true;
  };
  const ku=e=>{
  keys.delete(e.code);kv();if(!eng)return;const i=eng.input;
  if(e.code=='ShiftLeft'||e.code=='ShiftRight')i.sprint=false;
- if(SHK.includes(e.code)&&i.shootHeld){i.shootHeld=false;i.shoot=true}
+ if((SHK.includes(e.code)||e.code=='KeyU')&&i.shootHeld){i.shootHeld=false;i.shoot=true}
  };
  window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
  // ----- controle (gamepad) + anel de força no botão CHUTE -----
@@ -1413,7 +1423,8 @@ function showPlay(){
  if(edge('cross'))i.cross=true;
  if(edge('sw'))i.sw=true;
  i.sprint=b('sprint')||keys.has('ShiftLeft')||keys.has('ShiftRight')||(touch&&$('#bspr')&&$('#bspr').classList.contains('on'));
- const sh=b('shoot');if(sh&&!pv.sh){i.shootHeld=true;i.shootPress=true}if(!sh&&pv.sh){i.shootHeld=false;i.shoot=true}pv.sh=sh;
+ // 15.1: botão do chute colocado (padrão R1): segura e solta como o chute, e a bola sai com curva
+ const shN=b('shoot'),shC=MP.col!=null&&MP.col>=0&&bt(MP.col),sh=shN||shC;if(sh&&!pv.sh){i.shootHeld=true;i.shootPress=true;i.colocado=!shN}if(!sh&&pv.sh){i.shootHeld=false;i.shoot=true}pv.sh=sh;
  if(edge('pause'))pauseMenu();
  };
  arenaPadRaf=requestAnimationFrame(pad);
