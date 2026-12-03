@@ -2661,8 +2661,57 @@
   }
   window.requestAnimationFrame(quadro);
 
-  // gancho para testes automáticos no navegador
+  // botão "voltar" do Android: devolve 'sair' quando não há mais para onde voltar
+  function voltar() {
+    if (ui.tela === 'titulo') return 'sair';
+    if (ui.tela === 'mapa') { irPara('titulo'); return 'ok'; }
+    if (ui.tela === 'premio') { irPara('mapa'); return 'ok'; }
+    var e = ui.estado;
+    if (ui.tela === 'jogo' && e) {
+      if (ui.dialogo) return 'ok';
+      if (ui.selecao) { ui.selecao = null; return 'ok'; }
+      if (e.status === 'jogando') { ui.pausado = !ui.pausado; return 'ok'; }
+      irPara('mapa');
+      return 'ok';
+    }
+    irPara('titulo');
+    return 'ok';
+  }
+
+  // ícone do aplicativo, desenhado com a arte do próprio jogo
+  function desenharIcone(alvo) {
+    var tam = alvo.width;
+    var real = ctx;
+    ctx = alvo.getContext('2d');
+    ctx.save();
+    ctx.scale(tam / 512, tam / 512);
+    ctx.fillStyle = gradL(0, 0, 0, 512, ['#3fc860', '#1e9b4b', '#0f6a30']);
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.save(); ctx.translate(256, 256);
+    for (var r = 0; r < 12; r++) {
+      ctx.rotate(TAU / 12);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40, -400); ctx.lineTo(40, -400); ctx.closePath();
+      ctx.fillStyle = 'rgba(255,225,77,0.22)'; ctx.fill();
+    }
+    ctx.restore();
+    elip(256, 420, 190, 42, 0, '#ffd23f');
+    desenharSol(400, 120, 46, 0.4);
+    ctx.translate(236, 418); ctx.scale(3.3, 3.3);
+    desenharAcai(0.6, 0);
+    ctx.restore();
+    ctx = real;
+  }
+
+  try {
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('40px "Lilita One"');
+      document.fonts.load('800 20px Nunito');
+    }
+  } catch (e) { /* sem API de fontes */ }
+
+  // gancho para o Android e para testes automáticos no navegador
   window.PVB = {
+    voltar: voltar, desenharIcone: desenharIcone,
     ui: ui, iniciarFase: iniciarFase, clicar: clicar, avancarDialogo: avancarDialogo,
     abrirPacote: abrirPacote, coordenadas: function () { return { escala: escala, offX: offX, offY: offY }; },
     casaParaTela: function (linha, col) { return { x: px(col + 0.5), y: GY + (linha + 0.5) * CH }; }

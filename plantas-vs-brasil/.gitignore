@@ -1,0 +1,9 @@
+# saída do build do APK
+android/build/
+# a chave de assinatura NUNCA entra no repositório (ele é público)
+*chave*.md
+*.pem
+*.pk8
+*.jks
+*.keystore
+*.p12
