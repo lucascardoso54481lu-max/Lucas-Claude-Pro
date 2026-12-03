@@ -1494,3 +1494,18 @@ html[data-cor]:not([data-cor="classico"]) .modecard.draft,html[data-cor]:not([da
 html[data-cor]:not([data-cor="classico"]) .modecard.mgr span,html[data-cor]:not([data-cor="classico"]) .modecard.ami span,html[data-cor]:not([data-cor="classico"]) .modecard span{color:color-mix(in srgb,var(--acc-tx) 82%,transparent)}
 #home .devs b{color:var(--acc)!important;text-shadow:0 0 8px color-mix(in srgb,var(--acc) 50%,transparent),0 1px 3px #000}
 .padmod{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.padmod b{font-family:var(--disp);font-style:italic;text-transform:uppercase}.padmod small{display:block;color:var(--mut);font-size:.66rem}.padult{font-size:.72rem;color:var(--mut);white-space:nowrap}.padult b{color:var(--acc);font-size:1rem}.padcal{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 10px;border-radius:12px;background:#0f1729;border:2px solid var(--acc);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 45%,transparent)}.padcal b{font-family:var(--disp);font-size:2.4rem;font-style:italic;color:var(--acc)}.padcal span{font-size:.8rem;color:var(--fg);text-align:center}
+
+/* 15.0: tela inicial em celulares de tela baixa. O conteúdo era centralizado com flex e, quando não cabia, a parte
+   de cima (Draft, Manager, Carreira) ficava cortada para fora da tela, sem como rolar. Agora começa do topo quando
+   não cabe (margem automática centraliza quando cabe) e os cartões ficam mais baixos em telas curtas. */
+#home{justify-content:flex-start!important}
+#home>.home-card{margin-top:auto;margin-bottom:auto}
+@media (orientation:landscape) and (max-height:400px){
+  #home .modecard{min-height:56px;padding:7px 20px 6px 16px;gap:3px}
+  #home .modecard b{font-size:.82rem}
+  #home .modecard span{font-size:.6rem}
+  #home .modecards{gap:6px}
+  #home .home-sec{gap:6px}
+  #home .home-sec .chip, #home .novbtn{min-height:0;padding-top:7px;padding-bottom:7px}
+  #home .novbtn{margin-top:6px!important}
+}

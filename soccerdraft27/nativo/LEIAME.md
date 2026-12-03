@@ -14,3 +14,5 @@ Para recompilar o `classes2.dex`:
     cp dex/classes.dex classes2.dex
 
 (o `stub/MainActivity.java` serve só para compilar; a de verdade já está no `classes.dex` do APK base.)
+
+15.0: `PadAtividade` também implementa `InputManager.InputDeviceListener` (controle removido → `padNativo('x')`) e avisa o jogo em `onPause` (`padNativo('r')`). Continua uma classe só (sem classes internas), então o comando do d8 acima não muda.

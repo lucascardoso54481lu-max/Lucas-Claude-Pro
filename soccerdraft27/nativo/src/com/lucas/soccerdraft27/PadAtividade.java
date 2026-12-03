@@ -1,5 +1,7 @@
 package com.lucas.soccerdraft27;
 
+import android.hardware.input.InputManager;
+import android.os.Bundle;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -14,9 +16,41 @@ import android.webkit.WebView;
  * os eventos de qualquer controle (Xbox, PlayStation, genéricos como o BSP-D3) e repassa para o jogo, que monta
  * um controle virtual padrão (window.padNativo, em recursos.js).
  */
-public class PadAtividade extends MainActivity {
+public class PadAtividade extends MainActivity implements InputManager.InputDeviceListener {
     private WebView wv;
     private final float[] ult = new float[10];
+    private InputManager im;
+
+    /* 15.0: quando o controle desliga, dorme ou perde o Bluetooth, o Android não manda "soltei o botão" nem
+       "analógico no centro". O jogo ficava com o último estado preso (analógico empurrado, botão apertado) e o foco
+       andava e confirmava sozinho, abrindo telas que ninguém escolheu. Agora o jogo é avisado e zera tudo. */
+    @Override
+    public void onCreate(Bundle b) {
+        super.onCreate(b);
+        try { im = (InputManager) getSystemService(INPUT_SERVICE); if (im != null) im.registerInputDeviceListener(this, null); } catch (Throwable t) { im = null; }
+    }
+
+    @Override
+    public void onDestroy() {
+        try { if (im != null) im.unregisterInputDeviceListener(this); } catch (Throwable t) { }
+        super.onDestroy();
+    }
+
+    // app indo para o fundo: nada fica apertado
+    @Override
+    public void onPause() {
+        java.util.Arrays.fill(ult, 0f);
+        js("window.padNativo&&padNativo('r',0,0,'',0)");
+        super.onPause();
+    }
+
+    @Override public void onInputDeviceAdded(int id) { }
+    @Override public void onInputDeviceChanged(int id) { }
+    @Override
+    public void onInputDeviceRemoved(int id) {
+        java.util.Arrays.fill(ult, 0f);
+        js("window.padNativo&&padNativo('x',0,0,''," + id + ")");
+    }
 
     private WebView web() {
         if (wv == null) wv = acha(getWindow().getDecorView());

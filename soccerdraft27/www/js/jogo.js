@@ -1,4 +1,4 @@
-const VERSAO='Beta 14.3';
+const VERSAO='Beta 15.0';
 /* ===== MOTOR DE ÁUDIO (Web Audio API) =====
    Sons gravados em arquivo (pasta sons/, Opus 48 kHz), mixados em quatro canais:
    música (só nos menus), efeitos, torcida e o volume geral, que passa por um limitador
@@ -480,7 +480,7 @@ function face(p,k){
 }
 // aparência do jogador (pele, cabelo, barba): a mesma da carta, usada também no campo
 function aparencia(p){if(p.look)return p.look;const r=(i,n)=>Math.abs((Math.sin((p.fid!==undefined?p.fid:p.id)*12.9898+i*78.233)*43758.5453)|0)%n;return {sk:SKIN[r(1,5)],hc:HAIR[r(2,6)],hs:r(3,5),bd:r(5,4)==0}}
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const T1=["Real","Atlético","Sporting","Inter","Estrela","União","Racing","Alvorada","Deportivo","Nacional","Furacão","Olímpico","Acadêmico","Associação","Aurora","Bela Vista","Botafogo","Central","Comercial","Cruzeiro","Democrata","Esportivo","Ferroviário","Fluminense","Guarani","Independente","Juventude","Liberdade","Metropolitano","Monte Azul","Operário","Palmeiras","Portuguesa","Progresso","Santa Cruz","São Bento","São José","Vila Nova","América","Atlântico","Bandeirante","Brasiliense","Cascavel","Corinthians","Noroeste","Paraná","Primavera","Vitória","Náutico","Pioneiro","River","Barcelona","Milan","Borussia","Chelsea","Leicester","Sevilla","Valencia","Roma","Porto","Benfica","Ajax"];
 const T2=["Cajuína","da Esquina","Trovão","Lobos","Tubarões","Bola Murcha","Vulcão","Esmeralda","Capivaras","Pitangueira","Tapioca","Chimarrão","Jaguatirica","Marmitex","Cometas","Pamonha","Falcões","Leões","Panteras","Águias","Dragões","Guerreiros","Feras","Relâmpagos","Estrelas","Gigantes","Imperadores","Titãs","Vingadores","Raízes","Sertão","Vale","Montanha","Litoral","Horizonte","Esperança","União","Bons Amigos","Pé de Serra","Riacho","Cerrado","Pampas","Amazonas","Diamantes","Prateados","Dourados","Azuis","Verdes","Vermelhos","Bravos","Invictos","Velozes","Fênix","Tempestade","Meteoro","Raio","Pioneiros","Canários","Gaviões","Araras","Tigres","Raposas","Lendas","Campeões","Atléticos"];
 const T3=["FC","EC","SC","United","Clube","AC","Esporte Clube","Futebol Clube","Athletic",""] ;
@@ -992,6 +992,7 @@ function showLive(){
  add(90,'🏁 Fim de jogo!',null,0);$('#clk').textContent='FIM DE JOGO';$('#pg').style.width='100%';
  opp.res={gm:sm,go:so,ev:evs,usedIds:[...usedIds],nv:nvUsado};fimJogoTorneio();$('#tw').style.display='none';
  const e2=eng;eng=null;syncMusic();setTimeout(()=>e2&&e2.destroy(),400);live=null;
+ {const st=$('#subtela');if(st){st.innerHTML='';st.className=''}}   // 15.0: a janela de substituição fecha no apito final
  if(lgCtx){lgFinish();return}
  $('#lc').innerHTML=`<div class='lbl' style='font-size:1rem;width:100%;margin-bottom:6px'>${sm>so?'🏆 Vitória!':sm==so?'🤝 Empate':'😕 Derrota'}</div><div class='modes' style='width:100%'><button class='chip play wide' id='jogar'>🎮 Revanche jogando</button><button class='chip on' id='live'>📺 Revanche em campo</button><button class='chip on' id='play'>⚡ Revanche rápida</button><button class='chip wide' id='newopp'>🎲 Outro adversário</button></div>`;
  };
@@ -1021,7 +1022,7 @@ function showLive(){
  tac(t){SFX.click();tactic=t;if(eng)eng.setTactic(0,t);document.querySelectorAll('#tac [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));add(eng?eng.minute():1,`📋 Nova tática: ${TAC[t].n}`,1,0)},
  subOpen(){
  SFX.click();if(eng)eng.pause(true);
- subTela({cur,bn,sobra:()=>subsLeft,onTroca:(bi,ci)=>live.subDo(bi,ci),onTatica:t=>live.tac(t),onFechar:()=>{if(eng)eng.pause(false)}});
+ subTela({cur,bn,sobra:()=>subsLeft,onTroca:(bi,ci)=>{if(live)live.subDo(bi,ci)},onTatica:t=>{if(live)live.tac(t)},onFechar:()=>{if(eng)eng.pause(false)}});
  },
  subOpenAntigo(){
  const av=bn.map((b,i)=>({b,i})).filter(x=>!x.b.used&&!(x.b.p.jogosFora>0));
@@ -1821,7 +1822,7 @@ function sorteiaClima(){const r=Math.random();const t=r<.3?'calor':r<.65?'ameno'
 const climaTxt=c=>c?({calor:'☀️ Calor',ameno:'⛅ Ameno',frio:'❄️ Frio',chuva:'🌧️ Chuva'}[c.t]+' · '+c.temp+' °C'):'';
 // sigla de 3 letras para o placar (como nas transmissões)
 function sigla3(n){const w=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().split(/\s+/).filter(x=>x.length>2&&!['FC','EC','SC','DE','DA','DO','DOS','DAS','UNITED','CLUBE','FUTEBOL','ATHLETIC','ESPORTE'].includes(x));if(!w.length)return String(n||'???').slice(0,3).toUpperCase();return w.length===1?w[0].slice(0,3):(w[0].slice(0,2)+w[1][0])}
-const OPT_DEF={fps:false,splash:true,mute:false,music:true,sfx:true,ctrl:'auto',narra:'voz',tema:'escuro',fonte:'montserrat',radar:true,ritmo:'rapido',camCar:'bola'};
+const OPT_DEF={fps:false,splash:true,mute:false,music:true,sfx:true,ctrl:'auto',narra:'texto',tema:'escuro',fonte:'montserrat',radar:true,ritmo:'rapido',camCar:'bola'};
 // velocidade do jogo em campo: acelera tudo (jogadores, bola e relógio) sem encurtar a partida
 // 11.1: a velocidade Turbo saiu e a Rápida ficou um pouco mais lenta (1,2 -> 1,12); save antigo com Turbo vira Rápida
 const RITMOS={normal:1,rapido:1.12};const ritmoAtual=()=>RITMOS[opts.ritmo]||1;
@@ -1871,11 +1872,11 @@ function optionsHTML(inGame){
   optRow('⚡ Velocidade do jogo','ritmo',[['normal','Normal'],['rapido','Rápida']],opts.ritmo||'rapido','Acelera os jogadores (a bola mantém o ritmo dela)')+
   optRow('📷 Câmera na carreira','camCar',[['bola','Na bola'],['jogador','No meu jogador']],opts.camCar||'bola','Só no modo Carreira: a câmera segue a bola ou o seu jogador')+
   optRow('🗺️ Radar','radar',[['1','Mostrar'],['0','Esconder']],opts.radar!==false?'1':'0','Mapa do campo embaixo, no centro da tela')+
-  optRow('🎙️ Narração','narra',[['voz','Voz e texto'],['texto','Só texto'],['off','Desligada']],opts.narra||'voz','A voz usa o leitor de texto do aparelho, quando ele existe')+
+  optRow('📰 Narração na tela','narra',[['texto','Ligada'],['off','Desligada']],opts.narra==='off'?'off':'texto','Frases que acompanham os lances, em texto')+
   optRow('📋 Tática dos companheiros','tac',Object.entries(TAC).map(([k,t])=>[k,t.n]),tactic)+
   optRow('⏱️ Duração da partida jogável','dur',PLAYDUR.map(([m,l])=>[m,l]),playMin,inGame?'(vale na próxima)':'')+
   optRow('🎬 Abertura com a logo','splash',[['1','Sim'],['0','Não']],opts.splash?'1':'0')+
-  `</div><div class='acts opacts'><button class='chip' data-opt='hud'>🎛️ Posição e tamanho dos controles</button><button class='chip' data-opt='reset' data-v='1'>↺ Restaurar padrões</button></div>`+creditos();
+  `</div><div class='acts opacts'><button class='chip' data-opt='hud'>🎛️ Posição e tamanho dos controles</button><button class='chip' data-opt='reset' data-v='1'>↺ Restaurar padrões</button></div>`+(!inGame&&typeof errosHTML==='function'?errosHTML():'')+creditos();
 }
 function applyOpt(key,v){
  switch(key){
@@ -1896,7 +1897,7 @@ function applyOpt(key,v){
   case 'tema':opts.tema=v;if(window.aplicaTema)aplicaTema();break;
   case 'fonte':opts.fonte=v;document.documentElement.dataset.fonte=v;break;
   case 'ctrl':opts.ctrl=v;if(window.padSync)padSync();break;
-  case 'narra':opts.narra=v;if(v!=='voz'&&window.speechSynthesis)try{speechSynthesis.cancel()}catch(e){}break;
+  case 'narra':opts.narra=v;break;
   case 'reset':
    opts={...OPT_DEF};if(eng&&eng.setRadar){eng.setRadar(true);eng.setRitmo(ritmoAtual())}if(window.padSync)padSync();if(window.aplicaTema)aplicaTema();document.documentElement.dataset.fonte=opts.fonte;SFX.setMusic(true);SFX.setSfx(true);[['geral',85],['musica',80],['efeitos',100],['torcida',90]].forEach(([k,v])=>SFX.setVol(k,v));SFX.saveVol();syncSoundUI();fpsSet(false);
    gfx='auto';try{localStorage.setItem('sd27_gfx',gfx)}catch(e){}if(eng)eng.setMaxDpr(gfxDpr(),gfxAuto(),gfxOrc());

@@ -16,7 +16,14 @@ const PADN = { on: false, id: '', dev: 0, b: {}, ax: [0, 0, 0, 0, 0, 0, 0, 0, 0,
 // código de tecla do Android → botão padrão (0 baixo, 1 direita, 2 esquerda, 3 cima, 4/5 ombros, 6/7 gatilhos, 8 select, 9 start, 10/11 analógicos, 12-15 direcional, 16 home)
 const PADN_KC = { 96: 0, 97: 1, 99: 2, 100: 3, 102: 4, 103: 5, 104: 6, 105: 7, 109: 8, 108: 9, 106: 10, 107: 11, 19: 12, 20: 13, 21: 14, 22: 15, 110: 16, 4: 1, 23: 0, 66: 0, 98: 17, 101: 18 };
 const padnIdx = kc => PADN_KC[kc] != null ? PADN_KC[kc] : (kc >= 188 && kc <= 203 ? 19 + kc - 188 : 40 + (kc % 20));   // BUTTON_1..16 e outros vão para posições extras (o assistente traduz)
+// 15.0: zera o que estiver apertado (controle saiu, app foi para o fundo)
+function padnZera() { PADN.b = {}; PADN.ax = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; padPrev = {}; padRep.dir = null }
 window.padNativo = function (tipo, a, desce, nome, dev) {
+  if (tipo === 'r') { padnZera(); return }
+  if (tipo === 'x') {   // o controle desligou ou perdeu o Bluetooth
+    if (PADN.on && dev === PADN.dev) { padnZera(); PADN.on = false; window.dispatchEvent(new Event('gamepaddisconnected')) }
+    return;
+  }
   const novo = !PADN.on || PADN.dev !== dev;
   PADN.on = true; PADN.id = nome || 'Controle'; PADN.dev = dev;
   if (tipo === 'k') { const i = padnIdx(a); PADN.b[i] = !!desce; PADN.log.unshift({ t: 'botão', kc: a, i, d: desce }) }
@@ -236,6 +243,10 @@ function padLoop() {
   if (padCal) return padCalPasso(gp0);
   const gp = padStdGp(gp0);
   padUltimo(gp);
+  if (!padArmado) {
+    const solto = !gp.buttons.some(x => x && (x.pressed || x.value > .5)) && Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) < .35;
+    if (solto) padArmado = true; else { padPrev = {}; padRep.dir = null; return }
+  }
   // 12.2: mapeando um botão: o primeiro que for apertado vale
   if (padCaptura) { for (let i = 0; i < gp.buttons.length; i++) { const v = !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5)); if (v && !padCapPrev[i]) { padCapPrev = {}; padAtribui(padCaptura, i); break } padCapPrev[i] = v } return }
   const b = k => !!(gp.buttons[k] && gp.buttons[k].pressed), ed = k => { const v = b(k), w = v && !padPrev[k]; padPrev[k] = v; return w };
@@ -422,7 +433,12 @@ window.addEventListener('keydown', e => {
   e.preventDefault(); navega(k);
 }, true);
 window.addEventListener('keyup', e => { teclaPad(e, true) }, true);
-document.addEventListener('pointerdown', () => { if (gpFoco) { gpFoco.classList.remove('gpfocus'); gpFoco = null } }, true);
+/* 15.0: tocou na tela = está usando o toque. O foco do controle some e o controle fica "desarmado" até tudo estar
+   solto (botões soltos e analógico no centro): um botão ou analógico preso (controle em cima da mesa, apertado no
+   bolso, que dormiu sem avisar) não pode mais navegar nem confirmar sozinho e levar para outra tela. */
+let padArmado = true;
+document.addEventListener('pointerdown', () => { if (gpFoco) { gpFoco.classList.remove('gpfocus'); gpFoco = null } padArmado = false; padUsado = false; if (anelEl) anelEl.style.display = 'none' }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { padnZera() } catch (e) { } padArmado = false } });
 // a arena nasce com ou sem botões na tela conforme o modo de controle
 {
   const _sp = showPlay;
@@ -430,7 +446,7 @@ document.addEventListener('pointerdown', () => { if (gpFoco) { gpFoco.classList.
 }
 
 /* =====================================================================
-   NARRAÇÃO: frases que acompanham o lance (texto na tela e voz, se o aparelho tiver leitor de texto)
+   NARRAÇÃO: frases que acompanham o lance (texto na tela)
    ===================================================================== */
 const FR = {
   start: ['Rola a bola! Começa o jogo entre {A} e {B}.', 'Apita o árbitro e está valendo!', 'Bola em jogo! {A} e {B} já estão em campo.'],
@@ -468,21 +484,10 @@ function narraMonta(root) {
   alvo.appendChild(d);
 }
 function narraFala(txt, forte) {
-  if ((opts.narra || 'voz') === 'off') return;
+  if (opts.narra === 'off') return;   // 15.0: narração só em texto (a voz do leitor do aparelho saiu)
   narraUlt = performance.now();
   document.querySelectorAll('.narra').forEach(n => { n.querySelector('.tx').textContent = txt; n.classList.add('on'); n.classList.toggle('gol', !!forte) });
   clearTimeout(narraHide); narraHide = setTimeout(() => document.querySelectorAll('.narra').forEach(n => n.classList.remove('on')), forte ? 3600 : 2800);
-  if ((opts.narra || 'voz') === 'voz' && window.speechSynthesis && window.SpeechSynthesisUtterance && SFX.sfxOn() && !document.hidden) {
-    try {
-      const ss = speechSynthesis;
-      if (ss.speaking && !forte) return;
-      if (forte) ss.cancel();
-      const u = new SpeechSynthesisUtterance(txt.replace(/GOO+L/g, 'Gooooool'));
-      u.lang = 'pt-BR'; u.rate = forte ? 1.18 : 1.08; u.pitch = forte ? 1.15 : 1; u.volume = Math.min(1, (SFX.vol('geral') || 85) / 100);
-      const v = ss.getVoices().find(v => /pt[-_]BR/i.test(v.lang)) || ss.getVoices().find(v => /^pt/i.test(v.lang)); if (v) u.voice = v;
-      ss.speak(u);
-    } catch (e) { }
-  }
 }
 function narraEv(ev) {
   if (!eng || engMute || (eng.skipping && eng.skipping())) return;
@@ -573,6 +578,10 @@ function lendaFx(p, txt) {
    NOVIDADES DA VERSÃO (botão na tela inicial)
    ===================================================================== */
 const NOVIDADES = [
+  { v: 'Beta 15.0', d: '03/12/2026', s: [
+    ['Manager abrindo outra tela: corrigido', ['Causa 1 · controle "fantasma": quando o controle desliga, dorme ou perde o Bluetooth, o Android não avisa que os botões e o analógico foram soltos. O jogo ficava com o último estado preso para sempre (analógico empurrado, botão apertado): o foco andava sozinho e confirmava, abrindo Amistoso, Carreira ou Arena no lugar do que você tocou. Agora o app avisa o jogo quando o controle sai (e quando o app vai para o fundo) e tudo é zerado.', 'Além disso, tocar na tela "desarma" o controle até tudo estar solto: um botão ou analógico preso nunca mais navega nem confirma por cima do seu toque.', 'Causa 2 · tela compartilhada: todos os modos usam a mesma tela; se um deles falhasse ao abrir, aparecia o último modo visitado. Agora a tela é limpa antes de abrir cada modo e, se algo der errado, aparece um aviso com o motivo (nunca mais outro modo).', 'Tela inicial em celulares de tela mais baixa: os cartões Draft, Manager e Carreira ficavam cortados para fora do topo. Agora tudo aparece (e rola se não couber).']],
+    ['Polimento', ['A narração por voz saiu (o aparelho não tem voz de narrador). A narração continua em texto na tela, e dá para desligar em Opções.', 'Novo em Opções: "Erros recentes", que guarda qualquer erro que aconteça no jogo para os desenvolvedores corrigirem (só aparece se houver algum).', 'Varredura com milhares de toques aleatórios em todos os modos, temporadas inteiras do Manager e da Carreira, copas, calendário, Draft, saves das versões 12.0 a 14.2 e controles: sem erros.']]
+  ] },
   { v: 'Beta 14.3', d: '03/12/2026', s: [
     ['Fim dos jogadores "andando duros"', ['Achamos a causa: cada pose do boneco é desenhada uma vez e guardada. No começo da partida, no fundo da tela inicial e no Manager essa memória ainda está vazia, e o jogo só podia desenhar 2 poses novas por quadro. Quem ficava sem desenho repetia a imagem anterior (às vezes a pose "parado") e deslizava pelo campo com as pernas travadas por até 1,5 segundo.', 'Agora o desenho dos bonecos usa o tempo livre de cada quadro (em vez de um número fixo), e quando a pose exata ainda não está pronta o jogador usa a pose pronta mais próxima da mesma passada: as pernas nunca param de mexer.', 'As poses são preparadas de antemão o tempo todo (na entrada em campo, na saída de bola, durante o jogo e no fundo da tela inicial), primeiro um ciclo curto de cada passada para todos os uniformes e depois o resto.', 'Em celulares com pouca memória para tantas cores de uniforme e pele, o jogo usa uma pose sim, outra não, para nada ficar sendo jogado fora e redesenhado (a 60 FPS a diferença não aparece).']]
   ] },
@@ -952,3 +961,44 @@ $('#temaBtn').onclick = trocaTema;
 $('#homeTema').onclick = () => { SFX.unlock(); trocaTema() };
 document.documentElement.dataset.fonte = opts.fonte || 'montserrat';
 aplicaTema();
+
+/* =====================================================================
+   15.0: modos blindados e registro de erros
+   Todos os modos (Manager, Carreira, Amistoso, Arena) desenham na mesma tela (#mgr). Se um modo parava no meio
+   do desenho, a tela abria com o que estava lá antes: tocar em Manager mostrava o Amistoso, a Carreira ou a Arena.
+   Agora a tela é limpa antes de cada modo; se der erro, aparece um aviso com o motivo e o erro fica guardado
+   (Opções → Erros recentes) para ser corrigido.
+   ===================================================================== */
+const ERR_KEY = 'sd27_erros';
+function regErro(m) {
+  try { const l = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); l.unshift({ t: Date.now(), v: VERSAO, m: String(m).slice(0, 300) }); localStorage.setItem(ERR_KEY, JSON.stringify(l.slice(0, 15))) } catch (e) { }
+}
+window.addEventListener('error', e => regErro((e.message || 'erro') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + e.lineno));
+window.addEventListener('unhandledrejection', e => regErro('promise: ' + ((e.reason && e.reason.message) || e.reason)));
+function blindaModo(fn, rotulo) {
+  return function () {
+    const M = $('#mgr'); M.innerHTML = ''; M.classList.remove('open'); delete M.dataset.tab;
+    try { fn.apply(this, arguments) }
+    catch (e) {
+      regErro(rotulo + ': ' + e.message + ' @ ' + String((e.stack || '').split('\n')[1] || '').trim());
+      $('#home').classList.add('hide'); M.classList.add('open');
+      M.innerHTML = `<div class='lgw'><div class='card2' style='max-width:520px;margin:30px auto;text-align:center'><div class='pnome'>Não deu para abrir: ${esc(rotulo)}</div>
+        <p class='lbl'>Algo no salvamento deste modo não abriu direito. Seu progresso não foi apagado. Mande um print desta tela para os desenvolvedores.</p>
+        <p class='lbl' style='font-family:monospace;font-size:.7rem;opacity:.8'>${esc(e.message)}</p><button class='btn-play' id='errVolta'>🏠 Voltar ao início</button></div></div>`;
+      $('#errVolta').onclick = () => { M.classList.remove('open'); M.innerHTML = ''; showHome() };
+      return;
+    }
+    // o modo não abriu a tela dele (ex.: aviso de carregamento): volta para o início em vez de deixar a tela vazia
+    if (!M.classList.contains('open') && !$('#lg').classList.contains('open') && !$('#arena').classList.contains('open')) $('#home').classList.remove('hide');
+  };
+}
+entrarManager = blindaModo(entrarManager, 'Manager'); $('#modeMgr').onclick = entrarManager;
+entrarCarreira = blindaModo(entrarCarreira, 'Carreira'); $('#modeCar').onclick = entrarCarreira;
+entrarAmistoso = blindaModo(entrarAmistoso, 'Amistoso'); $('#modeAmi').onclick = entrarAmistoso;
+entrarArena = blindaModo(entrarArena, 'Arena livre'); $('#modeArena').onclick = entrarArena;
+function errosHTML() {
+  let l = []; try { l = JSON.parse(localStorage.getItem(ERR_KEY) || '[]') } catch (e) { }
+  if (!l.length) return '';
+  return `<div class='lbl' style='margin-top:10px'>Erros recentes (para os desenvolvedores)</div><div class='padteste'>${l.slice(0, 6).map(x => `<div style='font-family:monospace;font-size:.68rem'>${new Date(x.t).toLocaleString('pt-BR')} · ${esc(x.v)} · ${esc(x.m)}</div>`).join('')}<button class='chip' id='errLimpa' style='margin-top:6px'>Limpar</button></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('#errLimpa')) { try { localStorage.removeItem(ERR_KEY) } catch (_) { } const d = e.target.closest('.padteste'); if (d) d.remove() } });

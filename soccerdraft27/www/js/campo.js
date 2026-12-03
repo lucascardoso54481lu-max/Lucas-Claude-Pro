@@ -3083,7 +3083,7 @@
       { const per = 1000 / (M.cap || 60), livre = per * .8 - (M.baseW || 8), cut = M.state === 'entrada' || M.state === 'ko';
         // nos primeiros ~2,5 s (cache vazio: fundo da tela inicial abrindo, partida que pulou a entrada) pelo menos 2,5 ms
         const ini = (M.qDes = (M.qDes || 0) + 1) < 150;
-        M.sprOrc = M.paused ? 2 : cut ? clamp(livre + 4, 6, 14) : clamp(livre * .6, ini ? 2.5 : 1.2, 6); M.figQ0 = M.figMs || 0 }
+        M.sprOrc = M.paused ? 2 : M.demo ? clamp(livre * .5, .8, 4) : cut ? clamp(livre * .8 + 2, 3, 10) : clamp(livre * .6, ini ? 2.5 : 1.2, 6); M.figQ0 = M.figMs || 0 }   // 15.0: fundo da tela inicial e cutscenes sem engasgar em celular lento
       const by0 = toS(b.x, b.y)[1];
       let bolaFeita = false;
       ps.forEach(p => {
