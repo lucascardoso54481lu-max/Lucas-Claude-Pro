@@ -60,9 +60,8 @@ class XmbViewModelTest {
         vm.onAction(LauncherAction.Right)     // Category
         vm.onAction(LauncherAction.Confirm)   // Confirm
         vm.onAction(LauncherAction.Left)      // Category
-        vm.onAction(LauncherAction.Back)      // Back (volta ao primeiro item)
-        vm.onAction(LauncherAction.Back)      // nada: já está no primeiro
-        assertEquals(listOf(UiSound.Move, UiSound.Category, UiSound.Confirm, UiSound.Category, UiSound.Back), sounds.played)
+        vm.onAction(LauncherAction.Back)      // nível principal: abre o assistente
+        assertEquals(listOf(UiSound.Move, UiSound.Category, UiSound.Confirm, UiSound.Category, UiSound.Confirm), sounds.played)
     }
 
     @Test fun confirmOnSystem_drillsIntoItsGames() {

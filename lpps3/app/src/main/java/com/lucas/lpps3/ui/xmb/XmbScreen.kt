@@ -40,7 +40,14 @@ fun XmbScreen(
     Box(Modifier.fillMaxSize()) {
 
         StatusBar(viewModel = statusViewModel)
-        ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd), viewModel = statusViewModel)
+        val focused = state.focusedItem
+        ButtonHints(
+            confirmLabel = "Abrir",
+            backLabel = if (state.subList == null) "Assistente" else "Voltar",
+            modifier = Modifier.align(Alignment.BottomEnd),
+            viewModel = statusViewModel,
+            favoriteLabel = focused?.takeIf { it.kind == ItemKind.Game }?.let { if (it.isFavorite) "Desfavoritar" else "Favoritar" },
+        )
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Linha de categorias a ~30% da altura; o item focado logo abaixo dela.

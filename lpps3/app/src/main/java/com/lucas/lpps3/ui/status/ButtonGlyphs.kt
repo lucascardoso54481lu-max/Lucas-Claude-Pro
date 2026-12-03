@@ -9,6 +9,11 @@ object ButtonGlyphs {
         GamepadFamily.Xbox, GamepadFamily.Nintendo, GamepadFamily.Generic -> "A"
     }
 
+    fun favorite(family: GamepadFamily): String = when (family) {
+        GamepadFamily.PlayStation -> "□"
+        GamepadFamily.Xbox, GamepadFamily.Nintendo, GamepadFamily.Generic -> "X"
+    }
+
     fun back(family: GamepadFamily): String = when (family) {
         GamepadFamily.PlayStation -> "◯"
         GamepadFamily.Xbox, GamepadFamily.Nintendo, GamepadFamily.Generic -> "B"

@@ -80,7 +80,8 @@ fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, onClose: () -> 
     }
 
     Column(
-        modifier.fillMaxHeight().widthIn(max = 560.dp).fillMaxWidth(0.48f)
+        // Primeiro a fração da tela, depois o limite (na ordem inversa o painel ficava com 48% de 560 dp).
+        modifier.fillMaxHeight().fillMaxWidth(0.5f).widthIn(min = 400.dp, max = 600.dp)
             .lpps3Panel(RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp))
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -89,7 +90,6 @@ fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, onClose: () -> 
             AssistantOrb(onClick = {}, size = 28.dp)
             Text("Assistente", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text("Y/△ falar · Select digitar · ◯/B ou Start fecha", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
             // Fechar pelo toque (sem controle).
             Text(
                 "✕ Fechar",
@@ -102,6 +102,13 @@ fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, onClose: () -> 
             )
         }
 
+        Text(
+            "Y/△ falar · Select digitar · ◯/B ou Start fecha",
+            color = Color.White.copy(alpha = 0.5f),
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
         LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ui.messages.isEmpty() && !ui.thinking) {
                 item {
@@ -184,7 +191,7 @@ private fun KeyboardView(k: Keyboard, confirmGlyph: String, onKey: (String) -> U
                 row.forEachIndexed { c, key ->
                     val focused = k.focus.row == r && k.focus.col == c
                     Box(
-                        Modifier.weight(1f).height(30.dp)
+                        Modifier.weight(1f).height(28.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (focused) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f))
                             .border(1.dp, Color.White.copy(alpha = if (focused) 0.9f else 0.15f), RoundedCornerShape(8.dp))

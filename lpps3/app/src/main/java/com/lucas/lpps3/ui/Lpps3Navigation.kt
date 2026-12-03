@@ -72,6 +72,9 @@ fun Lpps3Navigation(
     // Depois da abertura: escolher quem joga, se houver mais de um usuário.
     fun afterBoot() = if ((profileList?.size ?: 1) > 1) Screen.PickUser else Screen.Xmb
     var assistantOpen by rememberSaveable { mutableStateOf(false) }
+    // Quando abriu: o mesmo ◯/B que abriu o painel não pode fechá-lo em seguida.
+    var assistantOpenedAt by remember { mutableStateOf(0L) }
+    LaunchedEffect(assistantOpen) { if (assistantOpen) assistantOpenedAt = android.os.SystemClock.uptimeMillis() }
     val assistantVm: AssistantViewModel = hiltViewModel()
     val gamepads by viewModel.gamepads.collectAsState()
 
@@ -160,7 +163,7 @@ fun Lpps3Navigation(
         viewModel.actions.collect { a ->
             if (screen != Screen.Xmb || analogGuide != null || userName != null) return@collect
             when {
-                assistantOpen -> assistantVm.onAction(a)
+                assistantOpen -> if (!(a == LauncherAction.Back && android.os.SystemClock.uptimeMillis() - assistantOpenedAt < 400)) assistantVm.onAction(a)
                 a == LauncherAction.Assistant -> assistantOpen = true
                 a == LauncherAction.Voice && !xmbViewModel.consumesVoice() -> { assistantOpen = true; startVoice() }
             }
@@ -206,6 +209,7 @@ fun Lpps3Navigation(
                     is XmbRequest.Message -> toast(request.text)
                     XmbRequest.LocationPermission -> locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                     XmbRequest.AskCity -> askCity = true
+                    XmbRequest.OpenAssistant -> assistantOpen = true
                     is XmbRequest.UserName -> userName = request
                     is XmbRequest.Activate -> when {
                         request.item.kind == ItemKind.Game -> { assistantOpen = false; onLaunchGame(request.item) }

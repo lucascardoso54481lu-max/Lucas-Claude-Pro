@@ -32,4 +32,10 @@ class DefaultProfilesTest {
             assertNull(DefaultProfiles.forFamily(f).actionFor(KeyEvent.KEYCODE_VOLUME_UP))
         }
     }
+
+    @Test fun squareFavoritesAndTriangleTalks() {
+        val p = DefaultProfiles.forFamily(com.lucas.lpps3.core.input.model.GamepadFamily.PlayStation)
+        assertEquals(LauncherAction.Favorite, p.actionFor(android.view.KeyEvent.KEYCODE_BUTTON_X))
+        assertEquals(LauncherAction.Voice, p.actionFor(android.view.KeyEvent.KEYCODE_BUTTON_Y))
+    }
 }

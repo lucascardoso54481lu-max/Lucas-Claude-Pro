@@ -93,6 +93,7 @@ private fun actionLabel(action: LauncherAction): String = stringResource(
         LauncherAction.Right -> R.string.action_right
         LauncherAction.Assistant -> R.string.action_assistant
         LauncherAction.Voice -> R.string.action_voice
+        LauncherAction.Favorite -> R.string.action_favorite
     },
 )
 

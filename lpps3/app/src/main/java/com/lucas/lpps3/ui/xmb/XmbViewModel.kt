@@ -27,6 +27,8 @@ sealed interface XmbRequest {
     data object LocationPermission : XmbRequest
     /** Abrir a caixa para digitar a cidade do clima. */
     data object AskCity : XmbRequest
+    /** Abrir o painel do assistente (◯/B no nível principal). */
+    data object OpenAssistant : XmbRequest
     /** Digitar o nome de um usuário novo ([profileId] null) ou renomear. */
     data class UserName(val profileId: String?, val current: String) : XmbRequest
 }
@@ -209,6 +211,18 @@ class XmbViewModel @Inject constructor(
                         val label = runCatching { source.analogLabel(effect.item.id, sys) }.getOrDefault("")
                         updateAnalogLabel(effect.item, label)
                     }
+                }
+            }
+            XmbEffect.OpenAssistant -> {
+                sounds.play(UiSound.Confirm)
+                _requests.tryEmit(XmbRequest.OpenAssistant)
+            }
+            is XmbEffect.ToggleFavorite -> {
+                sounds.play(UiSound.Confirm)
+                val wasFavorite = effect.item.isFavorite
+                viewModelScope.launch {
+                    source.toggleFavorite(effect.item.id)
+                    _requests.tryEmit(XmbRequest.Message(if (wasFavorite) "Tirado dos favoritos: ${effect.item.title}" else "Favoritado: ${effect.item.title}"))
                 }
             }
             XmbEffect.Search -> {

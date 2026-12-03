@@ -66,13 +66,21 @@ class XmbStateTest {
         assertNull(empty.reduce(LauncherAction.Up).effect)
     }
 
-    @Test fun backGoesToFirstItem() {
+    // ◯/B no nível principal abre o assistente (dentro de sub-listas continua sendo "Voltar").
+    @Test fun backAtTopLevelOpensAssistant() {
         val r = state.focusItem(3).reduce(LauncherAction.Back)
-        assertEquals(0, r.state.focusedIndex)
-        assertEquals(XmbEffect.Moved(MoveKind.Item), r.effect)
+        assertEquals(3, r.state.focusedIndex)
+        assertEquals(XmbEffect.OpenAssistant, r.effect)
     }
 
-    @Test fun backOnFirst_noEffect() = assertNull(state.reduce(LauncherAction.Back).effect)
+    // □/X favorita o jogo focado direto, sem abrir o menu do Start.
+    @Test fun squareTogglesFavoriteOfFocusedGame() {
+        val game = XmbItem("g1", "Jogo", kind = ItemKind.Game)
+        val s = XmbState(listOf(XmbCategory(CategoryId.Games, "Jogos", listOf(game))))
+        assertEquals(XmbEffect.ToggleFavorite(game), s.reduce(LauncherAction.Favorite).effect)
+    }
+
+    @Test fun squareOnNonGameDoesNothing() = assertNull(state.reduce(LauncherAction.Favorite).effect)
 
     @Test fun focusItemClamps() = assertEquals(4, state.focusItem(99).focusedIndex)
 }

@@ -30,6 +30,9 @@ sealed interface XmbEffect {
     data class Moved(val kind: MoveKind) : XmbEffect
     data class Options(val item: XmbItem) : XmbEffect
     data object Search : XmbEffect
+    /** ◯/B no nível principal: abrir o assistente. */
+    data object OpenAssistant : XmbEffect
+    data class ToggleFavorite(val item: XmbItem) : XmbEffect
 }
 
 data class XmbResult(val state: XmbState, val effect: XmbEffect?)
@@ -73,8 +76,10 @@ fun XmbState.reduce(action: LauncherAction): XmbResult = when (action) {
     LauncherAction.Right, LauncherAction.NextCategory -> drillUp().moveCategory(+1, force = subList != null)
     LauncherAction.Up -> moveItem(focusedIndex - 1)
     LauncherAction.Down -> moveItem(focusedIndex + 1)
+    // Dentro de uma sub-lista, ◯/B volta; no nível principal, abre o assistente.
     LauncherAction.Back ->
-        if (subList != null) XmbResult(drillUp(), XmbEffect.Moved(MoveKind.Item)) else moveItem(0)
+        if (subList != null) XmbResult(drillUp(), XmbEffect.Moved(MoveKind.Item)) else XmbResult(this, XmbEffect.OpenAssistant)
+    LauncherAction.Favorite -> XmbResult(this, focusedItem?.takeIf { it.kind == ItemKind.Game }?.let { XmbEffect.ToggleFavorite(it) })
     LauncherAction.Confirm -> {
         val category = currentCategory
         val item = focusedItem

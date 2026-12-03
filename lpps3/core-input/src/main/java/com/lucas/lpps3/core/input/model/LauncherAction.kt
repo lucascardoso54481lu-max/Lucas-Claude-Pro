@@ -7,4 +7,6 @@ enum class LauncherAction {
     Assistant,
     /** Falar com o assistente (Y / △). */
     Voice,
+    /** Favoritar / desfavoritar o jogo focado (X / □). */
+    Favorite,
 }

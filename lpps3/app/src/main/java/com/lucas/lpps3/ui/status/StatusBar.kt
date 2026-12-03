@@ -121,11 +121,19 @@ private fun ClockIcon() {
 
 /** Dicas de botão no rodapé, com os símbolos do controle conectado. */
 @Composable
-fun ButtonHints(confirmLabel: String, backLabel: String, modifier: Modifier = Modifier, viewModel: StatusViewModel = hiltViewModel()) {
+fun ButtonHints(
+    confirmLabel: String,
+    backLabel: String,
+    modifier: Modifier = Modifier,
+    viewModel: StatusViewModel = hiltViewModel(),
+    /** Mostra "□/X Favoritar" (quando o foco está num jogo). */
+    favoriteLabel: String? = null,
+) {
     val gamepads by viewModel.gamepads.collectAsStateWithLifecycle()
     val family = gamepads.firstOrNull()?.family ?: return
     Box(modifier.fillMaxWidth().padding(end = 32.dp, bottom = 20.dp), contentAlignment = Alignment.BottomEnd) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            favoriteLabel?.let { Hint(ButtonGlyphs.favorite(family), it) }
             Hint(ButtonGlyphs.confirm(family), confirmLabel)
             Hint(ButtonGlyphs.back(family), backLabel)
         }
