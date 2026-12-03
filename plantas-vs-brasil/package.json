@@ -1,0 +1,10 @@
+{
+  "name": "plantas-versus-brasil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jogo de defesa de jardim com plantas brasileiras e lendas do folclore.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test"
+  }
+}
