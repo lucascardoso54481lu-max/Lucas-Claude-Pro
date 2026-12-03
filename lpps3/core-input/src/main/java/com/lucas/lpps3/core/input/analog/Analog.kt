@@ -94,6 +94,13 @@ class AnalogSettingsStore(
     suspend fun setGame(uri: String, mode: AnalogMode?) = put(gameKey(profileId.first(), uri), mode)
     suspend fun setEightWay(on: Boolean) { val k = eightWayKey(profileId.first()); store.edit { it[k] = on } }
 
+    /** Apaga o analógico e a zona morta de um perfil apagado (todas as chaves "<id>:" deste arquivo). */
+    suspend fun clearProfile(id: String) {
+        val prefix = com.lucas.lpps3.core.profile.ActiveProfile.keyPrefix(id)
+        if (prefix.isEmpty()) return
+        store.edit { p -> p.asMap().keys.filter { it.name.startsWith(prefix) }.forEach { p.remove(it) } }
+    }
+
     /** O usuário já seguiu o passo a passo do analógico neste emulador de fora. */
     suspend fun guideDone(packageName: String): Boolean = store.data.first()[booleanPreferencesKey("analog_guide_$packageName")] == true
     suspend fun setGuideDone(packageName: String) { store.edit { it[booleanPreferencesKey("analog_guide_$packageName")] = true } }

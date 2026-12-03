@@ -32,6 +32,7 @@ class LibraryCatalogSource @Inject constructor(
     private val sessionStore: SessionStore,
     private val analog: AnalogSettingsStore,
     private val profiles: com.lucas.lpps3.core.profile.ProfileRegistry,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : XmbCatalogSource {
 
     private val profileRows: Flow<List<ProfileRow>> = combine(profiles.profiles, profiles.current) { list, cur ->
@@ -51,7 +52,15 @@ class LibraryCatalogSource @Inject constructor(
     override suspend fun setProfileAvatar(id: String, avatar: Int) = profiles.setAvatar(id, avatar)
 
     override suspend fun deleteProfile(id: String) {
-        if (profiles.delete(id)) repository.deleteProfileData(id)
+        if (!profiles.delete(id)) return
+        // Some tudo do perfil: favoritos/tempo, analógico e zona morta, configurações e saves.
+        repository.deleteProfileData(id)
+        analog.clearProfile(id)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            java.io.File(context.filesDir, "datastore/settings_$id.preferences_pb").delete()
+            java.io.File(context.filesDir, "profiles/$id").deleteRecursively()
+            java.io.File(context.filesDir, "assistant/$id").deleteRecursively()
+        }
     }
 
     private fun short(m: AnalogMode) = when (m) {

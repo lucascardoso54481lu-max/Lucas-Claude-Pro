@@ -44,7 +44,8 @@ class BackupService(
                     "deadzone" to inputSettings.deadzone.first().toString(),
                 ),
                 systemEmulators = GameSystem.entries.mapNotNull { sys -> emulators.systemOverride(sys.name)?.let { sys.name to it } }.toMap(),
-                games = library.snapshot()
+                // Dados do usuário atual (favoritos, tempo jogado), não sempre os do primeiro.
+                games = library.games.first()
                     .filter { it.favorite || it.playTimeMs > 0 || it.emulatorOverride != null }
                     .map { GameUserData(it.system.name, it.fileName, it.favorite, it.playTimeMs, it.lastPlayedAt, it.emulatorOverride) },
             )
@@ -95,7 +96,7 @@ class BackupService(
 
         val current = library.snapshot().map { CurrentGame(it.uri, it.system.name, it.fileName) }
         val matched = BackupCodec.matchGames(backup.games, current)
-        matched.forEach { (uri, d) -> library.applyUserData(uri, d.favorite, d.playTimeMs, d.lastPlayedAt, d.emulatorOverride, null) }
+        matched.forEach { (uri, d) -> library.applyUserDataForCurrentProfile(uri, d.favorite, d.playTimeMs, d.lastPlayedAt, d.emulatorOverride) }
         return "Backup restaurado: ${matched.size} de ${backup.games.size} jogos encontrados."
     }
 }

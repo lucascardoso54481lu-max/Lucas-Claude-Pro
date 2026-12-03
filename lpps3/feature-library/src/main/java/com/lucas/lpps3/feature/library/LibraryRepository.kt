@@ -227,6 +227,17 @@ class LibraryRepository(
         dao.applyUserData(uri, favorite, playTimeMs, lastPlayedAt, emulatorOverride, customCover)
 
     suspend fun setEmulatorOverride(uri: String, emulatorId: String?) = dao.setEmulatorOverride(uri, emulatorId)
+
+    /** Restaurar backup: favoritos e tempo jogado vão para o usuário atual; o emulador do jogo vale para todos. */
+    suspend fun applyUserDataForCurrentProfile(uri: String, favorite: Boolean, playTimeMs: Long, lastPlayedAt: Long?, emulatorOverride: String?) {
+        val id = profileId.first()
+        if (isDefault(id)) {
+            dao.applyUserData(uri, favorite, playTimeMs, lastPlayedAt, emulatorOverride, null)
+        } else {
+            dao.putProfileData(ProfileGameData(id, uri, favorite, playTimeMs, lastPlayedAt))
+            dao.setEmulatorOverride(uri, emulatorOverride)
+        }
+    }
 }
 
 /** Muda quando as regras de "o que é jogo" mudam: força abrir todo .zip de novo uma vez. */

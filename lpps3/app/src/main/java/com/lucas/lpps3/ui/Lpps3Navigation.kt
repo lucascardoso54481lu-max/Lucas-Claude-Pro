@@ -44,7 +44,7 @@ import com.lucas.lpps3.ui.xmb.XmbRequest
 import com.lucas.lpps3.ui.xmb.XmbScreen
 import com.lucas.lpps3.ui.xmb.XmbViewModel
 
-private enum class Screen { Boot, PressAny, PickUser, Xmb, ControllerTest, Remap, Miui, Manager }
+private enum class Screen { Boot, PressAny, AfterBoot, PickUser, Xmb, ControllerTest, Remap, Miui, Manager }
 
 /** Como abrir: modo da abertura, volume (0–1) e se mostra "Pressione qualquer botão". */
 data class BootConfig(val mode: BootMode, val volume: Float, val pressAnyButton: Boolean)
@@ -69,8 +69,14 @@ fun Lpps3Navigation(
     var userName by remember { mutableStateOf<XmbRequest.UserName?>(null) }
     val profileList by viewModel.profiles.collectAsState()
     val currentUser by viewModel.currentProfile.collectAsState()
-    // Depois da abertura: escolher quem joga, se houver mais de um usuário.
-    fun afterBoot() = if ((profileList?.size ?: 1) > 1) Screen.PickUser else Screen.Xmb
+    // Depois da abertura: escolher quem joga, se houver mais de um usuário (espera a lista carregar).
+    fun afterBoot() = Screen.AfterBoot
+    LaunchedEffect(screen, profileList) {
+        val list = profileList ?: return@LaunchedEffect
+        if (screen == Screen.AfterBoot) screen = if (list.size > 1) Screen.PickUser else Screen.Xmb
+    }
+    // O coletor abaixo vive a tela toda: lê o passo a passo atual, não o da primeira composição.
+    val guideNow by androidx.compose.runtime.rememberUpdatedState(analogGuide)
     var assistantOpen by rememberSaveable { mutableStateOf(false) }
     // Quando abriu: o mesmo ◯/B que abriu o painel não pode fechá-lo em seguida.
     var assistantOpenedAt by remember { mutableStateOf(0L) }
@@ -161,7 +167,7 @@ fun Lpps3Navigation(
     // Segurar Select (ou L3) abre o assistente; Y/△ abre e já escuta. Aberto, o controle vai para ele.
     LaunchedEffect(Unit) {
         viewModel.actions.collect { a ->
-            if (screen != Screen.Xmb || analogGuide != null || userName != null) return@collect
+            if (screen != Screen.Xmb || guideNow != null || userName != null) return@collect
             when {
                 assistantOpen -> if (!(a == LauncherAction.Back && android.os.SystemClock.uptimeMillis() - assistantOpenedAt < 400)) assistantVm.onAction(a)
                 a == LauncherAction.Assistant -> assistantOpen = true
@@ -196,6 +202,7 @@ fun Lpps3Navigation(
             }
         }
         Screen.PressAny -> PressAnyButtonScreen(viewModel.actions) { screen = afterBoot() }
+        Screen.AfterBoot -> Unit // instantes, até a lista de usuários carregar
         Screen.PickUser -> com.lucas.lpps3.ui.users.ProfileSelectScreen(profileList.orEmpty(), currentUser, viewModel.actions) { id ->
             viewModel.selectProfile(id)
             screen = Screen.Xmb

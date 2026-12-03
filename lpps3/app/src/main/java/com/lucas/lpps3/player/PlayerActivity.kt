@@ -90,6 +90,8 @@ class PlayerActivity : ComponentActivity() {
     private var analogMode by mutableStateOf(AnalogMode.Dpad)
     private var deadzone = com.lucas.lpps3.core.input.InputSettingsStore.DEFAULT_DEADZONE
     private var eightWay = true
+    private val menuStick = MenuStick()
+    private val dpadChanges = DpadChanges()
 
     private val gameUri by lazy { intent.getStringExtra(EXTRA_URI)!! }
     private val fileName by lazy { intent.getStringExtra(EXTRA_FILE)!! }
@@ -134,7 +136,8 @@ class PlayerActivity : ComponentActivity() {
                 is Prepared.Virtual -> gameVirtualFiles = game.files
             }
             systemDirectory = File(filesDir, "system").apply { mkdirs() }.absolutePath
-            savesDirectory = File(filesDir, "saves").apply { mkdirs() }.absolutePath
+            // Cada perfil tem a própria pasta de saves (cartões de memória e saves que o núcleo grava sozinho).
+            savesDirectory = File(profileDir, "saves").apply { mkdirs() }.absolutePath
             saveRAMState = saveFile.takeIf { it.exists() }?.readBytes()
             // Opções do núcleo (ex.: DS com as telas lado a lado).
             variables = CoreCatalog.byId(coreId)?.variables.orEmpty().map { (k, v) -> Variable(k, v) }.toTypedArray()
@@ -270,13 +273,21 @@ class PlayerActivity : ComponentActivity() {
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val view = retroView ?: return super.dispatchGenericMotionEvent(event)
-        if (menuOpen || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        if (menuOpen) {
+            // Menu de pausa também anda pela setinha de eixo (hat) e pelo analógico.
+            when (menuStick.update(event.getAxisValue(MotionEvent.AXIS_HAT_Y), event.getAxisValue(MotionEvent.AXIS_Y))) {
+                -1 -> menuIndex = (menuIndex - 1).coerceAtLeast(0)
+                1 -> menuIndex = (menuIndex + 1).coerceAtMost(menuItems.size - 1)
+            }
+            return true
+        }
         val sx = event.getAxisValue(MotionEvent.AXIS_X)
         val sy = event.getAxisValue(MotionEvent.AXIS_Y)
         // Setinha de verdade (hat) tem prioridade; senão, o analógico vira setinha (se o modo pedir).
         val stickDpad = if (analogMode == AnalogMode.Native) 0f to 0f else StickToDpad.convert(sx, sy, deadzone, eightWay)
         val (dx, dy) = StickToDpad.merge(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y), stickDpad)
-        view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx, dy, 0)
+        if (dpadChanges.changed(dx, dy)) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, dx, dy, 0)
         if (analogMode == AnalogMode.Dpad) {
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT, 0f, 0f, 0)
         } else {
@@ -314,6 +325,8 @@ class PlayerActivity : ComponentActivity() {
         // Solta no núcleo os botões que estavam apertados (ex.: Select+Start), para não ficarem presos.
         input.held().forEach { view?.sendKeyEvent(KeyEvent.ACTION_UP, PlayerInput.forCore(it), 0) }
         input.clear()
+        // Solta também a setinha vinda do analógico/hat (senão ela volta "presa" ao fechar o menu).
+        if (dpadChanges.changed(0f, 0f)) view?.sendMotionEvent(GLRetroView.MOTION_SOURCE_DPAD, 0f, 0f, 0)
         menuIndex = 0
         menuOpen = true
         view?.audioEnabled = false

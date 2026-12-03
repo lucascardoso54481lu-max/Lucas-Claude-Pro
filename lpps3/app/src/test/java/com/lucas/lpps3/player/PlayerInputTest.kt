@@ -61,4 +61,21 @@ class PlayerInputTest {
         assertEquals(2, FastForward(speed = 1).also { it.toggle() }.frameSpeed)
         assertEquals(4, FastForward(speed = 9).also { it.toggle() }.frameSpeed)
     }
+
+    @Test fun menuMovesOncePerPushOfHatOrStick() {
+        val nav = MenuStick()
+        assertEquals(1, nav.update(hatY = 1f, stickY = 0f))   // desceu
+        assertEquals(0, nav.update(hatY = 1f, stickY = 0f))   // segurando: não repete
+        assertEquals(0, nav.update(hatY = 0f, stickY = 0f))   // soltou
+        assertEquals(-1, nav.update(hatY = 0f, stickY = -0.8f)) // analógico para cima
+        assertEquals(0, nav.update(hatY = 0f, stickY = -0.3f))  // dentro da zona: solto
+    }
+
+    @Test fun dpadIsSentOnlyWhenItChanges() {
+        val d = DpadChanges()
+        assertEquals(true, d.changed(1f, 0f))
+        assertEquals(false, d.changed(1f, 0f))
+        assertEquals(true, d.changed(0f, 0f))
+        assertEquals(false, d.changed(0f, 0f))
+    }
 }

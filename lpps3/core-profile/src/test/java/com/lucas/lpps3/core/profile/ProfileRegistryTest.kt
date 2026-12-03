@@ -60,4 +60,13 @@ class ProfileRegistryTest {
         ProfileRegistry(ds, active).load()
         assertEquals(bia.id, active.id.value)
     }
+
+    @Test fun deletedIdIsNeverReused() = runTest(UnconfinedTestDispatcher()) {
+        val r = registry()
+        r.create("Ana", 1)
+        val bia = r.create("Bia", 2)
+        r.delete(bia.id)
+        val caio = r.create("Caio", 3)
+        assertTrue(caio.id != bia.id)
+    }
 }

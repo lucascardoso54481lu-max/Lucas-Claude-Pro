@@ -37,3 +37,37 @@ class PlayerInput {
         }
     }
 }
+
+/** Menu de pausa pelo eixo da setinha (hat) ou pelo analógico: um passo por empurrão, sem repetir segurando. */
+class MenuStick(private val threshold: Float = 0.5f) {
+    private var held = 0
+
+    /** -1 = sobe, 1 = desce, 0 = nada novo. */
+    fun update(hatY: Float, stickY: Float): Int {
+        val y = if (kotlin.math.abs(hatY) >= threshold) hatY else stickY
+        val dir = when {
+            y >= threshold -> 1
+            y <= -threshold -> -1
+            else -> 0
+        }
+        val step = if (dir != 0 && dir != held) dir else 0
+        held = dir
+        return step
+    }
+}
+
+/**
+ * Só manda a setinha ao núcleo quando ela muda: mandar (0,0) a cada movimento de outro eixo
+ * soltaria a direção apertada pelos botões da setinha.
+ */
+class DpadChanges {
+    private var lastX = Float.NaN
+    private var lastY = Float.NaN
+
+    fun changed(x: Float, y: Float): Boolean {
+        if (x == lastX && y == lastY) return false
+        lastX = x
+        lastY = y
+        return true
+    }
+}

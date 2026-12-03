@@ -43,11 +43,17 @@ sealed interface AssistantEvent {
 /** Painel do assistente: conversa, botões e teclado, tudo pelo controle. */
 @HiltViewModel
 class AssistantViewModel @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     tools: AppAssistantTools,
+    active: com.lucas.lpps3.core.profile.ActiveProfile,
 ) : ViewModel() {
     private val assistant = Assistant(tools)
-    private val history = AssistantHistory(File(context.filesDir, "assistant"))
+
+    /** Conversa de cada usuário (o primeiro continua no arquivo antigo). */
+    private fun historyFor(id: String) = AssistantHistory(
+        if (id == com.lucas.lpps3.core.profile.ActiveProfile.DEFAULT_ID) File(context.filesDir, "assistant") else File(context.filesDir, "assistant/$id"),
+    )
+    @Volatile private var history = historyFor(active.id.value)
 
     private val _ui = MutableStateFlow(AssistantUi())
     val ui: StateFlow<AssistantUi> = _ui
@@ -55,9 +61,13 @@ class AssistantViewModel @Inject constructor(
     val events: SharedFlow<AssistantEvent> = _events
 
     init {
+        // Trocou de usuário: mostra a conversa dele.
         viewModelScope.launch {
-            val old = withContext(Dispatchers.IO) { history.load() }
-            _ui.value = _ui.value.copy(messages = old)
+            active.id.collect { id ->
+                history = historyFor(id)
+                val old = withContext(Dispatchers.IO) { history.load() }
+                _ui.value = AssistantUi(messages = old)
+            }
         }
     }
 

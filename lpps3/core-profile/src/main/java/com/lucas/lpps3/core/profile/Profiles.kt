@@ -36,6 +36,8 @@ class ActiveProfile {
 class ProfileRegistry(private val store: DataStore<Preferences>, private val active: ActiveProfile) {
     private val listKey = stringPreferencesKey("profiles")
     private val currentKey = stringPreferencesKey("current")
+    /** Próximo número de perfil: só cresce, então o id de um perfil apagado nunca volta (nem os dados dele). */
+    private val nextKey = androidx.datastore.preferences.core.intPreferencesKey("next_id")
     private val default = UserProfile(ActiveProfile.DEFAULT_ID, "Jogador 1", 0)
 
     val profiles: Flow<List<UserProfile>> = store.data.map { parse(it[listKey]) }
@@ -48,7 +50,8 @@ class ProfileRegistry(private val store: DataStore<Preferences>, private val act
         var made: UserProfile? = null
         store.edit { p ->
             val list = parse(p[listKey])
-            val n = (list.mapNotNull { it.id.removePrefix("p").toIntOrNull() }.maxOrNull() ?: 0) + 1
+            val n = maxOf((list.mapNotNull { it.id.removePrefix("p").toIntOrNull() }.maxOrNull() ?: 0) + 1, p[nextKey] ?: 1)
+            p[nextKey] = n + 1
             val profile = UserProfile("p$n", name.trim().ifEmpty { "Jogador ${list.size + 1}" }.take(MAX_NAME), avatar.mod(ActiveProfile.AVATARS))
             p[listKey] = encode(list + profile)
             made = profile
