@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 
 internal val ItemHeight = 72.dp
 
@@ -156,11 +155,7 @@ private fun ItemRow(
             },
     ) {
         Box(Modifier.size(ItemIconHalf * 2).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-            if (item.coverUri != null) {
-                // Disco por baixo: aparece enquanto a capa carrega ou se o jogo não tem capa no catálogo.
-                GameDisc(Modifier.fillMaxSize())
-                AsyncImage(model = item.coverUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            } else {
+            run {
                 when (item.kind) {
                     ItemKind.Game -> GameDisc(Modifier.fillMaxSize())
                     ItemKind.System -> androidx.compose.foundation.Image(XmbIcons.Systems, contentDescription = null, modifier = Modifier.size(40.dp))

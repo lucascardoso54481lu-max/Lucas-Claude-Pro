@@ -82,7 +82,6 @@ class LibraryCatalogSource @Inject constructor(
             colorLabel = XmbCatalog.colorChoices.firstOrNull { it.value == s.color.name }?.label ?: "Automática",
             sounds = s.sounds,
             music = s.music,
-            showCovers = s.showCovers,
             downloadsAccess = downloads,
             weatherMode = s.weatherMode.name,
             weatherCity = s.weatherCity,
@@ -107,9 +106,9 @@ class LibraryCatalogSource @Inject constructor(
         summary,
     ) { games, favorites, recent, folder, settings ->
         CatalogInput(
-            games = games.map { it.toCatalog(settings.showCovers) },
-            favorites = favorites.map { it.toCatalog(settings.showCovers) },
-            recent = recent.map { it.toCatalog(settings.showCovers) },
+            games = games.map { it.toCatalog() },
+            favorites = favorites.map { it.toCatalog() },
+            recent = recent.map { it.toCatalog() },
             folder = when (folder) {
                 FolderState.NotChosen -> FolderStatus.NotChosen
                 FolderState.PermissionLost -> FolderStatus.PermissionLost
@@ -119,38 +118,17 @@ class LibraryCatalogSource @Inject constructor(
         )
     }
 
-    override val input: Flow<CatalogInput> = combine(baseInput, profileRows, repository.coverFolder) { i, rows, cover ->
-        i.copy(profiles = rows, settings = i.settings.copy(coverFolderName = cover?.let(::folderName)))
-    }
+    override val input: Flow<CatalogInput> = combine(baseInput, profileRows) { i, rows -> i.copy(profiles = rows) }
 
-    private fun folderName(uri: android.net.Uri): String =
-        runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri).substringAfter(':').substringAfterLast('/') }
-            .getOrNull()?.ifEmpty { null } ?: "escolhida"
-
-    override suspend fun setCoverFolder(treeUri: String): String = runCatching {
-        repository.setCoverFolder(android.net.Uri.parse(treeUri))
-        findCovers()
-    }.getOrElse { "Não consegui usar essa pasta." }
 
     override suspend fun toggleFavorite(gameId: String) = repository.toggleFavorite(gameId)
 
-    override suspend fun setCover(gameId: String, coverUri: String) = repository.setCustomCover(gameId, coverUri)
 
     override suspend fun setRomFolder(treeUri: String): String =
         runCatching { message(repository.setRoot(Uri.parse(treeUri))) }.getOrElse { READ_ERROR }
 
     override suspend fun rescan(): String = runCatching { message(repository.rescan()) }.getOrElse { READ_ERROR }
 
-    override suspend fun findCovers(): String = runCatching {
-        val r = repository.matchCovers(all = true) ?: return@runCatching "Não consegui procurar capas."
-        if (r.noAccess) return@runCatching "Sem acesso à pasta de capas. Escolha a pasta de novo em Configurações do Sistema → Pasta de capas."
-        buildString {
-            append("${r.found} capas encontradas (${r.images} imagens na pasta de capas)")
-            if (r.byReading > 0) append(", ${r.byReading} reconhecidas lendo a imagem")
-            if (r.missing > 0) append(", ${r.missing} jogos sem imagem com o mesmo nome (ficam com o disco)")
-            append(".")
-        }
-    }.getOrElse { "Não consegui procurar capas." }
 
     override fun refresh() = repository.refreshFolderState()
 
@@ -191,15 +169,6 @@ class LibraryCatalogSource @Inject constructor(
                 settingsStore.update { it.copy(color = color) }
             }
             XmbCatalog.SETTINGS_SOUNDS -> settingsStore.update { it.copy(sounds = on) }
-            XmbCatalog.SETTINGS_COVER_FOLDER -> if (value == "download") {
-                repository.setCoverFolder(null)
-                runCatching { repository.matchCovers() }
-            }
-            XmbCatalog.SETTINGS_GAME_IMAGE -> {
-                settingsStore.update { it.copy(showCovers = value == "covers") }
-                // Ligou as capas: procura já as que faltam (em segundo plano).
-                if (value == "covers") runCatching { repository.matchCovers() }
-            }
             XmbCatalog.SETTINGS_WEATHER -> when (value) {
                 "location" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Location) }
                 "off" -> settingsStore.update { it.copy(weatherMode = WeatherMode.Off) }
@@ -239,15 +208,13 @@ class LibraryCatalogSource @Inject constructor(
     }
 
     /** Sem capas (padrão), cada jogo aparece como disco. */
-    private fun GameEntity.toCatalog(showCovers: Boolean) = CatalogGame(
+    private fun GameEntity.toCatalog() = CatalogGame(
         uri = uri,
         title = title,
         fileName = fileName,
         systemId = system.name,
         systemName = system.displayName,
         favorite = favorite,
-        // Capa manual > capa achada pelo nome > tentativa pelo nome exato do arquivo.
-        coverUri = if (!showCovers) null else customCoverUri ?: matchedCoverUrl?.takeIf { it.startsWith("file:") || it.startsWith("content:") },
         sortTitle = sortTitle,
     )
 }

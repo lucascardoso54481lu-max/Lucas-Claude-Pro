@@ -27,8 +27,6 @@ data class Settings(
     val sounds: Boolean = true,
     /** Música calma de fundo na tela inicial. */
     val music: Boolean = true,
-    /** true = capas achadas pelo nome (disco enquanto carrega ou sem capa); false = só discos. */
-    val showCovers: Boolean = true,
     val bootStyle: BootStyle = BootStyle.Full,
     /** Volume do som da abertura, 0 a 100. */
     val bootVolume: Int = 70,
@@ -71,14 +69,11 @@ class SettingsStore(
     private val dndKey = booleanPreferencesKey("game_mode_dnd")
     private val ffKey = intPreferencesKey("fast_forward_speed")
     private val musicKey = booleanPreferencesKey("music")
-    /** Chave nova: a escolha antiga ("só discos") foi trocada por capas ligadas a pedido do usuário. */
-    private val coversKey = booleanPreferencesKey("show_covers_v2")
 
     private fun read(p: Preferences) = Settings(
         color = p[colorKey]?.let { name -> BackgroundColor.entries.firstOrNull { it.name == name } } ?: BackgroundColor.Auto,
         sounds = p[soundsKey] ?: true,
         music = p[musicKey] ?: true,
-        showCovers = p[coversKey] ?: true,
         bootStyle = p[bootStyleKey]?.let { n -> BootStyle.entries.firstOrNull { it.name == n } }
             ?: if (p[bootKey] == false) BootStyle.Off else BootStyle.Full,
         bootVolume = (p[bootVolumeKey] ?: 70).coerceIn(0, 100),
@@ -99,7 +94,6 @@ class SettingsStore(
             p[colorKey] = next.color.name
             p[soundsKey] = next.sounds
             p[musicKey] = next.music
-            p[coversKey] = next.showCovers
             p[bootStyleKey] = next.bootStyle.name
             p[bootVolumeKey] = next.bootVolume.coerceIn(0, 100)
             p[pressAnyKey] = next.pressAnyButton

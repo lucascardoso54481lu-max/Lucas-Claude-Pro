@@ -22,14 +22,11 @@ import javax.inject.Inject
 /** Pedidos da tela em cruz que a navegação resolve (abrir telas, seletores, mensagens). */
 sealed interface XmbRequest {
     data class Activate(val category: CategoryId, val item: XmbItem) : XmbRequest
-    data class PickCover(val item: XmbItem) : XmbRequest
     data class Message(val text: String) : XmbRequest
     /** Pedir a permissão de localização aproximada (clima). */
     data object LocationPermission : XmbRequest
     /** Abrir a caixa para digitar a cidade do clima. */
     data object AskCity : XmbRequest
-    /** Abrir o seletor de pasta do Android para a pasta de capas. */
-    data object PickCoverFolder : XmbRequest
     /** Digitar o nome de um usuário novo ([profileId] null) ou renomear. */
     data class UserName(val profileId: String?, val current: String) : XmbRequest
 }
@@ -152,17 +149,12 @@ class XmbViewModel @Inject constructor(
         }
     }
 
-    fun setCover(item: XmbItem, coverUri: String) = viewModelScope.launch { source.setCover(item.id, coverUri) }
 
     fun setRomFolder(treeUri: String) = viewModelScope.launch {
         _requests.tryEmit(XmbRequest.Message("Lendo a pasta…"))
         _requests.tryEmit(XmbRequest.Message(source.setRomFolder(treeUri)))
     }
 
-    fun findCovers() = viewModelScope.launch {
-        _requests.tryEmit(XmbRequest.Message("Procurando capas na pasta Download…"))
-        _requests.tryEmit(XmbRequest.Message(source.findCovers()))
-    }
 
     fun rescan() = viewModelScope.launch {
         _requests.tryEmit(XmbRequest.Message("Procurando jogos…"))
@@ -235,7 +227,6 @@ class XmbViewModel @Inject constructor(
                 sounds.play(UiSound.Confirm)
                 when (result.option) {
                     OptionId.ToggleFavorite -> viewModelScope.launch { source.toggleFavorite(result.item.id) }
-                    OptionId.ChooseCover -> _requests.tryEmit(XmbRequest.PickCover(result.item))
                     OptionId.CycleAnalog -> systemIdOf(result.item)?.let { sys ->
                         viewModelScope.launch {
                             val label = runCatching { source.cycleAnalog(result.item.id, sys) }.getOrDefault("")
@@ -287,10 +278,6 @@ class XmbViewModel @Inject constructor(
                             _requests.tryEmit(XmbRequest.Message("Usuário apagado."))
                         }
                     }
-                    return
-                }
-                if (result.key == XmbCatalog.SETTINGS_COVER_FOLDER && result.value == "pick") {
-                    _requests.tryEmit(XmbRequest.PickCoverFolder)
                     return
                 }
                 if (result.key == XmbCatalog.SETTINGS_ANALOG_SYSTEM) {
@@ -383,12 +370,6 @@ class XmbViewModel @Inject constructor(
 
     fun applySettingNow(key: String, value: String) = viewModelScope.launch { source.applySetting(key, value) }
 
-    /** Pasta de capas escolhida no seletor: guarda e procura as capas nela. */
-    fun setCoverFolder(treeUri: String) = viewModelScope.launch {
-        _requests.tryEmit(XmbRequest.Message("Procurando capas na pasta escolhida…"))
-        _requests.tryEmit(XmbRequest.Message(source.setCoverFolder(treeUri)))
-    }
-
     fun setWeatherCity(name: String) = viewModelScope.launch { source.applySetting(XmbCatalog.SETTINGS_WEATHER_CITY, name) }
 
     fun showScanReport() = viewModelScope.launch { openScanReport() }
@@ -406,7 +387,6 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_COLOR -> Overlay.choice(item.id, item.title, XmbCatalog.colorChoices, s.colorKey)
             XmbCatalog.SETTINGS_SOUNDS -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.sounds))
             XmbCatalog.SETTINGS_WEATHER -> Overlay.choice(item.id, item.title, XmbCatalog.weatherChoices, s.weatherMode.lowercase())
-            XmbCatalog.SETTINGS_COVER_FOLDER -> Overlay.choice(item.id, item.title, XmbCatalog.coverFolderChoices, if (s.coverFolderName == null) "download" else "pick")
             XmbCatalog.SETTINGS_WAVE_SPEED -> Overlay.Slider(
                 item.id, item.title, s.waveSpeed, WaveClock.MIN_SPEED, WaveClock.MAX_SPEED, 0.05f, WaveClock.DEFAULT_SPEED, s.waveSpeed,
             )
@@ -414,7 +394,6 @@ class XmbViewModel @Inject constructor(
             XmbCatalog.SETTINGS_ANALOG -> Overlay.choice(item.id, item.title, XmbCatalog.analogChoices, s.analogGlobal ?: "auto")
             XmbCatalog.SETTINGS_ANALOG_DIAGONALS -> Overlay.choice(item.id, item.title, XmbCatalog.diagonalChoices, if (s.analogEightWay) "8" else "4")
             XmbCatalog.SETTINGS_ANALOG_SYSTEM -> { viewModelScope.launch { openAnalogSystems() }; return }
-            XmbCatalog.SETTINGS_GAME_IMAGE -> Overlay.choice(item.id, item.title, XmbCatalog.gameImageChoices, if (s.showCovers) "covers" else "discs")
             XmbCatalog.SETTINGS_MUSIC -> Overlay.choice(item.id, item.title, XmbCatalog.onOffChoices, onOff(s.music))
             XmbCatalog.SETTINGS_BOOT -> Overlay.choice(item.id, item.title, XmbCatalog.bootChoices, s.bootStyle)
             XmbCatalog.SETTINGS_BOOT_VOLUME -> Overlay.choice(item.id, item.title, XmbCatalog.bootVolumeChoices, s.bootVolume.toString())
@@ -453,7 +432,7 @@ class XmbViewModel @Inject constructor(
 
     private companion object {
         val CHOICE_SETTINGS = setOf(
-            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_COVER_FOLDER, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_GAME_IMAGE, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
+            XmbCatalog.SETTINGS_COLOR, XmbCatalog.SETTINGS_SOUNDS, XmbCatalog.SETTINGS_MUSIC, XmbCatalog.SETTINGS_WEATHER, XmbCatalog.SETTINGS_WAVE_SPEED, XmbCatalog.SETTINGS_WAVE_PAUSE, XmbCatalog.SETTINGS_ANALOG, XmbCatalog.SETTINGS_ANALOG_DIAGONALS, XmbCatalog.SETTINGS_ANALOG_SYSTEM, XmbCatalog.SETTINGS_BOOT, XmbCatalog.SETTINGS_BOOT_VOLUME, XmbCatalog.SETTINGS_PRESS_ANY,
             XmbCatalog.SETTINGS_DND, XmbCatalog.SETTINGS_DEADZONE, XmbCatalog.SETTINGS_FAST_FORWARD,
         )
     }

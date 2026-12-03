@@ -42,7 +42,6 @@ class LibraryRepository(
     private val dao: GameDao,
     private val folderStore: RomFolderStore,
     private val scanner: LibraryScanner,
-    private val covers: com.lucas.lpps3.feature.library.covers.CoverService? = null,
     /** Jogos tirados de .zip com vários jogos (files/packs). */
     private val packs: PackExtractor? = null,
     /** Registro da última busca (o assistente lê). */
@@ -52,11 +51,6 @@ class LibraryRepository(
 ) {
     fun lastScanLog(): com.lucas.lpps3.feature.library.scan.ScanLog? = scanLogs?.last()
 
-    /**
-     * Procurar capas depois da busca de jogos só quando as capas estão ligadas: a procura carrega
-     * listas grandes (milhares de nomes por console) na memória. O app define pelo que está nas Configurações.
-     */
-    @Volatile var coversEnabled: suspend () -> Boolean = { true }
 
     private val fileTree = FileRomTree()
     @Volatile private var lastScanAt = 0L
@@ -69,8 +63,6 @@ class LibraryRepository(
     fun hasDownloadAccess(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
 
 
-    /** Procura capas pelo nome (depois de cada escaneamento e pelo botão). */
-    suspend fun matchCovers(all: Boolean = false) = covers?.matchCovers(all)
     private val scanLock = Mutex()
 
     /** Biblioteca vista pelo perfil atual (o primeiro perfil usa as colunas antigas; os outros, a tabela profile_games). */
@@ -103,10 +95,6 @@ class LibraryRepository(
         }
     }
 
-    /** Pasta de capas (null = pasta Download). */
-    val coverFolder: Flow<Uri?> = folderStore.coverUri
-
-    suspend fun setCoverFolder(treeUri: Uri?) = folderStore.setCoverRoot(treeUri)
 
     suspend fun setRoot(treeUri: Uri): ScanReport? {
         folderStore.setRoot(treeUri)
@@ -194,7 +182,7 @@ class LibraryRepository(
                     packsExtracted = extracted,
                 ),
             )
-            report.also { if (runCatching { coversEnabled() }.getOrDefault(false)) runCatching { covers?.matchCovers() } }
+            report
         }
     }
 
@@ -220,7 +208,6 @@ class LibraryRepository(
         }
     }
 
-    suspend fun setCustomCover(uri: String, cover: String?) = dao.setCustomCover(uri, cover)
 
     suspend fun byUri(uri: String): GameEntity? = dao.byUri(uri)
 

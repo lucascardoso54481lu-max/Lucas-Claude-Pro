@@ -37,7 +37,6 @@ class BackupService(
                     "music" to s.music.toString(),
                     "waveSpeed" to s.waveSpeed.toString(),
                     "wavesPaused" to s.wavesPaused.toString(),
-                    "showCovers" to s.showCovers.toString(),
                     "bootStyle" to s.bootStyle.name,
                     "bootVolume" to s.bootVolume.toString(),
                     "pressAnyButton" to s.pressAnyButton.toString(),
@@ -46,8 +45,8 @@ class BackupService(
                 ),
                 systemEmulators = GameSystem.entries.mapNotNull { sys -> emulators.systemOverride(sys.name)?.let { sys.name to it } }.toMap(),
                 games = library.snapshot()
-                    .filter { it.favorite || it.playTimeMs > 0 || it.emulatorOverride != null || it.customCoverUri != null }
-                    .map { GameUserData(it.system.name, it.fileName, it.favorite, it.playTimeMs, it.lastPlayedAt, it.emulatorOverride, it.customCoverUri) },
+                    .filter { it.favorite || it.playTimeMs > 0 || it.emulatorOverride != null }
+                    .map { GameUserData(it.system.name, it.fileName, it.favorite, it.playTimeMs, it.lastPlayedAt, it.emulatorOverride) },
             )
             context.contentResolver.openOutputStream(target, "wt")?.use { it.write(BackupCodec.encode(backup).toByteArray()) }
                 ?: error("sem saída")
@@ -82,7 +81,6 @@ class BackupService(
                 music = backup.settings["music"]?.toBooleanStrictOrNull() ?: cur.music,
                 waveSpeed = backup.settings["waveSpeed"]?.toFloatOrNull() ?: cur.waveSpeed,
                 wavesPaused = backup.settings["wavesPaused"]?.toBooleanStrictOrNull() ?: cur.wavesPaused,
-                showCovers = backup.settings["showCovers"]?.toBooleanStrictOrNull() ?: cur.showCovers,
                 // Backups antigos guardavam só liga/desliga ("bootScreen").
                 bootStyle = backup.settings["bootStyle"]?.let { n -> com.lucas.lpps3.feature.settings.BootStyle.entries.firstOrNull { it.name == n } }
                     ?: backup.settings["bootScreen"]?.toBooleanStrictOrNull()?.let { if (it) com.lucas.lpps3.feature.settings.BootStyle.Full else com.lucas.lpps3.feature.settings.BootStyle.Off }
@@ -97,7 +95,7 @@ class BackupService(
 
         val current = library.snapshot().map { CurrentGame(it.uri, it.system.name, it.fileName) }
         val matched = BackupCodec.matchGames(backup.games, current)
-        matched.forEach { (uri, d) -> library.applyUserData(uri, d.favorite, d.playTimeMs, d.lastPlayedAt, d.emulatorOverride, d.customCover) }
+        matched.forEach { (uri, d) -> library.applyUserData(uri, d.favorite, d.playTimeMs, d.lastPlayedAt, d.emulatorOverride, null) }
         return "Backup restaurado: ${matched.size} de ${backup.games.size} jogos encontrados."
     }
 }

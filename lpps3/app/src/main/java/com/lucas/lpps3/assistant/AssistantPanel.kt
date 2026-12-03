@@ -71,7 +71,7 @@ fun AssistantOrb(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 
 
 /** Painel lateral do assistente, translúcido, por cima da XMB. */
 @Composable
-fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, modifier: Modifier = Modifier) {
+fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     LaunchedEffect(ui.messages.size, ui.thinking) {
@@ -89,7 +89,17 @@ fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, modifier: Modif
             AssistantOrb(onClick = {}, size = 28.dp)
             Text("Assistente", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text("Y/△ falar · Select digitar", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+            Text("Y/△ falar · Select digitar · ◯/B ou Start fecha", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+            // Fechar pelo toque (sem controle).
+            Text(
+                "✕ Fechar",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))
+                    .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(50))
+                    .clickable(onClick = onClose).padding(horizontal = 12.dp, vertical = 6.dp),
+            )
         }
 
         LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,11 +112,14 @@ fun AssistantPanel(vm: AssistantViewModel, confirmGlyph: String, modifier: Modif
             if (ui.thinking) item { Bubble("…", fromUser = false) }
         }
 
-        if (ui.actions.isNotEmpty()) {
-            ChipRow(ui.actions.map { it.label }, focusedCol = ui.grid.col.takeIf { ui.grid.row == 0 && ui.keyboard == null }, accent = true) { vm.tap(0, it) }
+        // Com o teclado aberto, as linhas de botões saem (tudo cabe na altura da tela; ◯/B fecha o teclado).
+        if (ui.keyboard == null) {
+            if (ui.actions.isNotEmpty()) {
+                ChipRow(ui.actions.map { it.label }, focusedCol = ui.grid.col.takeIf { ui.grid.row == 0 }, accent = true) { vm.tap(0, it) }
+            }
+            ChipRow(Assistant.suggestions, focusedCol = ui.grid.col.takeIf { ui.grid.row == 1 }) { vm.tap(1, it) }
+            ChipRow(PanelTool.entries.map { it.label }, focusedCol = ui.grid.col.takeIf { ui.grid.row == 2 }) { vm.tap(2, it) }
         }
-        ChipRow(Assistant.suggestions, focusedCol = ui.grid.col.takeIf { ui.grid.row == 1 && ui.keyboard == null }) { vm.tap(1, it) }
-        ChipRow(PanelTool.entries.map { it.label }, focusedCol = ui.grid.col.takeIf { ui.grid.row == 2 && ui.keyboard == null }) { vm.tap(2, it) }
 
         ui.keyboard?.let { k -> KeyboardView(k, confirmGlyph, onKey = vm::tapKey) }
     }
@@ -171,7 +184,7 @@ private fun KeyboardView(k: Keyboard, confirmGlyph: String, onKey: (String) -> U
                 row.forEachIndexed { c, key ->
                     val focused = k.focus.row == r && k.focus.col == c
                     Box(
-                        Modifier.weight(1f).height(34.dp)
+                        Modifier.weight(1f).height(30.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (focused) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f))
                             .border(1.dp, Color.White.copy(alpha = if (focused) 0.9f else 0.15f), RoundedCornerShape(8.dp))

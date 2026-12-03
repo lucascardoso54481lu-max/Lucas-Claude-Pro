@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class XmbCatalogTest {
-    private val game = CatalogGame("u1", "Aventura", "Aventura (USA).sfc", "SNES", "Super Nintendo", favorite = true, coverUri = "c1")
+    private val game = CatalogGame("u1", "Aventura", "Aventura (USA).sfc", "SNES", "Super Nintendo", favorite = true)
 
     @Test fun systemsOnlyWithGames() {
         val cats = XmbCatalog.build(CatalogInput(games = listOf(game), favorites = listOf(game), recent = emptyList(), folder = FolderStatus.Ok))
@@ -14,10 +14,9 @@ class XmbCatalogTest {
         assertEquals("1 jogo", systems[0].subtitle)
     }
 
-    @Test fun gameItemsCarryCoverAndFavorite() {
+    @Test fun gameItemsCarryFavorite() {
         val cats = XmbCatalog.build(CatalogInput(listOf(game), listOf(game), emptyList(), FolderStatus.Ok))
         val item = cats.first { it.id == CategoryId.Games }.items.single()
-        assertEquals("c1", item.coverUri)
         assertTrue(item.isFavorite)
         assertEquals(ItemKind.Game, item.kind)
         assertEquals("Super Nintendo", item.subtitle)
@@ -46,13 +45,6 @@ class XmbCatalogTest {
         assertEquals(listOf("avatar-0", "avatar-3", "avatar-new"), users.items.map { it.iconKey })
     }
 
-    @Test fun coverFolderItem() {
-        fun sub(s: SettingsSummary) = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = s))
-            .first { it.id == XmbCatalog.SETTINGS_COVER_FOLDER }.subtitle
-        assertEquals("Pasta Download (padrão)", sub(SettingsSummary()))
-        assertEquals("Pasta: Capas", sub(SettingsSummary(coverFolderName = "Capas")))
-    }
-
     @Test fun xmbStartsOnGamesEvenWithUsersFirst() {
         val state = XmbState(XmbCatalog.build(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)))
         assertEquals(CategoryId.Games, state.currentCategory?.id)
@@ -78,7 +70,7 @@ class XmbCatalogTest {
     }
 
     @Test fun everySettingIsInExactlyOneGroup() {
-        val input = CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(showCovers = true))
+        val input = CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)
         val groups = XmbCatalog.build(input).first { it.id == CategoryId.Settings }.items
         val inGroups = groups.flatMap { g -> XmbCatalog.groupItems(g.id, input).map { it.id } }
         val all = XmbCatalog.settingItems(input).map { it.id }
@@ -95,14 +87,10 @@ class XmbCatalogTest {
         assertEquals("Nenhum emulador instalado", items[1].subtitle)
     }
 
-    @Test fun discsModeHidesCoverSearch() {
-        fun items(covers: Boolean) = XmbCatalog.settingItems(
-            CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok, settings = SettingsSummary(showCovers = covers)),
-        ).associateBy { it.id }
-        assertEquals("Discos", items(false).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
-        assertTrue(XmbCatalog.SETTINGS_COVERS !in items(false))
-        assertEquals("Capas", items(true).getValue(XmbCatalog.SETTINGS_GAME_IMAGE).subtitle)
-        assertTrue(XmbCatalog.SETTINGS_COVERS in items(true))
+    // Capas saíram da launcher: nenhuma opção de capa nas Configurações.
+    @Test fun noCoverSettingsLeft() {
+        val ids = XmbCatalog.settingItems(CatalogInput(emptyList(), emptyList(), emptyList(), FolderStatus.Ok)).map { it.id }
+        assertTrue(ids.none { it.contains("cover") || it.contains("image") })
     }
 
     @Test fun settingsShowCurrentValues() {

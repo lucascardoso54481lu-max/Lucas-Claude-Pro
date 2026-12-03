@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.lucas.lpps3.feature.boot.BootScreen
 import com.lucas.lpps3.feature.boot.PressAnyButtonScreen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -64,7 +65,6 @@ fun Lpps3Navigation(
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.Boot) }
     var remapDescriptor by rememberSaveable { mutableStateOf<String?>(null) }
-    var coverTarget by remember { mutableStateOf<XmbItem?>(null) }
     var askCity by remember { mutableStateOf(false) }
     var userName by remember { mutableStateOf<XmbRequest.UserName?>(null) }
     val profileList by viewModel.profiles.collectAsState()
@@ -86,17 +86,6 @@ fun Lpps3Navigation(
 
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { xmbViewModel.setRomFolder(it.toString()) }
-    }
-    val pickCoverFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        uri?.let { xmbViewModel.setCoverFolder(it.toString()) }
-    }
-    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val item = coverTarget
-        if (uri != null && item != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            xmbViewModel.setCover(item, uri.toString())
-        }
-        coverTarget = null
     }
 
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -217,12 +206,7 @@ fun Lpps3Navigation(
                     is XmbRequest.Message -> toast(request.text)
                     XmbRequest.LocationPermission -> locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
                     XmbRequest.AskCity -> askCity = true
-                    XmbRequest.PickCoverFolder -> pickCoverFolder.launch(null)
                     is XmbRequest.UserName -> userName = request
-                    is XmbRequest.PickCover -> {
-                        coverTarget = request.item
-                        pickCover.launch(arrayOf("image/*"))
-                    }
                     is XmbRequest.Activate -> when {
                         request.item.kind == ItemKind.Game -> { assistantOpen = false; onLaunchGame(request.item) }
                         request.item.id == XmbCatalog.SETTINGS_ROM_FOLDER -> pickFolder.launch(null)
@@ -231,7 +215,6 @@ fun Lpps3Navigation(
                             context.startActivity(Intent(android.provider.Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }.onFailure { toast("Não encontrei o ajuste de data e hora.") }
                         request.item.id == XmbCatalog.SETTINGS_DOWNLOADS -> openAllFilesAccess(context) { toast(it) }
-                        request.item.id == XmbCatalog.SETTINGS_COVERS -> xmbViewModel.findCovers()
                         request.item.id == XmbCatalog.SETTINGS_CONTROLLER_TEST -> screen = Screen.ControllerTest
                         request.item.id == XmbCatalog.SETTINGS_REMAP -> openRemap()
                         request.item.id == XmbCatalog.EXIT_CONSOLE -> onExitConsole()
@@ -261,10 +244,18 @@ fun Lpps3Navigation(
             }
             AssistantOrb(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 14.dp))
             if (assistantOpen) {
+                // Tocar fora do painel fecha o assistente.
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f))
+                        .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { assistantOpen = false },
+                )
                 AssistantPanel(
                     assistantVm,
+                    onClose = { assistantOpen = false },
                     confirmGlyph = com.lucas.lpps3.ui.status.ButtonGlyphs.confirm(gamepads.firstOrNull()?.family ?: com.lucas.lpps3.core.input.model.GamepadFamily.Generic),
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    // O painel segura o toque (só fora dele fecha).
+                    modifier = Modifier.align(Alignment.CenterStart)
+                        .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { },
                 )
             }
         }

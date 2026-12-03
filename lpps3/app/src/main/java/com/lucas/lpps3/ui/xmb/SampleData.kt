@@ -15,7 +15,7 @@ object SampleData {
     fun input(): CatalogInput {
         val games = nouns.flatMap { n -> adjectives.map { a -> "$n $a" } }.mapIndexed { i, title ->
             val (id, name) = systems[i % systems.size]
-            CatalogGame("game-$i", title, "$title.rom", id, name, favorite = false, coverUri = null)
+            CatalogGame("game-$i", title, "$title.rom", id, name, favorite = false)
         }.sortedBy { it.sortTitle }
         return CatalogInput(games = games, favorites = emptyList(), recent = emptyList(), folder = FolderStatus.Ok)
     }

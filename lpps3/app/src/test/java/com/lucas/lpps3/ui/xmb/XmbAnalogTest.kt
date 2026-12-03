@@ -26,7 +26,6 @@ class XmbAnalogTest {
         private val order = listOf("Setinha", "Nativo", "Os dois")
         override val input = flowOf(SampleData.input().copy(profiles = listOf(ProfileRow("p0", "Jogador 1", 0, current = true))))
         override suspend fun toggleFavorite(gameId: String) = Unit
-        override suspend fun setCover(gameId: String, coverUri: String) = Unit
         override suspend fun setRomFolder(treeUri: String) = ""
         override suspend fun rescan() = ""
         override fun refresh() = Unit

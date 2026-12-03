@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import coil.imageLoader
 import com.lucas.lpps3.feature.emulators.android.EmulatorRepository
 import com.lucas.lpps3.feature.emulators.android.IntentFactory
 import com.lucas.lpps3.feature.emulators.config.EmulatorDef
@@ -52,7 +51,6 @@ class GameLauncher(
             when (val engine = EngineChoice.decide(systemName, game.emulatorOverride, emulators.systemOverride(systemName), installed)) {
                 is Engine.Core -> {
                     if (!session.start(game.uri)) return LaunchOutcome.Ignored
-                    activity.imageLoader.memoryCache?.clear()
                     activity.startActivity(PlayerActivity.intent(activity, game.uri, game.fileName, systemName, engine.id))
                     gameMode?.enter()
                     return LaunchOutcome.Started()
@@ -112,8 +110,6 @@ class GameLauncher(
 
         if (!session.start(game.uri)) return LaunchOutcome.Ignored
 
-        // Libera memória da launcher: o emulador precisa da RAM e da GPU.
-        activity.imageLoader.memoryCache?.clear()
 
         spec.grantUris.forEach { uri ->
             runCatching { activity.grantUriPermission(spec.packageName, Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }

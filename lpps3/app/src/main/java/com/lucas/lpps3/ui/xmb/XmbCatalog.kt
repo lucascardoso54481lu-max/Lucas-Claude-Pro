@@ -10,7 +10,6 @@ data class CatalogGame(
     val systemId: String,
     val systemName: String,
     val favorite: Boolean,
-    val coverUri: String?,
     val sortTitle: String = title.lowercase(),
 )
 
@@ -25,9 +24,6 @@ data class SettingsSummary(
     val colorLabel: String = "Automática",
     val sounds: Boolean = true,
     val music: Boolean = true,
-    val showCovers: Boolean = true,
-    /** Nome da pasta de capas escolhida (null = pasta Download). */
-    val coverFolderName: String? = null,
     /** "Acesso a todos os arquivos" liberado: a pasta Download também é lida. */
     val downloadsAccess: Boolean = false,
     /** Nome de WeatherMode: Location, City ou Off. */
@@ -76,9 +72,6 @@ object XmbCatalog {
     const val SETTINGS_ANALOG_DIAGONALS = "settings-analog-diagonals"
     /** Valor = nome da cidade (vem da caixa de texto, não de uma escolha). */
     const val SETTINGS_WEATHER_CITY = "settings-weather-city"
-    const val SETTINGS_COVERS = "settings-covers"
-    const val SETTINGS_GAME_IMAGE = "settings-game-image"
-    const val SETTINGS_COVER_FOLDER = "settings-cover-folder"
     const val SETTINGS_EMULATORS = "settings-emulators"
     const val SETTINGS_MANAGER = "settings-manager"
     const val SETTINGS_SELF_UPDATE = "settings-self-update"
@@ -119,8 +112,6 @@ object XmbCatalog {
         } + XmbItem(USER_NEW, "Criar novo usuário", "Cada usuário tem favoritos, saves e configurações próprios", kind = ItemKind.Setting, iconKey = "avatar-new")
     }
 
-    val coverFolderChoices = listOf(ChoiceEntry("pick", "Escolher uma pasta (JPG, PNG, WEBP, GIF, BMP, HEIC)"), ChoiceEntry("download", "Usar a pasta Download"))
-
     val avatarChoices = listOf("Estrela", "Controle", "Disco", "Cubo", "Cartucho", "Quadro", "Relógio", "Engrenagem")
         .mapIndexed { i, name -> ChoiceEntry(i.toString(), "Avatar ${i + 1}: $name") }
     const val GROUP_PREFIX = "settings-group-"
@@ -133,7 +124,7 @@ object XmbCatalog {
         Group(
             "system", "Configurações do Sistema", "Pastas de jogos, capas, atualização, backup e permissões",
             listOf(
-                SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG, SETTINGS_GAME_IMAGE, SETTINGS_COVER_FOLDER, SETTINGS_COVERS,
+                SETTINGS_ROM_FOLDER, SETTINGS_DOWNLOADS, SETTINGS_RESCAN, SETTINGS_SCAN_LOG,
                 SETTINGS_SELF_UPDATE, SETTINGS_HOME, SETTINGS_MIUI, SETTINGS_BACKUP, SETTINGS_RESTORE,
             ),
         ),
@@ -204,7 +195,6 @@ object XmbCatalog {
         id = game.uri,
         title = game.title,
         subtitle = game.systemName,
-        coverUri = game.coverUri,
         kind = ItemKind.Game,
         isFavorite = game.favorite,
         sortKey = game.sortTitle,
@@ -236,10 +226,6 @@ object XmbCatalog {
         ),
         XmbItem(SETTINGS_RESCAN, "Procurar jogos agora", "Lê a pasta de ROMs de novo", kind = ItemKind.Setting),
         XmbItem(SETTINGS_SCAN_LOG, "Relatório da última busca", "Por que um arquivo não virou jogo", kind = ItemKind.Setting),
-        XmbItem(SETTINGS_GAME_IMAGE, "Imagem dos jogos", if (s.showCovers) "Capas" else "Discos", kind = ItemKind.Setting),
-        XmbItem(SETTINGS_COVER_FOLDER, "Pasta de capas", s.coverFolderName?.let { "Pasta: $it" } ?: "Pasta Download (padrão)", kind = ItemKind.Setting)
-            .takeIf { s.showCovers },
-        XmbItem(SETTINGS_COVERS, "Procurar capas agora", "Usa as imagens da pasta de capas com o nome do jogo", kind = ItemKind.Setting).takeIf { s.showCovers },
         XmbItem(SETTINGS_COLOR, "Cor do fundo", s.colorLabel, kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_SPEED, "Velocidade das ondas", speedText(s.waveSpeed), kind = ItemKind.Setting),
         XmbItem(SETTINGS_WAVE_PAUSE, "Pausar ondas", onOff(s.wavesPaused), kind = ItemKind.Setting),
@@ -299,6 +285,5 @@ object XmbCatalog {
     val diagonalChoices = listOf(ChoiceEntry("8", "8 direções (com diagonais)"), ChoiceEntry("4", "4 direções"))
     val bootChoices = listOf(ChoiceEntry("Full", "Completa (~6 s)"), ChoiceEntry("Short", "Curta (~2 s)"), ChoiceEntry("Off", "Desligada"))
     val bootVolumeChoices = listOf(0, 25, 50, 70, 100).map { ChoiceEntry(it.toString(), "$it%") }
-    val gameImageChoices = listOf(ChoiceEntry("discs", "Discos"), ChoiceEntry("covers", "Capas"))
     val fastForwardChoices = listOf(2, 3, 4).map { ChoiceEntry(it.toString(), "${it}x") }
 }

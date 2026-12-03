@@ -30,11 +30,6 @@ object Faq {
             listOf(AssistantAction("Procurar jogos agora", ActionKind.Rescan)),
         ),
         FaqEntry(
-            "covers", "Como ligo as capas dos jogos?",
-            listOf("capa", "capas", "disco no lugar", "imagem dos jogos", "imagem do jogo"),
-            "As capas vêm das imagens da pasta de capas (padrão: Download; troque em Configurações do Sistema → Pasta de capas) com o mesmo nome do jogo; aceita JPG, PNG, WEBP, GIF, BMP e HEIC, ex.: \"Super Mario World (USA).png\". Uma pasta com nome de console (Download/SNES) tem prioridade. Depois, use Configurações do Sistema → Procurar capas agora; sem imagem, o jogo fica com o disco.",
-        ),
-        FaqEntry(
             "boot", "Como pulo ou desligo a abertura?",
             listOf("abertura", "pular abertura", "pulo a abertura", "boot", "animacao inicial", "introducao"),
             "Qualquer botão ou toque pula a abertura. Em Configurações → Tela de abertura: Completa (~6 s), Curta (~2 s) ou Desligada; o volume fica em Volume da abertura.",

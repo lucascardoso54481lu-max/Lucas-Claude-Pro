@@ -11,8 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.lucas.lpps3"
-        versionCode = 30
-        versionName = "1.0.2"
+        versionCode = 31
+        versionName = "1.0.3"
         // Só ARM 64 (o Mi 9T Pro e os núcleos dos emuladores): o APK não leva bibliotecas de outros processadores.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -58,7 +58,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
-    implementation(libs.coil.compose)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.libretrodroid)
     implementation(libs.work.runtime.ktx)

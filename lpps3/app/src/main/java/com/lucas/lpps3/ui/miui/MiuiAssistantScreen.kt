@@ -3,6 +3,7 @@ package com.lucas.lpps3.ui.miui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,7 +66,15 @@ fun MiuiAssistantScreen(actions: Flow<LauncherAction>, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Acompanha o passo escolhido pelo controle quando a lista passa da altura da tela.
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(focused, scroll.maxValue) {
+        if (steps.size > 1) scroll.animateScrollTo(scroll.maxValue * focused / (steps.size - 1))
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 48.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text("Assistente da MIUI", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Light)
         Text(
             "${MiuiSteps.progress(statuses)}. Confirmar abre a tela; Voltar sai.",

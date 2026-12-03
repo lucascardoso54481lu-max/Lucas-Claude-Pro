@@ -102,7 +102,6 @@ class XmbViewModelTest {
         val source = object : XmbCatalogSource {
             override val input = input
             override suspend fun toggleFavorite(gameId: String) = Unit
-            override suspend fun setCover(gameId: String, coverUri: String) = Unit
             override suspend fun setRomFolder(treeUri: String) = ""
             override suspend fun rescan() = ""
             override fun refresh() = Unit
@@ -128,7 +127,6 @@ class XmbViewModelTest {
         val flow = kotlinx.coroutines.flow.MutableStateFlow(initial)
         override val input = flow
         override suspend fun toggleFavorite(gameId: String) = Unit
-        override suspend fun setCover(gameId: String, coverUri: String) = Unit
         override suspend fun setRomFolder(treeUri: String) = ""
         override suspend fun rescan() = ""
         override fun refresh() = Unit

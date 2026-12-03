@@ -10,7 +10,6 @@ data class XmbItem(
     val id: String,
     val title: String,
     val subtitle: String? = null,
-    val coverUri: String? = null,
     val kind: ItemKind = ItemKind.Action,
     val isFavorite: Boolean = false,
     /** Chave de ordenação da lista (sem artigo/acento); o salto por letra usa a mesma. */

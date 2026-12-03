@@ -2,7 +2,7 @@ package com.lucas.lpps3.ui.xmb
 
 import com.lucas.lpps3.core.input.model.LauncherAction
 
-enum class OptionId { ToggleFavorite, ChooseEmulator, ChooseCover, CycleAnalog }
+enum class OptionId { ToggleFavorite, ChooseEmulator, CycleAnalog }
 
 /** Para quem o emulador está sendo escolhido. */
 sealed interface EmulatorTarget {
@@ -117,7 +117,6 @@ sealed interface Overlay {
                 OptionEntry(OptionId.ToggleFavorite, if (item.isFavorite) "Desfavoritar" else "Favoritar"),
                 OptionEntry(OptionId.CycleAnalog, analogText(analogLabel ?: "…")).takeIf { item.kind == ItemKind.Game },
                 OptionEntry(OptionId.ChooseEmulator, "Emulador deste jogo"),
-                OptionEntry(OptionId.ChooseCover, "Escolher capa"),
             ),
         )
 

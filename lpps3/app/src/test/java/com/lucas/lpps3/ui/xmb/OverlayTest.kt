@@ -10,18 +10,18 @@ class OverlayTest {
 
     @Test fun optionsListsFavoriteAndCover() {
         val o = Overlay.optionsFor(game)
-        assertEquals(listOf(OptionId.ToggleFavorite, OptionId.CycleAnalog, OptionId.ChooseEmulator, OptionId.ChooseCover), o.entries.map { it.id })
+        assertEquals(listOf(OptionId.ToggleFavorite, OptionId.CycleAnalog, OptionId.ChooseEmulator), o.entries.map { it.id })
         assertEquals("Favoritar", o.entries[0].label)
         assertEquals("Desfavoritar", Overlay.optionsFor(game.copy(isFavorite = true)).entries[0].label)
     }
 
     @Test fun optionsNavigateAndChoose() {
         val o = Overlay.optionsFor(game)
-        val down = o.reduce(LauncherAction.Down).overlay!!.reduce(LauncherAction.Down).overlay!!.reduce(LauncherAction.Down)
-        assertEquals(3, (down.overlay as Overlay.Options).focused)
+        val down = o.reduce(LauncherAction.Down).overlay!!.reduce(LauncherAction.Down)
+        assertEquals(2, (down.overlay as Overlay.Options).focused)
         val chosen = down.overlay!!.reduce(LauncherAction.Confirm)
         assertNull(chosen.overlay)
-        assertEquals(OverlayResult.Chosen(game, OptionId.ChooseCover), chosen.result)
+        assertEquals(OverlayResult.Chosen(game, OptionId.ChooseEmulator), chosen.result)
     }
 
     @Test fun analogEntryStaysOpenOnConfirmAndY() {

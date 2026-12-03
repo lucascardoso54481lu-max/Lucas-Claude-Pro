@@ -19,7 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,15 +68,33 @@ fun MenuPill(label: String, focused: Boolean, onClick: () -> Unit, modifier: Mod
     }
 }
 
-/** Painel lateral com título e opções (menus de jogo, escolhas, ações). */
+/**
+ * Lista de opções que acompanha o controle: quando o item focado sai da tela, a lista rola até ele
+ * (deixa um item de folga acima, para ver de onde veio).
+ */
+@Composable
+fun FocusedMenuList(entries: List<String>, focusedIndex: Int, onTap: (Int) -> Unit, modifier: Modifier = Modifier, fontSize: Int = 19) {
+    val state = rememberLazyListState()
+    LaunchedEffect(focusedIndex, entries.size) {
+        if (focusedIndex !in entries.indices) return@LaunchedEffect
+        val visible = state.layoutInfo.visibleItemsInfo
+        val fullyVisible = visible.any { it.index == focusedIndex && it.offset >= 0 && it.offset + it.size <= state.layoutInfo.viewportEndOffset }
+        if (!fullyVisible) state.animateScrollToItem((focusedIndex - 1).coerceAtLeast(0))
+    }
+    LazyColumn(modifier, state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(entries) { i, label -> MenuPill(label, i == focusedIndex, onClick = { onTap(i) }, fontSize = fontSize) }
+    }
+}
+
+/** Painel lateral com título e opções (menus de jogo, escolhas, ações). Rola junto com o controle. */
 @Composable
 fun SidePanelMenu(title: String, entries: List<String>, focusedIndex: Int, onTap: (Int) -> Unit, modifier: Modifier = Modifier, width: Dp = 340.dp) {
     Column(
-        modifier.width(width).fillMaxHeight().lpps3Panel(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)).padding(horizontal = 20.dp, vertical = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        modifier.width(width).fillMaxHeight().lpps3Panel(RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)).padding(horizontal = 20.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(title, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 21.dp, bottom = 8.dp))
-        entries.forEachIndexed { i, label -> MenuPill(label, i == focusedIndex, onClick = { onTap(i) }) }
+        FocusedMenuList(entries, focusedIndex, onTap, Modifier.weight(1f, fill = false))
     }
 }
 

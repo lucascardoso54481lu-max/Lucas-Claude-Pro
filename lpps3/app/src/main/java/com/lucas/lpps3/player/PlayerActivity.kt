@@ -397,13 +397,14 @@ class PlayerActivity : ComponentActivity() {
         if (!menuOpen) return
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
             Column(
-                Modifier.width(360.dp).lpps3Panel().padding(horizontal = 18.dp, vertical = 20.dp),
+                Modifier.width(380.dp).padding(vertical = 12.dp).lpps3Panel().padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text("Jogo pausado", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 21.dp, bottom = 6.dp))
-                menuItems.forEachIndexed { i, label ->
-                    MenuPill(label, i == menuIndex, onClick = { menuIndex = i; choose(i) })
-                }
+                // Rola junto com o controle: o item escolhido nunca fica fora da tela.
+                com.lucas.lpps3.core.ui.components.FocusedMenuList(
+                    menuItems, menuIndex, { i -> menuIndex = i; choose(i) }, Modifier.weight(1f, fill = false), fontSize = 18,
+                )
             }
         }
     }

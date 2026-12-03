@@ -98,8 +98,15 @@ fun ManagerScreen(onBack: () -> Unit, vm: ManagerViewModel = hiltViewModel()) {
                 }
             }
 
-            // Emuladores e BIOS do console
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Emuladores e BIOS do console: a lista acompanha a linha escolhida pelo controle.
+            val rightState = rememberLazyListState()
+            LaunchedEffect(ui.rowIndex, ui.column, ui.consoleIndex) {
+                if (ui.column != 1) return@LaunchedEffect
+                // Itens: título, opções, título da BIOS, BIOS.
+                val item = if (ui.rowIndex < options.size) ui.rowIndex + 1 else ui.rowIndex + 2
+                rightState.animateScrollToItem((item - 1).coerceAtLeast(0))
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = rightState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text(console.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light) }
                 itemsIndexed(options) { i, o ->
                     val focused = ui.column == 1 && i == ui.rowIndex

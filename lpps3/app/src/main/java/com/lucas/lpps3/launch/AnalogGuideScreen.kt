@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,9 +49,12 @@ fun AnalogGuideScreen(guide: LaunchOutcome.AnalogGuide, actions: Flow<LauncherAc
             }
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    // Os botões ficam no fim: rola até eles quando o foco muda (o texto pode passar da altura da tela).
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    LaunchedEffect(focused, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
+    Box(Modifier.fillMaxSize().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.widthIn(max = 720.dp).lpps3Panel().padding(horizontal = 28.dp, vertical = 22.dp),
+            Modifier.widthIn(max = 720.dp).lpps3Panel().verticalScroll(scroll).padding(horizontal = 28.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("🕹 Analógico como setinha no ${guide.emulatorName}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)

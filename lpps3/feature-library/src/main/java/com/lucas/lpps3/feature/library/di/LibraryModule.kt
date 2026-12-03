@@ -16,9 +16,6 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 
-/** Lista as imagens da pasta de capas (ou da Download). */
-fun interface ImageLister { suspend fun listImages(): List<com.lucas.lpps3.feature.library.covers.LocalImage>? }
-
 @Module
 @InstallIn(SingletonComponent::class)
 object LibraryModule {
@@ -58,28 +55,6 @@ object LibraryModule {
         active: com.lucas.lpps3.core.profile.ActiveProfile,
     ): LibraryRepository = LibraryRepository(
         context, dao, folderStore, LibraryScanner(DaoGameStore(dao)),
-        // Capas: imagens da pasta escolhida em "Pasta de capas"; sem escolha, da pasta Download.
-        ImageLister {
-            val chosen = folderStore.coverUri.first()
-            if (chosen != null) {
-                if (!folderStore.hasPermission(chosen)) null
-                else com.lucas.lpps3.feature.library.covers.LocalCovers.scan(
-                    com.lucas.lpps3.feature.library.saf.SafRomTree(context, chosen),
-                    android.provider.DocumentsContract.getTreeDocumentId(chosen),
-                )
-            } else {
-                listOf(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS))
-                    .filter { it.isDirectory && it.canRead() }
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { roots -> com.lucas.lpps3.feature.library.covers.LocalCovers.scan(roots) }
-            }
-        }.let { lister ->
-            com.lucas.lpps3.feature.library.covers.CoverService(
-                dao,
-                { lister.listImages() },
-                com.lucas.lpps3.feature.library.covers.CoverReader(context, java.io.File(context.filesDir, "cover-ocr/texts.tsv")),
-            )
-        },
         com.lucas.lpps3.feature.library.files.PackExtractor(java.io.File(context.filesDir, "packs")),
         com.lucas.lpps3.feature.library.scan.ScanLogStore(java.io.File(context.filesDir, "scan-log")),
         active.id,

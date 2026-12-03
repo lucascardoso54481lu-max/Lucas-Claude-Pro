@@ -38,7 +38,6 @@ fun XmbScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        FocusedBackdrop(state.focusedItem?.coverUri, Modifier.fillMaxSize())
 
         StatusBar(viewModel = statusViewModel)
         ButtonHints(confirmLabel = "Abrir", backLabel = "Voltar", modifier = Modifier.align(Alignment.BottomEnd), viewModel = statusViewModel)

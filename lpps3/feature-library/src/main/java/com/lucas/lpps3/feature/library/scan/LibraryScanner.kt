@@ -129,12 +129,12 @@ class LibraryScanner(private val store: GameStore) {
     private fun reasonFor(name: String, folderSystem: GameSystem?): IgnoreReason {
         val ext = name.substringAfterLast('.', "").lowercase()
         return when {
-            ext in com.lucas.lpps3.feature.library.covers.LocalCovers.IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
+            ext in IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
             folderSystem != null -> IgnoreReason.NotForThisSystem
             ext == "zip" -> IgnoreReason.ZipWithoutGame
             ext == "7z" -> IgnoreReason.SevenZipOutsideFolder
             ext in DISC_EXTENSIONS -> IgnoreReason.DiscNeedsSystemFolder
-            ext in com.lucas.lpps3.feature.library.covers.LocalCovers.IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
+            ext in IMAGE_EXTENSIONS -> IgnoreReason.CoverImage
             else -> IgnoreReason.NotAGame
         }
     }
@@ -202,6 +202,7 @@ class LibraryScanner(private val store: GameStore) {
             .trim().lowercase()
 
         private const val PACK_PEEK = 500
+        private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif")
         /** Extensões usadas por vários consoles de disco: precisam de pasta com o nome do console. */
         private val DISC_EXTENSIONS = setOf("cue", "chd", "iso", "bin", "img", "cso", "pbp", "gdi", "cdi", "m3u", "ccd", "mds")
         private const val MAX_DEPTH = 6

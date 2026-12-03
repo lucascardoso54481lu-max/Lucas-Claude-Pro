@@ -21,7 +21,7 @@ enum class IgnoreReason {
         NotForThisSystem -> "extensão que não é deste console (pela pasta)"
         Document -> "arquivo de texto (README, NOTICE, .md pequeno), não é jogo"
         AndroidApp -> "aplicativo Android (.apk), não é jogo"
-        CoverImage -> "imagem (vira capa se tiver o nome de um jogo)"
+        CoverImage -> "imagem, não é jogo"
     }
 }
 

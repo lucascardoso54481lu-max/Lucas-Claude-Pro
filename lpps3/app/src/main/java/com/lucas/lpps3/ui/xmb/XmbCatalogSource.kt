@@ -7,12 +7,9 @@ import kotlinx.coroutines.flow.flowOf
 interface XmbCatalogSource {
     val input: Flow<CatalogInput>
     suspend fun toggleFavorite(gameId: String)
-    suspend fun setCover(gameId: String, coverUri: String)
     /** Pasta escolhida no seletor do Android (uri da árvore). Devolve a mensagem para o usuário. */
     suspend fun setRomFolder(treeUri: String): String
     suspend fun rescan(): String
-    /** Procura de novo a capa de todos os jogos pelo nome. Devolve a mensagem. */
-    suspend fun findCovers(): String = ""
     /** Confere de novo o acesso à pasta (ao voltar para o app). */
     fun refresh()
     /** Ao voltar para o app: lê as pastas de novo (se faz tempo) e diz quantos jogos novos apareceram. */
@@ -25,9 +22,6 @@ interface XmbCatalogSource {
     suspend fun cycleAnalog(gameId: String, systemId: String): String = ""
     /** Consoles com o modo do analógico (escolhido ou padrão), para "Analógico por console". */
     suspend fun analogSystems(): List<AnalogSystemRow> = emptyList()
-
-    /** Guarda a pasta de capas e procura as capas nela; devolve a mensagem. */
-    suspend fun setCoverFolder(treeUri: String): String = ""
 
     // ---- Perfis ----
     suspend fun selectProfile(id: String) = Unit
@@ -52,7 +46,6 @@ data class AnalogSystemRow(val id: String, val name: String, val override: Strin
 object SampleCatalogSource : XmbCatalogSource {
     override val input: Flow<CatalogInput> = flowOf(SampleData.input())
     override suspend fun toggleFavorite(gameId: String) = Unit
-    override suspend fun setCover(gameId: String, coverUri: String) = Unit
     override suspend fun setRomFolder(treeUri: String) = ""
     override suspend fun rescan() = ""
     override fun refresh() = Unit

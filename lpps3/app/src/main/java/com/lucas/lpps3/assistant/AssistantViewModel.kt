@@ -122,7 +122,7 @@ class AssistantViewModel @Inject constructor(
             LauncherAction.Left -> _ui.value = ui.copy(grid = ui.grid.move(Dir.Left))
             LauncherAction.Right -> _ui.value = ui.copy(grid = ui.grid.move(Dir.Right))
             LauncherAction.Confirm -> activate()
-            LauncherAction.Back, LauncherAction.Assistant -> _events.tryEmit(AssistantEvent.Close)
+            LauncherAction.Back, LauncherAction.Assistant, LauncherAction.Options -> _events.tryEmit(AssistantEvent.Close)
             LauncherAction.Search -> openKeyboard()
             else -> Unit
         }
