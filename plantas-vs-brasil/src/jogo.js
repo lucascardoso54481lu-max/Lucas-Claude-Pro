@@ -368,6 +368,10 @@
   }
   function sombra(x, y, rx, ry) { elip(x, y, rx, ry || rx * 0.28, 0, LIMPO ? 'rgba(20,40,10,0.16)' : 'rgba(0,0,0,0.25)'); }
   function olho(x, y, r, dx, dy, fechado) {
+    if (PASSADA) { var a = arguments; manterTraco(function () { olhoDesenho.apply(null, a); }); return; }
+    olhoDesenho(x, y, r, dx, dy, fechado);
+  }
+  function olhoDesenho(x, y, r, dx, dy, fechado) {
     if (fechado) {
       ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.stroke();
@@ -416,6 +420,10 @@
   }
   // gotinha de suor
   function gotaSuor(x, y, s) {
+    if (PASSADA) { var a = arguments; manterTraco(function () { gotaDesenho.apply(null, a); }); return; }
+    gotaDesenho(x, y, s);
+  }
+  function gotaDesenho(x, y, s) {
     s = s || 1;
     ctx.beginPath(); ctx.moveTo(x, y - 7 * s); ctx.quadraticCurveTo(x + 5 * s, y + 1 * s, x, y + 3 * s); ctx.quadraticCurveTo(x - 5 * s, y + 1 * s, x, y - 7 * s);
     ctx.fillStyle = BRANCO ? '#fff' : '#9fd8ff'; ctx.fill(); ctx.strokeStyle = BRANCO ? '#fff' : '#4a90c0'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -558,7 +566,62 @@
     c.translate(x, y);
     c.lineJoin = 'round';
     LIMPO++; CONT = CONT_LIMPO;
-    try { fn(); } finally { c.restore(); ctx = antes; LIMPO--; CONT = LIMPO ? CONT_LIMPO : contAntes; }
+    try {
+      if (PASSADA || !DUAS_PASSADAS) fn();
+      else {
+        // 1ª passada: só os contornos das formas, com o dobro da espessura (ficam todos atrás)
+        c.save(); passada(c, 1);
+        try { fn(); } finally { desfazerPassada(c); c.restore(); }
+        // 2ª passada: os preenchimentos e as linhas soltas; o contorno de dentro some embaixo das cores
+        passada(c, 2);
+        try { fn(); } finally { desfazerPassada(c); }
+      }
+    } finally { c.restore(); ctx = antes; LIMPO--; CONT = LIMPO ? CONT_LIMPO : contAntes; }
+  }
+  /* ---- contorno em duas passadas (2.3) ----
+     Cada forma com preenchimento + traço tem o traço desenhado na 1ª passada (2× mais grosso) e o
+     preenchimento na 2ª. Assim, onde duas partes se sobrepõem não aparece risco por dentro: a silhueta
+     inteira fica com um contorno só. Linhas soltas (sobrancelha, boca, rachadura) continuam na 2ª passada.
+     Detalhes que precisam do risco por dentro (olhos, gota) chamam manterTraco(). */
+  var DUAS_PASSADAS = true, PASSADA = 0, MANTER = 0;
+  var PCTX = (typeof CanvasRenderingContext2D !== 'undefined') ? CanvasRenderingContext2D.prototype : null;
+  function nada() {}
+  function passada(c, n) {
+    PASSADA = n;
+    var ultimo = null;
+    c.beginPath = function () { ultimo = null; return PCTX.beginPath.call(this); };
+    c.fill = function (a) {
+      ultimo = (typeof Path2D !== 'undefined' && a instanceof Path2D) ? a : 'atual';
+      if (n === 2 || MANTER) return PCTX.fill.apply(this, arguments);
+    };
+    c.stroke = function (a) {
+      var dePath = typeof Path2D !== 'undefined' && a instanceof Path2D;
+      var contorno = !MANTER && (dePath ? a === ultimo : ultimo === 'atual');
+      if (n === 1) {
+        if (!contorno && !MANTER) return;
+        if (MANTER) return; // o detalhe é desenhado inteiro na 2ª passada
+        var lw = this.lineWidth; this.lineWidth = lw * 2;
+        PCTX.stroke.apply(this, arguments);
+        this.lineWidth = lw;
+        return;
+      }
+      if (!contorno) return PCTX.stroke.apply(this, arguments);
+    };
+    if (n === 1) {
+      c.fillRect = c.strokeRect = c.fillText = c.strokeText = c.drawImage = c.clearRect = nada;
+      c.fill = function (a) { ultimo = (typeof Path2D !== 'undefined' && a instanceof Path2D) ? a : 'atual'; };
+    }
+  }
+  function desfazerPassada(c) {
+    delete c.beginPath; delete c.fill; delete c.stroke;
+    delete c.fillRect; delete c.strokeRect; delete c.fillText; delete c.strokeText; delete c.drawImage; delete c.clearRect;
+    PASSADA = 0; MANTER = 0;
+  }
+  // desenha fn com os traços por dentro (só na 2ª passada, por cima das cores)
+  function manterTraco(fn) {
+    if (PASSADA === 1) return; // na 1ª passada o detalhe não entra
+    MANTER++;
+    try { fn(); } finally { MANTER--; }
   }
   function brilho(x, y, rx, ry, rot, a) { elip(x, y, rx, ry, rot || 0, 'rgba(255,255,255,' + (a == null ? 0.38 : a) + ')'); }
   function respirar(t, amp) {
@@ -3264,7 +3327,14 @@
   function faseInfo(n, cap) { return L.faseDe(n, cap || capAtual()); }
   function falasDaFase(n, cap) {
     if (n === 'arraial') return FALAS.arraial;
-    if (cap === 2) return n === 1 ? FALAS.noite.inicio.concat(FALAS.noite[1]) : FALAS.noite[n];
+    if (cap === 2) {
+      // 2.3: a Dama-da-Noite já vem na fase 1, as plantas do dia dormem, a Cabaça e a Arruda Siamesa são prêmios
+      var N = FALAS.noite, N2 = FALAS.noite22;
+      if (n === 1) return N.inicio.concat([N[1][0], N[2][1]], N2.dormem);
+      if (n === 2) return N2.cabaca.concat([N[2][0]]);
+      if (n === 3) return N2.siamesa.concat(N[3]);
+      return N[n];
+    }
     return FALAS[n];
   }
   var VISUAL_PREMIO = { espaco2: 'espaco', prataNoite: 'prata', placaCuca: 'placa', trofeuNoite: 'trofeu' };
@@ -3284,6 +3354,8 @@
     var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
     var lim = L.limiteSementes(ui.progresso, modo, es.cap);
     var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasDisponiveis(ui.progresso, es.cap);
+    // de noite, as plantas da noite vêm primeiro; as do dia (que dormem) ficam no fim
+    if (es.cap === 2 && modo === 'fase') disp = disp.filter(function (p) { return L.PLANTAS[p].noite; }).concat(disp.filter(function (p) { return !L.PLANTAS[p].noite; }));
     return { modo: modo, lim: lim, disp: disp };
   }
   // tábua no alto com as escolhidas
@@ -3292,10 +3364,10 @@
     var bx = (W - (lim * SLOT_P + 24)) / 2;
     return { x: bx + 12 + i * SLOT_P, y: 18, w: SLOT_W, h: SLOT_H };
   }
-  // caderno à esquerda com as disponíveis (até 6 por linha)
-  var CARTA_W = 92, CARTA_H = 112;
+  // caderno à esquerda com as disponíveis (até 7 por linha, 3 linhas cabem 21 cartas)
+  var CARTA_W = 84, CARTA_H = 112;
   function posGradeEscolha(k) {
-    return { x: 44 + (k % 6) * 106, y: 186 + Math.floor(k / 6) * 128, w: CARTA_W, h: CARTA_H };
+    return { x: 36 + (k % 7) * 92, y: 184 + Math.floor(k / 7) * 122, w: CARTA_W, h: CARTA_H };
   }
   function suave(p) { p = Math.max(0, Math.min(1, p)); return 1 - Math.pow(1 - p, 3); }
   function suaveDosLados(p) { p = Math.max(0, Math.min(1, p)); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
@@ -3306,7 +3378,7 @@
     var antes = (ui.ultimaEscolha || []).filter(function (p) { return disp.indexOf(p) >= 0; });
     var r = antes.slice(0, lim);
     var pref = cap === 2 ? L.timeAutomatico(n, ui.progresso, 2) : ['ipe', 'acai', 'caju', 'abobora', 'pimenta', 'maracuja', 'jaca', 'inhame', 'boldo', 'mandacaru'];
-    for (var i = 0; i < pref.length && r.length < lim; i++) if (disp.indexOf(pref[i]) >= 0 && r.indexOf(pref[i]) < 0) r.push(pref[i]);
+    for (var i = 0; i < pref.length && r.length < lim; i++) if (disp.indexOf(pref[i]) >= 0 && r.indexOf(pref[i]) < 0 && !dormeNoMenu(es, pref[i])) r.push(pref[i]);
     return r;
   }
   // lendas paradas na rua: posição no mundo (x além de W) e linha
@@ -3341,7 +3413,7 @@
       for (var i = 0; i < sug.length; i++) es.lista.push(sug[i]);
       es.camada = montarCamadaMenu(es, info);
       es.titulo = tituloDoMenu(es);
-      for (var rp = 0; rp < info.disp.length; rp++) { retratoCarta(info.disp[rp], CARTA_W, CARTA_H, true); retratoCarta(info.disp[rp], SLOT_W, SLOT_H, false); }
+      for (var rp = 0; rp < info.disp.length; rp++) { retratoCarta(info.disp[rp], CARTA_W, CARTA_H, true, dormeNoMenu(es, info.disp[rp])); retratoCarta(info.disp[rp], SLOT_W, SLOT_H, false); }
       Som.tocar('pacote');
     } else es.lista = sug.slice();
     // já deixa pronto o que o primeiro quadro usaria (camadas e poses das lendas da rua),
@@ -3353,6 +3425,8 @@
     desenharLendasDaRua(es, 0);
     ctx.restore();
   }
+  // de noite (Capítulo 2), as plantas do dia dormem — menos a Jaca-Bomba
+  function dormeNoMenu(es, tipo) { return es.cap === 2 && es.fase !== 'arraial' && L.plantaDorme({ capitulo: 2, modo: 'fase' }, tipo); }
   function alternarSemente(tipo) {
     var es = ui.escolha;
     if (es.etapa !== 'menu') return;
@@ -3372,6 +3446,7 @@
     es.voos.push({ tipo: tipo, de: posGradeEscolha(k), para: posBarraEscolha(es.lista.length, lim), t: 0, volta: false });
     es.lista.push(tipo);
     Som.tocar('plantar');
+    if (dormeNoMenu(es, tipo)) es.msg = { texto: 'Essa daí vai dormir, hein!', t: 2, suave: true };
   }
   function confirmarEscolha() {
     var es = ui.escolha;
@@ -4131,28 +4206,74 @@
   // retrato estático da carta (envelope de papel com a planta, o nome e o custo num selo),
   // desenhado uma vez por tipo/tamanho/resolução
   var retratos = {};
-  function retratoCarta(tipo, w, h, comNome) {
-    var k = escalaReal(), chave = tipo + '|' + w + '|' + h + '|' + (comNome ? 1 : 0) + '|' + k;
+  // selo desenhado no canto da carta: sol para as plantas do dia, lua para as da noite
+  function seloDiaNoite(x, y, noite) {
+    circ(x, y, 11, noite ? '#2e3a78' : '#ffe9a8', noite ? '#1b2350' : '#c98a1a', 2);
+    if (noite) {
+      ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.arc(x + 3.6, y - 2.4, 5.6, 0, TAU, true);
+      ctx.fillStyle = '#ffe680'; ctx.fill('evenodd');
+      circ(x + 5, y + 5, 1.1, '#fff6cc');
+    } else {
+      ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5); desenharSol(0, 0, 10, 0.4); ctx.restore();
+    }
+  }
+  // nome que cabe na carta: uma linha, ou duas, ou fonte menor (nunca abaixo de 11 px)
+  function linhasDoNome(nome, larg) {
+    var fonte = function (tam) { return '900 ' + tam + 'px ' + FONTE; };
+    ctx.font = fonte(12.5);
+    if (ctx.measureText(nome).width <= larg) return { linhas: [nome], tam: 12.5 };
+    var partes = nome.match(/[^ -]+[ -]?/g) || [nome], melhor = null;
+    for (var i = 1; i < partes.length; i++) {
+      var l1 = partes.slice(0, i).join('').trim(), l2 = partes.slice(i).join('').trim();
+      var maior = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width);
+      if (!melhor || maior < melhor.maior) melhor = { linhas: [l1, l2], maior: maior };
+    }
+    var linhas = melhor ? melhor.linhas : [nome];
+    for (var tam = 12.5; tam >= 11; tam -= 0.5) {
+      ctx.font = fonte(tam);
+      var cabe = true;
+      for (var j = 0; j < linhas.length; j++) if (ctx.measureText(linhas[j]).width > larg) cabe = false;
+      if (cabe) return { linhas: linhas, tam: tam };
+    }
+    return { linhas: linhas, tam: 11 };
+  }
+  // carta de semente: o mesmo estilo para todas; dia ou noite fica só no selo
+  function retratoCarta(tipo, w, h, comNome, dorme) {
+    var k = escalaReal(), chave = tipo + '|' + w + '|' + h + '|' + (comNome ? 1 : 0) + '|' + (dorme ? 1 : 0) + '|' + k;
     var r = retratos[chave];
     if (r) return r;
     var def = L.PLANTAS[tipo], noite = !!def.noite;
     r = retratos[chave] = telaFora(w + 8, h + 8, k, function () {
       ctx.translate(4, 2);
+      var nome = comNome ? linhasDoNome(def.nome, w - 10) : null;
+      var altNome = nome ? (nome.linhas.length > 1 ? 30 : 18) : 0;
       caixa(0, 4, w, h, 10, 'rgba(60,35,15,0.22)');
-      caixa(0, 0, w, h, 10, noite ? '#e9e3f5' : '#fbf0d4', noite ? '#8d7fb0' : '#b48a52', 2.5);
+      caixa(0, 0, w, h, 10, '#fbf0d4', '#b48a52', 2.5);
       // aba do envelope
       ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(w / 2, 16); ctx.lineTo(w - 4, 4);
-      ctx.strokeStyle = noite ? 'rgba(110,90,160,0.35)' : 'rgba(150,100,40,0.3)'; ctx.lineWidth = 2; ctx.stroke();
-      var ah = h - (comNome ? 40 : 28);
-      caixa(6, 8, w - 12, ah, 8, noite ? '#3b4a8a' : '#bfe6ff');
+      ctx.strokeStyle = 'rgba(150,100,40,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+      var faixa = dorme ? 15 : 0;
+      var ah = h - 28 - altNome - faixa;
+      caixa(6, 8, w - 12, ah, 8, '#bfe6ff');
       ctx.save(); ctx.beginPath(); rret(6, 8, w - 12, ah, 8); ctx.clip();
-      elip(w / 2, 8 + ah - 4, w * 0.36, 6, 0, noite ? 'rgba(20,30,60,0.35)' : 'rgba(40,90,30,0.25)');
+      elip(w / 2, 8 + ah - 4, w * 0.36, 6, 0, 'rgba(40,90,30,0.25)');
       ctx.translate(w / 2, 8 + ah - 4);
-      var es = ESCALA_ICONE[tipo] * (w / 82);
+      var es = ESCALA_ICONE[tipo] * Math.min(w / 82, (ah + 10) / 82);
       ctx.scale(es, es);
-      desenharPlantaIcone(tipo, 0.6, tipo === 'abobora' || tipo === 'pequi' ? { estagio: 0 } : {});
+      desenharPlantaIcone(tipo, 0.6, tipo === 'abobora' || tipo === 'pequi' || tipo === 'cabaca' ? { estagio: 0, dormindo: dorme } : { dormindo: dorme });
+      if (dorme) desenharTouca(tipo);
       ctx.restore();
-      if (comNome) texto(def.nome, w / 2, h - 27, def.nome.length > 13 ? 10.5 : 12, '#4a2f22', { fonte: FONTE, peso: '900' });
+      if (dorme) {
+        // faixa no pé do desenho: esta dorme de noite
+        caixa(2, 9 + ah, w - 4, 14, 5, '#26306a');
+        texto('Dorme à noite', w / 2, 16 + ah, 11, '#e8eeff', { fonte: FONTE, peso: '800' });
+      }
+      if (nome) {
+        // o nome fica logo abaixo do desenho (e da faixa "Dorme à noite"), sem encostar em nada
+        var y0 = h - 20 - altNome + 8;
+        for (var li = 0; li < nome.linhas.length; li++) texto(nome.linhas[li], w / 2, y0 + li * 12, nome.tam, '#4a2f22', { fonte: FONTE, peso: '900' });
+      }
+      seloDiaNoite(14, 15, noite);
       // selo do custo
       circ(15, h - 12, 11, '#ffd23f', '#c98a1a', 2);
       ctx.save(); ctx.translate(15, h - 12); ctx.scale(0.55, 0.55); desenharSol(0, 0, 10, 0.4); ctx.restore();
@@ -4163,14 +4284,15 @@
   }
   function cartaoPlanta(x, y, w, h, tipo, t, opcoes) {
     opcoes = opcoes || {};
-    var r = retratoCarta(tipo, w, h, !!opcoes.comNome);
+    var r = retratoCarta(tipo, w, h, !!opcoes.comNome, !!opcoes.dorme);
     var hov = !opcoes.apagado && sobre(x, y, w, h);
     if (hov) {
       ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(1.06, 1.06); ctx.translate(-(x + w / 2), -(y + h / 2));
       ctx.drawImage(r, x - 4, y - 2, r.kw, r.kh);
       ctx.restore();
     } else ctx.drawImage(r, x - 4, y - 2, r.kw, r.kh);
-    if (opcoes.apagado) caixa(x, y, w, h, 10, 'rgba(40,25,10,0.45)');
+    // escolhida: só um pouco apagada (o check verde diz o resto)
+    if (opcoes.apagado) caixa(x, y, w, h, 10, 'rgba(255,250,235,0.24)');
     if (opcoes.marcado) {
       circ(x + w - 10, y + 10, 13, '#1e9b4b', '#0f5a2a', 2.5);
       ctx.beginPath(); ctx.moveTo(x + w - 16, y + 10); ctx.lineTo(x + w - 11, y + 15); ctx.lineTo(x + w - 3, y + 5);
@@ -4326,7 +4448,17 @@
     var e = ui.estado;
     if (ui.fundo && ui.fundo.kf !== escalaReal()) ui.fundo = montarFundo(e);
     if (ui.rua && ui.rua.kf !== escalaReal()) ui.rua = montarRua(tipoCenario(e));
-    ctx.save(); ctx.translate(-ui.cam, 0);
+    ctx.save();
+    // com o caderno numa camada embaixo do canvas, o mundo (tocos, carrinhos, vagalumes) é recortado
+    // em volta do caderno e da tábua: a ordem fica fundo → gramado → lendas → efeitos → interface
+    var esM = ui.escolha;
+    if (camadas.menu && esM && esM.comMenu) {
+      var dyM = deslocMenu(esM), limM = escolhaInfo(esM).lim, largT = limM * SLOT_P + 24;
+      ctx.beginPath(); ctx.rect(-10, -10, W + 20, H + 20);
+      ctx.rect(22, 128 + dyM, 672, 478); ctx.rect((W - largT) / 2, 8 + dyM, largT, SLOT_H + 25);
+      ctx.clip('evenodd');
+    }
+    ctx.translate(-ui.cam, 0);
     if (!camadas.fundo) {
       if (ui.fundo) ctx.drawImage(ui.fundo, 0, 0, W, H);
       if (ui.rua) ctx.drawImage(ui.rua, W, 0, RUA_W, H);
@@ -4372,7 +4504,11 @@
     ctx.drawImage(es.titulo, 22 + 334 - 330, 128 + 30 - 26, 660, 52);
     var voando = null;
     for (var vv = 0; vv < es.voos.length; vv++) { (voando || (voando = {}))[es.voos[vv].tipo] = es.voos[vv]; }
-    texto('Seu time: ' + es.lista.length + '/' + lim, W / 2, 124, 18, '#fff', { fonte: FONTE, peso: '900', contorno: '#4a2f22', lw: 5 });
+    // "Seu time" num lugar próprio: plaquinha à direita da tábua
+    var pbFim = posBarraEscolha(lim - 1, lim), stx = pbFim.x + pbFim.w + 26;
+    caixa(stx, 44, 118, 40, 12, '#fff7df', '#9a6a34', 2.5);
+    texto('Seu time', stx + 59, 56, 13, '#7a4b22', { fonte: FONTE, peso: '900' });
+    texto(es.lista.length + '/' + lim, stx + 59, 73, 17, es.lista.length >= lim ? '#1e9b4b' : '#4a2f22', { fonte: FONTE, peso: '900' });
     for (var i = 0; i < lim; i++) {
       var pb = posBarraEscolha(i, lim), tipo = es.lista[i];
       if (!tipo) continue;
@@ -4390,7 +4526,7 @@
       var pg = posGradeEscolha(k), tp2 = disp[k];
       var marcado = es.lista.indexOf(tp2) >= 0;
       if (voando && voando[tp2] && voando[tp2].volta) continue;
-      cartaoPlanta(pg.x, pg.y, pg.w, pg.h, tp2, t, { marcado: marcado, apagado: marcado, comNome: true });
+      cartaoPlanta(pg.x, pg.y, pg.w, pg.h, tp2, t, { marcado: marcado, apagado: marcado, comNome: true, dorme: dormeNoMenu(es, tp2) });
       (function (tp) { registrar(pg.x, pg.y + dy, pg.w, pg.h, function () { alternarSemente(tp); }, { semSom: true }); })(tp2);
     }
     // cartas voando entre o caderno e a tábua
@@ -4403,7 +4539,7 @@
       var vy = v.de.y + (v.para.y - v.de.y) * pv - 70 * Math.sin(Math.PI * pv);
       ctx.save();
       ctx.translate(vx + vw / 2, vy + vh / 2); ctx.rotate((v.volta ? -1 : 1) * 0.4 * Math.sin(Math.PI * pv)); ctx.scale(vw / v.para.w, vh / v.para.h);
-      cartaoPlanta(-v.para.w / 2, -v.para.h / 2, v.para.w, v.para.h, v.tipo, t, { comNome: v.volta });
+      cartaoPlanta(-v.para.w / 2, -v.para.h / 2, v.para.w, v.para.h, v.tipo, t, { comNome: v.volta, dorme: v.volta && dormeNoMenu(es, v.tipo) });
       ctx.restore();
     }
     var aviso = !es.msg && es.lista.length && L.avisoSemExplosiva(arraial ? 'arraial' : es.fase, es.lista, es.cap);
@@ -4411,7 +4547,11 @@
       caixa(40, 556, 632, 32, 10, '#fff1c9', '#c98a1a', 2.5);
       texto('Dica: tem lenda grandona! Uma planta que explode ajuda.', 356, 572, 15, '#7a4b10', { fonte: FONTE, peso: '900' });
     }
-    if (es.msg) texto(es.msg.texto, 356, 572, 20, '#fff', { fonte: FONTE, peso: '900', contorno: '#c0392b', lw: 6 });
+    if (es.msg && es.msg.suave) {
+      // aviso suave: só um lembrete, não um erro
+      caixa(196, 556, 320, 32, 10, '#e8eeff', '#5b6aa8', 2.5);
+      texto(es.msg.texto, 356, 572, 16, '#26306a', { fonte: FONTE, peso: '900' });
+    } else if (es.msg) texto(es.msg.texto, 356, 572, 20, '#fff', { fonte: FONTE, peso: '900', contorno: '#c0392b', lw: 6 });
     ctx.restore();
     botaoMadeira(30, 616, 190, 64, 'Voltar', function () { irPara('mapa'); }, '#e07a1f');
     var pronto = es.lista.length > 0;

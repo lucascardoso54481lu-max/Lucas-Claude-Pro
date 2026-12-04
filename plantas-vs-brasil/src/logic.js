@@ -542,9 +542,9 @@
   // em cima da cabeça, então a etiqueta também nunca cobre ninguém.
   // Uma de cada tipo em destaque (na frente); as repetidas vão para as vagas de trás, menores.
   var VAGAS_RUA = [
-    [90, 608], [250, 608], [410, 608], // frente
-    [170, 472], [330, 472], // meio
-    [90, 336], [250, 336], [410, 336] // fundo
+    [90, 594], [250, 594], [410, 594], // frente
+    [170, 458], [330, 458], // meio
+    [90, 322], [250, 322], [410, 322] // fundo
   ];
   var CAIXA_DESTAQUE = [66, 135], CAIXA_REPETIDA = [50, 82], ETIQUETA_RUA = 26;
   function posicoesDaRua(numero, cap, tiposDados) {
@@ -638,10 +638,10 @@
     if (numero === 'arraial') return ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO);
     var prog = progresso || progressoPadrao();
     if (cap === 2) {
-      // padrão da noite: as noturnas primeiro, depois as do dia
+      // padrão da noite: as noturnas primeiro; do dia, só a Jaca-Bomba (as outras dormem)
       var disp = plantasNaFase(numero, 2);
       var noite = disp.filter(function (x) { return PLANTAS[x].noite; });
-      var dia = disp.filter(function (x) { return !PLANTAS[x].noite; });
+      var dia = disp.filter(function (x) { return x === 'jaca'; });
       return noite.concat(dia).slice(0, limiteSementes(prog, 'fase', 2));
     }
     if (numero < FASE_ESCOLHA) return plantasNaFase(numero);
@@ -2218,7 +2218,7 @@
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
     VIDA_SOL: VIDA_SOL, ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
     faseDe: faseDe, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
-    baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
+    baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, surgir: surgir, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,
     criarInimigo: criarInimigo, criarEt: criarEt, trocarLinhaBebado: trocarLinhaBebado, ficarSobrio: ficarSobrio,
