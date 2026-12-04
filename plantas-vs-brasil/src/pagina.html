@@ -22,6 +22,11 @@
     position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
     display: block; touch-action: none; outline: none;
   }
+  /* camadas estáticas (fundo do mundo e caderno do menu): o navegador só compõe, não repinta */
+  #fundo, #camada {
+    inset: auto; left: 0; top: 0; width: auto; height: auto;
+    transform-origin: 0 0; pointer-events: none; display: none; touch-action: auto;
+  }
   #girar {
     display: none; position: fixed; left: 50%; top: 8px; transform: translateX(-50%);
     z-index: 2; padding: 6px 14px; border-radius: 999px;
@@ -35,6 +40,8 @@
 </style>
 </head>
 <body>
+<canvas id="fundo" aria-hidden="true"></canvas>
+<canvas id="camada" aria-hidden="true"></canvas>
 <canvas id="tela" tabindex="0" aria-label="Plantas versus Brasil: jogo de defesa de jardim">Seu navegador não suporta canvas.</canvas>
 <div id="girar" aria-hidden="true">📱 Gire o celular para jogar melhor</div>
 <noscript>Ative o JavaScript para jogar Plantas versus Brasil.</noscript>

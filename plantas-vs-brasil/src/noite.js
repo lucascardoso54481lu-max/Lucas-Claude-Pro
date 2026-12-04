@@ -1,0 +1,591 @@
+  /* ================= PERSONAGENS DO CAPÍTULO 2 (Jardim de Noite) =================
+     Mesmo estilo limpo dos outros: cores chapadas, um tom de sombra, contorno na cor escura
+     da própria parte, olhos grandes com íris e brilho. Atiradoras: o cano é a boca. */
+
+  // boca-cano das atiradoras: tubo curto que termina num "O" (a única boca)
+  function bocaCano(x, y, comp, alt, cor, coice) {
+    var k = 1 + (coice || 0) * 0.25;
+    ctx.save(); ctx.translate(x - (coice || 0) * 4, y); ctx.scale(1, k);
+    caixa(0, -alt / 2, comp, alt, alt * 0.45, cor, CONT, 2.5);
+    brilho(comp * 0.45, -alt * 0.22, comp * 0.28, alt * 0.12, 0, 0.35);
+    elip(comp, 0, alt * 0.24, alt * 0.48, 0, escurecer(cor), CONT, 2.5);
+    ctx.restore();
+  }
+  function caule(x0, y0, x1, y1, cor, w) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 - 6, (y0 + y1) / 2, x1, y1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = escurecer(cor); ctx.lineWidth = w + 5; ctx.stroke();
+    ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.stroke();
+  }
+  function sorriso(x, y, r, cor) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = cor || '#4a2f22'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  function bochecha(x, y, r) { elip(x, y, r, r * 0.6, 0, 'rgba(255,120,140,0.45)'); }
+  function morrePlanta(m) {
+    if (!m) return;
+    ctx.translate(m * 8, m * m * 10); ctx.rotate(m * 0.9); ctx.globalAlpha *= 1 - m * 0.75;
+  }
+
+  /* ---------------- plantas da noite ---------------- */
+  // Jabuticabinha: frutinha roxo-escura num toquinho, atira de graça e de perto
+  function drawJabuticaba(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, coice = st.acao || 0;
+      sombra(0, 0, 20, 5);
+      morrePlanta(m);
+      respirar(t, 0.025);
+      caixa(-6, -22, 12, 22, 5, '#a8784a', CONT, 2.5);
+      folha(-3, -12, -22, -20, '#4fb048', 0.38);
+      folha(3, -14, 20, -24, '#43a03e', 0.38);
+      ctx.save(); ctx.translate(-coice * 3, -40); ctx.scale(1 + coice * 0.08, 1 - coice * 0.08);
+      bocaCano(10, 4, 16, 13, '#7a3fa8', 0);
+      circ(0, 0, 19, '#6c34a0', CONT, 3);
+      elip(-2, 6, 15, 9, 0, 'rgba(60,20,100,0.3)');
+      brilho(-8, -9, 6, 4, -0.6, 0.5);
+      caixa(-4, -23, 8, 6, 2, '#5a8a2e', CONT, 2);
+      var fechado = m || st.dormindo;
+      olho.iris = '#8a4fd0';
+      olho(-6, -3, 7, 1, 0, fechado); olho(6, -4, 6, 1, 0, fechado);
+      olho.iris = null;
+      bochecha(-11, 6, 3.5);
+      ctx.restore();
+    });
+  }
+
+  // Dama-da-Noite: arbusto com florzinhas brancas que se abrem e brilham depois de 60 s
+  var FLORES_DAMA = [[-24, -40], [22, -46], [-14, -66], [14, -70], [-30, -58], [30, -62], [0, -84], [-6, -48], [10, -54]];
+  function drawDamaDaNoite(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, aberta = !!st.aberta, br = st.brilho || 0;
+      sombra(0, 0, 32, 7);
+      morrePlanta(m);
+      respirar(t, 0.018);
+      caixa(-5, -26, 10, 26, 4, '#7a5a34', CONT, 2.5);
+      var verdes = ['#3e9a4a', '#4aac52', '#358a42'];
+      for (var i = 0; i < 9; i++) {
+        var a = -Math.PI / 2 + (i - 4) * 0.36;
+        elip(Math.cos(a) * 26, -58 + Math.sin(a) * 18 + 16, 20, 17, 0, verdes[i % 3], CONT, 2.5);
+      }
+      elip(0, -56, 30, 27, 0, '#46a650', CONT, 3);
+      for (var f = 0; f < FLORES_DAMA.length; f++) {
+        var fx = FLORES_DAMA[f][0], fy = FLORES_DAMA[f][1];
+        var r = aberta ? 6.5 : 3.6, pulso = RM ? 0 : Math.sin(t * 2 + f) * 0.6;
+        if (aberta) circ(fx, fy, r + 5 + pulso + br * 4, 'rgba(255,250,200,0.35)');
+        for (var p = 0; p < 5; p++) {
+          var ang = p * TAU / 5 + f;
+          elip(fx + Math.cos(ang) * r * 0.7, fy + Math.sin(ang) * r * 0.7, r * 0.62, r * 0.38, ang, '#fffdf0', '#c9c2a0', 1.2);
+        }
+        circ(fx, fy, r * 0.32, '#ffe066');
+      }
+      var fechado = m || st.dormindo;
+      olho.iris = '#3f8f4a';
+      olho(-9, -54, 7.5, 0.5, 0, fechado); olho(9, -55, 7, 0.5, 0, fechado);
+      olho.iris = null;
+      sorriso(0, -46, 6);
+      bochecha(-16, -45, 4); bochecha(16, -46, 4);
+    });
+  }
+
+  // Arruda: moita azulada que solta baforadas de fumaça; a boca é um biquinho redondo
+  function drawArruda(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, sopro = st.acao || 0;
+      sombra(0, 0, 28, 7);
+      morrePlanta(m);
+      respirar(t, 0.02);
+      for (var i = 0; i < 7; i++) {
+        var a = -Math.PI + i * Math.PI / 6;
+        var bx = Math.cos(a) * 24, by = -12 + Math.sin(a) * 12;
+        caule(0, 0, bx * 0.6, by - 18, '#5c8f5a', 3);
+        for (var k = 0; k < 3; k++) elip(bx * (0.6 + k * 0.2), by - 20 - k * 8, 7, 5, a, k % 2 ? '#7fb8a0' : '#6aa892', CONT, 2);
+      }
+      ctx.save(); ctx.translate(0, -52); ctx.scale(1 + sopro * 0.1, 1 - sopro * 0.06);
+      elip(0, 0, 25, 22, 0, '#79b59c', CONT, 3);
+      for (var j = 0; j < 6; j++) {
+        var aa = j * TAU / 6 + 0.3;
+        elip(Math.cos(aa) * 21, Math.sin(aa) * 17, 9, 6, aa, '#8cc6ad', CONT, 2);
+      }
+      elip(0, 0, 20, 17, 0, '#86c2a8');
+      brilho(-9, -9, 6, 3, -0.5, 0.4);
+      var fechado = m || st.dormindo;
+      olho.iris = '#3c7a8a';
+      olho(-7, -4, 7, 1, 0, fechado); olho(7, -5, 6.5, 1, 0, fechado);
+      olho.iris = null;
+      // biquinho para soprar (única boca)
+      elip(16, 7, 4 + sopro * 2, 4 + sopro * 2, 0, '#3e5c4f', '#2e4a3e', 2);
+      bochecha(-13, 7, 3.5);
+      ctx.restore();
+      if (sopro > 0.05) {
+        for (var s = 0; s < 3; s++) circ(26 + s * 12 + sopro * 10, -46 - s * 3, (5 + s * 2) * sopro, 'rgba(200,235,220,' + (0.7 * sopro) + ')');
+      }
+    });
+  }
+
+  // Gameleira: raízes que abraçam o toco seco, com folhinhas e um rostinho
+  function drawGameleira(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0;
+      sombra(0, 0, 36, 8);
+      morrePlanta(m);
+      var aperto = RM ? 0 : Math.sin(t * 2.2) * 2;
+      // raízes em arco abraçando
+      for (var i = 0; i < 5; i++) {
+        var lado = i % 2 ? 1 : -1, off = (i - 2) * 9;
+        ctx.beginPath();
+        ctx.moveTo(off, 0);
+        ctx.bezierCurveTo(off + lado * (34 + aperto), -14, off + lado * (30 + aperto), -48, off * 0.3, -60 - i * 3);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 11; ctx.stroke();
+        ctx.strokeStyle = '#b08455'; ctx.lineWidth = 7; ctx.stroke();
+      }
+      elip(0, -52, 24, 26, 0, '#b08455', CONT, 3);
+      brilho(-8, -64, 6, 4, -0.5, 0.35);
+      folha(-4, -76, -30, -92, '#4aa64e', 0.4);
+      folha(4, -76, 28, -96, '#3e9a46', 0.4);
+      folha(0, -78, 2, -104, '#56b45a', 0.35);
+      var fechado = m || st.dormindo;
+      olho.iris = '#7a5a2a';
+      olho(-8, -56, 7, 0.4, 0, fechado); olho(8, -57, 6.5, 0.4, 0, fechado);
+      olho.iris = null;
+      sorriso(0, -46, 5);
+      bochecha(-14, -46, 3.5); bochecha(14, -47, 3.5);
+    });
+  }
+
+  // Guaraná: cacho de frutinhas vermelhas; a grande se abre mostrando o "olho" branco e preto
+  function drawGuarana(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0;
+      sombra(0, 0, 26, 6);
+      morrePlanta(m);
+      respirar(t, 0.02);
+      caule(0, 0, 0, -40, '#4c8f3a', 5);
+      folha(0, -18, -28, -26, '#4fae48', 0.4);
+      folha(0, -24, 26, -34, '#45a040', 0.4);
+      var peq = [[-20, -58], [20, -60], [-12, -82], [14, -84]];
+      for (var i = 0; i < peq.length; i++) {
+        var px = peq[i][0], py = peq[i][1];
+        elip(px, py, 9, 10, 0, '#e0332b', CONT, 2.5);
+        elip(px - 1, py, 4.5, 6, 0, '#fffaf0');
+        circ(px - 1, py, 2.6, '#1d1410');
+      }
+      // fruta principal: casca vermelha aberta + polpa branca + semente preta (os olhos dela)
+      var gira = RM ? 0 : t * 3;
+      elip(0, -62, 22, 25, 0, '#e8392f', CONT, 3);
+      brilho(-12, -74, 5, 7, -0.4, 0.4);
+      elip(0, -62, 15, 18, 0, '#fffaf0', '#c9bfa8', 2);
+      circ(0, -62, 10, '#1d1410');
+      if (st.hipnotizando) {
+        ctx.beginPath();
+        for (var a = 0; a < 12; a += 0.25) ctx.lineTo(Math.cos(a + gira) * a * 0.8, -62 + Math.sin(a + gira) * a * 0.8);
+        ctx.strokeStyle = '#ff5db1'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      circ(-3, -66, 3.2, '#ffffff');
+      circ(3, -58, 1.4, 'rgba(255,255,255,0.85)');
+      if (m || st.dormindo) { linha(-13, -62, 13, -62, '#7a1a14', 3); }
+      // sorrisinho na casca
+      sorriso(0, -44, 5, '#7a1a14');
+    });
+  }
+
+  // Dormideira: penacho cor-de-rosa e folhinhas em pena; fecha as folhas quando a lenda chega
+  function drawDormideira(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, fech = st.fechada ? 1 : 0, coice = st.acao || 0;
+      sombra(0, 0, 24, 6);
+      morrePlanta(m);
+      respirar(t, 0.02);
+      caule(0, 0, 0, -38, '#4c8f3a', 5);
+      // folhas em pena: abertas (horizontais) ou fechadas (dobradas para baixo)
+      for (var s = -1; s <= 1; s += 2) {
+        for (var k = 0; k < 2; k++) {
+          var bx = 0, by = -14 - k * 14;
+          var ang = s > 0 ? (fech ? 1.2 : 0.15) : Math.PI - (fech ? 1.2 : 0.15);
+          for (var f = 1; f <= 5; f++) {
+            var fx = bx + Math.cos(ang) * f * 5, fy = by + Math.sin(ang) * f * 5;
+            elip(fx, fy - 3, 2.6, 4.5, ang, '#5ab552', null);
+            elip(fx, fy + 3, 2.6, 4.5, ang, '#4ea648', null);
+          }
+          linha(bx, by, bx + Math.cos(ang) * 27, by + Math.sin(ang) * 27, '#3d7a32', 2);
+        }
+      }
+      ctx.save(); ctx.translate(-coice * 4, -56);
+      if (fech) ctx.scale(0.9, 0.86);
+      // penacho de fiozinhos rosa
+      for (var p = 0; p < 18; p++) {
+        var a = p * TAU / 18;
+        linha(Math.cos(a) * 12, Math.sin(a) * 12, Math.cos(a) * 27, Math.sin(a) * 27, p % 2 ? '#ff7fc0' : '#ff9bd0', 3);
+        circ(Math.cos(a) * 27, Math.sin(a) * 27, 2.6, '#ffe066');
+      }
+      if (!fech) bocaCano(8, 4, 16, 12, '#e9609f', coice);
+      circ(0, 0, 16, '#f06aa8', CONT, 3);
+      brilho(-6, -7, 5, 3, -0.5, 0.45);
+      var fechado = m || st.dormindo || fech;
+      olho.iris = '#b0306e';
+      olho(-6, -3, 6.5, 1, 0, fechado); olho(5, -4, 6, 1, 0, fechado);
+      olho.iris = null;
+      ctx.restore();
+    });
+  }
+
+  // Jambu: botão amarelo com pontinha vermelha; treme e dá um choque que paralisa
+  function drawJambu(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, pav = st.pavio != null ? st.pavio : 1;
+      var treme = pav < 1 && !RM ? Math.sin(t * 60) * (1 - pav) * 3 : 0;
+      sombra(0, 0, 26, 6);
+      ctx.globalAlpha *= 1 - m;
+      ctx.translate(treme, 0);
+      for (var i = 0; i < 4; i++) {
+        var a = -Math.PI + 0.35 + i * 0.8;
+        elip(Math.cos(a) * 22, -8 + Math.sin(a) * 8, 14, 9, a, i % 2 ? '#4fae48' : '#5cbc52', CONT, 2.5);
+      }
+      caule(0, -4, 0, -28, '#4c8f3a', 5);
+      ctx.save(); ctx.translate(0, -52 - (1 - pav) * 4); ctx.scale(1 + m * 0.6, 1 + m * 0.6);
+      // botão: cone arredondado amarelo com pontinha vermelha
+      ctx.beginPath();
+      ctx.moveTo(-22, 8); ctx.bezierCurveTo(-24, -18, -8, -30, 0, -32); ctx.bezierCurveTo(8, -30, 24, -18, 22, 8);
+      ctx.quadraticCurveTo(0, 20, -22, 8); ctx.closePath();
+      ctx.fillStyle = BRANCO ? '#fff' : '#ffd23f'; ctx.fill(); ctx.strokeStyle = escurecer('#ffd23f'); ctx.lineWidth = 3; ctx.stroke();
+      for (var d = 0; d < 10; d++) circ(-14 + (d % 4) * 9 + (d > 3 ? 4 : 0), -6 + Math.floor(d / 4) * -9, 1.8, '#f0a800');
+      ctx.beginPath(); ctx.moveTo(-8, -26); ctx.quadraticCurveTo(0, -40, 8, -26); ctx.quadraticCurveTo(0, -22, -8, -26);
+      ctx.fillStyle = '#e8392f'; ctx.fill(); ctx.strokeStyle = escurecer('#e8392f'); ctx.lineWidth = 2; ctx.stroke();
+      brilho(-10, -12, 5, 3, -0.5, 0.45);
+      var fechado = st.dormindo;
+      olho.iris = '#c07a00';
+      olho(-8, -2, 7, 0.4, 0, fechado); olho(8, -3, 6.5, 0.4, 0, fechado);
+      olho.iris = null;
+      if (pav < 1) { elip(0, 9, 4, 3, 0, '#7a3a10'); }
+      else sorriso(0, 7, 5);
+      ctx.restore();
+      if (pav < 1 && !RM) {
+        // faisquinhas do choque
+        for (var z = 0; z < 4; z++) {
+          var za = z * 1.6 + t * 9;
+          var zx = Math.cos(za) * 34, zy = -56 + Math.sin(za) * 26;
+          ctx.beginPath(); ctx.moveTo(zx, zy); ctx.lineTo(zx + 5, zy + 4); ctx.lineTo(zx + 1, zy + 7); ctx.lineTo(zx + 7, zy + 12);
+          ctx.strokeStyle = '#fff36b'; ctx.lineWidth = 2.5; ctx.stroke();
+        }
+      }
+    });
+  }
+
+  // Pequi: fruta verde grandona que aguenta muita mordida; espinhos aparecem quando racha
+  function drawPequi(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var est = st.estagio || 0, m = st.morte || 0;
+      sombra(0, 0, 40, 9);
+      morrePlanta(m);
+      respirar(t, 0.012);
+      // casca verde
+      elip(0, -42, 38, 40, 0, '#6aa83a', CONT, 3);
+      elip(4, -36, 30, 30, 0, '#79b746');
+      brilho(-18, -62, 7, 11, -0.4, 0.4);
+      caixa(-4, -88, 8, 10, 3, '#7a5a34', CONT, 2);
+      folha(2, -84, 26, -96, '#4fae48', 0.4);
+      // gomo aberto mostrando a polpa amarela com espinhos
+      var aberto = [0.18, 0.45, 0.7][est];
+      ctx.save(); ctx.translate(20, -26);
+      elip(0, 0, 14 * aberto + 6, 18 * aberto + 6, 0.2, '#ffcf33', escurecer('#ffcf33'), 2.5);
+      for (var e = 0; e < 3 + est * 2; e++) {
+        var ea = e * 1.3;
+        linha(Math.cos(ea) * 4, Math.sin(ea) * 4, Math.cos(ea) * (9 + est * 3), Math.sin(ea) * (9 + est * 3), '#a8842a', 1.6);
+      }
+      ctx.restore();
+      if (est >= 1) {
+        ctx.beginPath(); ctx.moveTo(-24, -70); ctx.lineTo(-18, -60); ctx.lineTo(-26, -52);
+        ctx.strokeStyle = escurecer('#6aa83a'); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+      }
+      if (est >= 2) {
+        ctx.beginPath(); ctx.moveTo(-34, -30); ctx.lineTo(-26, -24); ctx.lineTo(-32, -14);
+        ctx.moveTo(6, -76); ctx.lineTo(0, -68); ctx.lineTo(6, -60);
+        ctx.strokeStyle = escurecer('#6aa83a'); ctx.lineWidth = 3; ctx.stroke();
+      }
+      var fechado = m || st.dormindo;
+      olho.iris = '#4a7a20';
+      olho(-14, -48, 8, 0.4, 0, fechado); olho(4, -49, 7.5, 0.4, 0, fechado);
+      olho.iris = null;
+      if (est === 0) sorriso(-5, -36, 6);
+      else {
+        sobrancelha(-21, -59, -8, -61); sobrancelha(10, -60, -1, -61);
+        ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(2, -32); ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      bochecha(-24, -36, 4);
+    });
+  }
+
+  /* ---------------- lendas da noite ---------------- */
+  function andarDe(st, vel) { return st.estado === 'andando' && !RM ? Math.sin((st.idade || 0) * (vel || 6)) : 0; }
+  function perna(x0, y0, x1, y1, cor, w) {
+    linha(x0, y0, x1, y1, escurecer(F(cor)), w + 4);
+    linha(x0, y0, x1, y1, F(cor), w);
+  }
+  function morteLenda(m) {
+    if (!m) return;
+    ctx.translate(0, m * m * 24); ctx.rotate(-m * 0.6); ctx.globalAlpha *= 1 - m;
+  }
+  // lenda hipnotizada ou com o encanto: anda para a direita (vira o desenho)
+  function virarSePrecisa(st) { if (st.dir > 0) ctx.scale(-1, 1); }
+  function estrelinhasParalisado(st, hy, t) {
+    if (!st.paralisado) return;
+    for (var i = 0; i < 3; i++) {
+      var a = (RM ? 0 : t * 4) + i * TAU / 3;
+      estrela(Math.cos(a) * 18, hy - 24 + Math.sin(a) * 6, 5, '#fff36b');
+    }
+  }
+
+  // Corpo-Seco: homenzinho de galho seco, com casca rachada e duas folhinhas secas
+  function drawCorpoSeco(c, x, y, t, st) {
+    pintar(c, x, y, function () {
+      var est = st.estagio || 0, m = st.morte || 0, anda = andarDe(st, 5.5);
+      sombra(0, 0, 20, 5);
+      morteLenda(m);
+      virarSePrecisa(st);
+      var come = inclinarAtaque(st, 5);
+      var madeira = '#9a7048', clara = '#b88a5c';
+      perna(-5, -30, -6 + anda * 6, -3, madeira, 6);
+      perna(5, -30, 6 - anda * 6, -3, madeira, 6);
+      elip(-8 + anda * 6, -2, 7, 3.5, 0, F('#7a5434'), CONT, 2);
+      elip(4 - anda * 6, -2, 7, 3.5, 0, F('#7a5434'), CONT, 2);
+      // corpo-tronco
+      caixa(-12, -62, 24, 36, 10, F(madeira), CONT, 3);
+      linha(-4, -58, -2, -34, F('#7a5434'), 2);
+      linha(5, -54, 3, -38, F('#7a5434'), 2);
+      // braços-galho
+      perna(-10, -54, -26 - Math.abs(come) * 6, -44, madeira, 5);
+      linha(-24, -45, -30, -52, F('#7a5434'), 3);
+      perna(10, -54, 22, -40 + anda * 3, madeira, 5);
+      if (est < 2) folha(22, -40, 30, -30, F('#c9a24a'), 0.4);
+      // cabeça: toco arredondado
+      var hy = -84;
+      elip(0, hy, 19, 20, 0, F(clara), CONT, 3);
+      elip(0, hy - 18, 13, 5, 0, F('#d7b382'), CONT, 2.5);
+      ctx.beginPath(); ctx.arc(0, hy - 18, 6, 0, TAU); ctx.strokeStyle = F('#a8805a'); ctx.lineWidth = 1.5; ctx.stroke();
+      if (est === 0) folha(4, hy - 20, 14, hy - 36, F('#c9a24a'), 0.4);
+      if (est >= 1) { ctx.beginPath(); ctx.moveTo(10, hy - 10); ctx.lineTo(6, hy - 2); ctx.lineTo(12, hy + 4); ctx.strokeStyle = F('#7a5434'); ctx.lineWidth = 2.5; ctx.stroke(); }
+      brilho(-9, hy - 8, 5, 3, -0.5, 0.3);
+      olho.iris = '#9a5a20';
+      olho(-8, hy - 1, 7, -1, 0, !!m); olho(5, hy - 1, 6.5, -1, 0, !!m);
+      olho.iris = null;
+      sobrancelha(-14, hy - 10, -3, hy - 7); sobrancelha(10, hy - 10, 1, hy - 7);
+      if (st.estado === 'comendo') elip(-4, hy + 11, 4, 2.5 + Math.abs(come) * 3, 0, '#5a2a10', CONT, 2);
+      else { ctx.beginPath(); ctx.moveTo(-8, hy + 11); ctx.quadraticCurveTo(-3, hy + 8, 2, hy + 11); ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      estrelinhasParalisado(st, hy - 20, t);
+    });
+  }
+
+  // Bicho-Papão: bolota de pelo roxo-escuro com chifrinhos e olhões amarelos
+  function drawBichoPapao(c, x, y, t, st) {
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, anda = andarDe(st, 4);
+      if (st.estado === 'sombra') {
+        // escondido: só uma sombra no chão com dois olhinhos
+        elip(0, -3, 34, 9, 0, 'rgba(30,10,50,0.75)');
+        var pis = RM ? 1 : (Math.sin(t * 3) > -0.8 ? 1 : 0.1);
+        elip(-8, -6, 4, 3 * pis, 0, '#ffe066'); elip(6, -6, 4, 3 * pis, 0, '#ffe066');
+        return;
+      }
+      sombra(0, 0, 28, 7);
+      morteLenda(m);
+      virarSePrecisa(st);
+      var pulo = Math.abs(anda) * 4;
+      ctx.translate(0, -pulo);
+      perna(-10, -16, -12 + anda * 4, -2, '#4a2a6a', 7);
+      perna(10, -16, 12 - anda * 4, -2, '#4a2a6a', 7);
+      // corpo-cabeça peludo
+      ctx.beginPath();
+      for (var i = 0; i <= 24; i++) {
+        var a = i * TAU / 24, r = (i % 2 ? 36 : 40);
+        var px = Math.cos(a) * r, py = -48 + Math.sin(a) * r * 0.95;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = F('#5b3486'); ctx.fill(); ctx.strokeStyle = escurecer('#5b3486'); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+      elip(0, -36, 24, 20, 0, F('#7a52a8'));
+      // chifrinhos
+      for (var s = -1; s <= 1; s += 2) {
+        ctx.beginPath(); ctx.moveTo(s * 14, -82); ctx.quadraticCurveTo(s * 24, -100, s * 18, -104); ctx.quadraticCurveTo(s * 14, -94, s * 6, -84); ctx.closePath();
+        ctx.fillStyle = F('#f2e2c0'); ctx.fill(); ctx.strokeStyle = escurecer('#f2e2c0'); ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      // olhões amarelos
+      olho.iris = '#e0a800';
+      olho(-13, -56, 11, -0.8, 0, !!m); olho(11, -57, 10, -0.8, 0, !!m);
+      olho.iris = null;
+      sobrancelha(-22, -70, -6, -66); sobrancelha(19, -70, 4, -66);
+      // bocão com dentinhos
+      var abre = st.estado === 'comendo' ? 6 + Math.abs(Math.sin((st.idade || 0) * 9)) * 6 : 6;
+      ctx.beginPath(); ctx.moveTo(-16, -34); ctx.quadraticCurveTo(-2, -34 + abre * 2, 12, -34); ctx.quadraticCurveTo(-2, -30, -16, -34);
+      ctx.fillStyle = '#3a1030'; ctx.fill();
+      for (var d = 0; d < 3; d++) { ctx.beginPath(); ctx.moveTo(-10 + d * 8, -33.5); ctx.lineTo(-7 + d * 8, -28); ctx.lineTo(-4 + d * 8, -33.5); ctx.fillStyle = '#fff'; ctx.fill(); }
+      // bracinhos
+      perna(-30, -46, -40, -36 + anda * 3, '#4a2a6a', 6);
+      perna(30, -46, 38, -34 - anda * 3, '#4a2a6a', 6);
+      estrelinhasParalisado(st, -92, t);
+    });
+  }
+
+  // Pisadeira: velhinha magrela de camisola, cabelo desgrenhado, unhas compridas e pés grandes
+  function drawPisadeira(c, x, y, t, st) {
+    pintar(c, x, y, function () {
+      var est = st.estagio || 0, m = st.morte || 0, anda = andarDe(st, 4.5);
+      var pisa = st.estado === 'pisando' ? Math.sin(Math.min(1, (0.6 - (st.pisandoT || 0)) / 0.6) * Math.PI) : 0;
+      sombra(0, 0, 22 * (1 - pisa * 0.4), 6);
+      morteLenda(m);
+      virarSePrecisa(st);
+      ctx.translate(0, -pisa * 40);
+      if (pisa) ctx.scale(1 - pisa * 0.1, 1 + pisa * 0.12);
+      var pele = '#d9b48a';
+      perna(-6, -40, -8 + anda * 7, -6, pele, 5);
+      perna(6, -40, 8 - anda * 7, -6, pele, 5);
+      elip(-12 + anda * 7, -3, 12, 5, 0, F(pele), CONT, 2.5);
+      elip(4 - anda * 7, -3, 12, 5, 0, F(pele), CONT, 2.5);
+      // camisola
+      ctx.beginPath(); ctx.moveTo(-10, -82); ctx.quadraticCurveTo(-26, -50, -22, -36); ctx.lineTo(22, -36); ctx.quadraticCurveTo(24, -50, 10, -82); ctx.closePath();
+      ctx.fillStyle = F('#c6d4f0'); ctx.fill(); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 3; ctx.stroke();
+      for (var b = 0; b < 4; b++) circ(-12 + b * 8, -42, 2.5, F('#e0e8ff'));
+      if (est >= 1) { ctx.beginPath(); ctx.moveTo(14, -40); ctx.lineTo(10, -50); ctx.lineTo(16, -56); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 2; ctx.stroke(); }
+      // braços magrelos com unhonas
+      var come = inclinarAtaque(st, 6);
+      perna(-8, -76, -28 - Math.abs(come) * 6, -62, pele, 4);
+      perna(8, -76, 20, -58 + anda * 3, pele, 4);
+      for (var u = 0; u < 3; u++) linha(-28 - Math.abs(come) * 6, -62, -36 - Math.abs(come) * 6 - u, -58 + u * 4, F('#f0e8d8'), 2.5);
+      // cabeça grande com cabelão desgrenhado
+      var hy = -104;
+      for (var h = 0; h < 9; h++) {
+        var ha = Math.PI + h * Math.PI / 8;
+        elip(Math.cos(ha) * 22, hy - 4 + Math.sin(ha) * 18, 12, 9, ha, F(est >= 2 ? '#d0d0d0' : '#e6e6ea'), CONT, 2);
+      }
+      elip(0, hy, 20, 22, 0, F(pele), CONT, 3);
+      elip(12, hy + 22, 10, 5, 0, F('#e6e6ea'));
+      elip(-22, hy + 10, 8, 14, 0.3, F('#e6e6ea'), CONT, 2);
+      elip(-2, hy + 4, 4, 6, 0, F('#c99a70'), CONT, 2);
+      olho.iris = '#d8342c';
+      olho(-10, hy - 5, 7.5, -1, 0, !!m || pisa > 0.6); olho(6, hy - 5, 7, -1, 0, !!m || pisa > 0.6);
+      olho.iris = null;
+      sobrancelha(-16, hy - 15, -4, hy - 12); sobrancelha(12, hy - 15, 1, hy - 12);
+      ctx.beginPath(); ctx.moveTo(-10, hy + 13); ctx.quadraticCurveTo(-3, hy + 17, 4, hy + 13);
+      ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.5; ctx.stroke();
+      circ(-3, hy + 15, 1.5, '#fff');
+      estrelinhasParalisado(st, hy - 24, t);
+    });
+  }
+
+  // Cabra-Cabriola: cabrita preta de olhos vermelhos que solta fogo pelas ventas
+  function drawCabraCabriola(c, x, y, t, st) {
+    pintar(c, x, y, function () {
+      var est = st.estagio || 0, m = st.morte || 0, anda = andarDe(st, 7);
+      sombra(0, 0, 36, 7);
+      morteLenda(m);
+      virarSePrecisa(st);
+      var pelo = '#3d3550';
+      // patas (4)
+      var pts = [[-22, 1], [-10, -1], [14, 1], [26, -1]];
+      for (var i = 0; i < 4; i++) {
+        var fase = i % 2 ? anda : -anda;
+        perna(pts[i][0], -34, pts[i][0] + fase * 6, -6, pelo, 5);
+        elip(pts[i][0] + fase * 6, -4, 4.5, 3.5, 0, F('#1d1a24'));
+      }
+      // corpo
+      elip(2, -44, 32, 18, 0, F(pelo), CONT, 3);
+      elip(4, -38, 22, 9, 0, F('#544a6a'));
+      // rabinho
+      elip(34, -54, 5, 9, 0.8, F(pelo), CONT, 2);
+      // pescoço e cabeça
+      var come = inclinarAtaque(st, 5);
+      ctx.save(); ctx.translate(-26 - Math.abs(come) * 3, -62);
+      elip(4, 8, 10, 16, 0.5, F(pelo), CONT, 3);
+      // chifres curvados
+      for (var s = 0; s < 2; s++) {
+        ctx.beginPath(); ctx.moveTo(2 + s * 9, -18); ctx.bezierCurveTo(14 + s * 9, -40, 30 + s * 6, -32, 26 + s * 6, -18);
+        ctx.strokeStyle = escurecer('#e0c890'); ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.strokeStyle = F('#e0c890'); ctx.lineWidth = 5; ctx.stroke();
+      }
+      elip(0, -6, 20, 18, -0.2, F(pelo), CONT, 3);
+      // focinho
+      elip(-16, 2, 11, 9, 0, F('#5a5070'), CONT, 2.5);
+      circ(-21, 0, 2.2, '#1d1a24'); circ(-14, -1, 2.2, '#1d1a24');
+      // barbicha
+      ctx.beginPath(); ctx.moveTo(-14, 10); ctx.lineTo(-18, 24); ctx.lineTo(-10, 12); ctx.fillStyle = F('#5a5070'); ctx.fill();
+      // orelha
+      elip(12, -6, 10, 4, 0.5, F('#5a5070'), CONT, 2);
+      olho.iris = '#e8392f';
+      olho(-6, -10, 7.5, -1, 0, !!m); olho(6, -11, 6.5, -1, 0, !!m);
+      olho.iris = null;
+      sobrancelha(-12, -19, -1, -16);
+      // fogo pelas ventas
+      if ((st.atacando > 0 || st.estado === 'comendo') && !m) {
+        ctx.save(); ctx.translate(-26, 0); ctx.rotate(-Math.PI / 2);
+        chama(0, 0, 26 + (RM ? 0 : Math.sin(t * 20) * 4), 12, t, false);
+        ctx.restore();
+      } else if (!RM && est < 2) {
+        var fumo = (t * 0.8) % 1;
+        circ(-26 - fumo * 10, -2 - fumo * 8, 3 + fumo * 4, 'rgba(160,160,170,' + (0.5 * (1 - fumo)) + ')');
+      }
+      ctx.restore();
+      estrelinhasParalisado(st, -88, t);
+    });
+  }
+
+  // Labatut: o gigante do sertão — peludo, um olho só na testa, braços compridos e pés redondos
+  function drawLabatut(c, x, y, t, st) {
+    pintar(c, x, y, function () {
+      var est = st.estagio || 0, m = st.morte || 0, anda = andarDe(st, 2.6);
+      sombra(0, 0, 56, 12);
+      morteLenda(m);
+      virarSePrecisa(st);
+      var pelo = '#8a5a3a', pele = '#c98a5a';
+      // golpe: ergue o braço e bate
+      var golpe = st.estado === 'comendo' && st.golpeT != null ? Math.max(0, 1 - st.golpeT / 3) : 0;
+      perna(-18, -70, -20 + anda * 10, -14, pelo, 18);
+      perna(18, -70, 20 - anda * 10, -14, pelo, 18);
+      circ(-20 + anda * 10, -10, 13, F('#6e4a2e'), CONT, 3);
+      circ(20 - anda * 10, -10, 13, F('#6e4a2e'), CONT, 3);
+      // corpão peludo
+      ctx.beginPath();
+      for (var i = 0; i <= 20; i++) {
+        var a = i * TAU / 20, r = i % 2 ? 46 : 50;
+        var px = Math.cos(a) * r * 0.9, py = -110 + Math.sin(a) * r * 1.05;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fillStyle = F(pelo); ctx.fill(); ctx.strokeStyle = escurecer(pelo); ctx.lineWidth = 3.5; ctx.stroke();
+      elip(0, -100, 28, 30, 0, F('#a87050'));
+      if (est >= 1) { linha(14, -128, 22, -112, escurecer(pelo), 3); linha(22, -112, 16, -100, escurecer(pelo), 3); }
+      // braço de trás
+      perna(30, -130, 46, -80 + anda * 4, pelo, 14);
+      circ(46, -78 + anda * 4, 11, F(pele), CONT, 3);
+      // cabeça (grande, quase metade do corpo)
+      var hy = -178;
+      for (var h = 0; h < 11; h++) {
+        var ha = Math.PI * 0.95 + h * Math.PI * 1.1 / 10;
+        elip(Math.cos(ha) * 40, hy + Math.sin(ha) * 36, 16, 11, ha, F(est >= 2 ? '#6a4228' : '#5a3a22'), CONT, 2.5);
+      }
+      elip(0, hy, 38, 36, 0, F(pele), CONT, 3.5);
+      brilho(-18, hy - 16, 8, 5, -0.5, 0.3);
+      // olho único na testa
+      olho.iris = '#2f8fd8';
+      olho(-4, hy - 10, 16, -0.8, 0, !!m);
+      olho.iris = null;
+      sobrancelha(-22, hy - 30, 12, hy - 30);
+      elip(-24, hy + 6, 6, 8, 0, F('#b07048'), CONT, 2);
+      // boca com dentes de cachorro
+      ctx.beginPath(); ctx.moveTo(-26, hy + 16); ctx.quadraticCurveTo(-6, hy + 28 + golpe * 4, 14, hy + 16); ctx.closePath();
+      ctx.fillStyle = '#5a1a14'; ctx.fill(); ctx.strokeStyle = '#3a1410'; ctx.lineWidth = 2.5; ctx.stroke();
+      for (var d = 0; d < 2; d++) { ctx.beginPath(); ctx.moveTo(-18 + d * 20, hy + 17); ctx.lineTo(-15 + d * 20, hy + 25); ctx.lineTo(-12 + d * 20, hy + 17); ctx.fillStyle = '#fff'; ctx.fill(); }
+      bochecha(-30, hy + 8, 6);
+      // braço da frente com a mão aberta (golpe)
+      ctx.save(); ctx.translate(-32, -132); ctx.rotate(-0.4 - golpe * 1.8 + (golpe > 0.9 ? 2.2 : 0));
+      perna(0, 0, -6, 50, pelo, 15);
+      circ(-6, 56, 13, F(pele), CONT, 3);
+      ctx.restore();
+      estrelinhasParalisado(st, hy - 40, t);
+    });
+  }
