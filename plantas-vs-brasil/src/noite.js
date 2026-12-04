@@ -40,15 +40,18 @@
       folha(-3, -12, -22, -20, '#4fb048', 0.38);
       folha(3, -14, 20, -24, '#43a03e', 0.38);
       ctx.save(); ctx.translate(-coice * 3, -40); ctx.scale(1 + coice * 0.08, 1 - coice * 0.08);
+      if (!m && !st.dormindo) tremer(t, 0.5);
       bocaCano(10, 4, 16, 13, '#7a3fa8', 0);
       circ(0, 0, 19, '#6c34a0', CONT, 3);
       elip(-2, 6, 15, 9, 0, 'rgba(60,20,100,0.3)');
       brilho(-8, -9, 6, 4, -0.6, 0.5);
       caixa(-4, -23, 8, 6, 2, '#5a8a2e', CONT, 2);
       var fechado = m || st.dormindo;
-      olho.iris = '#8a4fd0';
+      // medrosa: pupilas pequeninas, sobrancelhas de preocupação e uma gotinha de suor
+      olho.iris = '#8a4fd0'; olho.medo = !fechado;
       olho(-6, -3, 7, 1, 0, fechado); olho(6, -4, 6, 1, 0, fechado);
-      olho.iris = null;
+      olho.iris = null; olho.medo = false;
+      if (!fechado) { sobrancelha(-12, -10, -3, -14); sobrancelha(2, -15, 10, -12); gotaSuor(-17, -8, 0.8); }
       bochecha(-11, 6, 3.5);
       ctx.restore();
     });
@@ -113,8 +116,13 @@
       brilho(-9, -9, 6, 3, -0.5, 0.4);
       var fechado = m || st.dormindo;
       olho.iris = '#3c7a8a';
-      olho(-7, -4, 7, 1, 0, fechado); olho(7, -5, 6.5, 1, 0, fechado);
+      olho(-7, -4, 7, 1, 0.2, fechado); olho(7, -5, 6.5, 1, 0.2, fechado);
       olho.iris = null;
+      // ranzinza: pálpebras pesadas e cenho franzido
+      if (!fechado) {
+        palpebra(-7, -4, 7, '#86c2a8', 0.48, 0.28); palpebra(7, -5, 6.5, '#86c2a8', 0.48, -0.28);
+        sobrancelha(-15, -15, -2, -10); sobrancelha(2, -11, 14, -16);
+      }
       // biquinho para soprar (única boca)
       elip(16, 7, 4 + sopro * 2, 4 + sopro * 2, 0, '#3e5c4f', '#2e4a3e', 2);
       bochecha(-13, 7, 3.5);
@@ -150,10 +158,11 @@
       folha(0, -78, 2, -104, '#56b45a', 0.35);
       var fechado = m || st.dormindo;
       olho.iris = '#7a5a2a';
-      olho(-8, -56, 7, 0.4, 0, fechado); olho(8, -57, 6.5, 0.4, 0, fechado);
+      olho(-8, -56, 7, 0.4, 0.3, fechado); olho(8, -57, 6.5, 0.4, 0.3, fechado);
       olho.iris = null;
-      sorriso(0, -46, 5);
-      bochecha(-14, -46, 3.5); bochecha(14, -47, 3.5);
+      // sonolenta e resmungona: olho meio fechado e boca de quem acordou de mau humor
+      if (!fechado) { palpebra(-8, -56, 7, '#b08455', 0.6, 0.12); palpebra(8, -57, 6.5, '#b08455', 0.6, -0.12); }
+      bocaBrava(0, -43, 5, 1.5);
     });
   }
 
@@ -217,7 +226,7 @@
         }
       }
       ctx.save(); ctx.translate(-coice * 4, -56);
-      if (fech) ctx.scale(0.9, 0.86);
+      if (fech) { ctx.scale(0.9, 0.86); if (!m) tremer(t, 1.1); }
       // penacho de fiozinhos rosa
       for (var p = 0; p < 18; p++) {
         var a = p * TAU / 18;
@@ -228,9 +237,11 @@
       circ(0, 0, 16, '#f06aa8', CONT, 3);
       brilho(-6, -7, 5, 3, -0.5, 0.45);
       var fechado = m || st.dormindo || fech;
-      olho.iris = '#b0306e';
+      olho.iris = '#b0306e'; olho.medo = !fechado;
       olho(-6, -3, 6.5, 1, 0, fechado); olho(5, -4, 6, 1, 0, fechado);
-      olho.iris = null;
+      olho.iris = null; olho.medo = false;
+      if (!fechado) { sobrancelha(-11, -10, -3, -13); sobrancelha(1, -14, 9, -11); }
+      else gotaSuor(-14, -6, 0.8);
       ctx.restore();
     });
   }
@@ -312,14 +323,15 @@
       }
       var fechado = m || st.dormindo;
       olho.iris = '#4a7a20';
-      olho(-14, -48, 8, 0.4, 0, fechado); olho(4, -49, 7.5, 0.4, 0, fechado);
+      olho(-14, -48, 8, 0.4, 0.2, fechado); olho(4, -49, 7.5, 0.4, 0.2, fechado);
       olho.iris = null;
-      if (est === 0) sorriso(-5, -36, 6);
+      // rabugento de nascença: pálpebra caída; bravo de verdade quando apanha
+      if (!fechado) { palpebra(-14, -48, 8, '#79b746', 0.45, 0.25); palpebra(4, -49, 7.5, '#79b746', 0.45, -0.25); }
+      if (est === 0) bocaBrava(-5, -34, 6, 1.5);
       else {
         sobrancelha(-21, -59, -8, -61); sobrancelha(10, -60, -1, -61);
         ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(2, -32); ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 3; ctx.stroke();
       }
-      bochecha(-24, -36, 4);
     });
   }
 

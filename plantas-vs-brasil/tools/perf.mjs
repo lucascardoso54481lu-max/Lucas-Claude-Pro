@@ -104,6 +104,9 @@ console.log('tocar numa carta:  pior ' + piorToque.toFixed(2) + ' ms (responde n
 console.log('quadros do menu:   ' + JSON.stringify(rMenu) + ' (meta: nenhum > 20 ms)');
 console.log('abertura/câmera:   ' + JSON.stringify(rCam));
 console.log('partida (60 s):    ' + JSON.stringify(rJogo) + ' (meta: média ≤ 16,7 ms) · lendas no fim ' + jogo.lendas + ' · sprites ' + jogo.sprites);
+console.log('cada abertura (ms): ' + abrir.map((x) => x.toFixed(0)).join(' '));
+const lentos = soMenu.map((r, i) => [i, r.ms]).filter((x) => x[1] > 20);
+if (lentos.length) console.log('quadros do menu acima de 20 ms (posição: ms): ' + lentos.map((x) => x[0] + ': ' + x[1].toFixed(1)).join(', '));
 if (erros.length) console.log('erros no console:', erros.slice(0, 5));
 const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || piorAbrir >= 100 || erros.length > 0;
 console.log(falhou ? 'FALHOU' : 'PASSOU');

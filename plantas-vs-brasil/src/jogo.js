@@ -375,9 +375,11 @@
     if (LIMPO) {
       // olho fofo: branco, íris colorida, pupila e dois pontos de brilho
       var ix = x + (dx || 0) * r * 0.36, iy = y + (dy || 0) * r * 0.36;
+      // medroso: íris e pupila pequeninas (olhar assustado)
+      var ki = olho.medo ? 0.4 : 0.62, kp = olho.medo ? 0.22 : 0.34;
       circ(x, y, r, '#ffffff', '#5a4036', 2);
-      circ(ix, iy, r * 0.62, BRANCO ? '#fff' : (olho.iris || '#6b4423'));
-      circ(ix, iy, r * 0.34, BRANCO ? '#fff' : '#1d1410');
+      circ(ix, iy, r * ki, BRANCO ? '#fff' : (olho.iris || '#6b4423'));
+      circ(ix, iy, r * kp, BRANCO ? '#fff' : '#1d1410');
       circ(ix - r * 0.22, iy - r * 0.24, r * 0.2, '#ffffff');
       circ(ix + r * 0.2, iy + r * 0.2, r * 0.09, 'rgba(255,255,255,0.85)');
       return;
@@ -386,6 +388,40 @@
     circ(x + (dx || 0) * r * 0.4, y + (dy || 0) * r * 0.4, r * 0.5, '#1a1a1a');
     circ(x + (dx || 0) * r * 0.4 - r * 0.18, y + (dy || 0) * r * 0.4 - r * 0.2, r * 0.17, '#fff');
   }
+  /* ---- expressões: nem toda planta é fofinha ---- */
+  // pálpebra de cima caída (rabugento): cobre a fração k do olho, inclinada em inc (radianos)
+  function palpebra(x, y, r, cor, k, inc) {
+    var yb = -r + 2 * r * k;
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r + 0.6, 0, TAU); ctx.clip();
+    ctx.translate(x, y); ctx.rotate(inc || 0);
+    ctx.fillStyle = BRANCO ? '#ffffff' : cor;
+    ctx.fillRect(-r * 1.6, -r * 1.6, r * 3.2, yb + r * 1.6);
+    ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(inc || 0);
+    var hw = Math.sqrt(Math.max(0, r * r - yb * yb)) + 1;
+    linha(-hw, yb, hw, yb, BRANCO ? '#ffffff' : escurecer(cor), 2.5);
+    ctx.restore();
+  }
+  // boca de quem está de cara amarrada (arco para baixo), torta se torto != 0
+  function bocaBrava(x, y, w, torto) {
+    ctx.beginPath(); ctx.moveTo(x - w, y + (torto || 0)); ctx.quadraticCurveTo(x, y - w * 0.55, x + w, y - (torto || 0));
+    ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.stroke();
+  }
+  // boca tremida de medo (zigue-zague)
+  function bocaMedo(x, y, w) {
+    ctx.beginPath(); ctx.moveTo(x - w, y);
+    for (var i = 1; i <= 4; i++) ctx.lineTo(x - w + i * w / 2, y + (i % 2 ? -2.2 : 2.2));
+    ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  // gotinha de suor
+  function gotaSuor(x, y, s) {
+    s = s || 1;
+    ctx.beginPath(); ctx.moveTo(x, y - 7 * s); ctx.quadraticCurveTo(x + 5 * s, y + 1 * s, x, y + 3 * s); ctx.quadraticCurveTo(x - 5 * s, y + 1 * s, x, y - 7 * s);
+    ctx.fillStyle = BRANCO ? '#fff' : '#9fd8ff'; ctx.fill(); ctx.strokeStyle = BRANCO ? '#fff' : '#4a90c0'; ctx.lineWidth = 1.5; ctx.stroke();
+    circ(x - 1.2 * s, y - 1 * s, 1.1 * s, '#ffffff');
+  }
+  // tremedeira de medo (some com movimento reduzido)
+  function tremer(t, a) { if (!RM) ctx.translate(Math.sin(t * 47) * (a || 0.8), Math.cos(t * 39) * (a || 0.8) * 0.4); }
   function folha(x0, y0, x1, y1, cor, largura) {
     var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     var nx = -(y1 - y0), ny = x1 - x0, len = Math.hypot(nx, ny) || 1;
@@ -867,8 +903,12 @@
       brilho(26, 4, 7, 2, 0, 0.3);
       if (coice > 0.5) circ(46, 8, 9 * coice, 'rgba(255,220,150,0.75)');
       if (m || st.dormindo) { olho(-9, -6, 7, 0, 0, true); olho(7, -7, 6, 0, 0, true); }
-      else { olho(-9, -6, 7, 1, 0); olho(7, -7, 6, 1, 0); }
-      sobrancelha(-17, -17, -4, -13); sobrancelha(2, -15, 12, -17);
+      else {
+        // rabugento: pálpebras caídas e sobrancelhas franzidas
+        olho(-9, -6, 7, 1, 0.2); olho(7, -7, 6, 1, 0.2);
+        palpebra(-9, -6, 7, '#f77f00', 0.5, 0.3); palpebra(7, -7, 6, '#f77f00', 0.5, -0.3);
+      }
+      sobrancelha(-17, -18, -3, -12); sobrancelha(2, -12, 13, -18);
       ctx.restore();
     });
   }
@@ -960,9 +1000,10 @@
         elip(Math.cos(a) * 6, -48 + Math.sin(a) * 4, 5, 3, a, '#ffffff', 'rgba(0,0,0,0.3)', 1);
       }
       circ(0, -48, 3, '#ffd23f');
-      sobrancelha(-9, -32, -3, -29); sobrancelha(9, -32, 3, -29);
-      olho(-5, -24, 4, 0.5, 0); olho(5, -24, 4, 0.5, 0);
-      linha(-4, -15, 4, -15, CONT, 2);
+      olho(-5, -24, 4.5, 0.5, 0.2); olho(5, -24, 4.5, 0.5, 0.2);
+      palpebra(-5, -24, 4.5, '#4f9a44', 0.5, 0.35); palpebra(5, -24, 4.5, '#4f9a44', 0.5, -0.35);
+      sobrancelha(-10, -32, -2, -28); sobrancelha(10, -32, 2, -28);
+      bocaBrava(0, -13, 5, 1.2);
     });
   }
 
@@ -2924,7 +2965,14 @@
     }
     ctx.globalAlpha = 1;
   }
+  // fundos já montados (por cenário, linhas de grama e resolução): abrir de novo é instantâneo
+  var fundosProntos = {};
   function montarFundo(estado) {
+    var chaveF = tipoCenario(estado) + '|' + estado.linhas.join('') + '|' + escalaReal();
+    if (fundosProntos[chaveF]) return fundosProntos[chaveF];
+    return (fundosProntos[chaveF] = montarFundoNovo(estado));
+  }
+  function montarFundoNovo(estado) {
     var c = marcar(document.createElement('canvas'));
     // na resolução real da tela (até 2×), para o fundo não ficar borrado
     var kf = Math.max(1, Math.min(2, Math.round(dpr * escala * 4) / 4));
@@ -3185,6 +3233,7 @@
       var info = escolhaInfo(es);
       for (var i = 0; i < sug.length; i++) es.lista.push(sug[i]);
       es.camada = montarCamadaMenu(es, info);
+      for (var rp = 0; rp < info.disp.length; rp++) { retratoCarta(info.disp[rp], CARTA_W, CARTA_H, true); retratoCarta(info.disp[rp], SLOT_W, SLOT_H, false); }
       Som.tocar('pacote');
     } else es.lista = sug.slice();
     // já deixa pronto o que o primeiro quadro usaria (camadas e poses das lendas da rua),
@@ -4069,7 +4118,12 @@
     return c;
   }
   // rua à direita do jardim (fundo estático, numa tela própria)
+  var ruasProntas = {};
   function montarRua(cen) {
+    var chaveR = cen + '|' + escalaReal();
+    return ruasProntas[chaveR] || (ruasProntas[chaveR] = montarRuaNova(cen));
+  }
+  function montarRuaNova(cen) {
     var noite = cen === 'noite', tarde = cen === 'arraial';
     return telaFora(RUA_W, H, escalaReal(), function () {
       ctx.save(); ctx.translate(-W + RUA_W, 0);
