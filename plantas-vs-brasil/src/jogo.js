@@ -1053,28 +1053,7 @@
   function posSol(s) { return { x: px(s.x), y: GY + s.y * CH }; }
 
   /* ================= FALAS DO SAMULOUCO ================= */
-  var FALAS = {
-    1: [
-      { texto: 'Ô vizinho! Eu sou o SamuLouco! Louco porque comi cuscuz com açaí e vi o Curupira andando de ré!' },
-      { texto: 'Planta esse Açaí Atirador aí que eles tão vindo!', mostrar: 'acai' },
-      { texto: 'Clica na semente lá em cima e depois na grama. E cata os solzinhos que caem do céu, que planta não cresce de graça não!' }
-    ],
-    2: [
-      { texto: 'Toma esse Ipê-Amarelo! Ele faz solzinho.', mostrar: 'ipe' },
-      { texto: 'E fica esperto que o Saci pula planta igual eu pulo cerca do vizinho!' },
-      { texto: 'Agora são três caminhos, viu? Planta uns Ipês lá atrás primeiro pra fazer um pé-de-meia de solzinho.' }
-    ],
-    3: [
-      { texto: 'Vixe, olha a turma da cachaça chegando!' },
-      { texto: 'Toma esse Boldo: cura até ressaca de Réveillon!', mostrar: 'boldo' },
-      { texto: 'Bêbado que passa perto dele fica sóbrio na hora e para de ziguezaguear.' },
-      { texto: 'E se a coisa apertar, joga a Jaca-Bomba!', mostrar: 'jaca' }
-    ],
-    final: [
-      { texto: 'VOCÊ SALVOU O JARDIM!' },
-      { texto: 'Agora me dá licença que vou fazer um cuscuz de comemoração!' }
-    ]
-  };
+  var FALAS = window.Falas; // src/falas.js
 
   function abrirDialogo(falas, fim) {
     ui.dialogo = { falas: falas, i: 0, chars: 0, fim: fim, ultimoBla: 0 };

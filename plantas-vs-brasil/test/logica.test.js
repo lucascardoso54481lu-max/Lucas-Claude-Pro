@@ -217,20 +217,20 @@ test('Ipê faz o primeiro solzinho em ~7 s e depois a cada 24 s', () => {
   assert.equal(e.sois.length, 0);
   rodar(e, 0.2);
   assert.equal(e.sois.length, 1);
-  assert.equal(L.coletarSol(e, e.sois[0].id), 25);
-  assert.equal(e.sol, 25);
+  assert.equal(L.coletarSol(e, e.sois[0].id), 50);
+  assert.equal(e.sol, 50);
   rodar(e, 23.7);
   assert.equal(e.sois.length, 0);
   rodar(e, 0.4);
   assert.equal(e.sois.length, 1);
 });
 
-test('solzinho cai do céu a cada ~10 s e vale 25', () => {
+test('solzinho cai do céu a cada ~10 s e vale 50', () => {
   const e = L.criarEstado(1, { primeiroSolCeu: 10, ondas: [{ t: 999, inimigos: [] }] });
   rodar(e, 31);
   const doCeu = e.eventos.filter((x) => x.tipo === 'solApareceu' && x.sol.origem === 'ceu');
   assert.equal(doCeu.length, 3);
-  assert.ok(doCeu.every((x) => x.sol.valor === 25 && e.linhas[Math.floor(x.sol.yAlvo)]));
+  assert.ok(doCeu.every((x) => x.sol.valor === 50 && e.linhas[Math.floor(x.sol.yAlvo)]));
 });
 
 test('Saci pula a primeira planta e depois anda na velocidade normal', () => {
@@ -277,8 +277,9 @@ test('fases: caminhos, solzinho inicial e quantidade de inimigos', () => {
   assert.equal(f2.solInicial, 50);
   assert.equal(f3.solInicial, 50);
   assert.deepEqual(f1.sementes, ['acai']);
-  assert.deepEqual(f2.sementes, ['acai', 'ipe']);
-  assert.deepEqual(f3.sementes, ['acai', 'ipe', 'jaca', 'boldo']);
+  // atualização 2: o SamuLouco entrega o Inhame na fase 2 e a Abóbora Moranga na fase 3
+  assert.deepEqual(f2.sementes, ['acai', 'ipe', 'inhame']);
+  assert.deepEqual(f3.sementes, ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora']);
   assert.ok(L.totalInimigos(f1) >= 6 && L.totalInimigos(f1) <= 10);
   assert.ok(L.totalInimigos(f2) >= 10 && L.totalInimigos(f2) <= 14);
   assert.ok(L.totalInimigos(f3) >= 16 && L.totalInimigos(f3) <= 20);
@@ -319,75 +320,16 @@ test('progresso salvo: funciona sem localStorage e com dado corrompido', () => {
   p = L.registrarVitoria(L.carregarProgresso(mem), 2);
   p = L.registrarVitoria(p, 3);
   L.salvarProgresso(mem, p);
-  assert.deepEqual(L.carregarProgresso(mem), { liberadas: 3, completo: true, mudo: false });
+  // atualização 2: agora são 10 fases, então vencer a 3 libera a 4 (o jogo só termina na 10)
+  const salvo = L.carregarProgresso(mem);
+  assert.equal(salvo.liberadas, 4);
+  assert.equal(salvo.completo, false);
+  assert.equal(salvo.mudo, false);
   // ganhar a fase 1 de novo não tranca as outras
-  assert.equal(L.registrarVitoria(p, 1).liberadas, 3);
+  assert.equal(L.registrarVitoria(p, 1).liberadas, 4);
 });
 
-/* ---------- um "jogador robô" simples joga as três fases ---------- */
-function robo(e, plano) {
-  // coleta todo solzinho no chão e planta seguindo o plano, na ordem
-  for (const s of e.sois.slice()) if (s.y >= s.yAlvo) L.coletarSol(e, s.id);
-  // como uma pessoa faria: caminho atacado sem nenhum Açaí ganha um
-  for (const i of e.inimigos) {
-    if (i.estado === 'morrendo' || i.x > 9) continue;
-    if (e.plantas.some((p) => p.tipo === 'acai' && p.linha === i.linha && p.col < i.x)) continue;
-    for (let col = 0; col < Math.min(9, Math.floor(i.x) - 1); col++) {
-      if (L.plantaEm(e, i.linha, col)) continue;
-      if (L.podePlantar(e, 'acai', i.linha, col).ok) L.plantar(e, 'acai', i.linha, col);
-      return;
-    }
-  }
-  for (const [tipo, linha, col] of plano) {
-    if (L.plantaEm(e, linha, col)) continue;
-    if (L.podePlantar(e, tipo, linha, col).ok) L.plantar(e, tipo, linha, col);
-    break;
-  }
-  // jaca de emergência: inimigo perto da casa
-  if (e.sementes.includes('jaca')) {
-    const perto = e.inimigos.find((i) => i.estado !== 'morrendo' && i.x < 3 && i.x > 0.5);
-    if (perto) {
-      const col = Math.max(0, Math.min(8, Math.round(perto.x - 0.5)));
-      if (!L.plantaEm(e, perto.linha, col) && L.podePlantar(e, 'jaca', perto.linha, col).ok) L.plantar(e, 'jaca', perto.linha, col);
-    }
-  }
-}
-
-function jogarComRobo(fase, plano, semente) {
-  const e = L.criarEstado(fase, { semente });
-  let passos = 0;
-  while (e.status === 'jogando' && passos < 20 * 60 * 10) {
-    if (passos % 4 === 0) robo(e, plano);
-    L.atualizar(e, 0.05);
-    passos++;
-  }
-  return e;
-}
-
-test('um robô consegue vencer as três fases (balanceamento)', () => {
-  const plano1 = [['acai', 2, 0], ['acai', 2, 1], ['acai', 2, 2], ['acai', 2, 3]];
-  const plano2 = [];
-  for (const l of [2, 1, 3]) plano2.push(['ipe', l, 0]);
-  for (const l of [2, 1, 3]) plano2.push(['acai', l, 1]);
-  for (const l of [2, 1, 3]) plano2.push(['ipe', l, 2]);
-  for (const l of [2, 1, 3]) plano2.push(['acai', l, 3]);
-  for (const l of [2, 1, 3]) plano2.push(['acai', l, 4]);
-  const plano3 = [];
-  for (const l of [2, 1, 3]) plano3.push(['ipe', l, 0]);
-  for (const l of [2, 1, 3]) plano3.push(['acai', l, 1]);
-  plano3.push(['boldo', 2, 5]);
-  for (const l of [2, 1, 3]) plano3.push(['ipe', l, 2]);
-  for (const l of [2, 1, 3]) plano3.push(['acai', l, 3]);
-  for (const l of [2, 1, 3]) plano3.push(['acai', l, 4]);
-  for (const l of [2, 1, 3]) plano3.push(['acai', l, 6]);
-
-  for (const semente of [1, 2, 3, 4, 5]) {
-    for (const [fase, plano] of [[1, plano1], [2, plano2], [3, plano3]]) {
-      const e = jogarComRobo(fase, plano, semente);
-      assert.equal(e.status, 'vitoria', `fase ${fase}, semente ${semente}: ${e.status} em ${e.tempo.toFixed(0)} s`);
-    }
-  }
-});
+// O robô que jogava as 3 fases foi para test/atualizacao2.test.js e agora joga as 10.
 
 test('sem plantar nada, as lendas invadem a casa', () => {
   for (const fase of [1, 2, 3]) {

@@ -55,14 +55,17 @@
   var X_ACIONA_CARRINHO = -0.25; // inimigo que passa daqui aciona o carrinho
   var X_CASA = -0.9; // inimigo que passa daqui sem carrinho invadiu a casa
   var INTERVALO_SOL_CEU = 10;
-  var VALOR_SOL = 25;
+  var VALOR_SOL = 50;
   var VIDA_SOL = 12; // segundos que um solzinho fica no chão
+  var PRIMEIRA_LENDA = 12; // segundos até a primeira lenda chegar
   var CHAVE_PROGRESSO = 'plantas-vs-brasil:progresso';
+  var VERSAO_PROGRESSO = 2;
+  var TOTAL_FASES = 10;
 
   var PLANTAS = {
     acai: {
       nome: 'Açaí Atirador', custo: 100, vida: 300, recarga: 7.5,
-      intervalo: 1.4, dano: 20,
+      intervalo: 1.4, dano: 20, atira: true,
       descricao: 'Atira caroço de açaí em quem vier pelo caminho. Sem granola, porque granola é para os fracos.'
     },
     ipe: {
@@ -72,89 +75,238 @@
     },
     jaca: {
       nome: 'Jaca-Bomba', custo: 150, vida: 9999, recarga: 35,
-      pavio: 1, dano: 1800,
+      pavio: 1, dano: 1800, usoUnico: true,
       descricao: 'Cai do pé com tudo e explode numa área 3×3. Quem já levou uma jaca na cabeça sabe que não é brincadeira.'
     },
     boldo: {
       nome: 'Boldo', custo: 75, vida: 400, recarga: 15,
       intervalo: 5, cura: 50,
       descricao: 'Cura a rapaziada da ressaca: recupera as plantas em volta e deixa qualquer bêbado sóbrio. Amargo, mas funciona.'
+    },
+    inhame: {
+      nome: 'Inhame', custo: 25, vida: 100, recarga: 30,
+      arma: 15, dano: 1800,
+      descricao: 'Fica enterradinho brotando por 15 s. Depois de armado, quem pisar nele leva um susto daqueles. Inhame é força!'
+    },
+    abobora: {
+      nome: 'Abóbora Moranga', custo: 50, vida: 4000, recarga: 30,
+      descricao: 'Não ataca ninguém: só fica parada segurando a lenda. Gorda, teimosa e resistente, que nem a vó no sofá.'
+    },
+    caju: {
+      nome: 'Caju Repetidor', custo: 200, vida: 300, recarga: 7.5,
+      intervalo: 1.4, dano: 20, rajada: 2, atira: true,
+      descricao: 'Atira duas castanhas seguidas. A castanha do caju é o fruto de verdade; a parte suculenta é só o pedúnculo. Pois é!'
+    },
+    maracuja: {
+      nome: 'Maracujá Calmante', custo: 175, vida: 300, recarga: 7.5,
+      intervalo: 1.4, dano: 20, lento: 4, atira: true,
+      descricao: 'Suas sementes deixam a lenda calminha e 50% mais lenta por 4 s. Suco de maracujá acalma até torcedor em final de campeonato.'
+    },
+    mandacaru: {
+      nome: 'Mandacaru', custo: 100, vida: 400, recarga: 7.5,
+      dps: 20, chao: true,
+      descricao: 'O cacto que floresce na seca do sertão. Fica no chão espetando o pé de quem passa. Ninguém consegue comer, só o Mapinguari.'
+    },
+    pimenta: {
+      nome: 'Pimenta Malagueta', custo: 125, vida: 9999, recarga: 50,
+      pavio: 1, dano: 1800, usoUnico: true,
+      descricao: 'Uso único: arde o caminho inteiro de ponta a ponta. Quem já comeu uma malagueta escondida no acarajé entende.'
     }
   };
+  var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
 
   var INIMIGOS = {
     curupira: { nome: 'Curupira', vida: 200, vel: VEL_NORMAL },
     saci: { nome: 'Saci', vida: 120, vel: VEL_NORMAL * 2 },
     mula: { nome: 'Mula sem Cabeça', vida: 800, vel: VEL_NORMAL * 0.7 },
-    bebado: { nome: 'Bêbado', vida: 250, vel: VEL_NORMAL }
+    bebado: { nome: 'Bêbado', vida: 250, vel: VEL_NORMAL },
+    boitata: { nome: 'Boitatá', vida: 300, vel: VEL_NORMAL * 1.5 },
+    iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL },
+    lobisomem: { nome: 'Lobisomem', vida: 400, vel: VEL_NORMAL },
+    homemDoSaco: { nome: 'Homem do Saco', vida: 300, vel: VEL_NORMAL },
+    mapinguari: { nome: 'Mapinguari', vida: 1500, vel: VEL_NORMAL * 0.5 },
+    cuca: { nome: 'Cuca', vida: 6000, vel: VEL_NORMAL * 0.4, chefe: true }
   };
+  var ORDEM_LENDAS = ['curupira', 'saci', 'mula', 'bebado', 'boitata', 'iara', 'lobisomem', 'homemDoSaco', 'mapinguari', 'cuca'];
   var DANO_MORDIDA = 100; // por segundo
   var INTERVALO_BEBADO = 4;
   var FATOR_SOBRIO = 0.6;
   var DURACAO_PULO = 0.9;
   var VEL_PROJETIL = 6;
   var VEL_CARRINHO = 7;
+  var FOGO_BOITATA = 3; // segundos que a planta continua queimando
+  var DANO_FOGO = 30; // por segundo
+  var IARA_CANTA = 3, IARA_DESCANSA = 4;
+  var VEL_LOBO = VEL_NORMAL * 1.8;
+  var VEL_FUGA_SACO = VEL_NORMAL * 2;
+  var GOLPE_MAPINGUARI = 400, INTERVALO_GOLPE = 2;
+  var CUCA_CALDEIRAO = 8, CUCA_SONO = 5, CUCA_CHAMADO = 15, VEL_CUCA_FURIOSA = VEL_NORMAL * 0.6;
+  var VOO_CALDEIRAO = 0.8;
 
+  /* ---------- fases ---------- */
   function onda(t, inimigos, final) {
     return { t: t, inimigos: inimigos, final: !!final };
   }
 
+  // gerador determinístico só para montar as fases
+  function rngFixo(semente) {
+    var s = semente | 0;
+    return function () {
+      s = (s + 0x6D2B79F5) | 0;
+      var t = Math.imul(s ^ (s >>> 15), s | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  var PESOS = { curupira: 4, saci: 2, bebado: 2, mula: 1, boitata: 2, iara: 1.5, lobisomem: 1.5, homemDoSaco: 1.5, mapinguari: 0.7 };
+
+  /*
+   * Monta as ondas de uma fase.
+   * cfg.total: quantas lendas (sem contar a chefona)
+   * cfg.pool: lendas que podem aparecer; cfg.novas: lendas apresentadas nesta fase
+   * cfg.grandes: tamanhos das ondas grandes (1 = só a final; 2 = no meio e no fim)
+   * cfg.gap: intervalo entre grupos (já 35% menor que o da versão 1)
+   * cfg.limites: máximo de cada tipo (ex.: poucos Mapinguaris)
+   */
+  function montarOndas(cfg) {
+    var rnd = rngFixo(cfg.semente || 7);
+    var contagem = {};
+    function sortear() {
+      for (var tentativa = 0; tentativa < 50; tentativa++) {
+        var soma = 0, i;
+        for (i = 0; i < cfg.pool.length; i++) soma += PESOS[cfg.pool[i]];
+        var r = rnd() * soma;
+        for (i = 0; i < cfg.pool.length; i++) {
+          r -= PESOS[cfg.pool[i]];
+          if (r <= 0) break;
+        }
+        var tipo = cfg.pool[Math.min(i, cfg.pool.length - 1)];
+        if (cfg.limites && cfg.limites[tipo] != null && (contagem[tipo] || 0) >= cfg.limites[tipo]) continue;
+        contagem[tipo] = (contagem[tipo] || 0) + 1;
+        return tipo;
+      }
+      contagem[cfg.pool[0]] = (contagem[cfg.pool[0]] || 0) + 1;
+      return cfg.pool[0];
+    }
+    function pegar(tipo) { contagem[tipo] = (contagem[tipo] || 0) + 1; return tipo; }
+
+    var nGrandes = 0, k;
+    for (k = 0; k < cfg.grandes.length; k++) nGrandes += cfg.grandes[k];
+    var nNormais = cfg.total - nGrandes;
+    // grupos normais: começam com 1 lenda e crescem para 2 no fim
+    var grupos = [];
+    var restantes = nNormais;
+    var idx = 0;
+    while (restantes > 0) {
+      var tam = (idx >= 4 && restantes >= 2 && idx % 2 === 0) ? 2 : 1;
+      if (cfg.total > 20 && idx >= 6 && restantes >= 3 && idx % 3 === 0) tam = 3;
+      grupos.push(tam);
+      restantes -= tam;
+      idx++;
+    }
+    var novas = (cfg.novas || []).slice();
+    var ondas = [];
+    var t = PRIMEIRA_LENDA;
+    var meio = cfg.grandes.length > 1 ? Math.ceil(grupos.length / 2) : -1;
+    for (var g = 0; g < grupos.length; g++) {
+      if (g === meio) {
+        t += cfg.gap * 1.5;
+        ondas.push(montarGrande(cfg.grandes[0], false));
+        if (cfg.chefe) { t += 6; ondas.push({ t: Math.round(t * 10) / 10, inimigos: ['cuca'], final: false, chefe: true }); }
+        t += cfg.gap * 1.6;
+      } else if (g > 0) {
+        t += cfg.gap * (1 - 0.25 * g / grupos.length);
+      }
+      var membros = [];
+      for (var m = 0; m < grupos[g]; m++) {
+        // a lenda nova aparece logo no começo (2º e 4º grupos), para o jogador conhecer
+        if (m === 0 && (g === 1 || g === 3) && novas.length) membros.push(pegar(novas[(g === 1 ? 0 : 1) % novas.length]));
+        else if (g === 0) membros.push(pegar(cfg.pool[0]));
+        else membros.push(sortear());
+      }
+      ondas.push({ t: Math.round(t * 10) / 10, inimigos: membros, final: false });
+    }
+    t += cfg.pausaFinal || cfg.gap * 1.8;
+    ondas.push(montarGrande(cfg.grandes[cfg.grandes.length - 1], true));
+    return ondas;
+
+    function montarGrande(tamanho, final) {
+      var membros = [];
+      if (final && cfg.todas) {
+        // "todas juntas": quem ainda não apareceu entra na onda final
+        for (var f = 0; f < cfg.pool.length; f++) if (!contagem[cfg.pool[f]]) membros.push(pegar(cfg.pool[f]));
+      }
+      for (var i = membros.length; i < tamanho; i++) {
+        if (i < novas.length) membros.push(pegar(novas[i]));
+        else membros.push(sortear());
+      }
+      return { t: Math.round(t * 10) / 10, inimigos: membros, final: final, grande: true };
+    }
+  }
+
+  var POOL_TODAS = ['curupira', 'saci', 'bebado', 'mula', 'boitata', 'iara', 'lobisomem', 'homemDoSaco', 'mapinguari'];
+
   var FASES = [
     {
-      numero: 1,
-      nome: 'O Quintal',
-      linhas: [false, false, true, false, false],
-      solInicial: 150,
-      sementes: ['acai'],
-      premio: 'ipe',
-      ondas: [
-        onda(22, ['curupira']),
-        onda(44, ['curupira']),
-        onda(62, ['curupira']),
-        onda(78, ['curupira']),
-        onda(92, ['curupira']),
-        onda(104, ['curupira']),
-        onda(128, ['curupira', 'curupira', 'curupira'], true)
-      ]
+      numero: 1, nome: 'O Quintal', linhas: [false, false, true, false, false], solInicial: 150,
+      sementes: ['acai'], entregues: [], premio: 'ipe', novas: ['curupira'],
+      ondas: montarOndas({ total: 6, pool: ['curupira'], novas: [], grandes: [3], gap: 11, pausaFinal: 30, semente: 1 })
     },
     {
-      numero: 2,
-      nome: 'A Horta',
-      linhas: [false, true, true, true, false],
-      solInicial: 50,
-      sementes: ['acai', 'ipe'],
-      premio: 'jaca',
-      ondas: [
-        onda(30, ['curupira']),
-        onda(50, ['curupira']),
-        onda(66, ['saci']),
-        onda(80, ['curupira']),
-        onda(92, ['saci']),
-        onda(104, ['curupira', 'curupira']),
-        onda(118, ['saci']),
-        onda(142, ['curupira', 'saci', 'curupira', 'saci'], true)
-      ]
+      numero: 2, nome: 'A Horta', linhas: [false, true, true, true, false], solInicial: 50,
+      sementes: ['acai', 'ipe', 'inhame'], entregues: ['inhame'], premio: 'jaca', novas: ['saci'],
+      ondas: montarOndas({ total: 12, pool: ['curupira', 'saci'], novas: ['saci'], grandes: [4], gap: 11.5, semente: 2 })
     },
     {
-      numero: 3,
-      nome: 'O Boteco da Esquina',
-      linhas: [false, true, true, true, false],
-      solInicial: 50,
-      sementes: ['acai', 'ipe', 'jaca', 'boldo'],
-      premio: 'trofeu',
-      ondas: [
-        onda(34, ['curupira']),
-        onda(54, ['bebado']),
-        onda(70, ['saci']),
-        onda(84, ['curupira', 'bebado']),
-        onda(100, ['mula']),
-        onda(114, ['saci', 'curupira']),
-        onda(126, ['bebado']),
-        onda(138, ['curupira', 'saci']),
-        onda(166, ['mula', 'bebado', 'curupira', 'saci', 'bebado', 'curupira'], true)
-      ]
+      numero: 3, nome: 'O Boteco da Esquina', linhas: [false, true, true, true, false], solInicial: 50,
+      sementes: ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora'], entregues: ['boldo', 'abobora'],
+      premio: 'caju', novas: ['mula', 'bebado'],
+      ondas: montarOndas({ total: 18, pool: ['curupira', 'saci', 'bebado', 'mula'], novas: ['bebado', 'mula'], grandes: [6], gap: 10, semente: 3, limites: { mula: 3 } })
+    },
+    {
+      numero: 4, nome: 'A Trilha de Fogo', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'maracuja', novas: ['boitata'],
+      ondas: montarOndas({ total: 20, pool: ['curupira', 'saci', 'bebado', 'mula', 'boitata'], novas: ['boitata'], grandes: [7], gap: 9.5, semente: 4, limites: { mula: 3 } })
+    },
+    {
+      numero: 5, nome: 'Beira do Rio', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'mandacaru', novas: ['iara'],
+      ondas: montarOndas({ total: 22, pool: ['curupira', 'saci', 'bebado', 'mula', 'boitata', 'iara'], novas: ['iara'], grandes: [7], gap: 9, semente: 5, limites: { mula: 3 } })
+    },
+    {
+      numero: 6, nome: 'Noite de Lua Cheia', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'pimenta', novas: ['lobisomem'],
+      ondas: montarOndas({ total: 24, pool: ['curupira', 'saci', 'bebado', 'mula', 'boitata', 'iara', 'lobisomem'], novas: ['lobisomem'], grandes: [8], gap: 8.5, semente: 6, limites: { mula: 3 } })
+    },
+    {
+      numero: 7, nome: 'A Rua do Saco', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'espaco', novas: ['homemDoSaco'],
+      ondas: montarOndas({ total: 26, pool: ['curupira', 'saci', 'bebado', 'mula', 'boitata', 'iara', 'lobisomem', 'homemDoSaco'], novas: ['homemDoSaco'], grandes: [8], gap: 8, semente: 7, limites: { mula: 3 } })
+    },
+    {
+      numero: 8, nome: 'Floresta Funda', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'prata', novas: ['mapinguari'],
+      ondas: montarOndas({ total: 28, pool: POOL_TODAS, novas: ['mapinguari'], grandes: [6, 8], gap: 10.5, semente: 8, limites: { mula: 3, mapinguari: 2 } })
+    },
+    {
+      numero: 9, nome: 'Noite de São João', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'placa', novas: [], noite: true, intervaloSol: 20,
+      ondas: montarOndas({ total: 32, pool: POOL_TODAS, novas: [], grandes: [7, 9], gap: 10.5, semente: 9, todas: true, limites: { mula: 4, mapinguari: 3, homemDoSaco: 4, iara: 4 } })
+    },
+    {
+      numero: 10, nome: 'A Cozinha da Cuca', linhas: [true, true, true, true, true], solInicial: 150,
+      sementes: null, entregues: [], premio: 'trofeu', novas: ['cuca'], chefe: 'cuca',
+      ondas: montarOndas({ total: 35, pool: POOL_TODAS, novas: [], grandes: [8, 10], gap: 10.5, semente: 10, chefe: true, todas: true, limites: { mula: 4, mapinguari: 4 } })
     }
   ];
+
+  var PREMIOS = {
+    espaco: { nome: '+1 espaço de semente', descricao: 'Agora cabem 7 sementes na barra! O SamuLouco achou mais um bolso na bermuda.' },
+    prata: { nome: 'Troféu de Prata', descricao: 'Prata da casa! Você enfrentou até o Mapinguari, aquele gigante com a boca no umbigo.' },
+    placa: { nome: 'Placa "Cuidado com a Cuca"', descricao: 'Pendure no portão. Dizem que a Cuca vem pegar quem não dorme cedo... e agora ela está vindo mesmo.' },
+    trofeu: { nome: 'Troféu Defensor do Brasil', descricao: 'Você segurou todas as lendas, até a Cuca! O Modo Arraial foi liberado: ondas sem fim na festa junina.' }
+  };
 
   /* ---------- aleatório determinístico (mulberry32) ---------- */
   function aleatorio(estado) {
@@ -171,8 +323,21 @@
 
   function totalInimigos(fase) {
     var n = 0;
-    for (var i = 0; i < fase.ondas.length; i++) n += fase.ondas[i].inimigos.length;
+    for (var i = 0; i < fase.ondas.length; i++) {
+      for (var j = 0; j < fase.ondas[i].inimigos.length; j++) if (fase.ondas[i].inimigos[j] !== 'cuca') n++;
+    }
     return n;
+  }
+
+  function lendasDaFase(numero) {
+    var f = FASES[numero - 1], vistos = {}, r = [];
+    for (var i = 0; i < f.ondas.length; i++) {
+      for (var j = 0; j < f.ondas[i].inimigos.length; j++) {
+        var t = f.ondas[i].inimigos[j];
+        if (!vistos[t]) { vistos[t] = true; r.push(t); }
+      }
+    }
+    return ORDEM_LENDAS.filter(function (x) { return vistos[x]; });
   }
 
   function linhasAtivasLista(estado) {
@@ -181,37 +346,83 @@
     return r;
   }
 
+  /* ---------- sementes liberadas e escolha ---------- */
+  // plantas que o jogador tem ao começar a fase n
+  function plantasNaFase(n) {
+    var r = ['acai'];
+    for (var i = 0; i < FASES.length && i < n; i++) {
+      var f = FASES[i];
+      for (var e = 0; e < f.entregues.length; e++) if (r.indexOf(f.entregues[e]) < 0) r.push(f.entregues[e]);
+      if (i < n - 1 && PLANTAS[f.premio] && r.indexOf(f.premio) < 0) r.push(f.premio);
+    }
+    return ORDEM_PLANTAS.filter(function (p) { return r.indexOf(p) >= 0; });
+  }
+
+  function plantasDisponiveis(progresso) {
+    if (progresso.completo) return ORDEM_PLANTAS.slice();
+    return plantasNaFase(Math.min(TOTAL_FASES, progresso.liberadas));
+  }
+
+  function limiteSementes(progresso, modo) {
+    if (modo === 'arraial') return 7;
+    return (progresso.liberadas > 7 || progresso.completo) ? 7 : 6;
+  }
+
+  function temEscolha(numero) { return numero === 'arraial' || numero >= 4; }
+
+  function validarEscolha(progresso, lista, modo) {
+    if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
+    var lim = limiteSementes(progresso, modo);
+    if (lista.length > lim) return { ok: false, motivo: 'no máximo ' + lim + ' plantas' };
+    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(progresso);
+    for (var i = 0; i < lista.length; i++) {
+      if (disp.indexOf(lista[i]) < 0) return { ok: false, motivo: 'planta não liberada' };
+      if (lista.indexOf(lista[i]) !== i) return { ok: false, motivo: 'planta repetida' };
+    }
+    return { ok: true, motivo: '' };
+  }
+
   /* ---------- criação do estado ---------- */
   function criarEstado(numeroFase, opcoes) {
     opcoes = opcoes || {};
-    var fase = FASES[numeroFase - 1];
-    if (!fase) throw new Error('Fase inexistente: ' + numeroFase);
-    var linhas = (opcoes.linhas || fase.linhas).slice();
+    var arraial = numeroFase === 'arraial';
+    var fase = arraial ? null : FASES[numeroFase - 1];
+    if (!arraial && !fase) throw new Error('Fase inexistente: ' + numeroFase);
+    var linhas = (opcoes.linhas || (arraial ? [true, true, true, true, true] : fase.linhas)).slice();
+    var sementes = opcoes.sementes || (arraial ? ORDEM_PLANTAS.slice(0, 7) : (fase.sementes || plantasNaFase(fase.numero).slice(0, 6)));
     var estado = {
-      fase: fase.numero,
+      fase: arraial ? 0 : fase.numero,
+      modo: arraial ? 'arraial' : 'fase',
+      noite: arraial || !!(fase && fase.noite),
       linhas: linhas,
-      sol: opcoes.sol != null ? opcoes.sol : fase.solInicial,
-      sementes: (opcoes.sementes || fase.sementes).slice(),
-      ondas: opcoes.ondas || fase.ondas,
+      sol: opcoes.sol != null ? opcoes.sol : (arraial ? 150 : fase.solInicial),
+      sementes: sementes.slice(),
+      ondas: opcoes.ondas || (arraial ? [] : fase.ondas),
+      intervaloSol: opcoes.intervaloSol || (fase && fase.intervaloSol) || INTERVALO_SOL_CEU,
       recargas: {},
       plantas: [],
       inimigos: [],
       projeteis: [],
       sois: [],
       carrinhos: [],
+      fila: [],
+      caldeiroes: [],
       tempo: 0,
       proximoSolCeu: opcoes.primeiroSolCeu != null ? opcoes.primeiroSolCeu : 6,
       ondaIdx: 0,
       lancados: 0,
       total: 0,
-      avisouTurma: false,
+      avisados: {},
       status: 'jogando',
       eventos: [],
       semente: (opcoes.semente != null ? opcoes.semente : 12345) | 0,
       proximoId: 1,
-      ultimaMorte: null
+      ultimaMorte: null,
+      arraial: arraial ? { onda: 0, inicio: 0, proxima: 8, tamanho: 0 } : null
     };
-    for (var o = 0; o < estado.ondas.length; o++) estado.total += estado.ondas[o].inimigos.length;
+    for (var o = 0; o < estado.ondas.length; o++) {
+      for (var q = 0; q < estado.ondas[o].inimigos.length; q++) if (estado.ondas[o].inimigos[q] !== 'cuca') estado.total++;
+    }
     for (var s = 0; s < estado.sementes.length; s++) estado.recargas[estado.sementes[s]] = 0;
     for (var l = 0; l < LINHAS; l++) {
       if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto' });
@@ -259,12 +470,14 @@
     estado.recargas[tipo] = def.recarga;
     var p = {
       id: estado.proximoId++, tipo: tipo, linha: linha, col: col,
-      vida: def.vida, vidaMax: def.vida, timer: 0, idade: 0, ultimaAcao: -99
+      vida: def.vida, vidaMax: def.vida, timer: 0, idade: 0, ultimaAcao: -99,
+      dormindo: 0, queimando: 0, estagio: 0, armado: false, rajada: 0
     };
-    if (tipo === 'acai') p.timer = 0.6;
+    if (tipo === 'acai' || tipo === 'caju' || tipo === 'maracuja') p.timer = 0.6;
     if (tipo === 'ipe') p.timer = def.primeiro;
-    if (tipo === 'jaca') p.timer = def.pavio;
+    if (tipo === 'jaca' || tipo === 'pimenta') p.timer = def.pavio;
     if (tipo === 'boldo') p.timer = def.intervalo;
+    if (tipo === 'inhame') p.timer = def.arma;
     estado.plantas.push(p);
     evento(estado, 'plantou', { planta: p });
     return p;
@@ -272,13 +485,13 @@
 
   function remover(estado, linha, col) {
     var p = plantaEm(estado, linha, col);
-    if (!p || p.tipo === 'jaca') return false;
+    if (!p || PLANTAS[p.tipo].usoUnico) return false;
     estado.plantas.splice(estado.plantas.indexOf(p), 1);
     evento(estado, 'removeu', { planta: p });
     return true;
   }
 
-  /* ---------- áreas 3×3 ---------- */
+  /* ---------- áreas ---------- */
   function area3x3(linha, col) {
     var r = [];
     for (var l = linha - 1; l <= linha + 1; l++) {
@@ -300,12 +513,12 @@
     return x >= lim.min && x < lim.max;
   }
 
-  function vivo(i) { return i.estado !== 'morrendo'; }
+  function vivo(i) { return i.estado !== 'morrendo' && i.estado !== 'fugiu'; }
 
-  function ferir(estado, inim, dano) {
+  function ferir(estado, inim, dano, semFlash) {
     if (!vivo(inim)) return;
     inim.vida -= dano;
-    inim.flash = 0.12;
+    if (!semFlash) inim.flash = 0.12;
     if (inim.vida <= 0) matar(estado, inim);
   }
 
@@ -313,9 +526,21 @@
     if (!vivo(inim)) return;
     inim.vida = 0;
     inim.estado = 'morrendo';
-    inim.morteT = 0.6;
+    inim.morteT = inim.tipo === 'cuca' ? 1.6 : (inim.tipo === 'mapinguari' ? 1 : 0.6);
+    inim.morteMax = inim.morteT;
     estado.ultimaMorte = { linha: inim.linha, x: inim.x };
+    if (inim.saco) devolverPlanta(estado, inim);
     evento(estado, 'morreu', { inimigo: inim });
+  }
+
+  function devolverPlanta(estado, inim) {
+    var p = inim.saco;
+    inim.saco = null;
+    if (!p || plantaEm(estado, p.linha, p.col)) return false;
+    p.dormindo = 0; p.queimando = 0;
+    estado.plantas.push(p);
+    evento(estado, 'devolveu', { planta: p });
+    return true;
   }
 
   function explodirJaca(estado, planta) {
@@ -333,11 +558,39 @@
     return atingidos;
   }
 
+  function noInhame(p, e) {
+    return vivo(e) && e.linha === p.linha && e.x >= p.col - 0.05 && e.x <= p.col + 1.06;
+  }
+
+  function explodirInhame(estado, p) {
+    var atingidos = [];
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (noInhame(p, e)) { atingidos.push(e); ferir(estado, e, PLANTAS.inhame.dano); }
+    }
+    var idx = estado.plantas.indexOf(p);
+    if (idx >= 0) estado.plantas.splice(idx, 1);
+    evento(estado, 'inhame', { linha: p.linha, col: p.col });
+    return atingidos;
+  }
+
+  function queimarLinha(estado, p) {
+    var atingidos = [];
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (vivo(e) && e.linha === p.linha && e.x <= COLUNAS + 0.6) { atingidos.push(e); ferir(estado, e, PLANTAS.pimenta.dano); }
+    }
+    var idx = estado.plantas.indexOf(p);
+    if (idx >= 0) estado.plantas.splice(idx, 1);
+    evento(estado, 'pimenta', { linha: p.linha, col: p.col });
+    return atingidos;
+  }
+
   function curarBoldo(estado, boldo) {
     var curadas = [];
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.tipo === 'jaca') continue;
+      if (PLANTAS[p.tipo].usoUnico) continue;
       if (Math.abs(p.linha - boldo.linha) <= 1 && Math.abs(p.col - boldo.col) <= 1) {
         var antes = p.vida;
         p.vida = Math.min(p.vidaMax, p.vida + PLANTAS.boldo.cura);
@@ -348,24 +601,41 @@
     return curadas;
   }
 
+  function estagioAbobora(p) {
+    if (p.vida > p.vidaMax * 2 / 3) return 0;
+    if (p.vida > p.vidaMax / 3) return 1;
+    return 2;
+  }
+
   /* ---------- inimigos ---------- */
   function criarInimigo(estado, tipo, linha, x) {
     var def = INIMIGOS[tipo];
     var e = {
       id: estado.proximoId++, tipo: tipo, linha: linha, linhaVisual: linha,
       x: x != null ? x : X_ENTRADA, vida: def.vida, vidaMax: def.vida, vel: def.vel,
-      estado: 'andando', flash: 0, morteT: 0, idade: 0,
-      pulou: false, pulo: null, timerTroca: INTERVALO_BEBADO, sobrio: false
+      estado: 'andando', flash: 0, morteT: 0, morteMax: 0.6, idade: 0, atacando: 0,
+      pulou: false, pulo: null, timerTroca: INTERVALO_BEBADO, sobrio: false,
+      lento: 0, cantando: false, lobo: false, saco: null, fugindo: false,
+      golpeT: 0.6, furiosa: false, caldeiraoT: CUCA_CALDEIRAO, chamadoT: CUCA_CHAMADO
     };
     estado.inimigos.push(e);
+    evento(estado, 'surgiu', { inimigo: e });
+    if (def.chefe) { estado.chefe = e; evento(estado, 'chefe', { inimigo: e }); }
     return e;
+  }
+
+  function podeAtacar(e, p) {
+    var def = PLANTAS[p.tipo];
+    if (def.usoUnico) return false; // jaca e pimenta não seguram ninguém
+    if (p.tipo === 'mandacaru') return e.tipo === 'mapinguari';
+    return true;
   }
 
   function plantaColidindo(estado, e) {
     var melhor = null;
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.linha !== e.linha || p.tipo === 'jaca') continue;
+      if (p.linha !== e.linha || !podeAtacar(e, p)) continue;
       if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
         if (!melhor || p.col > melhor.col) melhor = p;
       }
@@ -405,13 +675,58 @@
     evento(estado, 'plantaMorreu', { planta: p });
   }
 
+  function velocidadeDe(e) {
+    return e.vel * (e.lento > 0 ? 0.5 : 1);
+  }
+
+  function ensacar(estado, e, p) {
+    var idx = estado.plantas.indexOf(p);
+    if (idx >= 0) estado.plantas.splice(idx, 1);
+    e.saco = p;
+    e.fugindo = true;
+    e.estado = 'andando';
+    evento(estado, 'ensacou', { inimigo: e, planta: p });
+  }
+
+  function atualizarCuca(estado, e, dt) {
+    if (!e.furiosa && e.vida < e.vidaMax / 2) {
+      e.furiosa = true;
+      e.vel = VEL_CUCA_FURIOSA;
+      evento(estado, 'furiosa', { inimigo: e });
+    }
+    if (e.x > COLUNAS - 0.2) return; // só age depois de entrar no gramado
+    e.caldeiraoT -= dt;
+    if (e.caldeiraoT <= 0) {
+      e.caldeiraoT = CUCA_CALDEIRAO;
+      var alvos = estado.plantas.filter(function (p) { return !PLANTAS[p.tipo].usoUnico && p.tipo !== 'mandacaru' && p.col < e.x; });
+      if (alvos.length) {
+        var alvo = escolher(estado, alvos);
+        estado.caldeiroes.push({ alvo: alvo, t: VOO_CALDEIRAO, de: { x: e.x, linha: e.linha } });
+        evento(estado, 'caldeirao', { inimigo: e, planta: alvo, duracao: VOO_CALDEIRAO });
+      }
+    }
+    e.chamadoT -= dt;
+    if (e.chamadoT <= 0) {
+      e.chamadoT = CUCA_CHAMADO;
+      var ativas = linhasAtivasLista(estado);
+      for (var i = 0; i < 2; i++) {
+        var l = e.linha + (i === 0 ? -1 : 1);
+        if (!(l >= 0 && l < LINHAS && estado.linhas[l])) l = escolher(estado, ativas);
+        criarInimigo(estado, 'curupira', l, Math.min(COLUNAS + 0.2, e.x + 0.4));
+      }
+      evento(estado, 'chamado', { inimigo: e });
+    }
+  }
+
   function atualizarInimigo(estado, e, dt) {
     e.idade += dt;
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
-    if (!vivo(e)) {
+    if (e.estado === 'morrendo') {
       e.morteT -= dt;
       return;
     }
+    if (e.lento > 0) e.lento = Math.max(0, e.lento - dt);
+    if (e.atacando > 0) e.atacando = Math.max(0, e.atacando - dt);
 
     if (e.tipo === 'bebado' && !e.sobrio) {
       if (dentroDeBoldo(estado, e)) {
@@ -424,8 +739,26 @@
         }
       }
     }
+    if (e.tipo === 'iara') {
+      var ciclo = e.idade % (IARA_CANTA + IARA_DESCANSA);
+      var cantava = e.cantando;
+      e.cantando = e.x < COLUNAS && ciclo < IARA_CANTA;
+      if (e.cantando && !cantava) evento(estado, 'canto', { inimigo: e });
+    }
+    if (e.tipo === 'lobisomem' && !e.lobo && e.vida < e.vidaMax / 2) {
+      e.lobo = true;
+      e.vel = VEL_LOBO;
+      evento(estado, 'uivo', { inimigo: e });
+    }
+    if (e.tipo === 'cuca') atualizarCuca(estado, e, dt);
 
-    if (e.estado === 'pulando') {
+    if (e.fugindo) {
+      e.x += VEL_FUGA_SACO * (e.lento > 0 ? 0.5 : 1) * dt;
+      if (e.x > COLUNAS + 0.8) {
+        e.estado = 'fugiu';
+        evento(estado, 'fugiu', { inimigo: e, planta: e.saco });
+      }
+    } else if (e.estado === 'pulando') {
       e.pulo.t += dt;
       var k = Math.min(1, e.pulo.t / DURACAO_PULO);
       e.x = e.pulo.x0 + (e.pulo.x1 - e.pulo.x0) * k;
@@ -442,10 +775,23 @@
           e.estado = 'pulando';
           e.pulo = { t: 0, x0: e.x, x1: alvo.col + 0.2 };
           evento(estado, 'redemoinho', { inimigo: e });
+        } else if (e.tipo === 'homemDoSaco' && !e.saco && alvo.tipo !== 'mandacaru') {
+          ensacar(estado, e, alvo);
+        } else if (e.tipo === 'mapinguari') {
+          e.estado = 'comendo';
+          e.golpeT -= dt;
+          if (e.golpeT <= 0) {
+            e.golpeT = INTERVALO_GOLPE;
+            e.atacando = 0.35;
+            alvo.vida -= GOLPE_MAPINGUARI;
+            evento(estado, 'golpe', { inimigo: e, planta: alvo });
+            if (alvo.vida <= 0) { removerPlanta(estado, alvo); e.estado = 'andando'; }
+          }
         } else {
           if (e.estado !== 'comendo') evento(estado, 'mordeu', { inimigo: e, planta: alvo });
           e.estado = 'comendo';
           alvo.vida -= DANO_MORDIDA * dt;
+          if (e.tipo === 'boitata') alvo.queimando = FOGO_BOITATA;
           if (alvo.vida <= 0) {
             removerPlanta(estado, alvo);
             e.estado = 'andando';
@@ -453,7 +799,8 @@
         }
       } else {
         e.estado = 'andando';
-        e.x -= e.vel * dt;
+        e.golpeT = Math.min(e.golpeT, 0.6);
+        e.x -= velocidadeDe(e) * dt;
       }
     }
 
@@ -472,16 +819,54 @@
     return false;
   }
 
+  // Iara cantando encanta as plantas de ataque até 2 casas à frente dela
+  function encantada(estado, p) {
+    if (!PLANTAS[p.tipo].atira) return false;
+    var c = p.col + 0.5;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (e.tipo === 'iara' && vivo(e) && e.cantando && e.linha === p.linha && c <= e.x + 0.5 && e.x - c <= 2) return true;
+    }
+    return false;
+  }
+
+  function atirar(estado, p) {
+    var def = PLANTAS[p.tipo];
+    var pr = { id: estado.proximoId++, linha: p.linha, x: p.col + 0.75, dano: def.dano, tipo: p.tipo };
+    if (def.lento) pr.lento = def.lento;
+    estado.projeteis.push(pr);
+    p.ultimaAcao = estado.tempo;
+    evento(estado, 'tiro', { planta: p });
+  }
+
   function atualizarPlanta(estado, p, dt) {
     p.idade += dt;
-    if (p.tipo === 'acai') {
+    if (p.queimando > 0) {
+      p.queimando = Math.max(0, p.queimando - dt);
+      p.vida -= DANO_FOGO * dt;
+      if (p.vida <= 0) { removerPlanta(estado, p); return; }
+    }
+    if (p.tipo === 'abobora') {
+      var est = estagioAbobora(p);
+      if (est > p.estagio) { p.estagio = est; evento(estado, 'rachou', { planta: p, estagio: est }); }
+      return;
+    }
+    if (p.dormindo > 0) {
+      p.dormindo = Math.max(0, p.dormindo - dt);
+      return;
+    }
+    if (p.tipo === 'acai' || p.tipo === 'caju' || p.tipo === 'maracuja') {
+      var def = PLANTAS[p.tipo];
+      if (p.rajada > 0) {
+        p.rajadaT -= dt;
+        if (p.rajadaT <= 0) { p.rajada--; p.rajadaT = 0.16; atirar(estado, p); }
+      }
       p.timer -= dt;
       if (p.timer <= 0) {
-        if (temInimigoAFrente(estado, p)) {
-          p.timer = PLANTAS.acai.intervalo;
-          p.ultimaAcao = estado.tempo;
-          estado.projeteis.push({ id: estado.proximoId++, linha: p.linha, x: p.col + 0.75, dano: PLANTAS.acai.dano });
-          evento(estado, 'tiro', { planta: p });
+        if (!encantada(estado, p) && temInimigoAFrente(estado, p)) {
+          p.timer = def.intervalo;
+          atirar(estado, p);
+          if (def.rajada) { p.rajada = def.rajada - 1; p.rajadaT = 0.16; }
         } else {
           p.timer = 0;
         }
@@ -496,12 +881,47 @@
     } else if (p.tipo === 'jaca') {
       p.timer -= dt;
       if (p.timer <= 0) explodirJaca(estado, p);
+    } else if (p.tipo === 'pimenta') {
+      p.timer -= dt;
+      if (p.timer <= 0) queimarLinha(estado, p);
     } else if (p.tipo === 'boldo') {
       p.timer -= dt;
       if (p.timer <= 0) {
         p.timer = PLANTAS.boldo.intervalo;
         p.ultimaAcao = estado.tempo;
         curarBoldo(estado, p);
+      }
+    } else if (p.tipo === 'inhame') {
+      if (!p.armado) {
+        p.timer -= dt;
+        if (p.timer <= 0) { p.armado = true; evento(estado, 'armou', { planta: p }); }
+      } else {
+        for (var i = 0; i < estado.inimigos.length; i++) {
+          if (noInhame(p, estado.inimigos[i])) { explodirInhame(estado, p); return; }
+        }
+      }
+    } else if (p.tipo === 'mandacaru') {
+      for (var j = 0; j < estado.inimigos.length; j++) {
+        var e = estado.inimigos[j];
+        if (vivo(e) && e.linha === p.linha && e.x >= p.col - 0.1 && e.x <= p.col + 1.0) {
+          var antes = Math.floor(e.idade * 3);
+          ferir(estado, e, PLANTAS.mandacaru.dps * dt, true);
+          if (vivo(e) && Math.floor((e.idade + dt) * 3) !== antes) e.flash = 0.08;
+        }
+      }
+    }
+  }
+
+  function atualizarCaldeiroes(estado, dt) {
+    for (var i = estado.caldeiroes.length - 1; i >= 0; i--) {
+      var c = estado.caldeiroes[i];
+      c.t -= dt;
+      if (c.t <= 0) {
+        estado.caldeiroes.splice(i, 1);
+        if (estado.plantas.indexOf(c.alvo) >= 0) {
+          c.alvo.dormindo = CUCA_SONO;
+          evento(estado, 'dormiu', { planta: c.alvo });
+        }
       }
     }
   }
@@ -543,29 +963,95 @@
 
   /* ---------- ondas ---------- */
   function lancarOnda(estado, onda) {
-    var ativas = linhasAtivasLista(estado);
+    // as lendas de um grupo chegam uma atrás da outra, com 0,5–1 s entre elas
+    var t = estado.tempo;
     for (var i = 0; i < onda.inimigos.length; i++) {
-      var linha = escolher(estado, ativas);
-      criarInimigo(estado, onda.inimigos[i], linha, X_ENTRADA + i * 0.45 + aleatorio(estado) * 0.2);
-      estado.lancados++;
+      if (i > 0) t += 0.5 + aleatorio(estado) * 0.5;
+      estado.fila.push({ t: t, tipo: onda.inimigos[i], conta: onda.inimigos[i] !== 'cuca' });
     }
-    evento(estado, 'onda', { final: onda.final });
+    evento(estado, 'onda', { final: onda.final, grande: !!onda.grande });
+  }
+
+  function atualizarFila(estado) {
+    var ativas = linhasAtivasLista(estado);
+    while (estado.fila.length && estado.fila[0].t <= estado.tempo) {
+      var f = estado.fila.shift();
+      // lendas seguidas não repetem o caminho da anterior: a turma vem espalhada
+      var opcoes = ativas.length > 1 ? ativas.filter(function (l) { return l !== estado.ultimaLinha; }) : ativas;
+      var linha = f.tipo === 'cuca' ? ativas[Math.floor(ativas.length / 2)] : escolher(estado, opcoes);
+      estado.ultimaLinha = linha;
+      criarInimigo(estado, f.tipo, linha, X_ENTRADA + aleatorio(estado) * 0.2);
+      if (f.conta) estado.lancados++;
+    }
   }
 
   function atualizarOndas(estado) {
+    if (estado.modo === 'arraial') { atualizarArraial(estado); atualizarFila(estado); return; }
     while (estado.ondaIdx < estado.ondas.length) {
       var o = estado.ondas[estado.ondaIdx];
-      if (o.final && !estado.avisouTurma && estado.tempo >= o.t - 4) {
-        estado.avisouTurma = true;
-        evento(estado, 'turma', {});
+      if ((o.final || o.grande) && !estado.avisados[estado.ondaIdx] && estado.tempo >= o.t - 4) {
+        estado.avisados[estado.ondaIdx] = true;
+        evento(estado, 'turma', { final: o.final });
       }
       if (estado.tempo < o.t) break;
       lancarOnda(estado, o);
       estado.ondaIdx++;
     }
+    atualizarFila(estado);
+  }
+
+  /* ---------- Modo Arraial: ondas sem fim ---------- */
+  function ondaArraial(n, rnd) {
+    var pool = ['curupira', 'saci'];
+    if (n >= 2) pool.push('bebado', 'boitata');
+    if (n >= 3) pool.push('mula', 'iara');
+    if (n >= 4) pool.push('lobisomem', 'homemDoSaco');
+    if (n >= 6) pool.push('mapinguari');
+    var tam = 3 + Math.floor(n * 1.3);
+    var membros = [], soma = 0, i;
+    for (i = 0; i < pool.length; i++) soma += PESOS[pool[i]];
+    var maps = 0;
+    for (var m = 0; m < tam; m++) {
+      var r = rnd() * soma;
+      for (i = 0; i < pool.length; i++) { r -= PESOS[pool[i]]; if (r <= 0) break; }
+      var tipo = pool[Math.min(i, pool.length - 1)];
+      if (tipo === 'mapinguari' && ++maps > 1 + Math.floor(n / 8)) tipo = 'curupira';
+      membros.push(tipo);
+    }
+    if (n % 10 === 0) membros.splice(Math.floor(membros.length / 2), 0, 'cuca');
+    return { inimigos: membros, grande: n % 5 === 0, final: false };
+  }
+
+  function atualizarArraial(estado) {
+    var a = estado.arraial;
+    var vivos = 0;
+    for (var i = 0; i < estado.inimigos.length; i++) if (vivo(estado.inimigos[i])) vivos++;
+    var proxima = a.onda + 1;
+    if (proxima % 5 === 0 && !estado.avisados[proxima] && estado.tempo >= a.proxima - 4) {
+      estado.avisados[proxima] = true;
+      evento(estado, 'turma', { final: false, onda: proxima });
+    }
+    var pronta = estado.tempo >= a.proxima ||
+      (a.onda > 0 && vivos === 0 && !estado.fila.length && estado.tempo - a.inicio > 6);
+    if (!pronta) return;
+    a.onda = proxima;
+    a.inicio = estado.tempo;
+    var semente = estado.semente;
+    var o = ondaArraial(a.onda, function () { return aleatorio(estado); });
+    a.tamanho = o.inimigos.length;
+    // intervalo entre ondas 35% menor que o "natural" (20 s + 1,2 s por lenda)
+    a.proxima = estado.tempo + (20 + o.inimigos.length * 1.2) * 0.65;
+    estado.total += o.inimigos.length;
+    lancarOnda(estado, o);
+    evento(estado, 'ondaArraial', { onda: a.onda, semente: semente });
   }
 
   function progressoOndas(estado) {
+    if (estado.modo === 'arraial') {
+      var a = estado.arraial;
+      if (!a.tamanho) return 0;
+      return Math.max(0, Math.min(1, (estado.tempo - a.inicio) / Math.max(1, a.proxima - a.inicio)));
+    }
     if (!estado.total) return 1;
     return estado.lancados / estado.total;
   }
@@ -573,8 +1059,8 @@
   function marcosOndas(estado) {
     var r = [], acc = 0;
     for (var i = 0; i < estado.ondas.length; i++) {
-      if (estado.ondas[i].final) r.push(acc / estado.total);
-      acc += estado.ondas[i].inimigos.length;
+      if (estado.ondas[i].final || estado.ondas[i].grande) r.push(acc / estado.total);
+      for (var j = 0; j < estado.ondas[i].inimigos.length; j++) if (estado.ondas[i].inimigos[j] !== 'cuca') acc++;
     }
     return r;
   }
@@ -594,7 +1080,8 @@
       c.x += VEL_CARRINHO * dt;
       for (var j = 0; j < estado.inimigos.length; j++) {
         var e = estado.inimigos[j];
-        if (vivo(e) && e.linha === c.linha && e.x <= c.x + 0.5) matar(estado, e);
+        // só pega quem já está no gramado (quem ainda vem chegando pela calçada escapa)
+        if (vivo(e) && e.linha === c.linha && e.x <= c.x + 0.5 && e.x < COLUNAS + 0.2) matar(estado, e);
       }
       if (c.x > COLUNAS + 1) c.estado = 'usado';
     }
@@ -628,7 +1115,7 @@
 
     estado.proximoSolCeu -= dt;
     if (estado.proximoSolCeu <= 0) {
-      estado.proximoSolCeu += INTERVALO_SOL_CEU;
+      estado.proximoSolCeu += estado.intervaloSol;
       var ativas = linhasAtivasLista(estado);
       var linhaAlvo = escolher(estado, ativas);
       criarSol(estado, 0.6 + aleatorio(estado) * (COLUNAS - 1.2), -0.6, linhaAlvo + 0.5, 'ceu');
@@ -640,6 +1127,7 @@
     for (var p = 0; p < plantas.length; p++) {
       if (estado.plantas.indexOf(plantas[p]) >= 0) atualizarPlanta(estado, plantas[p], dt);
     }
+    atualizarCaldeiroes(estado, dt);
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
@@ -653,15 +1141,20 @@
       }
       if (acertou) {
         ferir(estado, acertou, pr.dano);
-        evento(estado, 'acerto', { inimigo: acertou, linha: pr.linha, x: pr.x });
+        if (pr.lento && vivo(acertou)) acertou.lento = pr.lento;
+        evento(estado, 'acerto', { inimigo: acertou, linha: pr.linha, x: pr.x, projetil: pr.tipo });
         estado.projeteis.splice(j, 1);
       } else if (pr.x > COLUNAS + 0.6) {
         estado.projeteis.splice(j, 1);
       }
     }
 
-    for (var m = 0; m < estado.inimigos.length; m++) atualizarInimigo(estado, estado.inimigos[m], dt);
-    estado.inimigos = estado.inimigos.filter(function (i) { return vivo(i) || i.morteT > 0; });
+    var lista = estado.inimigos.slice();
+    for (var m = 0; m < lista.length; m++) atualizarInimigo(estado, lista[m], dt);
+    estado.inimigos = estado.inimigos.filter(function (i) {
+      return i.estado !== 'fugiu' && (i.estado !== 'morrendo' || i.morteT > 0);
+    });
+    if (estado.chefe && estado.inimigos.indexOf(estado.chefe) < 0) estado.chefe = null;
 
     atualizarCarrinhos(estado, dt);
     verificarCasa(estado);
@@ -671,8 +1164,8 @@
   }
 
   function verificarVitoria(estado) {
-    if (estado.status !== 'jogando') return false;
-    if (estado.ondaIdx < estado.ondas.length) return false;
+    if (estado.status !== 'jogando' || estado.modo === 'arraial') return false;
+    if (estado.ondaIdx < estado.ondas.length || estado.fila.length) return false;
     for (var i = 0; i < estado.inimigos.length; i++) if (vivo(estado.inimigos[i])) return false;
     estado.status = 'vitoria';
     evento(estado, 'vitoria', { premio: FASES[estado.fase - 1].premio, onde: estado.ultimaMorte });
@@ -681,7 +1174,7 @@
 
   /* ---------- progresso salvo ---------- */
   function progressoPadrao() {
-    return { liberadas: 1, completo: false, mudo: false };
+    return { v: VERSAO_PROGRESSO, liberadas: 1, completo: false, mudo: false, velocidade: 1, recordeArraial: 0, vistos: [] };
   }
 
   function carregarProgresso(armazenamento) {
@@ -693,9 +1186,21 @@
       var d = JSON.parse(bruto);
       if (d && typeof d === 'object') {
         var n = Math.floor(Number(d.liberadas));
-        if (n >= 1 && n <= FASES.length) p.liberadas = n;
-        p.completo = d.completo === true;
         p.mudo = d.mudo === true;
+        if (d.v === VERSAO_PROGRESSO) {
+          if (n >= 1 && n <= TOTAL_FASES) p.liberadas = n;
+          p.completo = d.completo === true;
+          p.velocidade = d.velocidade === 1.5 ? 1.5 : 1;
+          var r = Math.floor(Number(d.recordeArraial));
+          if (r > 0 && r < 100000) p.recordeArraial = r;
+          if (Array.isArray(d.vistos)) {
+            p.vistos = d.vistos.filter(function (x, i, arr) { return INIMIGOS[x] && arr.indexOf(x) === i; });
+          }
+        } else {
+          // save da versão 1.0 (só 3 fases): quem zerou lá ganhou a fase 3
+          if (n >= 1 && n <= 3) p.liberadas = n;
+          if (d.completo === true) p.liberadas = 4;
+        }
       }
     } catch (e) { /* sem localStorage ou dado corrompido: segue o padrão */ }
     return p;
@@ -711,29 +1216,135 @@
     }
   }
 
+  function copiarProgresso(p) {
+    return {
+      v: VERSAO_PROGRESSO, liberadas: p.liberadas, completo: p.completo, mudo: p.mudo,
+      velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
+    };
+  }
+
   function registrarVitoria(progresso, numeroFase) {
-    var r = { liberadas: progresso.liberadas, completo: progresso.completo, mudo: progresso.mudo };
+    var r = copiarProgresso(progresso);
     if (numeroFase < FASES.length) r.liberadas = Math.max(r.liberadas, numeroFase + 1);
     else r.completo = true;
     return r;
   }
 
+  function registrarRecorde(progresso, onda) {
+    var r = copiarProgresso(progresso);
+    r.recordeArraial = Math.max(r.recordeArraial, onda);
+    return r;
+  }
+
+  function registrarVisto(progresso, tipo) {
+    if (!INIMIGOS[tipo] || progresso.vistos.indexOf(tipo) >= 0) return progresso;
+    var r = copiarProgresso(progresso);
+    r.vistos.push(tipo);
+    return r;
+  }
+
   var api = {
-    COLUNAS: COLUNAS, LINHAS: LINHAS, VEL_NORMAL: VEL_NORMAL, X_CARRINHO: X_CARRINHO,
-    PLANTAS: PLANTAS, INIMIGOS: INIMIGOS, FASES: FASES,
+    COLUNAS: COLUNAS, LINHAS: LINHAS, VEL_NORMAL: VEL_NORMAL, X_CARRINHO: X_CARRINHO, VALOR_SOL: VALOR_SOL,
+    TOTAL_FASES: TOTAL_FASES, PRIMEIRA_LENDA: PRIMEIRA_LENDA,
+    PLANTAS: PLANTAS, INIMIGOS: INIMIGOS, FASES: FASES, PREMIOS: PREMIOS,
+    ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,
     criarInimigo: criarInimigo, trocarLinhaBebado: trocarLinhaBebado, ficarSobrio: ficarSobrio,
     dentroDeBoldo: dentroDeBoldo, coletarSol: coletarSol, criarSol: criarSol,
+    estagioAbobora: estagioAbobora, encantada: encantada, velocidadeDe: velocidadeDe,
     atualizar: atualizar, verificarVitoria: verificarVitoria,
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
+    lendasDaFase: lendasDaFase, ondaArraial: ondaArraial,
+    plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
+    validarEscolha: validarEscolha, temEscolha: temEscolha,
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
-    registrarVitoria: registrarVitoria, progressoPadrao: progressoPadrao,
+    registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
+    progressoPadrao: progressoPadrao,
     CHAVE_PROGRESSO: CHAVE_PROGRESSO
   };
 
   raiz.Logica = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="falas">
+/* ============================================================
+   Plantas versus Brasil — FALAS DO SAMULOUCO
+   As falas da versão 1.0 ficam exatamente como eram (há um teste
+   que confere). As novas vêm depois delas.
+   ============================================================ */
+(function (raiz) {
+  'use strict';
+  var FALAS = {
+    1: [
+      { texto: 'Ô vizinho! Eu sou o SamuLouco! Louco porque comi cuscuz com açaí e vi o Curupira andando de ré!' },
+      { texto: 'Planta esse Açaí Atirador aí que eles tão vindo!', mostrar: 'acai' },
+      { texto: 'Clica na semente lá em cima e depois na grama. E cata os solzinhos que caem do céu, que planta não cresce de graça não!' }
+    ],
+    2: [
+      { texto: 'Toma esse Ipê-Amarelo! Ele faz solzinho.', mostrar: 'ipe' },
+      { texto: 'E fica esperto que o Saci pula planta igual eu pulo cerca do vizinho!' },
+      { texto: 'Agora são três caminhos, viu? Planta uns Ipês lá atrás primeiro pra fazer um pé-de-meia de solzinho.' },
+      // novas (atualização 2)
+      { texto: 'Ah, e toma esse Inhame! Enterra ele, espera brotar uns 15 segundinhos e... BUM! Inhame é força, vizinho!', mostrar: 'inhame' }
+    ],
+    3: [
+      { texto: 'Vixe, olha a turma da cachaça chegando!' },
+      { texto: 'Toma esse Boldo: cura até ressaca de Réveillon!', mostrar: 'boldo' },
+      { texto: 'Bêbado que passa perto dele fica sóbrio na hora e para de ziguezaguear.' },
+      { texto: 'E se a coisa apertar, joga a Jaca-Bomba!', mostrar: 'jaca' },
+      // novas (atualização 2)
+      { texto: 'Leva também essa Abóbora Moranga! Ela é que nem minha sogra: senta na frente da porta e ninguém passa.', mostrar: 'abobora' }
+    ],
+    final: [
+      { texto: 'VOCÊ SALVOU O JARDIM!' },
+      { texto: 'Agora me dá licença que vou fazer um cuscuz de comemoração!' }
+    ],
+    // ---------- novas (atualização 2) ----------
+    4: [
+      { texto: 'Vizinho, apaga a churrasqueira! Vem aí o Boitatá, a cobra de fogo que protege a mata e ilumina a noite!' },
+      { texto: 'Planta que ele morde fica pegando fogo um tempão. Bota uma Abóbora na frente que abóbora não tem medo de churrasco!' },
+      { texto: 'A partir de agora são cinco caminhos e você escolhe as sementes antes de começar. Escolhe direitinho, hein!' }
+    ],
+    5: [
+      { texto: 'Tá ouvindo essa cantoria? É a Iara, a mãe-d\'água! Ela canta tão bonito que até planta larga o serviço pra escutar.' },
+      { texto: 'Planta perto dela fica encantada e esquece de atirar. Eu tapei os ouvidos com cuscuz, recomendo!' }
+    ],
+    6: [
+      { texto: 'Lua cheia, vizinho! Sabe o que isso quer dizer? Lobisomem! Chega de camisa social e sai de pelo e focinho.' },
+      { texto: 'Quando apanha bastante ele uiva, vira lobo e corre que nem eu quando a vizinha cobra o fubá emprestado!' }
+    ],
+    7: [
+      { texto: 'Esconde as plantas! O Homem do Saco tá chegando! Ele enfia a primeira planta que vê no saco e sai correndo!' },
+      { texto: 'Se derrubar ele antes de sumir, a planta volta pro lugar. Ele levou meu chinelo em 1998 e nunca devolveu!' }
+    ],
+    8: [
+      { texto: 'Vixe Maria, o chão tremeu! É o Mapinguari, o gigante peludo da Amazônia com a boca no umbigo!' },
+      { texto: 'Ele esmaga planta com um tapão e é o único que derruba o Mandacaru. Taca tudo que tiver nesse bicho!' }
+    ],
+    9: [
+      { texto: 'Hoje é Noite de São João! Tem quentão, pamonha, fogueira, quadrilha... e TODAS as lendas vieram pro arraial!' },
+      { texto: 'De noite cai menos solzinho do céu, então planta Ipê-Amarelo que hoje o Ipê vale ouro!' }
+    ],
+    10: [
+      { texto: 'Silêncio... tá sentindo esse cheiro de caldeirão? É a CUCA, vizinho! A chefona de todas as lendas!' },
+      { texto: 'Ela joga caldeirão que faz planta dormir e chama Curupira pra ajudar. Ela vem depois da primeira turma, segura as pontas!' }
+    ],
+    cuca: [
+      { texto: 'OLHA ELA AÍ! Nana nenê que a Cuca vem pegar... pegar NADA! Taca tudo nessa jacaroa!' }
+    ],
+    arraialLiberado: [
+      { texto: 'E tem mais: liberei o Modo Arraial! Ondas sem fim, festa junina a noite toda e a Cuca voltando de dez em dez ondas.' },
+      { texto: 'Quem aguentar mais ondas ganha meu respeito eterno e um pedaço do cuscuz. Pequeno.' }
+    ],
+    arraial: [
+      { texto: 'Bem-vindo ao Arraial do SamuLouco! Aqui as lendas não param de chegar. Anarriê!' },
+      { texto: 'Escolhe sete sementes, cata muito solzinho e vê até que onda você aguenta!' }
+    ]
+  };
+  raiz.Falas = FALAS;
+  if (typeof module !== 'undefined' && module.exports) module.exports = FALAS;
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <script id="jogo">
@@ -1792,28 +2403,7 @@
   function posSol(s) { return { x: px(s.x), y: GY + s.y * CH }; }
 
   /* ================= FALAS DO SAMULOUCO ================= */
-  var FALAS = {
-    1: [
-      { texto: 'Ô vizinho! Eu sou o SamuLouco! Louco porque comi cuscuz com açaí e vi o Curupira andando de ré!' },
-      { texto: 'Planta esse Açaí Atirador aí que eles tão vindo!', mostrar: 'acai' },
-      { texto: 'Clica na semente lá em cima e depois na grama. E cata os solzinhos que caem do céu, que planta não cresce de graça não!' }
-    ],
-    2: [
-      { texto: 'Toma esse Ipê-Amarelo! Ele faz solzinho.', mostrar: 'ipe' },
-      { texto: 'E fica esperto que o Saci pula planta igual eu pulo cerca do vizinho!' },
-      { texto: 'Agora são três caminhos, viu? Planta uns Ipês lá atrás primeiro pra fazer um pé-de-meia de solzinho.' }
-    ],
-    3: [
-      { texto: 'Vixe, olha a turma da cachaça chegando!' },
-      { texto: 'Toma esse Boldo: cura até ressaca de Réveillon!', mostrar: 'boldo' },
-      { texto: 'Bêbado que passa perto dele fica sóbrio na hora e para de ziguezaguear.' },
-      { texto: 'E se a coisa apertar, joga a Jaca-Bomba!', mostrar: 'jaca' }
-    ],
-    final: [
-      { texto: 'VOCÊ SALVOU O JARDIM!' },
-      { texto: 'Agora me dá licença que vou fazer um cuscuz de comemoração!' }
-    ]
-  };
+  var FALAS = window.Falas; // src/falas.js
 
   function abrirDialogo(falas, fim) {
     ui.dialogo = { falas: falas, i: 0, chars: 0, fim: fim, ultimoBla: 0 };
