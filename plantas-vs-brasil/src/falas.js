@@ -233,6 +233,66 @@
       'Se aparecer disco voador, não se assusta não: deve ser só o ET vindo buscar mais muda de Ipê.'
     ]
   };
+  // Capítulo 3: Beira do Rio (falas novas; as de cima não mudam)
+  FALAS.rio = {
+    inicio: [
+      { texto: 'Ô vizinho, mudei pra beira do rio! Aqui tem peixe, tem sol e tem lenda saindo da água! Planta essa Vitória-régia que ela segura qualquer planta no rio!', mostrar: 'vitoria' }
+    ],
+    1: [
+      { texto: 'Lá vem o Caboclo-d\'Água! Os barqueiros do São Francisco pintam carranca na canoa só pra espantar ele. Eu pintei minha cara e ele nem ligou.' },
+      { texto: 'Planta de terra no rio só em cima da Vitória-régia, viu? E de dia as plantas da noite vão nanar... menos o Jambu, que é elétrico demais pra dormir!' }
+    ],
+    2: [
+      { texto: 'O Cabeça de Cuia é lá de Teresina! Brigou com a mãe e ficou com a cabeça desse tamanho. Respeita tua mãe, vizinho!' },
+      { texto: 'Quando ele mergulha, tiro não pega. Mas a Taboa solta espinho que vai atrás de qualquer lenda, em qualquer caminho!', mostrar: 'taboa' }
+    ],
+    3: [
+      { texto: 'Ouviu essa cantoria? É a Iara! Não olha pra ela não, vizinho... nem as plantas!' }
+    ],
+    4: [
+      { texto: 'Esse capim tá alto demais! Tem coisa se mexendo lá dentro e não é minha cabra!' },
+      { texto: 'Planta a Cana-Facão perto do capim que ela roça tudo em volta. E fica de olho no Boto: ele vira moço bonito e pula pra margem!', mostrar: 'canaFacao' }
+    ],
+    5: [
+      { texto: 'Sentiu o chão tremer? É o Minhocão andando por baixo da terra! Tiro não chega lá embaixo, vizinho.' },
+      { texto: 'Planta a Mandioca que as raízes dela agarram o Minhocão e puxam ele pra fora. Mandioca resolve tudo: farinha, tapioca e Minhocão!', mostrar: 'mandioca' }
+    ],
+    6: [
+      { texto: 'O Barba Ruiva começa criança, vira homem e termina velho... igual eu esperando o cuscuz ficar pronto!' }
+    ],
+    7: [
+      { texto: 'A Cobra Norato passa no rio dando rabada nas plantas dos caminhos do lado! Ela era um moço encantado, mas de moço não sobrou nada.' }
+    ],
+    8: [
+      { texto: 'Esse é o Ipupiara, o homem-peixe! Ele engole a Vitória-régia inteira, com planta e tudo. Bota um Aguapé no caminho dele!', mostrar: 'aguape' }
+    ],
+    9: [
+      { texto: 'O RIO TÁ SUBINDO! Levanta as plantas que a água vem aí!' },
+      { texto: 'Na cheia, planta de terra na margem alagada fica boiando e para de trabalhar. Quando a água baixa, volta tudo ao normal!' }
+    ],
+    10: [
+      { texto: 'Olha o tamanho dessa cobra! É a Boiúna, a mãe da Cobra Norato! E ela tá brava porque a gente bateu no filho dela!' },
+      { texto: 'Ela engole Vitória-régia, chama Caboclo e levanta onda no rio. Aguenta firme que ela chega depois da primeira turma!' }
+    ],
+    chefe: [
+      { texto: 'OLHA ELA AÍ! A Boiúna tomou o rio inteiro! Os olhos dela parecem farol de barco!' }
+    ],
+    cheia: 'O rio tá subindo!',
+    vitoria: [
+      { texto: 'A BOIÚNA VOLTOU PRO FUNDO DO RIO! A beira do rio tá salva! Vou comemorar com um peixe assado... e um cuscuz, claro.' }
+    ],
+    pitacos: {
+      caboclo: ['O Caboclo-d\'Água é baixinho e peludo. Parece meu cunhado saindo da piscina!'],
+      cabecaCuia: ['Dizem que o Cabeça de Cuia precisa comer sete moças chamadas Maria pra virar gente de novo. Minha tia Maria já se mudou!'],
+      iara: ['A Iara canta lá no rio e quem escuta pula na água. Tampa o ouvido das plantas, vizinho!'],
+      boto: ['Moço de chapéu na festa? Pode ser o Boto! Tira o chapéu dele que ele volta correndo pro rio.'],
+      minhocao: ['Ó a trilha de terra se mexendo! O Minhocão tá passando por baixo. Bota Mandioca!'],
+      barbaRuiva: ['O Barba Ruiva tá crescendo! Criança corre, velho morde forte. Acaba com ele enquanto é pequeno!'],
+      cobraNorato: ['Cobra Norato! Dizem que ele virava gente de noite pra ir dançar. Hoje ele veio foi bagunçar!'],
+      ipupiara: ['O Ipupiara apareceu lá em 1564 e assustou até os portugueses. Imagina eu!'],
+      boiuna: ['A Boiúna é tão grande que os pescadores acham que é um navio de luz. É não, é cobra!']
+    }
+  };
   raiz.Falas = FALAS;
   if (typeof module !== 'undefined' && module.exports) module.exports = FALAS;
 })(typeof window !== 'undefined' ? window : this);

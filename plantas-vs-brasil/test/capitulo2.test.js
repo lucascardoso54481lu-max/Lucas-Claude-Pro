@@ -276,6 +276,7 @@ test('16. as falas antigas do SamuLouco continuam idênticas', () => {
   delete antigas.noite;
   delete antigas.pitacos; // falas novas da 2.2 (só acrescentadas)
   delete antigas.noite22;
+  delete antigas.rio; // falas novas do Capítulo 3 (só acrescentadas)
   const hash = crypto.createHash('sha256').update(JSON.stringify(antigas)).digest('hex');
   assert.equal(hash, 'a49fc00ac300254a33d54c7ac1a608e7c7fd821b19a7c150daa2694062b75ea2');
   const n = FALAS.noite;

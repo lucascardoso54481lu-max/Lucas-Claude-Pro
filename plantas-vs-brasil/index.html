@@ -170,9 +170,40 @@
     espinho: 20,
     descricao: 'Muralha cheia de espinho, igual o caroço do pequi. Quem morde leva 20 de dano por mordida. Goiano sabe: pequi não se morde!'
   };
+  // ---- plantas da beira do rio (Capítulo 3) ----
+  // aquatica: só na água. soTerra: só na terra (nem em cima de vitória-régia).
+  // As outras plantas de terra só entram no rio em cima de uma Vitória-régia.
+  PLANTAS.vitoria = {
+    nome: 'Vitória-régia', custo: 25, vida: 300, recarga: 7.5, aquatica: true, base: true,
+    descricao: 'A folha redonda gigante dos rios da Amazônia, com a borda virada para cima. Aguenta até uma criança sentada! Aqui ela segura qualquer planta de terra no meio do rio.'
+  };
+  PLANTAS.aguape = {
+    nome: 'Aguapé Agarrador', custo: 25, vida: 9999, semVida: true, recarga: 30, aquatica: true, usoUnico: true,
+    descricao: 'Uso único: fica boiando de bobeira e, quando a primeira lenda chega, enrosca as raízes nela e puxa para o fundo. Com chefona não tem força.'
+  };
+  PLANTAS.taboa = {
+    nome: 'Taboa', custo: 225, vida: 300, recarga: 7.5, aquatica: true,
+    intervalo: 1.5, dano: 20, espinhos: 2, atira: true, guiado: true,
+    descricao: 'Aquela espiga marrom de beira de lagoa que parece salsicha no palito. Solta 2 espinhos teleguiados que vão atrás da lenda mais perto, em qualquer caminho.'
+  };
+  PLANTAS.canaFacao = {
+    nome: 'Cana-Facão', custo: 75, vida: 300, recarga: 7.5, soTerra: true, roca: 1,
+    descricao: 'A folha da cana corta que nem facão (quem já cortou cana sabe). Enquanto está viva, roça o capim alto em volta dela e deixa tudo à vista. Não ataca ninguém.'
+  };
+  PLANTAS.leque = {
+    nome: 'Leque de Buriti', custo: 100, vida: 9999, semVida: true, recarga: 30, soTerra: true, usoUnico: true,
+    pavio: 0.5, deita: 10, empurra: 1,
+    descricao: 'Uso único: a folha do buriti abre igual leque e dá uma abanada na tela inteira. O capim deita por 10 s e todas as lendas voam uma casa para trás.'
+  };
+  PLANTAS.mandioca = {
+    nome: 'Mandioca Raizuda', custo: 50, vida: 400, recarga: 20, soTerra: true, puxa: 200,
+    descricao: 'As raízes ficam debaixo da terra, igual mandioca de verdade. Se o Minhocão passar por baixo, ela agarra e ele é obrigado a sair, levando 200 de dano.'
+  };
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
   var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'cabaca', 'arrudaSiamesa', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
-  var TODAS_PLANTAS = ORDEM_PLANTAS.concat(ORDEM_NOITE);
+  var ORDEM_RIO = ['vitoria', 'aguape', 'taboa', 'canaFacao', 'leque', 'mandioca'];
+  var ATE_NOITE = ORDEM_PLANTAS.concat(ORDEM_NOITE);
+  var TODAS_PLANTAS = ATE_NOITE.concat(ORDEM_RIO);
   var EXPLOSIVAS = ['jaca', 'inhame', 'pimenta'];
 
   /* ================= LENDAS =================
@@ -222,15 +253,33 @@
       descricao: 'Diz a lenda que o sétimo filho homem vira lobo em noite de lua cheia. Apanhando muito ele uiva, vira lobo de vez e sai correndo.' },
     cuca: { nome: 'Cuca', vida: 5000, vel: VEL_NORMAL * 0.4, chefe: true, capitulo: 2,
       descricao: 'A bruxa-jacaré das cantigas de ninar ("dorme neném que a Cuca vem pegar"). Joga poção de sono, chama os Corpos-Secos e canta para o jardim cochilar.' },
-    iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL, capitulo: 3,
-      descricao: 'A mãe-d\'água dos rios: metade moça, metade peixe. Seu canto encanta quem escuta. Aqui as plantas perto dela esquecem até de atirar.' },
+    // ---- Capítulo 3: Beira do Rio (onde: 'margem', 'rio' ou 'ambos') ----
+    caboclo: { nome: 'Caboclo-d\'Água', vida: 200, vel: VEL_NORMAL, capitulo: 3, onde: 'ambos',
+      descricao: 'Baixinho, peludo e esverdeado, mora no fundo do Rio São Francisco e vira canoa de quem não respeita o rio. Por isso o barqueiro pinta carranca na proa: pra espantar ele!' },
+    cabecaCuia: { nome: 'Cabeça de Cuia', vida: 350, vel: VEL_NORMAL, capitulo: 3, onde: 'rio',
+      descricao: 'Lenda de Teresina: o rapaz Crispim brigou com a mãe e ficou com a cabeça enorme, em forma de cuia, vagando no encontro dos rios Poti e Parnaíba. Mergulha de vez em quando e aí tiro não pega.' },
+    iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL, capitulo: 3, onde: 'rio',
+      descricao: 'A mãe-d\'água dos rios: metade moça, metade peixe. Seu canto encanta quem escuta. Aqui as plantas perto dela, no caminho dela e nos vizinhos, esquecem até de atirar.' },
+    boto: { nome: 'Boto', vida: 300, chapeu: 300, vel: VEL_NORMAL, capitulo: 3, onde: 'rio',
+      descricao: 'O boto cor-de-rosa da Amazônia que, nas festas juninas, vira moço bonito de terno branco e chapéu (pra esconder o furo na cabeça). Perdeu o chapéu, volta correndo pro rio.' },
+    minhocao: { nome: 'Minhocão', vida: 600, vel: VEL_NORMAL * 0.7, capitulo: 3, onde: 'margem', imuneTiro: false,
+      descricao: 'Minhoca gigante das histórias do Centro-Oeste, que derruba barranco de rio e faz a terra tremer. Anda por baixo da terra, onde tiro não chega, e sai na frente da primeira planta.' },
+    barbaRuiva: { nome: 'Barba Ruiva', vida: 500, vel: VEL_NORMAL, capitulo: 3, onde: 'ambos',
+      descricao: 'Lenda da Lagoa de Paranaguá, no Piauí: aparece criança de manhã, homem ao meio-dia e velho de barba ruiva à tarde. Aqui ele cresce na sua frente: criança corre, velho morde forte.' },
+    cobraNorato: { nome: 'Cobra Norato', vida: 500, vel: VEL_NORMAL * 1.2, capitulo: 3, onde: 'rio',
+      descricao: 'Honorato era um moço encantado em cobra grande, filho da Boiúna, nos rios do Pará. Passa nadando e dá uma rabada nas plantas dos caminhos do lado.' },
+    ipupiara: { nome: 'Ipupiara', vida: 2000, vel: VEL_NORMAL * 0.4, capitulo: 3, onde: 'rio',
+      descricao: 'O "homem-peixe" que os indígenas do litoral contavam aos primeiros portugueses, lá em 1564. Cheio de escama e barbatana, engole a vitória-régia inteira, com planta e tudo.' },
+    boiuna: { nome: 'Boiúna', vida: 6000, vel: VEL_NORMAL * 0.3, chefe: true, capitulo: 3, onde: 'rio', duas: true,
+      descricao: 'A Cobra Grande da Amazônia, mãe da Cobra Norato: tão grande que os olhos parecem faróis de barco. Ocupa o rio inteiro, engole vitória-régia, chama Caboclos e levanta onda.' },
     mapinguari: { nome: 'Mapinguari', vida: 1500, vel: VEL_NORMAL * 0.5, capitulo: 4,
       descricao: 'Gigante peludo da Amazônia com um olho só e a boca na barriga. Dizem que o fedor dele derruba gente.' }
   };
   var ORDEM_LENDAS = ['curupira', 'saci', 'portaBandeira', 'bebado', 'chibamba', 'papangu', 'romaozinho',
     'homemDoSaco', 'et', 'boiBumba', 'quibungo', 'saciRedemoinho'];
   var ORDEM_LENDAS2 = ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola', 'labatut', 'cuca'];
-  var LENDAS_FUTURAS = ['iara', 'mapinguari'];
+  var ORDEM_LENDAS3 = ['caboclo', 'cabecaCuia', 'iara', 'boto', 'minhocao', 'barbaRuiva', 'cobraNorato', 'ipupiara', 'boiuna'];
+  var LENDAS_FUTURAS = ['mapinguari'];
 
   var DANO_MORDIDA = 100; // por segundo
   var INTERVALO_BEBADO = 4;
@@ -262,6 +311,21 @@
   var LABATUT_INTERVALO = 3, LABATUT_GOLPE_FORTE = 1000;
   var CUCA_CANTIGA = 25, CUCA_COCHILO = 3;
   var MORDIDA_SEG = 1; // uma "mordida" a cada segundo comendo
+  // novas do Capítulo 3
+  var LINHAS_RIO = 6, AGUA_RIO = [false, false, true, true, false, false];
+  var CAPIM_COL = 5, CAPIM_VOLTA = 10;
+  var CUIA_CICLO = 8, CUIA_MERGULHO = 2; // 6 s na tona, 2 s mergulhado
+  var BOTO_SALTA = 7.5; // na coluna 7
+  var MINHOCAO_TREMOR = 100;
+  var BARBA_ADULTO = 10, BARBA_VELHO = 20;
+  var BARBA = [{ vel: 1.5, mordida: 60 }, { vel: 1, mordida: 100 }, { vel: 0.6, mordida: 150 }];
+  var NORATO_CHICOTE = 100;
+  var IPUPIARA_MASTIGA = 3;
+  var BOIUNA_ENGOLE = 12, BOIUNA_CHAMA = 15, BOIUNA_ONDA = 20, BOIUNA_DANO_ONDA = 150, BOIUNA_FURIA = 0.7;
+  var CANOA_DANO_CHEFE = 1500;
+  var CHEIA_AVISO = 5, CHEIA_DURA = 30, CHEIA_COLS = [4, 8], CHEIA_LINHAS = [1, 4];
+  var PRIMEIRA_LENDA_RIO = 14;
+  var MANDIOCA_RAIZ = 2; // as raízes da Mandioca alcançam 2 casas à frente
 
   /* ================= FASES (só dados) ================= */
   function rngFixo(semente) {
@@ -278,7 +342,8 @@
     curupira: 4, saci: 2, portaBandeira: 0.8, bebado: 2, chibamba: 2, papangu: 1.6, romaozinho: 1.4,
     homemDoSaco: 1.2, et: 1.2, boiBumba: 1, quibungo: 0.6,
     mula: 1, boitata: 2, iara: 1.5, lobisomem: 1.5, mapinguari: 0.7,
-    corpoSeco: 4, bichoPapao: 1.2, pisadeira: 1.4, cabraCabriola: 1.2, labatut: 0.5
+    corpoSeco: 4, bichoPapao: 1.2, pisadeira: 1.4, cabraCabriola: 1.2, labatut: 0.5,
+    caboclo: 4, cabecaCuia: 1.6, boto: 1.4, minhocao: 1.1, barbaRuiva: 1.3, cobraNorato: 1.1, ipupiara: 0.5
   };
 
   /*
@@ -427,7 +492,7 @@
     6: { total: 20, gap: [12,5], vida: 1.75 },
     7: { total: 22, gap: [12,5], vida: 1.7 },
     8: { total: 24, gap: [12, 5], vida: 1 },
-    9: { total: 28, gap: [12,4], vida: 1.45 },
+    9: { total: 28, gap: [12,4], vida: 1.4 },
     10: { total: 30, gap: [12,5], vida: 1.05 }
   };
   var DEF_FASES2 = [
@@ -453,9 +518,46 @@
       pool: POOL_CAP2, grandes: [8, 10], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 4 }, papao: [2, 4] }
   ];
 
+  // Capítulo 3: Beira do Rio — 6 caminhos (2 e 3 são rio), de dia, capim alto a partir da fase 4
+  var POOL_CAP3 = ['caboclo', 'cabecaCuia', 'iara', 'boto', 'minhocao', 'barbaRuiva', 'cobraNorato', 'ipupiara'];
+  var AJUSTE3 = {
+    1: { total: 10, gap: [10, 6], vida: 1 },
+    2: { total: 12, gap: [10, 5.5], vida: 1 },
+    3: { total: 16, gap: [10, 5], vida: 1 },
+    4: { total: 18, gap: [8, 3.5], vida: 2.6 },
+    5: { total: 20, gap: [8, 3.5], vida: 3.2 },
+    6: { total: 22, gap: [8, 3.5], vida: 3 },
+    7: { total: 24, gap: [8, 3.5], vida: 2.6 },
+    8: { total: 26, gap: [8, 3.5], vida: 3.2 },
+    9: { total: 30, gap: [8, 3], vida: 3.2 },
+    10: { total: 32, gap: [9, 4], vida: 1 }
+  };
+  var DEF_FASES3 = [
+    { cap: 3, numero: 1, nome: 'Casinha no Barranco', novas: ['caboclo'], entregues: ['vitoria'], premio: 'aguape',
+      pool: ['caboclo'], grandes: [3], onda1: 3 },
+    { cap: 3, numero: 2, nome: 'Encontro dos Rios', novas: ['cabecaCuia'], entregues: [], premio: 'taboa',
+      pool: ['caboclo', 'cabecaCuia'], grandes: [4], onda1: 3, limites: { cabecaCuia: 5 } },
+    { cap: 3, numero: 3, nome: 'Canto da Iara', novas: ['iara'], entregues: [], premio: 'canaFacao',
+      pool: ['caboclo', 'cabecaCuia', 'iara'], grandes: [5], onda1: 3, limites: { iara: 4 } },
+    { cap: 3, numero: 4, nome: 'Festa no Arraial do Rio', novas: ['boto'], entregues: [], premio: 'leque', capim: true,
+      pool: ['caboclo', 'cabecaCuia', 'iara', 'boto'], grandes: [6], onda1: 4, limites: { iara: 3, boto: 5 } },
+    { cap: 3, numero: 5, nome: 'Terra Tremendo', novas: ['minhocao'], entregues: [], premio: 'mandioca', capim: true,
+      pool: ['caboclo', 'cabecaCuia', 'iara', 'boto', 'minhocao'], grandes: [7], onda1: 4, limites: { iara: 3, minhocao: 4 } },
+    { cap: 3, numero: 6, nome: 'Lagoa de Paranaguá', novas: ['barbaRuiva'], entregues: [], premio: 'espaco3', capim: true,
+      pool: ['caboclo', 'cabecaCuia', 'iara', 'boto', 'minhocao', 'barbaRuiva'], grandes: [7], onda1: 4, limites: { iara: 3, minhocao: 4, barbaRuiva: 5 } },
+    { cap: 3, numero: 7, nome: 'Rabada no Rio', novas: ['cobraNorato'], entregues: [], premio: 'bronzeRio', capim: true,
+      pool: ['caboclo', 'cabecaCuia', 'iara', 'boto', 'minhocao', 'barbaRuiva', 'cobraNorato'], grandes: [8], onda1: 4, limites: { iara: 3, minhocao: 4, cobraNorato: 4 } },
+    { cap: 3, numero: 8, nome: 'O Homem-Peixe', novas: ['ipupiara'], entregues: [], premio: 'prataRio', capim: true,
+      pool: POOL_CAP3, grandes: [6, 8], onda1: 4, limites: { iara: 3, minhocao: 4, cobraNorato: 4, ipupiara: 3 } },
+    { cap: 3, numero: 9, nome: 'Cheia do Rio', novas: [], entregues: [], premio: 'placaBoiuna', capim: true, cheia: [45, 125],
+      pool: POOL_CAP3, grandes: [10, 12], onda1: 4, todas: true, limites: { iara: 4, minhocao: 4, cobraNorato: 4, ipupiara: 3 } },
+    { cap: 3, numero: 10, nome: 'A Cobra Grande', novas: ['boiuna'], entregues: [], premio: 'trofeuRio', chefe: 'boiuna', capim: true,
+      pool: POOL_CAP3, grandes: [8, 10], onda1: 4, todas: true, limites: { iara: 4, minhocao: 4, cobraNorato: 4, ipupiara: 3 } }
+  ];
+
   function montarFase(d) {
     var cap = d.cap || 1;
-    var aj = (cap === 2 ? AJUSTE2 : AJUSTE)[d.numero];
+    var aj = (cap === 3 ? AJUSTE3 : cap === 2 ? AJUSTE2 : AJUSTE)[d.numero];
     // aj.grandes aumenta as ondas grandes sem tirar lendas dos grupos normais
     var grandes = d.grandes.map(function (g) { return Math.round(g * (aj.grandes || 1)); });
     var extra = 0;
@@ -463,14 +565,15 @@
     var o = montarOndas({
       total: aj.total + extra, onda1: d.onda1, pool: d.pool, novas: d.novas, gap: aj.gap, grandes: grandes,
       porta: d.porta, todas: d.todas, limites: d.limites, chefe: d.chefe, semente: d.numero * 7 + 3 + (cap - 1) * 1000,
-      basica: cap === 2 ? 'corpoSeco' : 'curupira', foraOnda1: cap === 2 ? ['bichoPapao'] : null
+      basica: cap === 3 ? 'caboclo' : cap === 2 ? 'corpoSeco' : 'curupira', foraOnda1: cap === 2 ? ['bichoPapao'] : cap === 3 ? [] : null
     });
     if (d.papao) ajustarPapoes(o, d.papao[1]);
     return {
       capitulo: cap, numero: d.numero, nome: d.nome,
-      linhas: cap === 2 ? CAMINHOS[5].slice() : CAMINHOS[d.caminhos].slice(),
-      solInicial: cap === 2 ? SOL_INICIAL_NOITE : (d.numero === 1 ? 150 : 50),
-      primeiraLenda: cap === 2 ? PRIMEIRA_LENDA_NOITE : PRIMEIRA_LENDA,
+      linhas: cap === 3 ? [true, true, true, true, true, true] : cap === 2 ? CAMINHOS[5].slice() : CAMINHOS[d.caminhos].slice(),
+      agua: cap === 3 ? AGUA_RIO.slice() : null, capim: !!d.capim, cheia: d.cheia || null,
+      solInicial: cap >= 2 ? SOL_INICIAL_NOITE : (d.numero === 1 ? 150 : 50),
+      primeiraLenda: cap === 3 ? PRIMEIRA_LENDA_RIO : cap === 2 ? PRIMEIRA_LENDA_NOITE : PRIMEIRA_LENDA,
       papaoVivos: d.papao ? d.papao[0] : 0, papaoTotal: d.papao ? d.papao[1] : 0,
       entregues: d.entregues, premio: d.premio, novas: d.novas,
       chefe: d.chefe || null, intervaloSol: d.intervaloSol || INTERVALO_SOL_CEU, vidaMult: aj.vida,
@@ -501,12 +604,14 @@
   }
   var FASES = DEF_FASES.map(montarFase);
   var FASES2 = DEF_FASES2.map(montarFase);
+  var FASES3 = DEF_FASES3.map(montarFase);
   // refaz as fases depois de mexer em AJUSTE/AJUSTE2 (usado pelo robô de equilíbrio)
   function recalcularFases() {
     for (var i = 0; i < DEF_FASES.length; i++) FASES[i] = montarFase(DEF_FASES[i]);
     for (var j = 0; j < DEF_FASES2.length; j++) FASES2[j] = montarFase(DEF_FASES2[j]);
+    for (var k = 0; k < DEF_FASES3.length; k++) FASES3[k] = montarFase(DEF_FASES3[k]);
   }
-  function listaFases(cap) { return cap === 2 ? FASES2 : FASES; }
+  function listaFases(cap) { return cap === 3 ? FASES3 : cap === 2 ? FASES2 : FASES; }
   function faseDe(numero, cap) { return listaFases(cap || 1)[numero - 1] || null; }
 
   var PREMIOS = {
@@ -517,7 +622,12 @@
     espaco2: { nome: '+1 Espaço de Semente', descricao: 'Agora cabem 8 plantas no time! O SamuLouco costurou mais um bolso no pijama.' },
     prataNoite: { nome: 'Troféu de Prata da Noite', descricao: 'Prata ao luar! Você aguentou até o Labatut, aquele gigante de um olho só.' },
     placaCuca: { nome: 'Placa "Cuidado com a Cuca"', descricao: 'Pendure na janela do quarto. Ela não lê, mas pelo menos você avisou.' },
-    trofeuNoite: { nome: 'Troféu de Ouro do Capítulo 2', descricao: 'Você venceu a Cuca e salvou o Jardim de Noite! O Capítulo 3, Beira do Rio, vem aí.' }
+    trofeuNoite: { nome: 'Troféu de Ouro do Capítulo 2', descricao: 'Você venceu a Cuca e salvou o Jardim de Noite! O Capítulo 3, Beira do Rio, vem aí.' },
+    espaco3: { nome: '+1 Espaço de Semente', descricao: 'Agora cabem 9 plantas no time! O SamuLouco achou um bolso na boia de pneu.' },
+    bronzeRio: { nome: 'Troféu de Bronze do Rio', descricao: 'Bronze molhado! Você aguentou a rabada da Cobra Norato.' },
+    prataRio: { nome: 'Troféu de Prata do Rio', descricao: 'Prata de beira de rio! Nem o Ipupiara engoliu sua vitória.' },
+    placaBoiuna: { nome: 'Placa "Cuidado com a Boiúna"', descricao: 'Pendure no trapiche. A Boiúna não lê, mas os pescadores agradecem.' },
+    trofeuRio: { nome: 'Troféu de Ouro do Capítulo 3', descricao: 'Você venceu a Boiúna e salvou a Beira do Rio! O Capítulo 4, Floresta Amazônica, vem aí.' }
   };
 
   /* ================= CAPÍTULOS ================= */
@@ -525,8 +635,8 @@
     { id: 1, nome: 'Jardim de Dia', cenario: 'dia', bloqueado: false, regras: {}, fases: FASES },
     // o Capítulo 2 abre ao vencer a fase 10 do Capítulo 1 (veja capituloLiberado)
     { id: 2, nome: 'Jardim de Noite', cenario: 'noite', bloqueado: false, precisa: 1, regras: { semSolDoCeu: true, tocos: true }, fases: FASES2 },
-    { id: 3, nome: 'Beira do Rio', cenario: 'rio', bloqueado: true, regras: { caminhosDeAgua: [1, 2, 3] },
-      fases: [], planejadas: ['Caboclo-d\'Água', 'Cabeça de Cuia', 'Iara', 'Boto', 'Minhocão', 'Barba Ruiva', 'Alamoa', 'Ipupiara', 'Cheia do rio: todas juntas', 'Boiúna (chefona)'] },
+    // o Capítulo 3 abre ao vencer a fase 10 do Capítulo 2
+    { id: 3, nome: 'Beira do Rio', cenario: 'rio', bloqueado: false, precisa: 2, regras: { caminhosDeAgua: [2, 3], capim: 4, linhas: 6 }, fases: FASES3 },
     { id: 4, nome: 'Floresta Amazônica', cenario: 'floresta', bloqueado: true, regras: { neblina: true },
       fases: [], planejadas: ['Caipora', 'Pé de Garrafa', 'Matinta Perera', 'Anhangá', 'Comadre Fulozinha', 'Curupira Ancião', 'Mapinguari', 'Neblina da mata', 'Tempestade amazônica: todas juntas', 'Mapinguari Gigante (chefão)'] }
   ];
@@ -561,7 +671,8 @@
     for (var j = 0; j < todas.length; j++) vistos[todas[j]] = true;
     if (vistos.saciRedemoinho) vistos.saci = true; // o chefão chama Sacis
     if (vistos.cuca || f.tocos) vistos.corpoSeco = true; // a Cuca chama e os tocos soltam Corpos-Secos
-    return (f.capitulo === 2 ? ORDEM_LENDAS2 : ORDEM_LENDAS).filter(function (x) { return vistos[x]; });
+    if (vistos.boiuna) vistos.caboclo = true; // a Boiúna chama Caboclos
+    return (f.capitulo === 3 ? ORDEM_LENDAS3 : f.capitulo === 2 ? ORDEM_LENDAS2 : ORDEM_LENDAS).filter(function (x) { return vistos[x]; });
   }
   // Lendas paradas na rua durante a abertura: uma de cada tipo da fase (até 8),
   // completando com repetidas das mais comuns. Elas não entram na partida.
@@ -619,7 +730,7 @@
 
   function linhasAtivasLista(estado) {
     var r = [];
-    for (var i = 0; i < LINHAS; i++) if (estado.linhas[i]) r.push(i);
+    for (var i = 0; i < estado.linhas.length; i++) if (estado.linhas[i]) r.push(i);
     return r;
   }
 
@@ -627,10 +738,21 @@
   var MAX_SEMENTES = 6; // tamanho do time no começo
   var MAX_SEMENTES_PREMIO = 7; // depois do prêmio da fase 7 e no Modo Arraial
   var MAX_SEMENTES_NOITE = 8; // depois do prêmio da fase 6 do Capítulo 2
+  var MAX_SEMENTES_RIO = 9; // depois do prêmio da fase 6 do Capítulo 3
   var FASE_ESCOLHA = 4; // a escolha de sementes começa na fase 4 (no Capítulo 2, em todas)
 
   // plantas que o jogador tem ao começar a fase n pela primeira vez
   function plantasNaFase(n, cap) {
+    if (cap === 3) {
+      // no Capítulo 3 ele já tem todas as do dia e da noite, mais as do rio ganhas até aqui
+      var r3 = ATE_NOITE.slice();
+      for (var k3 = 0; k3 < FASES3.length && k3 < n; k3++) {
+        var f3 = FASES3[k3];
+        for (var q3 = 0; q3 < f3.entregues.length; q3++) if (r3.indexOf(f3.entregues[q3]) < 0) r3.push(f3.entregues[q3]);
+        if (k3 < n - 1 && PLANTAS[f3.premio] && r3.indexOf(f3.premio) < 0) r3.push(f3.premio);
+      }
+      return TODAS_PLANTAS.filter(function (x) { return r3.indexOf(x) >= 0; });
+    }
     if (cap === 2) {
       // no Capítulo 2 ele já tem todas as do dia, mais as noturnas ganhas até aqui
       var rn = ORDEM_PLANTAS.slice();
@@ -639,7 +761,7 @@
         for (var q = 0; q < f2.entregues.length; q++) if (rn.indexOf(f2.entregues[q]) < 0) rn.push(f2.entregues[q]);
         if (k < n - 1 && PLANTAS[f2.premio] && rn.indexOf(f2.premio) < 0) rn.push(f2.premio);
       }
-      return TODAS_PLANTAS.filter(function (x) { return rn.indexOf(x) >= 0; });
+      return ATE_NOITE.filter(function (x) { return rn.indexOf(x) >= 0; });
     }
     var r = ['acai'];
     for (var i = 0; i < FASES.length && i < n; i++) {
@@ -653,12 +775,13 @@
   // progresso de um capítulo ({ liberadas, completo })
   function progCap(progresso, cap) {
     if (!progresso) return { liberadas: 1, completo: false };
-    if (cap === 2) return (progresso.capitulos && progresso.capitulos[2]) || { liberadas: 1, completo: false };
+    if (cap === 2 || cap === 3) return (progresso.capitulos && progresso.capitulos[cap]) || { liberadas: 1, completo: false };
     return { liberadas: progresso.liberadas, completo: !!progresso.completo };
   }
   function plantasDisponiveis(progresso, cap) {
     var pc = progCap(progresso, cap || 1);
-    if (cap === 2) return pc.completo ? TODAS_PLANTAS.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 2);
+    if (cap === 2) return pc.completo ? ATE_NOITE.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 2);
+    if (cap === 3) return pc.completo ? TODAS_PLANTAS.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 3);
     if (pc.completo) return ORDEM_PLANTAS.slice();
     return plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas));
   }
@@ -670,8 +793,13 @@
     var pc = progCap(progresso, 2);
     return pc.completo || pc.liberadas > 6;
   }
+  function ganhouEspacoRio(progresso) {
+    var pc = progCap(progresso, 3);
+    return pc.completo || pc.liberadas > 6;
+  }
   function limiteSementes(progresso, modo, cap) {
     if (modo === 'arraial') return MAX_SEMENTES_PREMIO;
+    if (cap === 3) return ganhouEspacoRio(progresso) ? MAX_SEMENTES_RIO : MAX_SEMENTES_NOITE;
     if (cap === 2) return ganhouEspacoNoite(progresso) ? MAX_SEMENTES_NOITE : MAX_SEMENTES_PREMIO;
     return ganhouEspaco(progresso) ? MAX_SEMENTES_PREMIO : MAX_SEMENTES;
   }
@@ -679,7 +807,7 @@
   // A escolha de sementes aparece a partir da fase 4 (no Capítulo 2 e no Arraial, sempre).
   // Antes disso a fase começa direto com as plantas que o jogador tem.
   function temEscolha(numero, progresso, cap) {
-    if (numero === 'arraial' || cap === 2) return true;
+    if (numero === 'arraial' || cap === 2 || cap === 3) return true;
     return numero >= FASE_ESCOLHA && numero <= TOTAL_FASES;
   }
   // time usado quando não há escolha
@@ -692,6 +820,13 @@
       var noite = disp.filter(function (x) { return PLANTAS[x].noite; });
       var dia = disp.filter(function (x) { return x === 'jaca'; });
       return noite.concat(dia).slice(0, limiteSementes(prog, 'fase', 2));
+    }
+    if (cap === 3) {
+      // padrão do rio: as do rio primeiro, depois as do dia (as da noite dormem; o Jambu não)
+      var disp3 = plantasNaFase(numero, 3);
+      var rio = disp3.filter(function (x) { return ORDEM_RIO.indexOf(x) >= 0; });
+      var dia3 = ['ipe', 'acai', 'caju', 'jaca', 'abobora', 'maracuja', 'pimenta', 'boldo', 'inhame', 'mandacaru'].filter(function (x) { return disp3.indexOf(x) >= 0; });
+      return rio.concat(dia3).slice(0, limiteSementes(prog, 'fase', 3));
     }
     if (numero < FASE_ESCOLHA) return plantasNaFase(numero);
     return plantasDisponiveis(prog).slice(0, limiteSementes(prog, 'fase'));
@@ -729,12 +864,15 @@
     var padrao = arraial ? ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO) : timeAutomatico(fase.numero, opcoes.progresso, cap);
     // a Arruda antiga virou Arruda Siamesa (times guardados de versões anteriores)
     var sementes = (opcoes.sementes || padrao).map(function (x) { return TIPOS_ANTIGOS[x] || x; })
-      .filter(function (x, i, arr) { return PLANTAS[x] && arr.indexOf(x) === i; }).slice(0, MAX_SEMENTES_NOITE);
+      .filter(function (x, i, arr) { return PLANTAS[x] && arr.indexOf(x) === i; }).slice(0, MAX_SEMENTES_RIO);
     var estado = {
       fase: arraial ? 0 : fase.numero,
       capitulo: cap,
       modo: arraial ? 'arraial' : 'fase',
-      cenario: arraial ? 'arraial' : (cap === 2 ? 'noite' : 'dia'),
+      cenario: arraial ? 'arraial' : (cap === 3 ? 'rio' : cap === 2 ? 'noite' : 'dia'),
+      agua: (!arraial && fase.agua) ? fase.agua.slice() : null,
+      capim: !arraial && !!fase.capim, capimVolta: {}, capimDeitado: 0,
+      cheia: (!arraial && fase.cheia) ? { tempos: fase.cheia.slice(), idx: 0, avisado: false, alagado: false, ate: 0, mudou: -99 } : null,
       semSolDoCeu: !arraial && !!fase.semSolDoCeu,
       tocos: [],
       linhas: linhas,
@@ -748,7 +886,7 @@
       recargas: {},
       plantas: [],
       inimigos: [],
-      porLinha: [[], [], [], [], []],
+      porLinha: linhas.map(function () { return []; }),
       projeteis: [],
       poolProjeteis: [],
       sois: [],
@@ -779,8 +917,9 @@
     for (var o = 0; o < estado.ondas.length; o++) estado.total += contaNaoChefe(estado.ondas[o].inimigos);
     if (!estado.onda1.lista.length) { estado.onda1.fim = true; estado.base = 0; }
     for (var s = 0; s < estado.sementes.length; s++) estado.recargas[estado.sementes[s]] = 0;
-    for (var l = 0; l < LINHAS; l++) {
-      if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto' });
+    // margens têm carrinho de pamonha; os caminhos do rio têm canoa
+    for (var l = 0; l < linhas.length; l++) {
+      if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: estado.agua && estado.agua[l] ? 'canoa' : 'pamonha' });
     }
     return estado;
   }
@@ -789,7 +928,7 @@
   function espalharTocos(estado, faixa) {
     var n = faixa[0] + Math.floor(aleatorio(estado) * (faixa[1] - faixa[0] + 1));
     for (var tent = 0; estado.tocos.length < n && tent < 80; tent++) {
-      var l = Math.floor(aleatorio(estado) * LINHAS), c = 4 + Math.floor(aleatorio(estado) * 5);
+      var l = Math.floor(aleatorio(estado) * estado.linhas.length), c = 4 + Math.floor(aleatorio(estado) * 5);
       if (!estado.linhas[l] || tocoEm(estado, l, c)) continue;
       estado.tocos.push({ linha: l, col: c });
     }
@@ -807,12 +946,64 @@
   }
 
   /* ---------- plantar / remover ---------- */
+  // a planta da casa (se houver uma em cima da vitória-régia, é ela)
   function plantaEm(estado, linha, col) {
+    var base = null;
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.linha === linha && p.col === col) return p;
+      if (p.linha === linha && p.col === col) { if (p.tipo !== 'vitoria') return p; base = p; }
+    }
+    return base;
+  }
+  function vitoriaEm(estado, linha, col) {
+    for (var i = 0; i < estado.plantas.length; i++) {
+      var p = estado.plantas[i];
+      if (p.tipo === 'vitoria' && p.linha === linha && p.col === col) return p;
     }
     return null;
+  }
+
+  /* ---------- rio, capim e cheia (Capítulo 3) ---------- */
+  function ehRio(estado, l) { return !!(estado.agua && estado.agua[l]); }
+  function ehCheiaLinha(l) { return l === CHEIA_LINHAS[0] || l === CHEIA_LINHAS[1]; }
+  // casa da margem coberta pela cheia (fase 9)
+  function alagadaCasa(estado, l, c) {
+    return !!(estado.cheia && estado.cheia.alagado) && ehCheiaLinha(l) && c >= CHEIA_COLS[0] && c <= CHEIA_COLS[1];
+  }
+  // caminhos onde a lenda pode andar
+  function linhasDaLenda(estado, tipo) {
+    var ativas = linhasAtivasLista(estado);
+    var onde = INIMIGOS[tipo] && INIMIGOS[tipo].onde;
+    if (!estado.agua || !onde || onde === 'ambos') return ativas;
+    var r = ativas.filter(function (l) { return onde === 'rio' ? ehRio(estado, l) : !ehRio(estado, l); });
+    // na cheia, as lendas da água também sobem nas margens alagadas
+    if (onde === 'rio' && estado.cheia && estado.cheia.alagado) r = r.concat(CHEIA_LINHAS);
+    return r.length ? r : ativas;
+  }
+  function rioVizinho(l) { return l <= 2 ? 2 : 3; }
+  function margemVizinha(l) { return l === 2 ? 1 : 4; }
+  // capim alto: a partir da fase 4, colunas 5–8 das 4 linhas de margem
+  function capimNaturalEm(estado, l, c) {
+    return !!estado.capim && !ehRio(estado, l) && c >= CAPIM_COL && c < COLUNAS && l >= 0 && l < estado.linhas.length;
+  }
+  function rocadaPorCana(estado, l, c) {
+    for (var i = 0; i < estado.plantas.length; i++) {
+      var p = estado.plantas[i];
+      if (p.tipo === 'canaFacao' && Math.abs(p.linha - l) <= 1 && Math.abs(p.col - c) <= 1) return true;
+    }
+    return false;
+  }
+  function capimEm(estado, l, c) {
+    if (!capimNaturalEm(estado, l, c)) return false;
+    if (estado.capimDeitado > estado.tempo) return false; // abanada do Leque de Buriti
+    if (alagadaCasa(estado, l, c)) return false; // a cheia cobre o capim
+    if ((estado.capimVolta[l * COLUNAS + c] || 0) > estado.tempo) return false; // ainda crescendo de novo
+    return !rocadaPorCana(estado, l, c);
+  }
+  // lenda escondida no capim (não é desenhada; só o capim balança)
+  function escondida(estado, e) {
+    if (!estado.capim || !vivo(e) || INIMIGOS[e.tipo].chefe || e.x >= COLUNAS || e.x < 0) return false;
+    return capimEm(estado, e.linha, Math.floor(e.x));
   }
 
   function podePlantar(estado, tipo, linha, col) {
@@ -820,12 +1011,21 @@
     if (!def) return { ok: false, motivo: 'planta desconhecida' };
     if (estado.status !== 'jogando') return { ok: false, motivo: 'fora de jogo' };
     if (estado.sementes.indexOf(tipo) < 0) return { ok: false, motivo: 'semente não liberada' };
-    if (!(linha >= 0 && linha < LINHAS && col >= 0 && col < COLUNAS) ||
+    if (!(linha >= 0 && linha < estado.linhas.length && col >= 0 && col < COLUNAS) ||
         Math.floor(linha) !== linha || Math.floor(col) !== col) {
       return { ok: false, motivo: 'fora do gramado' };
     }
     if (!estado.linhas[linha]) return { ok: false, motivo: 'caminho sem grama' };
-    if (plantaEm(estado, linha, col)) return { ok: false, motivo: 'casa ocupada' };
+    var ocupada = plantaEm(estado, linha, col);
+    // água e terra (Capítulo 3)
+    var agua = ehRio(estado, linha);
+    if (def.aquatica && !agua) return { ok: false, motivo: 'só na água' };
+    if (def.soTerra && agua) return { ok: false, motivo: 'só na terra' };
+    if (agua && !def.aquatica) {
+      if (!ocupada || ocupada.tipo !== 'vitoria') return { ok: false, motivo: ocupada ? 'casa ocupada' : 'precisa de vitória-régia' };
+      ocupada = null; // a vitória-régia sozinha recebe a planta de terra
+    }
+    if (ocupada) return { ok: false, motivo: 'casa ocupada' };
     var toco = tocoEm(estado, linha, col);
     if (def.soNoToco && !toco) return { ok: false, motivo: 'só em toco seco' };
     if (!def.soNoToco && toco) return { ok: false, motivo: 'toco seco' };
@@ -856,6 +1056,10 @@
     if (tipo === 'dormideira') p.fechada = false;
     if (tipo === 'arrudaSiamesa') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
     if (plantaDorme(estado, tipo)) p.noiteDorme = true;
+    if (tipo !== 'vitoria' && vitoriaEm(estado, linha, col)) p.sobreVitoria = true;
+    if (tipo === 'taboa') p.timer = 0.6;
+    if (tipo === 'leque') p.timer = def.pavio;
+    if (!def.aquatica && !p.sobreVitoria && alagadaCasa(estado, linha, col)) p.boiando = true;
     estado.plantas.push(p);
     evento(estado, 'plantou', { planta: p });
     return p;
@@ -864,17 +1068,17 @@
   function remover(estado, linha, col) {
     var p = plantaEm(estado, linha, col);
     if (!p || PLANTAS[p.tipo].usoUnico) return false;
-    estado.plantas.splice(estado.plantas.indexOf(p), 1);
+    tirarPlanta(estado, p);
     evento(estado, 'removeu', { planta: p });
     return true;
   }
 
   /* ---------- áreas ---------- */
-  function area3x3(linha, col) {
-    var r = [];
+  function area3x3(linha, col, nLinhas) {
+    var r = [], nl = nLinhas || LINHAS;
     for (var l = linha - 1; l <= linha + 1; l++) {
       for (var c = col - 1; c <= col + 1; c++) {
-        if (l >= 0 && l < LINHAS && c >= 0 && c < COLUNAS) r.push({ linha: l, col: c });
+        if (l >= 0 && l < nl && c >= 0 && c < COLUNAS) r.push({ linha: l, col: c });
       }
     }
     return r;
@@ -883,7 +1087,7 @@
     return { min: Math.max(0, col - 1), max: Math.min(COLUNAS - 1, col + 1) + 1 };
   }
   function dentroDaArea(linhaCentro, colCentro, linha, x) {
-    if (Math.abs(linha - linhaCentro) > 1 || linha < 0 || linha >= LINHAS) return false;
+    if (Math.abs(linha - linhaCentro) > 1 || linha < 0) return false;
     var lim = limitesX(colCentro);
     return x >= lim.min && x < lim.max;
   }
@@ -904,6 +1108,7 @@
   function alvoDeTiro(estado, e) {
     if (!atingivel(e)) return false;
     if (e.hipnotizado || INIMIGOS[e.tipo].imuneTiro || e.estado === 'sombra') return false;
+    if (e.mergulhado || e.cavando) return false; // Cabeça de Cuia mergulhado, Minhocão debaixo da terra
     if (e.tipo === 'papangu' && e.mascara && !papanguPerto(estado, e)) return false;
     return true;
   }
@@ -913,6 +1118,12 @@
     if (inim.tipo === 'papangu' && inim.mascara && explosao) {
       inim.mascara = false;
       evento(estado, 'mascara', { inimigo: inim });
+    }
+    if (inim.chapeu > 0) {
+      var tiraC = Math.min(inim.chapeu, dano);
+      inim.chapeu -= tiraC;
+      dano -= tiraC;
+      if (inim.chapeu <= 0) { inim.chapeu = 0; evento(estado, 'chapeuCaiu', { inimigo: inim }); }
     }
     if (inim.folhas > 0) {
       var antes = inim.folhas;
@@ -974,7 +1185,18 @@
 
   function tirarPlanta(estado, p) {
     var idx = estado.plantas.indexOf(p);
-    if (idx >= 0) estado.plantas.splice(idx, 1);
+    if (idx < 0) return;
+    estado.plantas.splice(idx, 1);
+    // a Cana-Facão saiu: o capim em volta volta a crescer 10 s depois
+    if (p.tipo === 'canaFacao') {
+      var area = area3x3(p.linha, p.col, estado.linhas.length);
+      for (var a = 0; a < area.length; a++) estado.capimVolta[area[a].linha * COLUNAS + area[a].col] = estado.tempo + CAPIM_VOLTA;
+    }
+    // a vitória-régia afundou: a planta de cima vai junto
+    if (p.tipo === 'vitoria') {
+      var cima = plantaEm(estado, p.linha, p.col);
+      if (cima && cima !== p && cima.tipo !== 'vitoria') { tirarPlanta(estado, cima); evento(estado, 'plantaMorreu', { planta: cima }); }
+    }
   }
 
   function explodirJaca(estado, planta) {
@@ -987,7 +1209,7 @@
       }
     }
     tirarPlanta(estado, planta);
-    evento(estado, 'explosao', { linha: planta.linha, col: planta.col, area: area3x3(planta.linha, planta.col) });
+    evento(estado, 'explosao', { linha: planta.linha, col: planta.col, area: area3x3(planta.linha, planta.col, estado.linhas.length) });
     return atingidos;
   }
 
@@ -1003,6 +1225,22 @@
     tirarPlanta(estado, p);
     evento(estado, 'inhame', { linha: p.linha, col: p.col });
     return atingidos;
+  }
+
+  // Leque de Buriti: o capim deita 10 s e todas as lendas voltam uma casa
+  function abanarLeque(estado, p) {
+    var def = PLANTAS.leque, n = 0;
+    estado.capimDeitado = estado.tempo + def.deita;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (!vivo(e) || e.estado === 'sombra' || e.x >= COLUNAS + 0.3) continue;
+      e.x = Math.min(e.x + def.empurra, COLUNAS + 0.3);
+      if (e.estado === 'comendo') e.estado = 'andando';
+      n++;
+    }
+    tirarPlanta(estado, p);
+    evento(estado, 'leque', { linha: p.linha, col: p.col, empurradas: n });
+    return n;
   }
 
   function queimarLinha(estado, p) {
@@ -1056,6 +1294,11 @@
       pisandoT: 0, cantigaT: CUCA_CANTIGA, mordidaT: 0, sombraT: 0
     };
     if (def.folhas) { e.folhas = Math.round(def.folhas * mult); e.folhasMax = e.folhas; }
+    if (def.chapeu) { e.chapeu = Math.round(def.chapeu * mult); e.chapeuMax = e.chapeu; e.homem = false; }
+    if (tipo === 'minhocao') e.cavando = true;
+    if (tipo === 'barbaRuiva') { e.idadeBarba = 0; e.fase = estado.fase; aplicarIdade(e, 0); }
+    if (tipo === 'cobraNorato') e.chicoteados = {};
+    if (tipo === 'boiuna') { e.duas = true; e.engoleT = BOIUNA_ENGOLE; e.chamaT = BOIUNA_CHAMA; e.ondaT = BOIUNA_ONDA; }
     estado.inimigos.push(e);
     evento(estado, 'surgiu', { inimigo: e });
     if (def.chefe) { estado.chefe = e; evento(estado, 'chefe', { inimigo: e }); }
@@ -1065,7 +1308,7 @@
   // ET: escolhe uma casa vazia com grama entre as colunas 4 e 7
   function casaDoEt(estado) {
     var opcoes = [];
-    for (var l = 0; l < LINHAS; l++) {
+    for (var l = 0; l < estado.linhas.length; l++) {
       if (!estado.linhas[l]) continue;
       for (var c = 4; c <= 7; c++) if (!plantaEm(estado, l, c)) opcoes.push({ linha: l, col: c });
     }
@@ -1084,15 +1327,18 @@
 
   // Capítulo 2: as plantas do dia dormem (menos a Jaca-Bomba, que só cai e explode).
   // Dormindo de noite, elas não atiram, não fazem solzinho, não curam, não explodem e não seguram ninguém.
-  function dormeDeNoite(estado, p) {
-    return estado.capitulo === 2 && estado.modo === 'fase' && !PLANTAS[p.tipo].noite && p.tipo !== 'jaca';
-  }
+  // Capítulo 3 (de dia): as plantas da noite dormem, menos o Jambu (uso único).
   function plantaDorme(estado, tipo) {
-    return estado.capitulo === 2 && estado.modo === 'fase' && !PLANTAS[tipo].noite && tipo !== 'jaca';
+    if (estado.modo !== 'fase' || !PLANTAS[tipo]) return false;
+    if (estado.capitulo === 2) return !PLANTAS[tipo].noite && tipo !== 'jaca';
+    if (estado.capitulo === 3) return !!PLANTAS[tipo].noite && tipo !== 'jambu';
+    return false;
   }
+  // dormindo (noite/dia) ou boiando na cheia: não age e não segura ninguém
+  function desativada(p) { return !!(p.noiteDorme || p.boiando); }
   function podeAtacar(e, p) {
     var def = PLANTAS[p.tipo];
-    if (p.noiteDorme) return false; // dormindo de noite: a lenda passa como se a casa estivesse vazia
+    if (desativada(p)) return false; // a lenda passa como se a casa estivesse vazia
     if (def.usoUnico) return false; // jaca, pimenta e jambu não seguram ninguém
     if (p.tipo === 'gameleira') return false; // está abraçando o toco
     if (p.tipo === 'mandacaru') return e.tipo === 'quibungo';
@@ -1101,14 +1347,16 @@
 
   function plantaColidindo(estado, e) {
     var melhor = null;
+    if (e.cavando) return null;
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.linha !== e.linha || !podeAtacar(e, p)) continue;
+      if ((p.linha !== e.linha && !(e.duas && p.linha === e.linha + 1)) || !podeAtacar(e, p)) continue;
       if (e.dir > 0) {
         // andando para a direita (Bicho-Papão): pega a planta pelas costas
-        if (e.x >= p.col - 0.05 && e.x <= p.col + 0.7 && (!melhor || p.col < melhor.col)) melhor = p;
+        if (e.x >= p.col - 0.05 && e.x <= p.col + 0.7 && (!melhor || p.col < melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria'))) melhor = p;
       } else if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
-        if (!melhor || p.col > melhor.col) melhor = p;
+        // a planta de cima é comida antes da vitória-régia
+        if (!melhor || p.col > melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria')) melhor = p;
       }
     }
     return melhor;
@@ -1128,7 +1376,7 @@
     if (e.tipo !== 'bebado' || e.sobrio) return false;
     var opcoes = [];
     if (e.linha - 1 >= 0 && estado.linhas[e.linha - 1]) opcoes.push(e.linha - 1);
-    if (e.linha + 1 < LINHAS && estado.linhas[e.linha + 1]) opcoes.push(e.linha + 1);
+    if (e.linha + 1 < estado.linhas.length && estado.linhas[e.linha + 1]) opcoes.push(e.linha + 1);
     if (!opcoes.length) return false;
     e.linha = escolher(estado, opcoes);
     evento(estado, 'cambaleou', { inimigo: e });
@@ -1271,7 +1519,7 @@
       var ativas = linhasAtivasLista(estado);
       for (var i = 0; i < 2; i++) {
         var l = e.linha + (i === 0 ? -1 : 1);
-        if (!(l >= 0 && l < LINHAS && estado.linhas[l])) l = escolher(estado, ativas);
+        if (!(l >= 0 && l < estado.linhas.length && estado.linhas[l])) l = escolher(estado, ativas);
         criarInimigo(estado, 'saci', l, Math.min(COLUNAS + 0.2, e.x + 0.4));
       }
       evento(estado, 'chamado', { inimigo: e });
@@ -1302,7 +1550,7 @@
       var ativas = linhasAtivasLista(estado);
       for (var i = 0; i < 2; i++) {
         var l = e.linha + (i === 0 ? -1 : 1);
-        if (!(l >= 0 && l < LINHAS && estado.linhas[l])) l = escolher(estado, ativas);
+        if (!(l >= 0 && l < estado.linhas.length && estado.linhas[l])) l = escolher(estado, ativas);
         criarInimigo(estado, estado.capitulo === 2 ? 'corpoSeco' : 'curupira', l, Math.min(COLUNAS + 0.2, e.x + 0.4));
       }
       evento(estado, 'chamado', { inimigo: e });
@@ -1381,7 +1629,7 @@
       var alvo = null;
       for (var i = 0; i < estado.plantas.length; i++) {
         var p = estado.plantas[i];
-        if (p.linha !== e.linha || PLANTAS[p.tipo].usoUnico || p.tipo === 'gameleira' || p.noiteDorme) continue;
+        if (p.linha !== e.linha || PLANTAS[p.tipo].usoUnico || p.tipo === 'gameleira' || desativada(p)) continue;
         // a planta em que ela está em cima ou a da frente (até 1 casa)
         if (p.col + 1.05 >= e.x - 1 && p.col <= e.x && (!alvo || p.col > alvo.col)) alvo = p;
       }
@@ -1396,6 +1644,120 @@
       }
     }
     e.x -= velocidadeDe(e) * dt;
+  }
+
+  /* --- lendas do Capítulo 3 --- */
+  function aplicarIdade(e, est) {
+    e.etapa = est;
+    e.vel = VEL_NORMAL * BARBA[est].vel;
+    e.mordida = BARBA[est].mordida;
+  }
+  function atualizarBarba(estado, e, dt) {
+    e.idadeBarba += dt;
+    var est = e.idadeBarba >= BARBA_VELHO ? 2 : e.idadeBarba >= BARBA_ADULTO ? 1 : 0;
+    if (est !== e.etapa) { aplicarIdade(e, est); evento(estado, 'barbaCresceu', { inimigo: e, etapa: est }); }
+  }
+  function atualizarCuia(estado, e) {
+    var dentro = e.x < COLUNAS;
+    var m = dentro && (e.idade % CUIA_CICLO) >= CUIA_CICLO - CUIA_MERGULHO;
+    if (m !== !!e.mergulhado) { e.mergulhado = m; evento(estado, m ? 'mergulhou' : 'voltouTona', { inimigo: e }); }
+  }
+  function atualizarBoto(estado, e) {
+    if (!e.homem && e.chapeu > 0 && e.x <= BOTO_SALTA && ehRio(estado, e.linha)) {
+      // pula para a margem do lado e vira moço de terno branco
+      e.homem = true;
+      e.linha = margemVizinha(e.linha);
+      e.estado = 'andando';
+      evento(estado, 'botoVirou', { inimigo: e });
+    } else if (e.homem && e.chapeu <= 0) {
+      // caiu o chapéu: volta correndo pro rio
+      e.homem = false;
+      e.linha = rioVizinho(e.linha);
+      e.estado = 'andando';
+      evento(estado, 'botoVoltou', { inimigo: e });
+    }
+  }
+  // Minhocão: debaixo da terra até a primeira planta; a Mandioca puxa ele antes
+  function atualizarMinhocao(estado, e) {
+    var raiz = null, frente = null;
+    for (var i = 0; i < estado.plantas.length; i++) {
+      var p = estado.plantas[i];
+      if (p.linha !== e.linha) continue;
+      if (p.tipo === 'mandioca' && !desativada(p) && e.x >= p.col && e.x - (p.col + 1) <= MANDIOCA_RAIZ) raiz = p;
+      if (e.x <= p.col + 1.1 && e.x >= p.col + 0.3 && (!frente || p.col > frente.col)) frente = p;
+    }
+    if (raiz) {
+      e.cavando = false;
+      e.vida -= PLANTAS.mandioca.puxa;
+      e.flash = 0.12;
+      evento(estado, 'puxouMinhocao', { inimigo: e, planta: raiz });
+      if (e.vida <= 0) matar(estado, e);
+    } else if (frente) {
+      e.cavando = false;
+      frente.vida -= MINHOCAO_TREMOR;
+      evento(estado, 'tremor', { inimigo: e, planta: frente });
+      if (frente.vida <= 0 && estado.plantas.indexOf(frente) >= 0) removerPlanta(estado, frente);
+    }
+    if (!e.cavando) evento(estado, 'minhocaoSaiu', { inimigo: e });
+  }
+  // Cobra Norato: rabada nas plantas dos caminhos do lado, na mesma coluna (uma vez cada)
+  function atualizarNorato(estado, e) {
+    if (e.x >= COLUNAS) return;
+    for (var i = estado.plantas.length - 1; i >= 0; i--) {
+      var p = estado.plantas[i];
+      if (!p || Math.abs(p.linha - e.linha) !== 1 || e.chicoteados[p.id]) continue;
+      if (e.x >= p.col && e.x < p.col + 1) {
+        e.chicoteados[p.id] = true;
+        if (PLANTAS[p.tipo].semVida) continue;
+        p.vida -= NORATO_CHICOTE;
+        e.atacando = 0.35;
+        evento(estado, 'rabada', { inimigo: e, planta: p });
+        if (p.vida <= 0) removerPlanta(estado, p);
+      }
+    }
+  }
+  // engole a vitória-régia inteira (com a planta de cima)
+  function engolirVitoria(estado, e, vit) {
+    var cima = plantaEm(estado, vit.linha, vit.col);
+    tirarPlanta(estado, vit);
+    evento(estado, 'engoliu', { inimigo: e, planta: vit, cima: cima !== vit ? cima : null });
+  }
+  function atualizarBoiuna(estado, e, dt) {
+    if (!e.furiosa && e.vida < e.vidaMax / 2) {
+      e.furiosa = true;
+      e.engoleT *= BOIUNA_FURIA; e.chamaT *= BOIUNA_FURIA; e.ondaT *= BOIUNA_FURIA;
+      evento(estado, 'furiosa', { inimigo: e });
+    }
+    if (e.x > COLUNAS - 0.2) return;
+    var f = e.furiosa ? BOIUNA_FURIA : 1;
+    e.engoleT -= dt;
+    if (e.engoleT <= 0) {
+      e.engoleT = BOIUNA_ENGOLE * f;
+      var alvo = null;
+      for (var i = 0; i < estado.plantas.length; i++) {
+        var p = estado.plantas[i];
+        if (p.tipo === 'vitoria' && (p.linha === e.linha || p.linha === e.linha + 1) && p.col < e.x && (!alvo || p.col > alvo.col)) alvo = p;
+      }
+      if (alvo) { e.atacando = 0.5; engolirVitoria(estado, e, alvo); }
+    }
+    e.chamaT -= dt;
+    if (e.chamaT <= 0) {
+      e.chamaT = BOIUNA_CHAMA * f;
+      var margens = [margemVizinha(e.linha), margemVizinha(e.linha + 1)];
+      for (var k = 0; k < 2; k++) criarInimigo(estado, 'caboclo', margens[k], Math.min(COLUNAS + 0.2, e.x + 0.4));
+      evento(estado, 'chamado', { inimigo: e });
+    }
+    e.ondaT -= dt;
+    if (e.ondaT <= 0) {
+      e.ondaT = BOIUNA_ONDA * f;
+      for (var j = estado.plantas.length - 1; j >= 0; j--) {
+        var q = estado.plantas[j];
+        if (!q || !ehRio(estado, q.linha) || PLANTAS[q.tipo].semVida) continue;
+        q.vida -= BOIUNA_DANO_ONDA;
+        if (q.vida <= 0 && estado.plantas.indexOf(q) >= 0) removerPlanta(estado, q);
+      }
+      evento(estado, 'ondaBoiuna', { inimigo: e });
+    }
   }
 
   function atualizarInimigo(estado, e, dt) {
@@ -1441,6 +1803,12 @@
         }
       }
     }
+    if (e.tipo === 'barbaRuiva') atualizarBarba(estado, e, dt);
+    if (e.tipo === 'cabecaCuia') atualizarCuia(estado, e);
+    if (e.tipo === 'boto') atualizarBoto(estado, e);
+    if (e.tipo === 'minhocao' && e.cavando) atualizarMinhocao(estado, e);
+    if (e.tipo === 'cobraNorato') atualizarNorato(estado, e);
+    if (e.tipo === 'boiuna') atualizarBoiuna(estado, e, dt);
     if (e.tipo === 'iara') {
       var ciclo = e.idade % (IARA_CANTA + IARA_DESCANSA);
       var cantava = e.cantando;
@@ -1509,6 +1877,13 @@
           evento(estado, 'redemoinho', { inimigo: e });
         } else if (e.tipo === 'quibungo') {
           atualizarQuibungo(estado, e, alvo, dt);
+        } else if (e.tipo === 'ipupiara' && ehRio(estado, alvo.linha)) {
+          // engole a vitória-régia com a planta de cima e fica 3 s mastigando
+          var vit = vitoriaEm(estado, alvo.linha, alvo.col);
+          if (vit) engolirVitoria(estado, e, vit);
+          else { removerPlanta(estado, alvo); evento(estado, 'engoliu', { inimigo: e, planta: alvo }); }
+          e.estado = 'mastigando';
+          e.mastigaT = IPUPIARA_MASTIGA;
         } else if (e.tipo === 'homemDoSaco' && !e.saco && alvo.tipo !== 'abobora') {
           ensacar(estado, e, alvo);
         } else if (e.tipo === 'mapinguari') {
@@ -1555,7 +1930,7 @@
             if (alvo.tipo === 'pequi') { ferir(estado, e, PLANTAS.pequi.espinho); evento(estado, 'espinho', { inimigo: e, planta: alvo }); }
           }
           e.mordidaT -= dt;
-          alvo.vida -= (INIMIGOS[e.tipo].mordida || DANO_MORDIDA) * dt;
+          alvo.vida -= (e.mordida || INIMIGOS[e.tipo].mordida || DANO_MORDIDA) * dt;
           if (e.tipo === 'boitata') alvo.queimando = FOGO_BOITATA;
           if (e.tipo === 'cabraCabriola') {
             // o fogo pelas ventas pega também a planta de trás
@@ -1593,10 +1968,14 @@
   /* ---------- plantas ---------- */
   function montarLinhas(estado) {
     var pl = estado.porLinha;
-    for (var l = 0; l < LINHAS; l++) pl[l].length = 0;
+    for (var l = 0; l < pl.length; l++) pl[l].length = 0;
     for (var i = 0; i < estado.inimigos.length; i++) {
       var e = estado.inimigos[i];
-      if (alvoDeTiro(estado, e) && e.linha >= 0 && e.linha < LINHAS) pl[e.linha].push(e);
+      if (alvoDeTiro(estado, e) && e.linha >= 0 && e.linha < pl.length) {
+        pl[e.linha].push(e);
+        // a Boiúna ocupa os dois caminhos do rio
+        if (e.duas && e.linha + 1 < pl.length) pl[e.linha + 1].push(e);
+      }
     }
   }
 
@@ -1681,16 +2060,42 @@
     var c = p.col + 0.5;
     for (var i = 0; i < estado.inimigos.length; i++) {
       var e = estado.inimigos[i];
-      if (e.tipo === 'iara' && vivo(e) && e.cantando && e.linha === p.linha && c <= e.x + 0.5 && e.x - c <= 2) return true;
+      if (e.tipo === 'iara' && vivo(e) && e.cantando && Math.abs(e.linha - p.linha) <= 1 && c <= e.x + 0.5 && e.x - c <= 2) return true;
     }
     return false;
   }
 
+  // Taboa: a lenda mais perto, em qualquer caminho
+  function lendaMaisPerto(estado, x, y) {
+    var melhor = null, md = Infinity;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (!alvoDeTiro(estado, e) || e.x >= COLUNAS + 0.1 || e.dir > 0) continue;
+      var d = Math.abs(e.x - x) + Math.abs(e.linha + (e.duas ? 0.5 : 0) - y) * 1.1;
+      if (d < md) { md = d; melhor = e; }
+    }
+    return melhor;
+  }
+  function atirarEspinhos(estado, p) {
+    var def = PLANTAS[p.tipo];
+    var alvo = lendaMaisPerto(estado, p.col + 0.5, p.linha);
+    for (var k = 0; k < def.espinhos; k++) {
+      var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
+      pr.id = estado.proximoId++; pr.linha = p.linha; pr.y = p.linha - 0.12 + k * 0.24; pr.x = p.col + 0.5 - k * 0.1;
+      pr.dano = def.dano; pr.tipo = p.tipo; pr.dir = 1; pr.pegaPapao = false; pr.lento = 0;
+      pr.guiado = true; pr.alvo = alvo; pr.vida = 4; pr.ang = 0; pr.xMax = COLUNAS + 0.6;
+      estado.projeteis.push(pr);
+    }
+    p.ultimaAcao = estado.tempo;
+    evento(estado, 'tiro', { planta: p });
+  }
+
   function atirar(estado, p) {
     var def = PLANTAS[p.tipo];
+    if (def.guiado) return atirarEspinhos(estado, p);
     var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
-    pr.id = estado.proximoId++; pr.linha = p.linha; pr.x = p.col + 0.75; pr.dano = def.dano; pr.tipo = p.tipo;
-    pr.dir = 1; pr.pegaPapao = false;
+    pr.id = estado.proximoId++; pr.linha = p.linha; pr.y = p.linha; pr.x = p.col + 0.75; pr.dano = def.dano; pr.tipo = p.tipo;
+    pr.dir = 1; pr.pegaPapao = false; pr.guiado = false; pr.alvo = null;
     pr.lento = def.lento || 0;
     pr.xMax = def.alcance ? p.col + 0.5 + def.alcance + 0.3 : COLUNAS + 0.6;
     estado.projeteis.push(pr);
@@ -1705,7 +2110,7 @@
       p.vida -= DANO_FOGO * dt;
       if (p.vida <= 0) { removerPlanta(estado, p); return; }
     }
-    if (p.noiteDorme) return; // zzz
+    if (desativada(p)) return; // zzz (ou boiando na cheia)
     if (p.tipo === 'abobora' || p.tipo === 'cabaca') {
       var est = estagioAbobora(p);
       if (est > p.estagio) { p.estagio = est; evento(estado, 'rachou', { planta: p, estagio: est }); }
@@ -1728,7 +2133,7 @@
       }
       p.timer -= dt;
       if (p.timer <= 0) {
-        if (!encantada(estado, p) && temInimigoAFrente(estado, p, def.alcance)) {
+        if (!encantada(estado, p) && (def.guiado ? !!lendaMaisPerto(estado, p.col + 0.5, p.linha) : temInimigoAFrente(estado, p, def.alcance))) {
           p.timer = def.intervalo;
           atirar(estado, p);
           if (def.rajada) { p.rajada = def.rajada - 1; p.rajadaT = 0.16; }
@@ -1770,6 +2175,20 @@
     } else if (p.tipo === 'jaca') {
       p.timer -= dt;
       if (p.timer <= 0) explodirJaca(estado, p);
+    } else if (p.tipo === 'aguape') {
+      // a primeira lenda que chega na casa dele é puxada pro fundo (chefona não)
+      for (var ia = 0; ia < estado.inimigos.length; ia++) {
+        var ea = estado.inimigos[ia];
+        if (atingivel(ea) && !ea.hipnotizado && !INIMIGOS[ea.tipo].chefe && ea.linha === p.linha && ea.x >= p.col - 0.05 && ea.x <= p.col + 0.9) {
+          matar(estado, ea, true);
+          tirarPlanta(estado, p);
+          evento(estado, 'aguape', { planta: p, inimigo: ea, linha: p.linha, col: p.col });
+          return;
+        }
+      }
+    } else if (p.tipo === 'leque') {
+      p.timer -= dt;
+      if (p.timer <= 0) abanarLeque(estado, p);
     } else if (p.tipo === 'pimenta') {
       p.timer -= dt;
       if (p.timer <= 0) queimarLinha(estado, p);
@@ -1887,12 +2306,13 @@
       return bp;
     }
     // lendas seguidas não repetem o caminho da anterior: a turma vem espalhada
-    var opcoes = ativas;
-    if (ativas.length > 1) {
+    var habitat = linhasDaLenda(estado, tipo);
+    var opcoes = habitat;
+    if (habitat.length > 1) {
       opcoes = [];
-      for (var i = 0; i < ativas.length; i++) if (ativas[i] !== estado.ultimaLinha) opcoes.push(ativas[i]);
+      for (var i = 0; i < habitat.length; i++) if (habitat[i] !== estado.ultimaLinha) opcoes.push(habitat[i]);
     }
-    var linha = INIMIGOS[tipo].chefe ? ativas[Math.floor(ativas.length / 2)] : escolher(estado, opcoes);
+    var linha = INIMIGOS[tipo].chefe ? (INIMIGOS[tipo].duas && estado.agua ? 2 : ativas[Math.floor(ativas.length / 2)]) : escolher(estado, opcoes);
     estado.ultimaLinha = linha;
     return criarInimigo(estado, tipo, linha, X_ENTRADA + aleatorio(estado) * 0.2);
   }
@@ -2048,7 +2468,12 @@
       for (var j = 0; j < estado.inimigos.length; j++) {
         var e = estado.inimigos[j];
         // só pega quem já está no gramado (quem ainda vem chegando pela calçada escapa)
-        if (vivo(e) && e.estado !== 'pousando' && e.linha === c.linha && e.x <= c.x + 0.5 && e.x < COLUNAS + 0.2) matar(estado, e);
+        if (!vivo(e) || e.estado === 'pousando' || !(e.linha === c.linha || (e.duas && e.linha + 1 === c.linha)) || e.x > c.x + 0.5 || e.x >= COLUNAS + 0.2) continue;
+        if (INIMIGOS[e.tipo].chefe && estado.capitulo === 3) {
+          // a Boiúna é grande demais: a canoa só dá uma pancada de 1500
+          c.bateu = c.bateu || {};
+          if (!c.bateu[e.id]) { c.bateu[e.id] = true; ferir(estado, e, CANOA_DANO_CHEFE, false, true); }
+        } else matar(estado, e);
       }
       if (c.x > COLUNAS + 1) c.estado = 'usado';
     }
@@ -2059,15 +2484,66 @@
       var e = estado.inimigos[i];
       if (!vivo(e) || e.x > X_ACIONA_CARRINHO) continue;
       var c = carrinhoDaLinha(estado, e.linha);
+      if (e.duas && !(c && c.estado === 'pronto')) c = carrinhoDaLinha(estado, e.linha + 1);
       if (c && c.estado === 'pronto') {
         c.estado = 'correndo';
-        evento(estado, 'carrinho', { linha: c.linha, fala: 'Pamonha, pamonha, pamonha!' });
+        evento(estado, 'carrinho', { linha: c.linha, canoa: c.tipo === 'canoa', fala: c.tipo === 'canoa' ? 'Rema, rema, rema!' : 'Pamonha, pamonha, pamonha!' });
         atualizarCarrinhos(estado, 0);
       } else if (e.x <= X_CASA) {
         estado.status = 'derrota';
         evento(estado, 'derrota', { inimigo: e });
         return;
       }
+    }
+  }
+
+  // espinho teleguiado da Taboa: vai atrás do alvo; se o alvo sumir, procura outro
+  function moverEspinho(estado, pr, dt) {
+    pr.vida -= dt;
+    if (pr.vida <= 0) return true;
+    if (!pr.alvo || !alvoDeTiro(estado, pr.alvo)) pr.alvo = lendaMaisPerto(estado, pr.x, pr.y);
+    var a = pr.alvo;
+    if (!a) { pr.x += VEL_PROJETIL * dt; return pr.x > COLUNAS + 0.6; }
+    var ay = a.linha + (a.duas ? 0.5 : 0), dx = a.x - pr.x, dy = ay - pr.y;
+    var dist = Math.sqrt(dx * dx + dy * dy), passo = VEL_PROJETIL * dt;
+    pr.ang = Math.atan2(dy, dx);
+    if (dist <= Math.max(0.3, passo)) {
+      ferir(estado, a, pr.dano);
+      evento(estado, 'acerto', { inimigo: a, linha: a.linha, x: a.x, projetil: pr.tipo });
+      return true;
+    }
+    pr.x += dx / dist * passo;
+    pr.y += dy / dist * passo;
+    pr.linha = Math.round(pr.y);
+    return false;
+  }
+
+  // Cheia do Rio (fase 9): aviso 5 s antes, a água cobre as colunas 4–8 das linhas 1 e 4 por 30 s
+  function atualizarCheia(estado) {
+    var ch = estado.cheia;
+    if (!ch || estado.base == null) return;
+    var t = estado.tempo - estado.base;
+    if (!ch.alagado && ch.idx < ch.tempos.length) {
+      var hora = ch.tempos[ch.idx];
+      if (!ch.avisado && t >= hora - CHEIA_AVISO) { ch.avisado = true; evento(estado, 'avisoCheia', { fala: 'O rio tá subindo!' }); }
+      if (t >= hora) {
+        ch.alagado = true; ch.ate = estado.tempo + CHEIA_DURA; ch.mudou = estado.tempo;
+        for (var i = 0; i < estado.plantas.length; i++) {
+          var p = estado.plantas[i];
+          if (!PLANTAS[p.tipo].aquatica && !p.sobreVitoria && alagadaCasa(estado, p.linha, p.col)) p.boiando = true;
+        }
+        evento(estado, 'cheia', {});
+      }
+    } else if (ch.alagado && estado.tempo >= ch.ate) {
+      ch.alagado = false; ch.avisado = false; ch.idx++; ch.mudou = estado.tempo;
+      for (var j = 0; j < estado.plantas.length; j++) estado.plantas[j].boiando = false;
+      evento(estado, 'vazante', {});
+    }
+    // lenda da água fora da parte alagada volta pro rio
+    for (var k = 0; k < estado.inimigos.length; k++) {
+      var e = estado.inimigos[k];
+      if (!vivo(e) || ehRio(estado, e.linha) || INIMIGOS[e.tipo].onde !== 'rio' || e.homem) continue;
+      if (!ch.alagado || e.x < CHEIA_COLS[0]) { e.linha = rioVizinho(e.linha); if (e.estado === 'comendo') e.estado = 'andando'; }
     }
   }
 
@@ -2090,6 +2566,7 @@
     }
 
     atualizarOndas(estado);
+    atualizarCheia(estado);
     montarLinhas(estado);
 
     var i, n = estado.plantas.length;
@@ -2104,6 +2581,7 @@
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
+      if (pr.guiado) { if (moverEspinho(estado, pr, dt)) { estado.projeteis.splice(j, 1); estado.poolProjeteis.push(pr); } continue; }
       var dirP = pr.dir || 1;
       pr.x += VEL_PROJETIL * dt * dirP;
       var acertou = null, lista = pr.pegaPapao ? estado.inimigos : estado.porLinha[pr.linha];
@@ -2195,6 +2673,11 @@
         if (c2 && p.completo) {
           var n2 = Math.floor(Number(c2.liberadas));
           p.capitulos[2] = { liberadas: n2 >= 1 && n2 <= TOTAL_FASES ? n2 : 1, completo: c2.completo === true };
+          var c3 = d.capitulos[3];
+          if (c3 && p.capitulos[2].completo) {
+            var n3 = Math.floor(Number(c3.liberadas));
+            p.capitulos[3] = { liberadas: n3 >= 1 && n3 <= TOTAL_FASES ? n3 : 1, completo: c3.completo === true };
+          }
         }
       }
     } catch (e) { /* sem localStorage ou dado corrompido: segue o padrão */ }
@@ -2214,6 +2697,7 @@
   function copiarProgresso(p) {
     var caps = { 1: { liberadas: p.liberadas, completo: !!p.completo } };
     if (p.capitulos && p.capitulos[2]) caps[2] = { liberadas: p.capitulos[2].liberadas, completo: !!p.capitulos[2].completo };
+    if (p.capitulos && p.capitulos[3]) caps[3] = { liberadas: p.capitulos[3].liberadas, completo: !!p.capitulos[3].completo };
     return {
       v: VERSAO_PROGRESSO,
       capitulos: caps,
@@ -2227,16 +2711,18 @@
     var c = CAPITULOS[id - 1];
     if (!c || c.bloqueado) return false;
     if (id === 2) return !!progresso && !!progresso.completo;
+    if (id === 3) return !!progresso && !!progresso.capitulos && !!progresso.capitulos[2] && !!progresso.capitulos[2].completo;
     return true;
   }
 
   function registrarVitoria(progresso, numeroFase, cap) {
     var r = copiarProgresso(progresso);
-    if (cap === 2) {
-      var c2 = r.capitulos[2] || { liberadas: 1, completo: false };
-      if (numeroFase < FASES2.length) c2.liberadas = Math.max(c2.liberadas, numeroFase + 1);
-      else c2.completo = true;
-      r.capitulos[2] = c2;
+    if (cap === 2 || cap === 3) {
+      var cx = r.capitulos[cap] || { liberadas: 1, completo: false };
+      if (numeroFase < listaFases(cap).length) cx.liberadas = Math.max(cx.liberadas, numeroFase + 1);
+      else cx.completo = true;
+      r.capitulos[cap] = cx;
+      if (cap === 2 && cx.completo && !r.capitulos[3]) r.capitulos[3] = { liberadas: 1, completo: false };
       return r;
     }
     if (numeroFase < FASES.length) r.liberadas = Math.max(r.liberadas, numeroFase + 1);
@@ -2281,6 +2767,11 @@
     validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico,
     avisoSemExplosiva: avisoSemExplosiva, MAX_SEMENTES: MAX_SEMENTES, MAX_SEMENTES_PREMIO: MAX_SEMENTES_PREMIO,
     capituloLiberado: capituloLiberado,
+    ORDEM_RIO: ORDEM_RIO, ORDEM_LENDAS3: ORDEM_LENDAS3, FASES3: FASES3, AJUSTE3: AJUSTE3, MAX_SEMENTES_RIO: MAX_SEMENTES_RIO,
+    ehRio: ehRio, alagadaCasa: alagadaCasa, capimEm: capimEm, capimNaturalEm: capimNaturalEm, escondida: escondida,
+    vitoriaEm: vitoriaEm, linhasDaLenda: linhasDaLenda, abanarLeque: abanarLeque, atualizarCheia: atualizarCheia,
+    CAPIM_VOLTA: CAPIM_VOLTA, CHEIA_COLS: CHEIA_COLS, CHEIA_LINHAS: CHEIA_LINHAS, CHEIA_DURA: CHEIA_DURA, CHEIA_AVISO: CHEIA_AVISO,
+    BARBA_ADULTO: BARBA_ADULTO, BARBA_VELHO: BARBA_VELHO, BOTO_SALTA: BOTO_SALTA, CUIA_CICLO: CUIA_CICLO, CUIA_MERGULHO: CUIA_MERGULHO,
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao, copiarProgresso: copiarProgresso,
@@ -2526,6 +3017,66 @@
       'Minha vó dizia: planta bem regada não tem medo de assombração. Ela também dizia que cuscuz cura tudo.',
       'Se aparecer disco voador, não se assusta não: deve ser só o ET vindo buscar mais muda de Ipê.'
     ]
+  };
+  // Capítulo 3: Beira do Rio (falas novas; as de cima não mudam)
+  FALAS.rio = {
+    inicio: [
+      { texto: 'Ô vizinho, mudei pra beira do rio! Aqui tem peixe, tem sol e tem lenda saindo da água! Planta essa Vitória-régia que ela segura qualquer planta no rio!', mostrar: 'vitoria' }
+    ],
+    1: [
+      { texto: 'Lá vem o Caboclo-d\'Água! Os barqueiros do São Francisco pintam carranca na canoa só pra espantar ele. Eu pintei minha cara e ele nem ligou.' },
+      { texto: 'Planta de terra no rio só em cima da Vitória-régia, viu? E de dia as plantas da noite vão nanar... menos o Jambu, que é elétrico demais pra dormir!' }
+    ],
+    2: [
+      { texto: 'O Cabeça de Cuia é lá de Teresina! Brigou com a mãe e ficou com a cabeça desse tamanho. Respeita tua mãe, vizinho!' },
+      { texto: 'Quando ele mergulha, tiro não pega. Mas a Taboa solta espinho que vai atrás de qualquer lenda, em qualquer caminho!', mostrar: 'taboa' }
+    ],
+    3: [
+      { texto: 'Ouviu essa cantoria? É a Iara! Não olha pra ela não, vizinho... nem as plantas!' }
+    ],
+    4: [
+      { texto: 'Esse capim tá alto demais! Tem coisa se mexendo lá dentro e não é minha cabra!' },
+      { texto: 'Planta a Cana-Facão perto do capim que ela roça tudo em volta. E fica de olho no Boto: ele vira moço bonito e pula pra margem!', mostrar: 'canaFacao' }
+    ],
+    5: [
+      { texto: 'Sentiu o chão tremer? É o Minhocão andando por baixo da terra! Tiro não chega lá embaixo, vizinho.' },
+      { texto: 'Planta a Mandioca que as raízes dela agarram o Minhocão e puxam ele pra fora. Mandioca resolve tudo: farinha, tapioca e Minhocão!', mostrar: 'mandioca' }
+    ],
+    6: [
+      { texto: 'O Barba Ruiva começa criança, vira homem e termina velho... igual eu esperando o cuscuz ficar pronto!' }
+    ],
+    7: [
+      { texto: 'A Cobra Norato passa no rio dando rabada nas plantas dos caminhos do lado! Ela era um moço encantado, mas de moço não sobrou nada.' }
+    ],
+    8: [
+      { texto: 'Esse é o Ipupiara, o homem-peixe! Ele engole a Vitória-régia inteira, com planta e tudo. Bota um Aguapé no caminho dele!', mostrar: 'aguape' }
+    ],
+    9: [
+      { texto: 'O RIO TÁ SUBINDO! Levanta as plantas que a água vem aí!' },
+      { texto: 'Na cheia, planta de terra na margem alagada fica boiando e para de trabalhar. Quando a água baixa, volta tudo ao normal!' }
+    ],
+    10: [
+      { texto: 'Olha o tamanho dessa cobra! É a Boiúna, a mãe da Cobra Norato! E ela tá brava porque a gente bateu no filho dela!' },
+      { texto: 'Ela engole Vitória-régia, chama Caboclo e levanta onda no rio. Aguenta firme que ela chega depois da primeira turma!' }
+    ],
+    chefe: [
+      { texto: 'OLHA ELA AÍ! A Boiúna tomou o rio inteiro! Os olhos dela parecem farol de barco!' }
+    ],
+    cheia: 'O rio tá subindo!',
+    vitoria: [
+      { texto: 'A BOIÚNA VOLTOU PRO FUNDO DO RIO! A beira do rio tá salva! Vou comemorar com um peixe assado... e um cuscuz, claro.' }
+    ],
+    pitacos: {
+      caboclo: ['O Caboclo-d\'Água é baixinho e peludo. Parece meu cunhado saindo da piscina!'],
+      cabecaCuia: ['Dizem que o Cabeça de Cuia precisa comer sete moças chamadas Maria pra virar gente de novo. Minha tia Maria já se mudou!'],
+      iara: ['A Iara canta lá no rio e quem escuta pula na água. Tampa o ouvido das plantas, vizinho!'],
+      boto: ['Moço de chapéu na festa? Pode ser o Boto! Tira o chapéu dele que ele volta correndo pro rio.'],
+      minhocao: ['Ó a trilha de terra se mexendo! O Minhocão tá passando por baixo. Bota Mandioca!'],
+      barbaRuiva: ['O Barba Ruiva tá crescendo! Criança corre, velho morde forte. Acaba com ele enquanto é pequeno!'],
+      cobraNorato: ['Cobra Norato! Dizem que ele virava gente de noite pra ir dançar. Hoje ele veio foi bagunçar!'],
+      ipupiara: ['O Ipupiara apareceu lá em 1564 e assustou até os portugueses. Imagina eu!'],
+      boiuna: ['A Boiúna é tão grande que os pescadores acham que é um navio de luz. É não, é cobra!']
+    }
   };
   raiz.Falas = FALAS;
   if (typeof module !== 'undefined' && module.exports) module.exports = FALAS;
