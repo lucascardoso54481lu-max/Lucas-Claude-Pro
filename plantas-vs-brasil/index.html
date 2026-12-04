@@ -58,7 +58,7 @@
   var X_CASA = -0.9; // lenda que passa daqui sem carrinho invadiu a casa
   var INTERVALO_SOL_CEU = 10;
   var VALOR_SOL = 50;
-  var VIDA_SOL = 12; // segundos que um solzinho fica no chão
+  var VIDA_SOL = 10; // segundos que um solzinho fica no chão (pisca nos últimos 2)
   var PRIMEIRA_LENDA = 12; // segundos até a primeira lenda chegar
   var RESPIRO_ONDA1 = 2; // segundos entre uma lenda e a próxima na onda 1
   var CHAVE_PROGRESSO = 'plantas-vs-brasil:progresso';
@@ -117,7 +117,49 @@
       descricao: 'Uso único: arde o caminho inteiro de ponta a ponta. Quem já comeu uma malagueta escondida no acarajé entende.'
     }
   };
+  // ---- plantas noturnas (Capítulo 2) ----
+  PLANTAS.jabuticaba = {
+    nome: 'Jabuticabinha', custo: 0, vida: 200, recarga: 7.5, noite: true,
+    intervalo: 1.5, dano: 20, alcance: 3, atira: true,
+    descricao: 'Atira jabuticaba de pertinho, só em quem chegar a 3 casas. Não cobra nada: trabalha de graça, igual o SamuLouco.'
+  };
+  PLANTAS.damaDaNoite = {
+    nome: 'Dama-da-Noite', custo: 25, vida: 300, recarga: 7.5, noite: true,
+    primeiro: 7, intervalo: 24, valor: 25, valorAberta: 50, desabrocha: 60,
+    descricao: 'Flor que só abre de noite e perfuma a rua inteira. Faz solzinho pequeno (25); depois de 1 minuto desabrocha e faz solzinho de 50.'
+  };
+  PLANTAS.arruda = {
+    nome: 'Arruda', custo: 75, vida: 300, recarga: 7.5, noite: true,
+    intervalo: 1.5, dano: 20, alcance: 4,
+    descricao: 'Planta de benzedeira: solta uma baforada perfumada que atravessa todas as lendas das 4 casas à frente. Pega até o Bicho-Papão que vem por trás.'
+  };
+  PLANTAS.gameleira = {
+    nome: 'Gameleira-Broto', custo: 75, vida: 9999, semVida: true, recarga: 7.5, noite: true,
+    abraco: 4, soNoToco: true,
+    descricao: 'Só cresce em cima de toco seco. Como a gameleira de verdade, abraça a outra árvore com as raízes: em 4 s o toco some e a casa fica livre.'
+  };
+  PLANTAS.guarana = {
+    nome: 'Guaraná Hipnótico', custo: 75, vida: 100, recarga: 30, noite: true,
+    descricao: 'O fruto parece um olho, como na lenda do guaraná. Quem morder fica ligadão: vira para o outro lado e briga com as outras lendas. Não funciona em chefão.'
+  };
+  PLANTAS.dormideira = {
+    nome: 'Dormideira', custo: 25, vida: 200, recarga: 7.5, noite: true,
+    intervalo: 1.5, dano: 20, atira: true, fecha: 2,
+    descricao: 'Atira de longe e é baratinha. Quando uma lenda chega a 2 casas, fecha as folhas (como a de verdade quando a gente encosta) e para de atirar.'
+  };
+  PLANTAS.jambu = {
+    nome: 'Jambu', custo: 125, vida: 9999, semVida: true, recarga: 50, noite: true,
+    pavio: 1, paralisa: 4, lentoDepois: 6, usoUnico: true,
+    descricao: 'Uso único: dá aquele tremor de jambu na boca de todo mundo. Todas as lendas da tela ficam paralisadas por 4 s e lentas por mais 6.'
+  };
+  PLANTAS.pequi = {
+    nome: 'Pequi Espinhento', custo: 100, vida: 2500, recarga: 30, noite: true,
+    espinho: 20,
+    descricao: 'Muralha cheia de espinho, igual o caroço do pequi. Quem morde leva 20 de dano por mordida. Goiano sabe: pequi não se morde!'
+  };
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
+  var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'arruda', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
+  var TODAS_PLANTAS = ORDEM_PLANTAS.concat(ORDEM_NOITE);
   var EXPLOSIVAS = ['jaca', 'inhame', 'pimenta'];
 
   /* ================= LENDAS =================
@@ -148,15 +190,25 @@
       descricao: 'Bicho-papão das histórias da Bahia, de origem africana, com uma bocarra nas costas. Vira de costas e engole planta inteira. Só ele amassa Mandacaru.' },
     saciRedemoinho: { nome: 'Saci do Redemoinho', vida: 4500, vel: VEL_NORMAL * 0.3, chefe: true, capitulo: 1,
       descricao: 'Dizem que todo redemoinho de poeira tem um Saci dentro. Este é o maior de todos: pula de caminho, troca as plantas de lugar e chama a molecada.' },
-    // ---- próximos capítulos (não aparecem no Capítulo 1) ----
-    mula: { nome: 'Mula sem Cabeça', vida: 800, vel: VEL_NORMAL * 0.7, capitulo: 2,
-      descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. Pesadíssima e teimosa.' },
+    // ---- Capítulo 2: Jardim de Noite ----
+    corpoSeco: { nome: 'Corpo-Seco', vida: 200, vel: VEL_NORMAL, capitulo: 2,
+      descricao: 'Diz a lenda que foi um homem tão ruim que nem a terra quis ficar com ele: secou e virou um tronco retorcido. De noite ele sai dos tocos secos.' },
+    mula: { nome: 'Mula sem Cabeça', vida: 700, vel: VEL_NORMAL * 0.8, capitulo: 2,
+      descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. A primeira planta leva um coice.' },
+    bichoPapao: { nome: 'Bicho-Papão', vida: 250, vel: VEL_NORMAL, capitulo: 2, imuneTiro: true,
+      descricao: 'Mora debaixo da cama. Aqui ele sai pertinho da casa e anda para a direita, pegando as plantas por trás. Tiro não alcança: só Arruda e explosão.' },
+    pisadeira: { nome: 'Pisadeira', vida: 300, vel: VEL_NORMAL, capitulo: 2,
+      descricao: 'Velha magra de unhas compridas que pisa no peito de quem dorme de barriga cheia. Pula nas plantas e elas pegam no sono. Não morde ninguém.' },
+    cabraCabriola: { nome: 'Cabra-Cabriola', vida: 450, vel: VEL_NORMAL, capitulo: 2,
+      descricao: 'Cabra monstruosa das histórias de assombração do Nordeste, que solta fogo pelas ventas. O fogo pega duas plantas de uma vez.' },
+    labatut: { nome: 'Labatut', vida: 3000, vel: VEL_NORMAL * 0.4, capitulo: 2,
+      descricao: 'Gigante do sertão do Ceará, com dentes de javali e um olho só no meio da testa. Cada pisão dele derruba uma planta na hora.' },
     boitata: { nome: 'Boitatá', vida: 300, vel: VEL_NORMAL * 1.5, capitulo: 2,
       descricao: 'Cobra de fogo que protege a mata contra quem põe fogo nela. Nome tupi: mboi (cobra) + tatá (fogo). A planta mordida fica queimando um tempão.' },
     lobisomem: { nome: 'Lobisomem', vida: 400, vel: VEL_NORMAL, capitulo: 2,
       descricao: 'Diz a lenda que o sétimo filho homem vira lobo em noite de lua cheia. Apanhando muito ele uiva, vira lobo de vez e sai correndo.' },
-    cuca: { nome: 'Cuca', vida: 6000, vel: VEL_NORMAL * 0.4, chefe: true, capitulo: 2,
-      descricao: 'A bruxa-jacaré das cantigas de ninar ("dorme neném que a Cuca vem pegar"). Faz poção que dá sono e chama a turma toda.' },
+    cuca: { nome: 'Cuca', vida: 5000, vel: VEL_NORMAL * 0.4, chefe: true, capitulo: 2,
+      descricao: 'A bruxa-jacaré das cantigas de ninar ("dorme neném que a Cuca vem pegar"). Joga poção de sono, chama os Corpos-Secos e canta para o jardim cochilar.' },
     iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL, capitulo: 3,
       descricao: 'A mãe-d\'água dos rios: metade moça, metade peixe. Seu canto encanta quem escuta. Aqui as plantas perto dela esquecem até de atirar.' },
     mapinguari: { nome: 'Mapinguari', vida: 1500, vel: VEL_NORMAL * 0.5, capitulo: 4,
@@ -164,7 +216,8 @@
   };
   var ORDEM_LENDAS = ['curupira', 'saci', 'portaBandeira', 'bebado', 'chibamba', 'papangu', 'romaozinho',
     'homemDoSaco', 'et', 'boiBumba', 'quibungo', 'saciRedemoinho'];
-  var LENDAS_FUTURAS = ['mula', 'boitata', 'lobisomem', 'cuca', 'iara', 'mapinguari'];
+  var ORDEM_LENDAS2 = ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola', 'labatut', 'cuca'];
+  var LENDAS_FUTURAS = ['iara', 'mapinguari'];
 
   var DANO_MORDIDA = 100; // por segundo
   var INTERVALO_BEBADO = 4;
@@ -186,6 +239,13 @@
   var BOI_CAIDO = 3;
   var QUIBUNGO_VIRA = 2, QUIBUNGO_MASTIGA = 4, QUIBUNGO_MORDIDA = 400, QUIBUNGO_INTERVALO = 2;
   var CHEFE_PULO = 18, CHEFE_REDEMOINHO = 14, CHEFE_CHAMADO = 15, CHEFE_FURIOSO = 10;
+  // novas do Capítulo 2
+  var COICE_MULA = 200;
+  var PAPAO_SOMBRA = 2;
+  var PISA_INTERVALO = 5, PISA_SONO = 6, PISA_DURACAO = 0.6;
+  var LABATUT_INTERVALO = 3, LABATUT_GOLPE_FORTE = 1000;
+  var CUCA_CANTIGA = 25, CUCA_COCHILO = 3;
+  var MORDIDA_SEG = 1; // uma "mordida" a cada segundo comendo
 
   /* ================= FASES (só dados) ================= */
   function rngFixo(semente) {
@@ -201,7 +261,8 @@
   var PESOS = {
     curupira: 4, saci: 2, portaBandeira: 0.8, bebado: 2, chibamba: 2, papangu: 1.6, romaozinho: 1.4,
     homemDoSaco: 1.2, et: 1.2, boiBumba: 1, quibungo: 0.6,
-    mula: 1, boitata: 2, iara: 1.5, lobisomem: 1.5, mapinguari: 0.7
+    mula: 1, boitata: 2, iara: 1.5, lobisomem: 1.5, mapinguari: 0.7,
+    corpoSeco: 4, bichoPapao: 1.2, pisadeira: 1.4, cabraCabriola: 1.2, labatut: 0.5
   };
 
   /*
@@ -237,7 +298,8 @@
     var onda1 = [];
     var nNovas = Math.min(novas.length, cfg.onda1 - 1);
     var basicas = cfg.onda1 - nNovas;
-    for (var b = 0; b < basicas; b++) onda1.push(pegar(cfg.todas && b > 0 ? sortear() : 'curupira'));
+    var basica = cfg.basica || 'curupira';
+    for (var b = 0; b < basicas; b++) onda1.push(pegar(cfg.todas && b > 0 ? sortear() : basica));
     for (var nv = 0; nv < nNovas; nv++) onda1.push(pegar(novas[nv]));
 
     var nGrandes = 0, k;
@@ -332,41 +394,91 @@
   ];
   var CAMINHOS = { 1: [false, false, true, false, false], 3: [false, true, true, true, false], 5: [true, true, true, true, true] };
 
+  // Capítulo 2: os 5 caminhos desde a fase 1, sem sol do céu e com tocos secos a partir da fase 3
+  var POOL_CAP2 = ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola', 'labatut'];
+  var AJUSTE2 = {
+    1: { total: 10, gap: [9, 6], vida: 1 },
+    2: { total: 14, gap: [9, 5.5], vida: 1 },
+    3: { total: 18, gap: [9, 5], vida: 1 },
+    4: { total: 20, gap: [9, 4.5], vida: 1 },
+    5: { total: 22, gap: [9, 4.5], vida: 1 },
+    6: { total: 24, gap: [9, 4.2], vida: 1 },
+    7: { total: 26, gap: [9, 4.2], vida: 1 },
+    8: { total: 28, gap: [9, 4], vida: 1 },
+    9: { total: 32, gap: [9, 4], vida: 1 },
+    10: { total: 35, gap: [9, 4], vida: 1 }
+  };
+  var DEF_FASES2 = [
+    { cap: 2, numero: 1, nome: 'Boa Noite, Vizinho', novas: ['corpoSeco'], entregues: ['jabuticaba'], premio: 'damaDaNoite',
+      pool: ['corpoSeco'], grandes: [3], onda1: 3 },
+    { cap: 2, numero: 2, nome: 'Quinta pra Sexta', novas: ['mula'], entregues: [], premio: 'arruda',
+      pool: ['corpoSeco', 'mula'], grandes: [4], onda1: 3, limites: { mula: 4 } },
+    { cap: 2, numero: 3, nome: 'Debaixo da Cama', novas: ['bichoPapao'], entregues: ['gameleira'], premio: 'guarana', tocos: [3, 4],
+      pool: ['corpoSeco', 'mula', 'bichoPapao'], grandes: [5], onda1: 3, limites: { bichoPapao: 4, mula: 4 } },
+    { cap: 2, numero: 4, nome: 'Fogo na Mata', novas: ['boitata'], entregues: [], premio: 'dormideira', tocos: [3, 5],
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata'], grandes: [6], onda1: 4, limites: { bichoPapao: 4 } },
+    { cap: 2, numero: 5, nome: 'Barriga Cheia', novas: ['pisadeira'], entregues: [], premio: 'jambu', tocos: [4, 5],
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira'], grandes: [7], onda1: 4, limites: { bichoPapao: 4, pisadeira: 5 } },
+    { cap: 2, numero: 6, nome: 'Lua Cheia', novas: ['lobisomem'], entregues: [], premio: 'espaco2', tocos: [4, 6],
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem'], grandes: [7], onda1: 4, limites: { bichoPapao: 4 } },
+    { cap: 2, numero: 7, nome: 'Fogo pelas Ventas', novas: ['cabraCabriola'], entregues: [], premio: 'pequi', tocos: [4, 6],
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola'], grandes: [8], onda1: 4, limites: { bichoPapao: 4, cabraCabriola: 5 } },
+    { cap: 2, numero: 8, nome: 'O Gigante do Sertão', novas: ['labatut'], entregues: [], premio: 'prataNoite', tocos: [4, 6],
+      pool: POOL_CAP2, grandes: [6, 8], onda1: 4, limites: { labatut: 3, bichoPapao: 4 } },
+    { cap: 2, numero: 9, nome: 'Meia-Noite', novas: [], entregues: [], premio: 'placaCuca', tocos: [5, 6],
+      pool: POOL_CAP2, grandes: [10, 12], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 5 } },
+    { cap: 2, numero: 10, nome: 'Dorme, Neném', novas: ['cuca'], entregues: [], premio: 'trofeuNoite', chefe: 'cuca', tocos: [5, 6],
+      pool: POOL_CAP2, grandes: [8, 10], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 5 } }
+  ];
+
   function montarFase(d) {
-    var aj = AJUSTE[d.numero];
+    var cap = d.cap || 1;
+    var aj = (cap === 2 ? AJUSTE2 : AJUSTE)[d.numero];
     // aj.grandes aumenta as ondas grandes sem tirar lendas dos grupos normais
     var grandes = d.grandes.map(function (g) { return Math.round(g * (aj.grandes || 1)); });
     var extra = 0;
     for (var i = 0; i < grandes.length; i++) extra += grandes[i] - d.grandes[i];
     var o = montarOndas({
       total: aj.total + extra, onda1: d.onda1, pool: d.pool, novas: d.novas, gap: aj.gap, grandes: grandes,
-      porta: d.porta, todas: d.todas, limites: d.limites, chefe: d.chefe, semente: d.numero * 7 + 3
+      porta: d.porta, todas: d.todas, limites: d.limites, chefe: d.chefe, semente: d.numero * 7 + 3 + (cap - 1) * 1000,
+      basica: cap === 2 ? 'corpoSeco' : 'curupira'
     });
     return {
-      numero: d.numero, nome: d.nome, linhas: CAMINHOS[d.caminhos].slice(), solInicial: d.numero === 1 ? 150 : 50,
-      sementes: d.numero <= 3 ? null : null, entregues: d.entregues, premio: d.premio, novas: d.novas,
+      capitulo: cap, numero: d.numero, nome: d.nome,
+      linhas: cap === 2 ? CAMINHOS[5].slice() : CAMINHOS[d.caminhos].slice(),
+      solInicial: cap === 1 && d.numero === 1 ? 150 : 50,
+      entregues: d.entregues, premio: d.premio, novas: d.novas,
       chefe: d.chefe || null, intervaloSol: d.intervaloSol || INTERVALO_SOL_CEU, vidaMult: aj.vida,
+      semSolDoCeu: cap === 2, tocos: d.tocos || null, noite: cap === 2,
       onda1: o.onda1, ondas: o.ondas
     };
   }
   var FASES = DEF_FASES.map(montarFase);
-  // refaz as fases depois de mexer em AJUSTE (usado pelo robô de equilíbrio)
+  var FASES2 = DEF_FASES2.map(montarFase);
+  // refaz as fases depois de mexer em AJUSTE/AJUSTE2 (usado pelo robô de equilíbrio)
   function recalcularFases() {
     for (var i = 0; i < DEF_FASES.length; i++) FASES[i] = montarFase(DEF_FASES[i]);
+    for (var j = 0; j < DEF_FASES2.length; j++) FASES2[j] = montarFase(DEF_FASES2[j]);
   }
+  function listaFases(cap) { return cap === 2 ? FASES2 : FASES; }
+  function faseDe(numero, cap) { return listaFases(cap || 1)[numero - 1] || null; }
 
   var PREMIOS = {
     espaco: { nome: '+1 Espaço de Semente', descricao: 'Agora cabem 7 plantas no time! O SamuLouco achou mais um bolso na bermuda.' },
     prata: { nome: 'Troféu de Prata', descricao: 'Prata da casa! Você segurou até o Quibungo, aquele da boca nas costas.' },
     placa: { nome: 'Placa "Cuidado com o Saci"', descricao: 'Pendure no portão. Não adianta muito, porque o Saci não sabe ler, mas fica bonito.' },
-    trofeu: { nome: 'Troféu de Ouro do Capítulo 1', descricao: 'Você salvou o Jardim de Dia, até do Saci do Redemoinho! O Modo Arraial foi liberado: ondas sem fim na quermesse.' }
+    trofeu: { nome: 'Troféu de Ouro do Capítulo 1', descricao: 'Você salvou o Jardim de Dia, até do Saci do Redemoinho! O Modo Arraial e o Jardim de Noite foram liberados.' },
+    espaco2: { nome: '+1 Espaço de Semente', descricao: 'Agora cabem 8 plantas no time! O SamuLouco costurou mais um bolso no pijama.' },
+    prataNoite: { nome: 'Troféu de Prata da Noite', descricao: 'Prata ao luar! Você aguentou até o Labatut, aquele gigante de um olho só.' },
+    placaCuca: { nome: 'Placa "Cuidado com a Cuca"', descricao: 'Pendure na janela do quarto. Ela não lê, mas pelo menos você avisou.' },
+    trofeuNoite: { nome: 'Troféu de Ouro do Capítulo 2', descricao: 'Você venceu a Cuca e salvou o Jardim de Noite! O Capítulo 3, Beira do Rio, vem aí.' }
   };
 
   /* ================= CAPÍTULOS ================= */
   var CAPITULOS = [
     { id: 1, nome: 'Jardim de Dia', cenario: 'dia', bloqueado: false, regras: {}, fases: FASES },
-    { id: 2, nome: 'Jardim de Noite', cenario: 'noite', bloqueado: true, regras: { semSolDoCeu: true },
-      fases: [], planejadas: ['Corpo-Seco', 'Mula sem Cabeça', 'Bicho-Papão', 'Boitatá', 'Pisadeira', 'Lobisomem', 'Cabra-Cabriola', 'Labatut', 'Meia-noite: todas juntas', 'Cuca (chefona)'] },
+    // o Capítulo 2 abre ao vencer a fase 10 do Capítulo 1 (veja capituloLiberado)
+    { id: 2, nome: 'Jardim de Noite', cenario: 'noite', bloqueado: false, precisa: 1, regras: { semSolDoCeu: true, tocos: true }, fases: FASES2 },
     { id: 3, nome: 'Beira do Rio', cenario: 'rio', bloqueado: true, regras: { caminhosDeAgua: [1, 2, 3] },
       fases: [], planejadas: ['Caboclo-d\'Água', 'Cabeça de Cuia', 'Iara', 'Boto', 'Minhocão', 'Barba Ruiva', 'Alamoa', 'Ipupiara', 'Cheia do rio: todas juntas', 'Boiúna (chefona)'] },
     { id: 4, nome: 'Floresta Amazônica', cenario: 'floresta', bloqueado: true, regras: { neblina: true },
@@ -396,13 +508,35 @@
     return n;
   }
 
-  function lendasDaFase(numero) {
-    var f = FASES[numero - 1], vistos = {};
+  function lendasDaFase(numero, cap) {
+    var f = faseDe(numero, cap), vistos = {};
     var todas = (f.onda1 || []).slice();
     for (var i = 0; i < f.ondas.length; i++) todas = todas.concat(f.ondas[i].inimigos);
     for (var j = 0; j < todas.length; j++) vistos[todas[j]] = true;
     if (vistos.saciRedemoinho) vistos.saci = true; // o chefão chama Sacis
-    return ORDEM_LENDAS.filter(function (x) { return vistos[x]; });
+    if (vistos.cuca || f.tocos) vistos.corpoSeco = true; // a Cuca chama e os tocos soltam Corpos-Secos
+    return (f.capitulo === 2 ? ORDEM_LENDAS2 : ORDEM_LENDAS).filter(function (x) { return vistos[x]; });
+  }
+  // Lendas paradas na rua durante a abertura: uma de cada tipo da fase (até 8),
+  // completando com repetidas das mais comuns. Elas não entram na partida.
+  function lendasDaRua(numero, cap) {
+    var tipos = lendasDaFase(numero, cap);
+    var f = faseDe(numero, cap);
+    if (tipos.length > 8) {
+      // prioridade: chefe, lendas novas, depois as outras
+      var prio = tipos.filter(function (t) { return t === f.chefe; })
+        .concat(tipos.filter(function (t) { return t !== f.chefe && f.novas.indexOf(t) >= 0; }))
+        .concat(tipos.filter(function (t) { return t !== f.chefe && f.novas.indexOf(t) < 0; }));
+      tipos = prio.slice(0, 8);
+    }
+    var r = tipos.slice();
+    var conta = {};
+    var todas = (f.onda1 || []).slice();
+    for (var i = 0; i < f.ondas.length; i++) todas = todas.concat(f.ondas[i].inimigos);
+    for (var j = 0; j < todas.length; j++) conta[todas[j]] = (conta[todas[j]] || 0) + 1;
+    var comuns = tipos.filter(function (t) { return !INIMIGOS[t].chefe; }).sort(function (a, b) { return (conta[b] || 0) - (conta[a] || 0); });
+    for (var k = 0; r.length < 8 && comuns.length && k < 8; k++) r.push(comuns[k % comuns.length]);
+    return r;
   }
 
   function linhasAtivasLista(estado) {
@@ -414,10 +548,21 @@
   /* ---------- sementes liberadas e escolha ---------- */
   var MAX_SEMENTES = 6; // tamanho do time no começo
   var MAX_SEMENTES_PREMIO = 7; // depois do prêmio da fase 7 e no Modo Arraial
-  var FASE_ESCOLHA = 4; // a escolha de sementes começa na fase 4
+  var MAX_SEMENTES_NOITE = 8; // depois do prêmio da fase 6 do Capítulo 2
+  var FASE_ESCOLHA = 4; // a escolha de sementes começa na fase 4 (no Capítulo 2, em todas)
 
   // plantas que o jogador tem ao começar a fase n pela primeira vez
-  function plantasNaFase(n) {
+  function plantasNaFase(n, cap) {
+    if (cap === 2) {
+      // no Capítulo 2 ele já tem todas as do dia, mais as noturnas ganhas até aqui
+      var rn = ORDEM_PLANTAS.slice();
+      for (var k = 0; k < FASES2.length && k < n; k++) {
+        var f2 = FASES2[k];
+        for (var q = 0; q < f2.entregues.length; q++) if (rn.indexOf(f2.entregues[q]) < 0) rn.push(f2.entregues[q]);
+        if (k < n - 1 && PLANTAS[f2.premio] && rn.indexOf(f2.premio) < 0) rn.push(f2.premio);
+      }
+      return TODAS_PLANTAS.filter(function (x) { return rn.indexOf(x) >= 0; });
+    }
     var r = ['acai'];
     for (var i = 0; i < FASES.length && i < n; i++) {
       var f = FASES[i];
@@ -427,37 +572,58 @@
     return ORDEM_PLANTAS.filter(function (p) { return r.indexOf(p) >= 0; });
   }
 
-  function plantasDisponiveis(progresso) {
-    if (progresso.completo) return ORDEM_PLANTAS.slice();
-    return plantasNaFase(Math.min(TOTAL_FASES, progresso.liberadas));
+  // progresso de um capítulo ({ liberadas, completo })
+  function progCap(progresso, cap) {
+    if (!progresso) return { liberadas: 1, completo: false };
+    if (cap === 2) return (progresso.capitulos && progresso.capitulos[2]) || { liberadas: 1, completo: false };
+    return { liberadas: progresso.liberadas, completo: !!progresso.completo };
+  }
+  function plantasDisponiveis(progresso, cap) {
+    var pc = progCap(progresso, cap || 1);
+    if (cap === 2) return pc.completo ? TODAS_PLANTAS.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 2);
+    if (pc.completo) return ORDEM_PLANTAS.slice();
+    return plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas));
   }
 
   function ganhouEspaco(progresso) {
     return !!progresso && (progresso.completo || progresso.liberadas > 7);
   }
-  function limiteSementes(progresso, modo) {
+  function ganhouEspacoNoite(progresso) {
+    var pc = progCap(progresso, 2);
+    return pc.completo || pc.liberadas > 6;
+  }
+  function limiteSementes(progresso, modo, cap) {
     if (modo === 'arraial') return MAX_SEMENTES_PREMIO;
+    if (cap === 2) return ganhouEspacoNoite(progresso) ? MAX_SEMENTES_NOITE : MAX_SEMENTES_PREMIO;
     return ganhouEspaco(progresso) ? MAX_SEMENTES_PREMIO : MAX_SEMENTES;
   }
 
-  // A escolha de sementes aparece a partir da fase 4 (e no Arraial). Antes disso
-  // a fase começa direto com as plantas que o jogador tem.
-  function temEscolha(numero, progresso) {
-    if (numero === 'arraial') return true;
+  // A escolha de sementes aparece a partir da fase 4 (no Capítulo 2 e no Arraial, sempre).
+  // Antes disso a fase começa direto com as plantas que o jogador tem.
+  function temEscolha(numero, progresso, cap) {
+    if (numero === 'arraial' || cap === 2) return true;
     return numero >= FASE_ESCOLHA && numero <= TOTAL_FASES;
   }
   // time usado quando não há escolha
-  function timeAutomatico(numero, progresso) {
+  function timeAutomatico(numero, progresso, cap) {
     if (numero === 'arraial') return ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO);
+    var prog = progresso || progressoPadrao();
+    if (cap === 2) {
+      // padrão da noite: as noturnas primeiro, depois as do dia
+      var disp = plantasNaFase(numero, 2);
+      var noite = disp.filter(function (x) { return PLANTAS[x].noite; });
+      var dia = disp.filter(function (x) { return !PLANTAS[x].noite; });
+      return noite.concat(dia).slice(0, limiteSementes(prog, 'fase', 2));
+    }
     if (numero < FASE_ESCOLHA) return plantasNaFase(numero);
-    return plantasDisponiveis(progresso || progressoPadrao()).slice(0, limiteSementes(progresso || progressoPadrao(), 'fase'));
+    return plantasDisponiveis(prog).slice(0, limiteSementes(prog, 'fase'));
   }
 
-  function validarEscolha(progresso, lista, modo) {
+  function validarEscolha(progresso, lista, modo, cap) {
     if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
-    var lim = limiteSementes(progresso, modo);
+    var lim = limiteSementes(progresso, modo, cap);
     if (lista.length > lim) return { ok: false, motivo: 'no máximo ' + lim + ' plantas' };
-    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(progresso);
+    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(progresso, cap);
     for (var i = 0; i < lista.length; i++) {
       if (disp.indexOf(lista[i]) < 0) return { ok: false, motivo: 'planta não liberada' };
       if (lista.indexOf(lista[i]) !== i) return { ok: false, motivo: 'planta repetida' };
@@ -466,9 +632,10 @@
   }
 
   // aviso suave da tela de escolha: fase com Quibungo ou chefão e nenhuma planta explosiva
-  function avisoSemExplosiva(numero, lista) {
-    var lendas = numero === 'arraial' ? ['quibungo'] : lendasDaFase(numero);
-    if (lendas.indexOf('quibungo') < 0 && lendas.indexOf('saciRedemoinho') < 0) return false;
+  function avisoSemExplosiva(numero, lista, cap) {
+    var lendas = numero === 'arraial' ? ['quibungo'] : lendasDaFase(numero, cap);
+    var grandes = ['quibungo', 'saciRedemoinho', 'labatut', 'cuca'];
+    if (!lendas.some(function (x) { return grandes.indexOf(x) >= 0; })) return false;
     for (var i = 0; i < lista.length; i++) if (EXPLOSIVAS.indexOf(lista[i]) >= 0) return false;
     return true;
   }
@@ -477,16 +644,19 @@
   function criarEstado(numeroFase, opcoes) {
     opcoes = opcoes || {};
     var arraial = numeroFase === 'arraial';
-    var fase = arraial ? null : FASES[numeroFase - 1];
+    var cap = arraial ? 1 : (opcoes.capitulo || 1);
+    var fase = arraial ? null : faseDe(numeroFase, cap);
     if (!arraial && !fase) throw new Error('Fase inexistente: ' + numeroFase);
     var linhas = (opcoes.linhas || (arraial ? [true, true, true, true, true] : fase.linhas)).slice();
-    var padrao = arraial ? ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO) : timeAutomatico(fase.numero, opcoes.progresso);
-    var sementes = (opcoes.sementes || padrao).slice(0, MAX_SEMENTES_PREMIO);
+    var padrao = arraial ? ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO) : timeAutomatico(fase.numero, opcoes.progresso, cap);
+    var sementes = (opcoes.sementes || padrao).slice(0, MAX_SEMENTES_NOITE);
     var estado = {
       fase: arraial ? 0 : fase.numero,
-      capitulo: 1,
+      capitulo: cap,
       modo: arraial ? 'arraial' : 'fase',
-      cenario: arraial ? 'arraial' : 'dia',
+      cenario: arraial ? 'arraial' : (cap === 2 ? 'noite' : 'dia'),
+      semSolDoCeu: !arraial && !!fase.semSolDoCeu,
+      tocos: [],
       linhas: linhas,
       sol: opcoes.sol != null ? opcoes.sol : (arraial ? 150 : fase.solInicial),
       sementes: sementes.slice(),
@@ -521,6 +691,9 @@
       arraial: arraial ? { onda: 1, inicio: 0, proxima: 0, tamanho: 0 } : null
     };
     if (opcoes.semOnda1) { estado.onda1.lista = []; }
+    if (estado.semSolDoCeu) estado.proximoSolCeu = Infinity;
+    if (opcoes.tocos) estado.tocos = opcoes.tocos.map(function (t) { return { linha: t.linha, col: t.col }; });
+    else if (fase && fase.tocos) espalharTocos(estado, fase.tocos);
     estado.total = contaNaoChefe(estado.onda1.lista);
     for (var o = 0; o < estado.ondas.length; o++) estado.total += contaNaoChefe(estado.ondas[o].inimigos);
     if (!estado.onda1.lista.length) { estado.onda1.fim = true; estado.base = 0; }
@@ -529,6 +702,20 @@
       if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto' });
     }
     return estado;
+  }
+
+  // tocos secos: de min a max, nas colunas 4–8, sem repetir casa
+  function espalharTocos(estado, faixa) {
+    var n = faixa[0] + Math.floor(aleatorio(estado) * (faixa[1] - faixa[0] + 1));
+    for (var tent = 0; estado.tocos.length < n && tent < 80; tent++) {
+      var l = Math.floor(aleatorio(estado) * LINHAS), c = 4 + Math.floor(aleatorio(estado) * 5);
+      if (!estado.linhas[l] || tocoEm(estado, l, c)) continue;
+      estado.tocos.push({ linha: l, col: c });
+    }
+  }
+  function tocoEm(estado, linha, col) {
+    for (var i = 0; i < estado.tocos.length; i++) if (estado.tocos[i].linha === linha && estado.tocos[i].col === col) return estado.tocos[i];
+    return null;
   }
 
   function evento(estado, tipo, dados) {
@@ -558,6 +745,9 @@
     }
     if (!estado.linhas[linha]) return { ok: false, motivo: 'caminho sem grama' };
     if (plantaEm(estado, linha, col)) return { ok: false, motivo: 'casa ocupada' };
+    var toco = tocoEm(estado, linha, col);
+    if (def.soNoToco && !toco) return { ok: false, motivo: 'só em toco seco' };
+    if (!def.soNoToco && toco) return { ok: false, motivo: 'toco seco' };
     if (estado.sol < def.custo) return { ok: false, motivo: 'solzinho insuficiente' };
     if ((estado.recargas[tipo] || 0) > 0) return { ok: false, motivo: 'semente recarregando' };
     return { ok: true, motivo: '' };
@@ -579,6 +769,11 @@
     if (tipo === 'jaca' || tipo === 'pimenta') p.timer = def.pavio;
     if (tipo === 'boldo') p.timer = def.intervalo;
     if (tipo === 'inhame') p.timer = def.arma;
+    if (tipo === 'damaDaNoite') p.timer = def.primeiro;
+    if (tipo === 'arruda') p.timer = 0.4;
+    if (tipo === 'gameleira') p.timer = def.abraco;
+    if (tipo === 'jambu') p.timer = def.pavio;
+    if (tipo === 'dormideira') p.fechada = false;
     estado.plantas.push(p);
     evento(estado, 'plantou', { planta: p });
     return p;
@@ -614,7 +809,7 @@
   /* ---------- vida das lendas ---------- */
   function vivo(i) { return i.estado !== 'morrendo' && i.estado !== 'fugiu'; }
   // pode ser atingida por explosões e pelo carrinho (não está caída nem no disco voador)
-  function atingivel(i) { return vivo(i) && i.estado !== 'caido' && i.estado !== 'pousando'; }
+  function atingivel(i) { return vivo(i) && i.estado !== 'caido' && i.estado !== 'pousando' && i.estado !== 'sombra'; }
 
   // Papangu mascarado só vira alvo de tiro a até 4 casas de uma planta da linha
   function papanguPerto(estado, e) {
@@ -626,6 +821,7 @@
   }
   function alvoDeTiro(estado, e) {
     if (!atingivel(e)) return false;
+    if (e.hipnotizado || INIMIGOS[e.tipo].imuneTiro || e.estado === 'sombra') return false;
     if (e.tipo === 'papangu' && e.mascara && !papanguPerto(estado, e)) return false;
     return true;
   }
@@ -773,7 +969,9 @@
       golpeT: 0.6, furiosa: false, caldeiraoT: CUCA_CALDEIRAO, chamadoT: CUCA_CHAMADO,
       folhas: 0, folhasMax: 0, mascara: tipo === 'papangu', pedras: 0, pedraT: 0.5,
       ressuscitou: false, caidoT: 0, viraT: 0, mastigaT: 0, alvo: null, pousoT: 0, reclamou: false,
-      puloT: CHEFE_PULO, redemoinhoT: CHEFE_REDEMOINHO, chamadoChefeT: CHEFE_CHAMADO, morreuEm: null
+      puloT: CHEFE_PULO, redemoinhoT: CHEFE_REDEMOINHO, chamadoChefeT: CHEFE_CHAMADO, morreuEm: null,
+      dir: -1, hipnotizado: false, paralisado: 0, lentoDepois: 0, coiceDado: false, pisaT: PISA_INTERVALO,
+      pisandoT: 0, cantigaT: CUCA_CANTIGA, mordidaT: 0, sombraT: 0
     };
     if (def.folhas) { e.folhas = Math.round(def.folhas * mult); e.folhasMax = e.folhas; }
     estado.inimigos.push(e);
@@ -804,7 +1002,8 @@
 
   function podeAtacar(e, p) {
     var def = PLANTAS[p.tipo];
-    if (def.usoUnico) return false; // jaca e pimenta não seguram ninguém
+    if (def.usoUnico) return false; // jaca, pimenta e jambu não seguram ninguém
+    if (p.tipo === 'gameleira') return false; // está abraçando o toco
     if (p.tipo === 'mandacaru') return e.tipo === 'quibungo';
     return true;
   }
@@ -814,11 +1013,24 @@
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
       if (p.linha !== e.linha || !podeAtacar(e, p)) continue;
-      if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
+      if (e.dir > 0) {
+        // andando para a direita (Bicho-Papão): pega a planta pelas costas
+        if (e.x >= p.col - 0.05 && e.x <= p.col + 0.7 && (!melhor || p.col < melhor.col)) melhor = p;
+      } else if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
         if (!melhor || p.col > melhor.col) melhor = p;
       }
     }
     return melhor;
+  }
+  // lenda "ligadona" pelo Guaraná à frente de uma lenda normal (ou o contrário)
+  function brigaCom(estado, e) {
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var o = estado.inimigos[i];
+      if (o === e || o.linha !== e.linha || !atingivel(o) || o.hipnotizado === e.hipnotizado) continue;
+      if (e.hipnotizado && o.x >= e.x && o.x - e.x < 0.6) return o;
+      if (!e.hipnotizado && o.x <= e.x && e.x - o.x < 0.6) return o;
+    }
+    return null;
   }
 
   function trocarLinhaBebado(estado, e) {
@@ -1000,9 +1212,25 @@
       for (var i = 0; i < 2; i++) {
         var l = e.linha + (i === 0 ? -1 : 1);
         if (!(l >= 0 && l < LINHAS && estado.linhas[l])) l = escolher(estado, ativas);
-        criarInimigo(estado, 'curupira', l, Math.min(COLUNAS + 0.2, e.x + 0.4));
+        criarInimigo(estado, estado.capitulo === 2 ? 'corpoSeco' : 'curupira', l, Math.min(COLUNAS + 0.2, e.x + 0.4));
       }
       evento(estado, 'chamado', { inimigo: e });
+    }
+    // cantiga de ninar: as plantas de um caminho cochilam
+    e.cantigaT -= dt;
+    if (e.cantigaT <= 0) {
+      e.cantigaT = CUCA_CANTIGA;
+      var comPlanta = linhasAtivasLista(estado).filter(function (ln) {
+        return estado.plantas.some(function (p) { return p.linha === ln && !PLANTAS[p.tipo].usoUnico; });
+      });
+      if (comPlanta.length) {
+        var lc = escolher(estado, comPlanta);
+        for (var k = 0; k < estado.plantas.length; k++) {
+          var pk = estado.plantas[k];
+          if (pk.linha === lc && !PLANTAS[pk.tipo].usoUnico) pk.dormindo = Math.max(pk.dormindo, CUCA_COCHILO);
+        }
+        evento(estado, 'cantiga', { inimigo: e, linha: lc });
+      }
     }
   }
 
@@ -1031,10 +1259,69 @@
     evento(estado, 'virando', { inimigo: e, planta: alvo });
   }
 
+  // planta logo atrás de outra, na direção da casa (para o fogo da Cabra-Cabriola)
+  function plantaAtras(estado, alvo, e) {
+    var melhor = null;
+    for (var i = 0; i < estado.plantas.length; i++) {
+      var p = estado.plantas[i];
+      if (p === alvo || p.linha !== alvo.linha || !podeAtacar(e, p) || p.col >= alvo.col) continue;
+      if (!melhor || p.col > melhor.col) melhor = p;
+    }
+    return melhor && alvo.col - melhor.col <= 1 ? melhor : null;
+  }
+  function hipnotizar(estado, e, guarana) {
+    removerPlanta(estado, guarana);
+    e.hipnotizado = true;
+    e.dir = 1;
+    e.estado = 'andando';
+    e.lento = 0;
+    evento(estado, 'hipnotizou', { inimigo: e, planta: guarana });
+  }
+  // Pisadeira: não come planta; a cada 5 s pula na planta da frente e ela dorme 6 s
+  function atualizarPisadeira(estado, e, dt) {
+    if (e.estado === 'pisando') {
+      e.pisandoT -= dt;
+      if (e.pisandoT <= 0) e.estado = 'andando';
+      return;
+    }
+    e.estado = 'andando';
+    e.pisaT -= dt;
+    if (e.pisaT <= 0) {
+      var alvo = null;
+      for (var i = 0; i < estado.plantas.length; i++) {
+        var p = estado.plantas[i];
+        if (p.linha !== e.linha || PLANTAS[p.tipo].usoUnico || p.tipo === 'gameleira') continue;
+        // a planta em que ela está em cima ou a da frente (até 1 casa)
+        if (p.col + 1.05 >= e.x - 1 && p.col <= e.x && (!alvo || p.col > alvo.col)) alvo = p;
+      }
+      if (alvo) {
+        e.pisaT = PISA_INTERVALO;
+        e.estado = 'pisando';
+        e.pisandoT = PISA_DURACAO;
+        e.atacando = 0.35;
+        alvo.dormindo = Math.max(alvo.dormindo, PISA_SONO);
+        evento(estado, 'pisou', { inimigo: e, planta: alvo });
+        return;
+      }
+    }
+    e.x -= velocidadeDe(e) * dt;
+  }
+
   function atualizarInimigo(estado, e, dt) {
     e.idade += dt;
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
     if (e.estado === 'morrendo') { e.morteT -= dt; return; }
+    if (e.estado === 'sombra') {
+      // Bicho-Papão: a sombra aparece antes, depois ele sai de debaixo da cama
+      e.sombraT -= dt;
+      if (e.sombraT <= 0) { e.estado = 'andando'; evento(estado, 'papaoSaiu', { inimigo: e }); }
+      return;
+    }
+    if (e.paralisado > 0) {
+      e.paralisado = Math.max(0, e.paralisado - dt);
+      if (e.paralisado === 0) { e.lento = Math.max(e.lento, e.lentoDepois); e.lentoDepois = 0; }
+      return;
+    }
     if (e.estado === 'pousando') {
       e.pousoT -= dt;
       if (e.pousoT <= 0) { e.estado = 'andando'; evento(estado, 'pousou', { inimigo: e }); }
@@ -1077,7 +1364,18 @@
     if (e.tipo === 'cuca') atualizarCuca(estado, e, dt);
     if (e.tipo === 'saciRedemoinho') atualizarChefe(estado, e, dt);
 
-    if (e.estado === 'virando') {
+    if (e.hipnotizado) {
+      // ligadão pelo Guaraná: anda para a direita e briga com as outras lendas
+      var rival = brigaCom(estado, e);
+      if (rival) { e.estado = 'comendo'; ferir(estado, rival, DANO_MORDIDA * dt, true); }
+      else {
+        e.estado = 'andando';
+        e.x += velocidadeDe(e) * dt;
+        if (e.x > COLUNAS + 0.8) { e.estado = 'fugiu'; e.morreuEm = estado.tempo; evento(estado, 'fugiu', { inimigo: e }); }
+      }
+    } else if (e.tipo === 'pisadeira') {
+      atualizarPisadeira(estado, e, dt);
+    } else if (e.estado === 'virando') {
       e.viraT -= dt;
       if (e.viraT <= 0) {
         var a = e.alvo;
@@ -1132,24 +1430,66 @@
             evento(estado, 'golpe', { inimigo: e, planta: alvo });
             if (alvo.vida <= 0) { removerPlanta(estado, alvo); e.estado = 'andando'; }
           }
+        } else if (e.tipo === 'labatut') {
+          // pisão do gigante: elimina na hora (Abóbora e Pequi aguentam 1000)
+          if (e.estado !== 'comendo') e.golpeT = Math.min(e.golpeT, 0.6);
+          e.estado = 'comendo';
+          e.golpeT -= dt;
+          if (e.golpeT <= 0) {
+            e.golpeT = LABATUT_INTERVALO;
+            e.atacando = 0.35;
+            if (alvo.tipo === 'abobora' || alvo.tipo === 'pequi') alvo.vida -= LABATUT_GOLPE_FORTE;
+            else alvo.vida = 0;
+            evento(estado, 'golpe', { inimigo: e, planta: alvo });
+            if (alvo.vida <= 0) { removerPlanta(estado, alvo); e.estado = 'andando'; }
+          }
+        } else if (alvo.tipo === 'guarana' && !INIMIGOS[e.tipo].chefe) {
+          hipnotizar(estado, e, alvo);
         } else {
           if (e.tipo === 'homemDoSaco' && !e.reclamou) {
             e.reclamou = true;
             evento(estado, 'pesada', { inimigo: e, fala: 'Pesada demais, sô!' });
           }
-          if (e.estado !== 'comendo') evento(estado, 'mordeu', { inimigo: e, planta: alvo });
+          if (e.tipo === 'mula' && !e.coiceDado) {
+            e.coiceDado = true;
+            e.atacando = 0.35;
+            alvo.vida -= COICE_MULA;
+            evento(estado, 'coice', { inimigo: e, planta: alvo });
+          }
+          if (e.estado !== 'comendo') { evento(estado, 'mordeu', { inimigo: e, planta: alvo }); e.mordidaT = 0; }
           e.estado = 'comendo';
+          // cada segundo comendo conta como uma mordida (o Pequi devolve 20 por mordida)
+          if (e.mordidaT <= 0) {
+            e.mordidaT += MORDIDA_SEG;
+            if (alvo.tipo === 'pequi') { ferir(estado, e, PLANTAS.pequi.espinho); evento(estado, 'espinho', { inimigo: e, planta: alvo }); }
+          }
+          e.mordidaT -= dt;
           alvo.vida -= DANO_MORDIDA * dt;
           if (e.tipo === 'boitata') alvo.queimando = FOGO_BOITATA;
+          if (e.tipo === 'cabraCabriola') {
+            // o fogo pelas ventas pega também a planta de trás
+            var segunda = plantaAtras(estado, alvo, e);
+            if (segunda) {
+              segunda.vida -= DANO_MORDIDA * dt;
+              if (segunda.vida <= 0) removerPlanta(estado, segunda);
+            }
+          }
           if (alvo.vida <= 0) {
-            removerPlanta(estado, alvo);
+            if (estado.plantas.indexOf(alvo) >= 0) removerPlanta(estado, alvo);
             e.estado = 'andando';
           }
         }
       } else {
-        e.estado = 'andando';
-        e.golpeT = Math.min(e.golpeT, 0.6);
-        e.x -= velocidadeDe(e) * dt;
+        var rival2 = brigaCom(estado, e);
+        if (rival2) {
+          e.estado = 'comendo';
+          ferir(estado, rival2, DANO_MORDIDA * dt, true);
+        } else {
+          e.estado = 'andando';
+          e.golpeT = Math.min(e.golpeT, 0.6);
+          e.x += e.dir * velocidadeDe(e) * dt;
+          if (e.dir > 0 && e.x > COLUNAS + 0.8) { e.estado = 'fugiu'; e.morreuEm = estado.tempo; evento(estado, 'fugiu', { inimigo: e }); }
+        }
       }
     }
 
@@ -1169,13 +1509,53 @@
     }
   }
 
-  function temInimigoAFrente(estado, p) {
+  function temInimigoAFrente(estado, p, alcance) {
     var lista = estado.porLinha[p.linha];
     for (var i = 0; i < lista.length; i++) {
       var e = lista[i];
-      if (e.x >= p.col + 0.2 && e.x < COLUNAS + 0.1 && alvoDeTiro(estado, e)) return true;
+      if (e.x >= p.col + 0.2 && e.x < COLUNAS + 0.1 && alvoDeTiro(estado, e) && (!alcance || e.x - (p.col + 0.5) <= alcance)) return true;
     }
     return false;
+  }
+  // Dormideira: alguma lenda a até 2 casas dela, no mesmo caminho?
+  function lendaPerto(estado, p, casas) {
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (atingivel(e) && !e.hipnotizado && e.linha === p.linha && e.x >= p.col - 0.2 && e.x - (p.col + 0.5) <= casas) return true;
+    }
+    return false;
+  }
+  // Arruda: a fumaça atravessa todas as lendas das 4 casas à frente (e o Bicho-Papão que vem por trás)
+  function noCheiroDaArruda(p, e) {
+    if (!atingivel(e) || e.hipnotizado || e.linha !== p.linha) return false;
+    var frente = e.x > p.col + 0.3 && e.x <= p.col + 1 + PLANTAS.arruda.alcance && e.x < COLUNAS + 0.1;
+    var costas = e.tipo === 'bichoPapao' && e.x <= p.col + 0.3 && e.x >= p.col - PLANTAS.arruda.alcance;
+    return frente || costas;
+  }
+  function baforadaDeArruda(estado, p) {
+    var atingidos = [];
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (noCheiroDaArruda(p, e)) atingidos.push(e);
+    }
+    if (!atingidos.length) return atingidos;
+    for (var j = 0; j < atingidos.length; j++) ferir(estado, atingidos[j], PLANTAS.arruda.dano);
+    p.ultimaAcao = estado.tempo;
+    evento(estado, 'arruda', { planta: p, atingidos: atingidos.length });
+    return atingidos;
+  }
+  function tremorDeJambu(estado, p) {
+    var def = PLANTAS.jambu, n = 0;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (!atingivel(e) || e.x > COLUNAS + 0.5) continue;
+      e.paralisado = def.paralisa;
+      e.lentoDepois = def.lentoDepois;
+      n++;
+    }
+    tirarPlanta(estado, p);
+    evento(estado, 'jambu', { linha: p.linha, col: p.col, paralisadas: n });
+    return n;
   }
 
   // Iara cantando encanta as plantas de ataque até 2 casas à frente dela
@@ -1194,6 +1574,7 @@
     var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
     pr.id = estado.proximoId++; pr.linha = p.linha; pr.x = p.col + 0.75; pr.dano = def.dano; pr.tipo = p.tipo;
     pr.lento = def.lento || 0;
+    pr.xMax = def.alcance ? p.col + 0.5 + def.alcance + 0.3 : COLUNAS + 0.6;
     estado.projeteis.push(pr);
     p.ultimaAcao = estado.tempo;
     evento(estado, 'tiro', { planta: p });
@@ -1216,6 +1597,11 @@
       return;
     }
     var def = PLANTAS[p.tipo];
+    if (p.tipo === 'dormideira') {
+      var fechar = lendaPerto(estado, p, def.fecha);
+      if (fechar !== p.fechada) { p.fechada = fechar; evento(estado, fechar ? 'fechou' : 'abriu', { planta: p }); }
+      if (p.fechada) { p.timer = Math.max(p.timer, 0.3); return; }
+    }
     if (def.atira) {
       if (p.rajada > 0) {
         p.rajadaT -= dt;
@@ -1223,7 +1609,7 @@
       }
       p.timer -= dt;
       if (p.timer <= 0) {
-        if (!encantada(estado, p) && temInimigoAFrente(estado, p)) {
+        if (!encantada(estado, p) && temInimigoAFrente(estado, p, def.alcance)) {
           p.timer = def.intervalo;
           atirar(estado, p);
           if (def.rajada) { p.rajada = def.rajada - 1; p.rajadaT = 0.16; }
@@ -1238,6 +1624,35 @@
         p.ultimaAcao = estado.tempo;
         criarSol(estado, p.col + 0.5, p.linha + 0.15, p.linha + 0.55, 'ipe');
       }
+    } else if (p.tipo === 'damaDaNoite') {
+      if (!p.aberta && p.idade >= def.desabrocha) { p.aberta = true; evento(estado, 'desabrochou', { planta: p }); }
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        p.timer = def.intervalo;
+        p.ultimaAcao = estado.tempo;
+        criarSol(estado, p.col + 0.5, p.linha + 0.15, p.linha + 0.55, 'dama', p.aberta ? def.valorAberta : def.valor);
+      }
+    } else if (p.tipo === 'arruda') {
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        var temAlvo = false;
+        for (var a = 0; a < estado.inimigos.length && !temAlvo; a++) temAlvo = noCheiroDaArruda(p, estado.inimigos[a]);
+        if (temAlvo) { p.timer = def.intervalo; baforadaDeArruda(estado, p); } else p.timer = 0;
+      }
+    } else if (p.tipo === 'gameleira') {
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        var toco = tocoEm(estado, p.linha, p.col);
+        if (toco) estado.tocos.splice(estado.tocos.indexOf(toco), 1);
+        tirarPlanta(estado, p);
+        evento(estado, 'tocoSumiu', { linha: p.linha, col: p.col });
+      }
+    } else if (p.tipo === 'jambu') {
+      p.timer -= dt;
+      if (p.timer <= 0) tremorDeJambu(estado, p);
+    } else if (p.tipo === 'pequi') {
+      var ep = estagioAbobora(p);
+      if (ep > p.estagio) { p.estagio = ep; evento(estado, 'rachou', { planta: p, estagio: ep }); }
     } else if (p.tipo === 'jaca') {
       p.timer -= dt;
       if (p.timer <= 0) explodirJaca(estado, p);
@@ -1287,8 +1702,8 @@
   }
 
   /* ---------- solzinhos ---------- */
-  function criarSol(estado, x, y, yAlvo, origem) {
-    var s = { id: estado.proximoId++, x: x, y: y, yAlvo: yAlvo, valor: VALOR_SOL, idade: 0, noChao: 0, origem: origem };
+  function criarSol(estado, x, y, yAlvo, origem, valor) {
+    var s = { id: estado.proximoId++, x: x, y: y, yAlvo: yAlvo, valor: valor || VALOR_SOL, idade: 0, noChao: 0, origem: origem };
     estado.sois.push(s);
     evento(estado, 'solApareceu', { sol: s });
     return s;
@@ -1329,12 +1744,30 @@
       if (i > 0) t += 0.5 + aleatorio(estado) * 0.5;
       estado.fila.push({ t: t, tipo: onda.inimigos[i], conta: !INIMIGOS[onda.inimigos[i]].chefe });
     }
+    if (onda.final && estado.tocos.length) {
+      // na onda final, saem Corpos-Secos dos tocos que sobraram
+      for (var k = 0; k < estado.tocos.length; k++) {
+        t += 0.3;
+        estado.fila.push({ t: t, tipo: 'corpoSeco', conta: true, toco: estado.tocos[k] });
+        estado.total++;
+      }
+    }
     evento(estado, 'onda', { final: onda.final, grande: !!onda.grande, chefe: !!onda.chefe });
   }
 
   function surgir(estado, tipo) {
     var ativas = linhasAtivasLista(estado);
     if (tipo === 'et') return criarEt(estado, escolher(estado, ativas));
+    if (tipo === 'bichoPapao') {
+      // sai de debaixo da cama: aparece perto da casa e anda para a direita
+      var lp = escolher(estado, ativas);
+      var bp = criarInimigo(estado, 'bichoPapao', lp, 0.3);
+      bp.dir = 1;
+      bp.estado = 'sombra';
+      bp.sombraT = PAPAO_SOMBRA;
+      evento(estado, 'sombra', { inimigo: bp });
+      return bp;
+    }
     // lendas seguidas não repetem o caminho da anterior: a turma vem espalhada
     var opcoes = ativas;
     if (ativas.length > 1) {
@@ -1349,7 +1782,10 @@
   function atualizarFila(estado) {
     while (estado.fila.length && estado.fila[0].t <= estado.tempo) {
       var f = estado.fila.shift();
-      surgir(estado, f.tipo);
+      if (f.toco) {
+        var cs = criarInimigo(estado, f.tipo, f.toco.linha, f.toco.col + 0.5);
+        evento(estado, 'saiuDoToco', { inimigo: cs, linha: f.toco.linha, col: f.toco.col });
+      } else surgir(estado, f.tipo);
       if (f.conta) estado.lancados++;
     }
   }
@@ -1508,7 +1944,7 @@
       if (estado.recargas[tipo] > 0) estado.recargas[tipo] = Math.max(0, estado.recargas[tipo] - dt);
     }
 
-    estado.proximoSolCeu -= dt;
+    if (!estado.semSolDoCeu) estado.proximoSolCeu -= dt;
     if (estado.proximoSolCeu <= 0) {
       estado.proximoSolCeu += estado.intervaloSol;
       var ativas = linhasAtivasLista(estado);
@@ -1545,7 +1981,7 @@
         evento(estado, 'acerto', { inimigo: acertou, linha: pr.linha, x: pr.x, projetil: pr.tipo });
         estado.projeteis.splice(j, 1);
         estado.poolProjeteis.push(pr);
-      } else if (pr.x > COLUNAS + 0.6) {
+      } else if (pr.x > (pr.xMax || COLUNAS + 0.6)) {
         estado.projeteis.splice(j, 1);
         estado.poolProjeteis.push(pr);
       }
@@ -1577,7 +2013,7 @@
     if (!estado.onda1.fim || estado.ondaIdx < estado.ondas.length || estado.fila.length) return false;
     for (var i = 0; i < estado.inimigos.length; i++) if (vivo(estado.inimigos[i])) return false;
     estado.status = 'vitoria';
-    evento(estado, 'vitoria', { premio: FASES[estado.fase - 1].premio, onde: estado.ultimaMorte });
+    evento(estado, 'vitoria', { premio: faseDe(estado.fase, estado.capitulo).premio, onde: estado.ultimaMorte });
     return true;
   }
 
@@ -1616,6 +2052,11 @@
           if (d.completo === true) p.liberadas = 4;
         }
         p.capitulos[1] = { liberadas: p.liberadas, completo: p.completo };
+        var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
+        if (c2 && p.completo) {
+          var n2 = Math.floor(Number(c2.liberadas));
+          p.capitulos[2] = { liberadas: n2 >= 1 && n2 <= TOTAL_FASES ? n2 : 1, completo: c2.completo === true };
+        }
       }
     } catch (e) { /* sem localStorage ou dado corrompido: segue o padrão */ }
     return p;
@@ -1632,24 +2073,37 @@
   }
 
   function copiarProgresso(p) {
+    var caps = { 1: { liberadas: p.liberadas, completo: !!p.completo } };
+    if (p.capitulos && p.capitulos[2]) caps[2] = { liberadas: p.capitulos[2].liberadas, completo: !!p.capitulos[2].completo };
     return {
       v: VERSAO_PROGRESSO,
-      capitulos: { 1: { liberadas: p.liberadas, completo: !!p.completo } },
+      capitulos: caps,
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
     };
   }
 
+  // o Capítulo 2 abre ao vencer a fase 10 do Capítulo 1; os outros ainda estão "Em breve"
   function capituloLiberado(progresso, id) {
     var c = CAPITULOS[id - 1];
-    return !!c && !c.bloqueado;
+    if (!c || c.bloqueado) return false;
+    if (id === 2) return !!progresso && !!progresso.completo;
+    return true;
   }
 
-  function registrarVitoria(progresso, numeroFase) {
+  function registrarVitoria(progresso, numeroFase, cap) {
     var r = copiarProgresso(progresso);
+    if (cap === 2) {
+      var c2 = r.capitulos[2] || { liberadas: 1, completo: false };
+      if (numeroFase < FASES2.length) c2.liberadas = Math.max(c2.liberadas, numeroFase + 1);
+      else c2.completo = true;
+      r.capitulos[2] = c2;
+      return r;
+    }
     if (numeroFase < FASES.length) r.liberadas = Math.max(r.liberadas, numeroFase + 1);
     else r.completo = true;
     r.capitulos[1] = { liberadas: r.liberadas, completo: r.completo };
+    if (r.completo && !r.capitulos[2]) r.capitulos[2] = { liberadas: 1, completo: false };
     return r;
   }
 
@@ -1672,6 +2126,9 @@
     PLANTAS: PLANTAS, INIMIGOS: INIMIGOS, FASES: FASES, PREMIOS: PREMIOS, CAPITULOS: CAPITULOS,
     PLANTS: PLANTAS, LEGENDS: INIMIGOS, CHAPTERS: CAPITULOS, AJUSTE: AJUSTE, recalcularFases: recalcularFases,
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
+    ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
+    faseDe: faseDe, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
+    baforadaDeArruda: baforadaDeArruda, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,
     criarInimigo: criarInimigo, criarEt: criarEt, trocarLinhaBebado: trocarLinhaBebado, ficarSobrio: ficarSobrio,
@@ -1778,6 +2235,58 @@
     arraial: [
       { texto: 'Bem-vindo ao Arraial do SamuLouco! Aqui as lendas não param de chegar. Anarriê!' },
       { texto: 'Escolhe sete sementes, cata muito solzinho e vê até que onda você aguenta!' }
+    ]
+  };
+  // Capítulo 2: Jardim de Noite (falas novas; as de cima não mudam)
+  FALAS.noite = {
+    inicio: [
+      { texto: 'Ô vizinho... de noite o bicho pega! Não cai sol do céu não, viu? Mas eu trouxe uma Jabuticabinha que trabalha de graça, igual eu!', mostrar: 'jabuticaba' }
+    ],
+    1: [
+      { texto: 'Tá ouvindo esse estalo de galho seco? É o Corpo-Seco! Nem a terra quis ficar com ele, imagina eu!' },
+      { texto: 'A Jabuticabinha só alcança de pertinho, então deixa eles chegarem um pouco. E planta o Ipê, que de noite solzinho é ouro!' }
+    ],
+    2: [
+      { texto: 'Hoje é quinta pra sexta, vizinho... a Mula sem Cabeça tá solta! Ela não tem cabeça, mas o coice ela tem!' },
+      { texto: 'Toma essa Dama-da-Noite: ela faz solzinho e ainda deixa o quintal cheiroso. Melhor que meu perfume de alfazema!', mostrar: 'damaDaNoite' }
+    ],
+    3: [
+      { texto: 'Tá vendo esses tocos secos? É ali que o Corpo-Seco se esconde! Planta a Gameleira em cima que ela abraça o toco até ele sumir!', mostrar: 'gameleira' },
+      { texto: 'E olha embaixo da cama! O Bicho-Papão sai lá de trás, pertinho da casa. Tiro não pega nele não: usa a Arruda que a vó benzia!' }
+    ],
+    4: [
+      { texto: 'Cheiro de queimado! É o Boitatá, a cobra de fogo! Planta que ele morde fica pegando fogo um tempão!' },
+      { texto: 'Ganhou o Guaraná Hipnótico? Quem morder fica ligadão e briga com os outros. Igual eu depois do terceiro café!', mostrar: 'guarana' }
+    ],
+    5: [
+      { texto: 'Cuidado com a Pisadeira! Ela pisa no peito de quem dormiu de barriga cheia... e eu jantei três cuscuz!' },
+      { texto: 'A Dormideira atira de longe, mas é tímida: fecha as folhas quando a lenda chega perto. Deixa ela lá no fundo!', mostrar: 'dormideira' }
+    ],
+    6: [
+      { texto: 'AUUUU! Ops, foi mal, era eu treinando. Mas o Lobisomem de verdade tá vindo!' },
+      { texto: 'Se apertar, solta o Jambu: a lenda fica com a boca tremendo e nem anda. Igual eu no tacacá!', mostrar: 'jambu' }
+    ],
+    7: [
+      { texto: 'Mééé! A Cabra-Cabriola solta fogo pelas ventas e queima duas plantas de uma vez! Deixa espaço entre elas, vizinho!' },
+      { texto: 'E agora cabe mais uma semente no time: achei um bolso no pijama!' }
+    ],
+    8: [
+      { texto: 'O chão tá tremendo... é o Labatut, o gigante de um olho só! Um pisão dele e a planta vai embora!' },
+      { texto: 'Bota Abóbora ou Pequi na frente, que são os únicos que aguentam o tranco. E tem o Pequi Espinhento agora: quem morde se arrepende!', mostrar: 'pequi' }
+    ],
+    9: [
+      { texto: 'Meia-noite, vizinho! Hora em que todo mundo sai pra passear: Mula, Boitatá, Lobisomem, a turma inteira!' },
+      { texto: 'Planta muita Dama-da-Noite logo cedo e reza pra Arruda dar conta!' }
+    ],
+    10: [
+      { texto: 'Dorme neném que a Cuca vem pegar... NÃO DORME NÃO, VIZINHO! ELA TÁ VINDO!' },
+      { texto: 'Ela joga poção de sono, chama os Corpos-Secos e canta cantiga de ninar pro jardim cochilar. Aguenta firme que ela chega depois da primeira turma!' }
+    ],
+    chefe: [
+      { texto: 'OLHA ELA AÍ! A Cuca com o caldeirão! Não escuta a cantiga não, vizinho, tampa o ouvido da planta!' }
+    ],
+    final: [
+      { texto: 'A CUCA FOI EMBORA! O jardim tá salvo de dia E de noite! Agora sim eu durmo tranquilo... depois de um cuscuz, claro.' }
     ]
   };
   raiz.Falas = FALAS;
