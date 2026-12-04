@@ -1808,28 +1808,14 @@
     ctx.restore();
   }
 
-  function desenharCartaoEspaco(t) {
-    var pul = RM ? 1 : 1 + Math.sin(t * 4) * 0.05;
-    for (var i = 0; i < 3; i++) {
-      ctx.save(); ctx.translate(-50 + i * 28, -60 - i * 4); ctx.rotate(-0.2 + i * 0.2);
-      caixa(-30, -40, 60, 74, 8, '#f6e7c1', CONT, 2.5);
-      caixa(-25, -35, 50, 42, 5, i === 2 ? '#c8f7c5' : '#a8d8ff');
-      ctx.restore();
-    }
-    ctx.save(); ctx.translate(12, -66); ctx.scale(pul, pul);
-    circ(0, 0, 26, gradR(-6, -6, 2, 28, ['#7ee06a', '#2fa84f', '#1d6e33']), CONT, 3);
-    texto('+1', 0, 2, 30, '#fff', { contorno: '#0d4a22', lw: 5 });
-    ctx.restore();
-  }
 
-  // prêmio de qualquer tipo (planta, espaço, troféus, placa)
+  // prêmio de qualquer tipo (planta, medalha, troféus, placa)
   function desenharPremioIcone(tipo, t, escalaPlanta) {
     if (L.PLANTAS[tipo]) { ctx.save(); ctx.scale(escalaPlanta || 1, escalaPlanta || 1); desenharPlantaIcone(tipo, t); ctx.restore(); }
     else if (tipo === 'trofeu') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, false); ctx.restore(); }
     else if (tipo === 'prata') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, true); ctx.restore(); }
     else if (tipo === 'placa') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 30); desenharPlaca(t); ctx.restore(); }
     else if (tipo === 'medalha') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 40); desenharMedalha(t); ctx.restore(); }
-    else if (tipo === 'espaco') { ctx.save(); ctx.translate(0, 30); desenharCartaoEspaco(t); ctx.restore(); }
   }
 
   function cadeado(x, y, s) {
@@ -3393,7 +3379,7 @@
   }
 
   var TITULO_PREMIO = {
-    espaco: 'Você ganhou mais um espaço!', medalha: 'Você ganhou uma medalha!', prata: 'Você ganhou o Troféu de Prata!',
+    medalha: 'Você ganhou uma medalha!', prata: 'Você ganhou o Troféu de Prata!',
     placa: 'Você ganhou uma placa!', trofeu: 'Você venceu o jogo!'
   };
   function desenharPremio(t) {
@@ -3421,7 +3407,6 @@
     else if (pr.tipo === 'trofeu' || pr.tipo === 'prata') { ctx.translate(0, 12); ctx.scale(0.95, 0.95); desenharTrofeu(t, pr.tipo === 'prata'); }
     else if (pr.tipo === 'placa') { ctx.translate(0, 14); ctx.scale(1.15, 1.15); desenharPlaca(t); }
     else if (pr.tipo === 'medalha') { ctx.translate(0, -6); ctx.scale(1.05, 1.05); desenharMedalha(t); }
-    else { ctx.translate(0, -10); ctx.scale(1.4, 1.4); desenharCartaoEspaco(t); ctx.translate(0, 60); }
     ctx.restore();
     var nome = planta ? L.PLANTAS[pr.tipo].nome : L.PREMIOS[pr.tipo].nome;
     var desc = planta ? L.PLANTAS[pr.tipo].descricao + ' Custa ' + L.PLANTAS[pr.tipo].custo + ' de solzinho.' : L.PREMIOS[pr.tipo].descricao;

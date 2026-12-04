@@ -293,7 +293,7 @@ test('10b. Cuca: caldeirão faz planta dormir, chama Curupiras e fica furiosa', 
   assert.ok(Math.abs(cuca.vel - L.VEL_NORMAL * 0.6) < 1e-9);
 });
 
-test('11. escolha de sementes: capítulo 1 tem 6 espaços em todas as fases (máximo absoluto 7)', () => {
+test('11. escolha de sementes: o time tem 6 espaços em todas as fases', () => {
   let p = L.progressoPadrao();
   for (let f = 1; f <= 6; f++) p = L.registrarVitoria(p, f);
   assert.equal(p.liberadas, 7);
@@ -306,16 +306,15 @@ test('11. escolha de sementes: capítulo 1 tem 6 espaços em todas as fases (má
   assert.equal(L.validarEscolha(p, ['acai', 'acai']).ok, false);
   assert.equal(L.validarEscolha(p, ['acai', 'maracuja']).ok, true);
   assert.equal(L.validarEscolha(p, ['pimenta']).ok, true);
-  // vencer a fase 7 (e até zerar o capítulo) não dá espaço extra
+  // vencer a fase 7 (e até zerar o jogo) não dá espaço extra
   for (let f = 7; f <= 10; f++) p = L.registrarVitoria(p, f);
   assert.equal(p.completo, true);
   assert.equal(L.limiteSementes(p), 6);
   assert.equal(L.validarEscolha(p, L.ORDEM_PLANTAS.slice(0, 7)).ok, false);
-  assert.equal(L.capituloAtual(p).espacos, 6);
   // planta que ainda não ganhou não pode
   const novato = L.registrarVitoria(L.registrarVitoria(L.registrarVitoria(L.progressoPadrao(), 1), 2), 3);
   assert.equal(L.validarEscolha(novato, ['maracuja']).ok, false);
-  // Modo Arraial do capítulo 1: 6 espaços
+  // Modo Arraial: 6 espaços
   assert.equal(L.limiteSementes(novato, 'arraial'), 6);
   // a tela de escolha só aparece quando há mais plantas do que espaços no time
   let prog = L.progressoPadrao();
@@ -331,13 +330,13 @@ test('11. escolha de sementes: capítulo 1 tem 6 espaços em todas as fases (má
   assert.deepEqual(comEscolha, [false, false, false, true, true, true, true, true, true, true]);
   assert.equal(L.temEscolha('arraial', prog), true);
   assert.equal(L.temEscolha(11, prog), false);
-  // nunca mais de 7 plantas no time, nem se pedirem mais
-  assert.equal(L.MAX_SEMENTES, 7);
+  // nunca mais de 6 plantas no time, nem se pedirem mais
+  assert.equal(L.MAX_SEMENTES, 6);
   for (const n of [1, 5, 10, 'arraial']) {
     const est = L.criarEstado(n, { semente: 3, sementes: L.ORDEM_PLANTAS.slice() });
-    assert.ok(est.sementes.length <= 7, 'fase ' + n + ' com ' + est.sementes.length + ' plantas');
+    assert.ok(est.sementes.length <= 6, 'fase ' + n + ' com ' + est.sementes.length + ' plantas');
   }
-  for (let f = 1; f <= 10; f++) assert.ok(L.criarEstado(f, { semente: 1 }).sementes.length <= 7);
+  for (let f = 1; f <= 10; f++) assert.ok(L.criarEstado(f, { semente: 1 }).sementes.length <= 6);
 });
 
 test('12. os prêmios liberam a planta certa em cada fase', () => {

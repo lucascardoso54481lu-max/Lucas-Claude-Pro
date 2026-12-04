@@ -69,7 +69,7 @@
     ],
     arraial: [
       { texto: 'Bem-vindo ao Arraial do SamuLouco! Aqui as lendas não param de chegar. Anarriê!' },
-      { texto: 'Escolhe sete sementes, cata muito solzinho e vê até que onda você aguenta!' }
+      { texto: 'Escolhe seis sementes, cata muito solzinho e vê até que onda você aguenta!' }
     ]
   };
   raiz.Falas = FALAS;

@@ -272,8 +272,6 @@
 
   var PREMIOS = {
     medalha: { nome: 'Medalha do Saco Vazio', descricao: 'O Homem do Saco foi embora de saco vazio! Pendure no peito e mostre para a vizinhança.' },
-    // reservado para o capítulo 2 (o time passa de 6 para 7 plantas)
-    espaco: { nome: '+1 espaço de semente', descricao: 'Agora cabem 7 sementes na barra! O SamuLouco achou mais um bolso na bermuda.' },
     prata: { nome: 'Troféu de Prata', descricao: 'Prata da casa! Você enfrentou até o Mapinguari, aquele gigante com a boca no umbigo.' },
     placa: { nome: 'Placa "Cuidado com a Cuca"', descricao: 'Pendure no portão. Dizem que a Cuca vem pegar quem não dorme cedo... e agora ela está vindo mesmo.' },
     trofeu: { nome: 'Troféu Defensor do Brasil', descricao: 'Você segurou todas as lendas, até a Cuca! O Modo Arraial foi liberado: ondas sem fim na festa junina.' }
@@ -318,7 +316,7 @@
   }
 
   /* ---------- sementes liberadas e escolha ---------- */
-  var MAX_SEMENTES = 7; // limite absoluto do time, em qualquer capítulo
+  var MAX_SEMENTES = 6; // tamanho do time, em todas as fases e no Arraial
   // plantas que o jogador tem ao começar a fase n
   function plantasNaFase(n) {
     var r = ['acai'];
@@ -335,17 +333,8 @@
     return plantasNaFase(Math.min(TOTAL_FASES, progresso.liberadas));
   }
 
-  // Espaços do time por capítulo. Capítulo 1 = as 10 fases atuais: 6 plantas.
-  // Os próximos capítulos dão mais espaços, sempre até MAX_SEMENTES (7).
-  var CAPITULOS = [
-    { numero: 1, nome: 'O Quintal do SamuLouco', fases: [1, 10], espacos: 6 }
-  ];
-  function capituloAtual(progresso) {
-    var n = progresso && progresso.capitulo >= 1 ? progresso.capitulo : 1;
-    return CAPITULOS[Math.min(CAPITULOS.length, n) - 1];
-  }
   function limiteSementes(progresso, modo) {
-    return Math.min(MAX_SEMENTES, capituloAtual(progresso).espacos);
+    return MAX_SEMENTES;
   }
 
   // A tela de escolha só aparece quando há mais plantas do que espaços no time;
@@ -1251,7 +1240,7 @@
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
     lendasDaFase: lendasDaFase, ondaArraial: ondaArraial,
     plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
-    validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico, MAX_SEMENTES: MAX_SEMENTES, CAPITULOS: CAPITULOS, capituloAtual: capituloAtual,
+    validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico, MAX_SEMENTES: MAX_SEMENTES,
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao,
