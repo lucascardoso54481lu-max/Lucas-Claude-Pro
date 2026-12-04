@@ -26,6 +26,7 @@
   #fundo, #camada {
     inset: auto; left: 0; top: 0; width: auto; height: auto;
     transform-origin: 0 0; pointer-events: none; display: none; touch-action: auto;
+    will-change: transform, opacity;
   }
   #girar {
     display: none; position: fixed; left: 50%; top: 8px; transform: translateX(-50%);
@@ -2342,8 +2343,10 @@
   function marcar(c) { c._id = ++idTela; return c; }
   function encherCamada(el, fontes, largura) {
     var k = fontes[0].kf || 1;
-    el.width = Math.round(largura * k); el.height = Math.round(H * k);
+    if (typeof debug !== 'undefined') debug.enchidas = (debug.enchidas || 0) + 1;
+    var lw = Math.round(largura * k), lh = Math.round(H * k);
     var g = el.getContext('2d'), x = 0;
+    if (el.width !== lw || el.height !== lh) { el.width = lw; el.height = lh; } else g.clearRect(0, 0, lw, lh);
     for (var i = 0; i < fontes.length; i++) {
       var w = fontes[i].larguraMundo || W;
       g.drawImage(fontes[i], Math.round(x * k), 0, Math.round(w * k), Math.round(H * k));
@@ -2351,17 +2354,16 @@
     }
     el.style.width = largura + 'px'; el.style.height = H + 'px';
   }
-  var camadaAtual = { fundo: '', fundoCss: '', menu: '', menuCss: '' };
+  // conteúdo e visibilidade separados: esconder e mostrar de novo a mesma camada não a repinta
+  var camadaAtual = { fundo: '', fundoCss: '', fundoVisivel: false, menu: '', menuCss: '', menuVisivel: false };
   function posicionar(el, qual, chave, fontes, largura, dx, dy) {
     if (!chave) {
-      if (camadaAtual[qual] !== '') { el.style.display = 'none'; camadaAtual[qual] = ''; camadaAtual[qual + 'Css'] = ''; }
+      // some com opacidade (não com display): a camada continua pronta na placa de vídeo
+      if (camadaAtual[qual + 'Visivel']) { el.style.opacity = '0'; camadaAtual[qual + 'Visivel'] = false; }
       return false;
     }
-    if (camadaAtual[qual] !== chave) {
-      encherCamada(el, fontes, largura);
-      el.style.display = 'block';
-      camadaAtual[qual] = chave;
-    }
+    if (camadaAtual[qual] !== chave) { encherCamada(el, fontes, largura); camadaAtual[qual] = chave; }
+    if (!camadaAtual[qual + 'Visivel']) { el.style.display = 'block'; el.style.opacity = '1'; camadaAtual[qual + 'Visivel'] = true; }
     var css = 'translate(' + (offX + dx * escala).toFixed(2) + 'px,' + (offY + dy * escala).toFixed(2) + 'px) scale(' + escala.toFixed(5) + ')';
     if (camadaAtual[qual + 'Css'] !== css) { el.style.transform = css; camadaAtual[qual + 'Css'] = css; }
     return true;
@@ -6138,6 +6140,7 @@
       var info = escolhaInfo(es);
       for (var i = 0; i < sug.length; i++) es.lista.push(sug[i]);
       es.camada = montarCamadaMenu(es, info);
+      es.titulo = tituloDoMenu(es);
       for (var rp = 0; rp < info.disp.length; rp++) { retratoCarta(info.disp[rp], CARTA_W, CARTA_H, true); retratoCarta(info.disp[rp], SLOT_W, SLOT_H, false); }
       Som.tocar('pacote');
     } else es.lista = sug.slice();
@@ -6993,9 +6996,14 @@
     ctx.restore();
   }
   // camada estática do menu: caderno, tábua e títulos — montada uma vez ao abrir
+  // o caderno é igual em todas as fases com o mesmo número de vagas: monta uma vez só e reaproveita
+  // (assim a camada do DOM não é recriada nem reenviada à placa de vídeo a cada abertura)
+  var camadasMenuProntas = {};
   function montarCamadaMenu(es, info) {
     var k = escalaReal();
     var arraial = es.fase === 'arraial';
+    var chaveC = info.lim + '|' + (arraial ? 1 : 0) + '|' + k;
+    if (camadasMenuProntas[chaveC]) return camadasMenuProntas[chaveC];
     var c = telaFora(W, H, k, function () {
       var lim = info.lim, larg = lim * SLOT_P + 24, bx = (W - larg) / 2;
       tabua(bx, 8, larg, SLOT_H + 20);
@@ -7012,15 +7020,24 @@
       for (var l = cy + 60; l < cy + ch - 8; l += 26) linha(cx + 14, l, cx + cw - 14, l, 'rgba(110,160,220,0.28)', 1.5);
       linha(cx + 64, cy + 10, cx + 64, cy + ch - 10, 'rgba(230,90,90,0.35)', 2);
       for (var a = 0; a < 12; a++) { circ(cx + 30 + a * 55, cy + 2, 7, '#cfd6e0', '#8a96a8', 2); }
-      var titulo = arraial ? 'Modo Arraial' : 'Fase ' + es.fase + ' · ' + faseInfo(es.fase, es.cap).nome;
-      texto(titulo, cx + cw / 2, cy + 30, 28, '#1e9b4b', { contorno: '#fff', lw: 6 });
       // plaquinha das lendas na rua
       caixa(W - 300, 132, 270, 40, 10, '#d9a866', '#9a6a34', 3);
       linha(W - 240, 172, W - 240, 196, '#9a6a34', 6); linha(W - 90, 172, W - 90, 196, '#9a6a34', 6);
       texto(arraial ? 'Na rua: todas as lendas!' : 'Na rua: lendas desta fase', W - 165, 153, 17, '#4a2f22', { fonte: FONTE, peso: '900' });
     });
     c.kf = k;
+    camadasMenuProntas[chaveC] = c;
     return c;
+  }
+  // título do caderno (muda por fase): numa telinha própria, guardada
+  var titulosMenu = {};
+  function tituloDoMenu(es) {
+    var arraial = es.fase === 'arraial', k = escalaReal();
+    var titulo = arraial ? 'Modo Arraial' : 'Fase ' + es.fase + ' · ' + faseInfo(es.fase, es.cap).nome;
+    var ch = titulo + '|' + k;
+    return titulosMenu[ch] || (titulosMenu[ch] = telaFora(660, 52, k, function () {
+      texto(titulo, 330, 26, 28, '#1e9b4b', { contorno: '#fff', lw: 6 });
+    }));
   }
   // rua à direita do jardim (fundo estático, numa tela própria)
   var ruasProntas = {};
@@ -7142,6 +7159,8 @@
     if (!es.camada || es.camada.kf !== escalaReal()) es.camada = montarCamadaMenu(es, info);
     ctx.save(); ctx.translate(0, dy);
     if (!camadas.menu) ctx.drawImage(es.camada, 0, 0, W, H);
+    if (!es.titulo || es.titulo.kf !== escalaReal()) es.titulo = tituloDoMenu(es);
+    ctx.drawImage(es.titulo, 22 + 334 - 330, 128 + 30 - 26, 660, 52);
     var voando = null;
     for (var vv = 0; vv < es.voos.length; vv++) { (voando || (voando = {}))[es.voos[vv].tipo] = es.voos[vv]; }
     texto('Seu time: ' + es.lista.length + '/' + lim, W / 2, 124, 18, '#fff', { fonte: FONTE, peso: '900', contorno: '#4a2f22', lw: 5 });
@@ -8136,6 +8155,7 @@
       atualizarVisual(dt);
     }
 
+    var msLogica = debug.perf ? performance.now() - inicioQuadro : 0, spr0 = debug.perf ? Sprites.contagem() : 0;
     botoes = [];
     ui.trX = ui.trY = 0;
     if (ui.tela === 'jogo' && ui.tremor > 0) { ui.trX = (Math.random() - 0.5) * 14 * Math.min(1, ui.tremor); ui.trY = (Math.random() - 0.5) * 14 * Math.min(1, ui.tremor); }
@@ -8163,9 +8183,10 @@
     ctx.restore();
     Sprites.fimDoQuadro();
     // #perf: lê 1 pixel para o navegador terminar de rasterizar dentro do quadro (mede o custo real)
+    var msDesenho = debug.perf ? performance.now() - inicioQuadro : 0, spr1 = debug.perf ? Sprites.contagem() : 0;
     if (debug.perf) { try { ctx.getImageData(0, 0, 1, 1); } catch (er) { /* ignore */ } }
     var gasto = performance.now() - inicioQuadro;
-    if (debug.perf) { debug.registro.push({ tela: ui.tela, ms: gasto, etapa: ui.escolha ? ui.escolha.etapa : '' }); if (debug.registro.length > 20000) debug.registro.shift(); }
+    if (debug.perf) { debug.registro.push({ tela: ui.tela, ms: gasto, etapa: ui.escolha ? ui.escolha.etapa : '', logica: +msLogica.toFixed(1), desenho: +(msDesenho - msLogica).toFixed(1), novos: spr1 - spr0, enche: debug.enchidas || 0, heap: (performance.memory ? performance.memory.usedJSHeapSize : 0) }); if (debug.registro.length > 20000) debug.registro.shift(); }
     debug.quadros++; debug.somaMs += gasto; debug.msMax = Math.max(debug.msMax, gasto);
     if (agora - debug.desde >= 1000) {
       var nq = debug.quadros || 1;

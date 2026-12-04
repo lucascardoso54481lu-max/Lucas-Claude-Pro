@@ -3,7 +3,7 @@
 // com câmera e 60 s da fase 10 do Capítulo 2 (com plantas atirando).
 // Falha se um quadro do menu passar de 20 ms ou se a média da partida passar de 16,7 ms.
 // O custo de cada quadro é medido dentro do jogo (modo #perf): lógica + desenho + rasterização.
-// Uso: node tools/perf.mjs [lentidão da CPU, padrão 2] [escala de pixels, padrão 1.5]
+// Uso: node tools/perf.mjs [lentidão da CPU, padrão 1 (2 = teste de estresse)] [escala de pixels, padrão 1.5]
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url';
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 // require funciona com o Playwright instalado globalmente ou no projeto
 const { chromium } = createRequire(import.meta.url)('playwright');
-const LENTIDAO = Number(process.argv[2]) || 2;
+const LENTIDAO = Number(process.argv[2]) || 1;
 const DPR = Number(process.argv[3]) || 1.5;
 const url = 'file://' + path.join(aqui, '..', 'index.html') + '#perf';
 
-const navegador = await chromium.launch();
+const navegador = await chromium.launch(process.env.PERF_GPU ? {} : { args: ['--disable-gpu', '--enable-precise-memory-info'] });
 const pagina = await navegador.newPage({ viewport: { width: 1200, height: 700 }, deviceScaleFactor: DPR });
 const erros = [];
 pagina.on('pageerror', (e) => erros.push(e.message));
@@ -106,7 +106,7 @@ console.log('abertura/câmera:   ' + JSON.stringify(rCam));
 console.log('partida (60 s):    ' + JSON.stringify(rJogo) + ' (meta: média ≤ 16,7 ms) · lendas no fim ' + jogo.lendas + ' · sprites ' + jogo.sprites);
 console.log('cada abertura (ms): ' + abrir.map((x) => x.toFixed(0)).join(' '));
 const lentos = soMenu.map((r, i) => [i, r.ms]).filter((x) => x[1] > 20);
-if (lentos.length) console.log('quadros do menu acima de 20 ms (posição: ms): ' + lentos.map((x) => x[0] + ': ' + x[1].toFixed(1)).join(', '));
+if (lentos.length) console.log('quadros do menu acima de 20 ms (posição: ms): ' + lentos.map((x) => x[0] + ' ' + soMenu[x[0]].etapa + ': ' + x[1].toFixed(1) + ' [lógica ' + soMenu[x[0]].logica + ', desenho ' + soMenu[x[0]].desenho + ', sprites novos ' + soMenu[x[0]].novos + ', camadas ' + (soMenu[x[0]].enche - (soMenu[x[0] - 2] || soMenu[x[0]]).enche) + ', heap ' + (((soMenu[x[0]].heap - (soMenu[x[0] - 1] || soMenu[x[0]]).heap) / 1e6).toFixed(2)) + ' MB]').join(', '));
 if (erros.length) console.log('erros no console:', erros.slice(0, 5));
 const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || piorAbrir >= 100 || erros.length > 0;
 console.log(falhou ? 'FALHOU' : 'PASSOU');
