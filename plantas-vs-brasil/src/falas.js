@@ -30,46 +30,56 @@
       { texto: 'VOCÊ SALVOU O JARDIM!' },
       { texto: 'Agora me dá licença que vou fazer um cuscuz de comemoração!' }
     ],
-    // ---------- novas (atualização 2) ----------
+    // ---------- novas (atualização 2 e Capítulo 1 completo) ----------
     4: [
-      { texto: 'Vizinho, apaga a churrasqueira! Vem aí o Boitatá, a cobra de fogo que protege a mata e ilumina a noite!' },
-      { texto: 'Planta que ele morde fica pegando fogo um tempão. Bota uma Abóbora na frente que abóbora não tem medo de churrasco!' },
+      { texto: 'Ô vizinho, é Carnaval! Os Papangus tão chegando mascarados! Minha mãe dizia: desconfia de quem chega fantasiado no seu quintal!' },
+      { texto: 'Mascarado só dá pra acertar de pertinho, viu? Mas uma explosão arranca a máscara na hora!' },
       { texto: 'A partir de agora são cinco caminhos e você escolhe as sementes antes de começar. Escolhe direitinho, hein!' }
     ],
     5: [
-      { texto: 'Tá ouvindo essa cantoria? É a Iara, a mãe-d\'água! Ela canta tão bonito que até planta larga o serviço pra escutar.' },
-      { texto: 'Planta perto dela fica encantada e esquece de atirar. Eu tapei os ouvidos com cuscuz, recomendo!' }
+      { texto: 'O Romãozinho tá vindo! Esse moleque já quebrou minha telha, minha janela e minha cuscuzeira reserva!' },
+      { texto: 'Ele para longe e joga pedra na planta mais perto da casa. A pedra passa por cima da Abóbora, então não se iluda!' }
     ],
     6: [
-      { texto: 'Lua cheia, vizinho! Sabe o que isso quer dizer? Lobisomem! Chega de camisa social e sai de pelo e focinho.' },
-      { texto: 'Quando apanha bastante ele uiva, vira lobo e corre que nem eu quando a vizinha cobra o fubá emprestado!' }
-    ],
-    7: [
+      { texto: 'Vixe, olha o disco voador! É o ET de Varginha! Eu sabia! Ele veio buscar a receita do meu cuscuz!' },
       { texto: 'Esconde as plantas! O Homem do Saco tá chegando! Ele enfia a primeira planta que vê no saco e sai correndo!' },
       { texto: 'Se derrubar ele antes de sumir, a planta volta pro lugar. Ele levou meu chinelo em 1998 e nunca devolveu!' }
     ],
+    7: [
+      { texto: 'Ê boi! Ê boi! O Boi-Bumbá cai e levanta de novo, vizinho! Igual eu na festa de São João!' },
+      { texto: 'Pra ele ficar no chão de vez, só com explosão. Guarda uma Jaca pra esse boi!' }
+    ],
     8: [
-      { texto: 'Vixe Maria, o chão tremeu! É o Mapinguari, o gigante peludo da Amazônia com a boca no umbigo!' },
-      { texto: 'Ele esmaga planta com um tapão e é o único que derruba o Mandacaru. Taca tudo que tiver nesse bicho!' }
+      { texto: 'Olha o Quibungo! Ele tem uma boca nas costas, vizinho! Imagina o tamanho do bocejo!' },
+      { texto: 'Ele vira de costas e engole planta inteirinha! Só a Abóbora ele não consegue... e é o único que amassa Mandacaru.' }
     ],
     9: [
-      { texto: 'Hoje é Noite de São João! Tem quentão, pamonha, fogueira, quadrilha... e TODAS as lendas vieram pro arraial!' },
-      { texto: 'De noite cai menos solzinho do céu, então planta Ipê-Amarelo que hoje o Ipê vale ouro!' }
+      { texto: 'Sol de Meio-Dia, vizinho! Tá caindo solzinho que nem manga madura do pé... e TODAS as lendas resolveram aparecer de uma vez!' },
+      { texto: 'Vem dois Porta-Bandeiras abrindo o desfile e a turma toda atrás. Cata solzinho e planta ligeiro!' }
     ],
     10: [
-      { texto: 'Silêncio... tá sentindo esse cheiro de caldeirão? É a CUCA, vizinho! A chefona de todas as lendas!' },
-      { texto: 'Ela joga caldeirão que faz planta dormir e chama Curupira pra ajudar. Ela vem depois da primeira turma, segura as pontas!' }
+      { texto: 'Ventou! Ventou! É o Saci do Redemoinho! Segura a cuscuzeira que lá vem ele!' },
+      { texto: 'Ele pula de caminho, troca as plantas de lugar e chama os Sacis pequenos. Ele vem depois da primeira turma, segura as pontas!' }
     ],
-    cuca: [
-      { texto: 'OLHA ELA AÍ! Nana nenê que a Cuca vem pegar... pegar NADA! Taca tudo nessa jacaroa!' }
+    chefe: [
+      { texto: 'OLHA ELE AÍ! Que redemoinho, vizinho! Taca tudo nesse Saci antes que ele leve meu chapéu!' }
     ],
     arraialLiberado: [
-      { texto: 'E tem mais: liberei o Modo Arraial! Ondas sem fim, festa junina a noite toda e a Cuca voltando de dez em dez ondas.' },
+      { texto: 'E tem mais: liberei o Modo Arraial! Ondas sem fim na quermesse e o Saci do Redemoinho voltando de dez em dez ondas.' },
       { texto: 'Quem aguentar mais ondas ganha meu respeito eterno e um pedaço do cuscuz. Pequeno.' }
+    ],
+    capitulo2: [
+      { texto: 'Ô vizinho, de noite é outra história... ainda não tô pronto pra isso não!' }
+    ],
+    capitulo3: [
+      { texto: 'Beira do rio? Eu nem sei nadar direito, vizinho! Deixa eu treinar na bacia primeiro.' }
+    ],
+    capitulo4: [
+      { texto: 'A Floresta Amazônica é grande demais pro meu chinelo! Primeiro a gente cuida do quintal.' }
     ],
     arraial: [
       { texto: 'Bem-vindo ao Arraial do SamuLouco! Aqui as lendas não param de chegar. Anarriê!' },
-      { texto: 'Escolhe seis sementes, cata muito solzinho e vê até que onda você aguenta!' }
+      { texto: 'Escolhe sete sementes, cata muito solzinho e vê até que onda você aguenta!' }
     ]
   };
   raiz.Falas = FALAS;
