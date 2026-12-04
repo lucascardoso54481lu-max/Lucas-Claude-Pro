@@ -1787,6 +1787,27 @@
     ctx.restore();
   }
 
+  function desenharMedalha(t) {
+    var bal = RM ? 0 : Math.sin(t * 2) * 0.08;
+    ctx.save(); ctx.rotate(bal);
+    // fita verde e amarela
+    ctx.beginPath(); ctx.moveTo(-34, -150); ctx.lineTo(-4, -60); ctx.lineTo(14, -66); ctx.lineTo(-14, -150); ctx.closePath();
+    ctx.fillStyle = '#1e9b4b'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(34, -150); ctx.lineTo(4, -60); ctx.lineTo(-14, -66); ctx.lineTo(14, -150); ctx.closePath();
+    ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.stroke();
+    // medalha
+    circ(0, -20, 50, gradR(-14, -36, 4, 54, ['#fff3b0', '#f2b807', '#a36c00']), CONT, 4);
+    circ(0, -20, 38, null, 'rgba(120,70,0,0.6)', 3);
+    // saco vazio no meio
+    ctx.save(); ctx.translate(0, -16);
+    elip(0, 4, 18, 20, 0, '#c9a26b', CONT, 2.5);
+    caixa(-7, -20, 14, 8, 3, '#a47c4a', CONT, 2);
+    linha(-8, 0, 8, 10, 'rgba(60,30,10,0.5)', 2); linha(8, 0, -8, 10, 'rgba(60,30,10,0.5)', 2);
+    ctx.restore();
+    if (!RM) { var b = (t * 1.3) % 2; if (b < 1) { ctx.save(); ctx.globalAlpha = 1 - b; estrela(-26 + b * 50, -50 + b * 20, 7, '#fff'); ctx.restore(); } }
+    ctx.restore();
+  }
+
   function desenharCartaoEspaco(t) {
     var pul = RM ? 1 : 1 + Math.sin(t * 4) * 0.05;
     for (var i = 0; i < 3; i++) {
@@ -1807,6 +1828,7 @@
     else if (tipo === 'trofeu') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, false); ctx.restore(); }
     else if (tipo === 'prata') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, true); ctx.restore(); }
     else if (tipo === 'placa') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 30); desenharPlaca(t); ctx.restore(); }
+    else if (tipo === 'medalha') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 40); desenharMedalha(t); ctx.restore(); }
     else if (tipo === 'espaco') { ctx.save(); ctx.translate(0, 30); desenharCartaoEspaco(t); ctx.restore(); }
   }
 
@@ -2110,7 +2132,23 @@
     abrirDialogo(n === 'arraial' ? FALAS.arraial : FALAS[n], function () { ui.textoInicio = 2; Som.tocar('comecar'); });
   }
 
-  /* escolha de sementes (fases 4 em diante e Arraial) */
+  /* escolha de sementes (antes de toda fase e do Arraial) */
+  var VOO_DUR = 0.32, ENTRADA_DUR = 0.7, SAIDA_DUR = 0.5;
+  function escolhaInfo(es) {
+    var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
+    var lim = L.limiteSementes(ui.progresso, modo);
+    var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasDisponiveis(ui.progresso);
+    return { modo: modo, lim: lim, disp: disp };
+  }
+  function posBarraEscolha(i, lim) {
+    var bx = (W - (lim * 86 + 20)) / 2;
+    return { x: bx + 12 + i * 86, y: 112, w: 78, h: 86 };
+  }
+  function posGradeEscolha(k) {
+    return { x: 48 + (k % 5) * 114, y: 270 + Math.floor(k / 5) * 160, w: 100, h: 112 };
+  }
+  function suave(p) { p = Math.max(0, Math.min(1, p)); return 1 - Math.pow(1 - p, 3); }
+  function molinha(p) { p = Math.max(0, Math.min(1, p)); var c = 1.70158; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }
   function sementesPadrao(n) {
     var modo = n === 'arraial' ? 'arraial' : 'fase';
     var lim = L.limiteSementes(ui.progresso, modo);
@@ -2124,25 +2162,45 @@
   function abrirEscolha(n) {
     if (!L.temEscolha(n)) { iniciarFase(n); return; }
     irPara('escolha');
-    ui.escolha = { fase: n, lista: sementesPadrao(n), msg: null, t: 0 };
+    ui.escolha = { fase: n, lista: [], msg: null, t: 0, voos: [], saindo: -1 };
+    // as sementes sugeridas entram voando, uma de cada vez
+    var sug = sementesPadrao(n), info = escolhaInfo(ui.escolha);
+    for (var i = 0; i < sug.length; i++) {
+      ui.escolha.lista.push(sug[i]);
+      var k = info.disp.indexOf(sug[i]);
+      ui.escolha.voos.push({ tipo: sug[i], de: posGradeEscolha(k), para: posBarraEscolha(i, info.lim), t: -(ENTRADA_DUR * 0.6 + i * 0.09), volta: false });
+    }
+    Som.tocar('pacote');
   }
   function alternarSemente(tipo) {
     var es = ui.escolha;
-    var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
+    if (es.saindo >= 0) return;
+    var info = escolhaInfo(es), lim = info.lim;
+    var k = info.disp.indexOf(tipo);
     var i = es.lista.indexOf(tipo);
-    if (i >= 0) { es.lista.splice(i, 1); Som.tocar('pa'); return; }
-    var lim = L.limiteSementes(ui.progresso, modo);
-    if (es.lista.length >= lim) { Som.tocar('erro'); es.msg = { texto: 'Só cabem ' + lim + ' sementes! Tire uma primeiro.', t: 2 }; return; }
+    if (i >= 0) {
+      // volta voando para o painel; as outras escorregam para o lado
+      es.voos = es.voos.filter(function (v) { return v.tipo !== tipo; });
+      es.voos.push({ tipo: tipo, de: posBarraEscolha(i, lim), para: posGradeEscolha(k), t: 0, volta: true });
+      es.lista.splice(i, 1);
+      Som.tocar('pa');
+      return;
+    }
+    if (es.lista.length >= lim) { Som.tocar('erro'); es.msg = { texto: 'Só cabem ' + lim + ' plantas no time! Tire uma primeiro.', t: 2 }; return; }
+    es.voos = es.voos.filter(function (v) { return v.tipo !== tipo; });
+    es.voos.push({ tipo: tipo, de: posGradeEscolha(k), para: posBarraEscolha(es.lista.length, lim), t: 0, volta: false });
     es.lista.push(tipo);
     Som.tocar('plantar');
   }
   function confirmarEscolha() {
     var es = ui.escolha;
+    if (es.saindo >= 0) return false;
     var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
     var v = L.validarEscolha(ui.progresso, es.lista, modo);
     if (!v.ok) { Som.tocar('erro'); es.msg = { texto: v.motivo === 'escolha pelo menos uma planta' ? 'Escolha pelo menos uma planta!' : 'Escolha inválida: ' + v.motivo, t: 2 }; return false; }
     ui.ultimaEscolha = es.lista.slice();
-    iniciarFase(es.fase, es.lista);
+    es.saindo = 0; // a tela sai animada e a fase começa no fim (atualizarVisual)
+    Som.tocar('comecar');
     return true;
   }
 
@@ -2397,6 +2455,20 @@
     }
     if (ui.premio) ui.premio.t += dt;
     if (ui.escolha && ui.escolha.msg) { ui.escolha.msg.t -= dt; if (ui.escolha.msg.t <= 0) ui.escolha.msg = null; }
+    if (ui.escolha && ui.tela === 'escolha') {
+      var es = ui.escolha;
+      es.t += dt;
+      for (var vi = 0; vi < es.voos.length; vi++) {
+        var vo = es.voos[vi], antes = vo.t;
+        vo.t += dt;
+        if (antes < VOO_DUR && vo.t >= VOO_DUR && !vo.volta) { es.ultimoPouso = { tipo: vo.tipo, t: es.t }; Som.tocar('clique'); }
+      }
+      es.voos = es.voos.filter(function (v) { return v.t < VOO_DUR; });
+      if (es.saindo >= 0) {
+        es.saindo += dt;
+        if (es.saindo >= SAIDA_DUR) { es.saindo = -1; iniciarFase(es.fase, es.lista); }
+      }
+    }
     var e = ui.estado;
     if (!e || ui.tela !== 'jogo') return;
     // plantas piscam em branco quando apanham
@@ -2500,6 +2572,7 @@
     texto('Escolha a fase', W / 2, 70, 50, '#ffe14d', { contorno: '#0f5a2a', lw: 11 });
     // troféus conquistados
     var tx = 30;
+    if (ui.progresso.liberadas > 7 || ui.progresso.completo) { ctx.save(); ctx.translate(tx + 30, 118); ctx.scale(0.42, 0.42); desenharMedalha(t); ctx.restore(); tx += 70; }
     if (ui.progresso.liberadas > 8 || ui.progresso.completo) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, true); ctx.restore(); tx += 70; }
     if (ui.progresso.liberadas > 9 || ui.progresso.completo) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.34, 0.34); desenharPlaca(t); ctx.restore(); tx += 70; }
     if (ui.progresso.completo) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, false); ctx.restore(); }
@@ -2590,20 +2663,38 @@
     var modo = arraial ? 'arraial' : 'fase';
     var lim = L.limiteSementes(ui.progresso, modo);
     var disp = arraial ? L.ORDEM_PLANTAS.slice() : L.plantasDisponiveis(ui.progresso);
+    // entrada: barra desce, painéis entram dos lados; saída: tudo volta e some
+    var ent = es.saindo >= 0 ? 1 - suave(es.saindo / SAIDA_DUR) : 1;
+    var eBarra = Math.min(ent, molinha(es.t / (ENTRADA_DUR * 0.6)));
+    var ePlantas = Math.min(ent, molinha((es.t - 0.12) / (ENTRADA_DUR * 0.7)));
+    var eLendas = Math.min(ent, molinha((es.t - 0.24) / (ENTRADA_DUR * 0.7)));
+    var voando = {};
+    for (var vv = 0; vv < es.voos.length; vv++) if (es.voos[vv].t < VOO_DUR) voando[es.voos[vv].tipo] = es.voos[vv];
     if (arraial || es.fase === 9) ceuNoite(H, true); else ceu(H);
     grama(200);
     ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 200, W, 8);
     var titulo = arraial ? 'Modo Arraial' : 'Fase ' + es.fase + ' · ' + L.FASES[es.fase - 1].nome;
+    ctx.save(); ctx.globalAlpha = Math.max(0, eBarra);
     texto(titulo, W / 2, 40, 38, '#ffe14d', { contorno: '#0f5a2a', lw: 9 });
-    texto('Escolha até ' + lim + ' sementes (' + es.lista.length + '/' + lim + ')', W / 2, 84, 22, '#fff', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
+    texto('Escolha seu time: até ' + lim + ' plantas (' + es.lista.length + '/' + lim + ')', W / 2, 84, 22, '#fff', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
+    ctx.restore();
+    ctx.save(); ctx.translate(0, -230 * (1 - eBarra));
     // barra com as escolhidas
     var larg = lim * 86 + 20, bx = (W - larg) / 2;
     caixa(bx, 104, larg, 100, 14, gradL(0, 104, 0, 204, ['#9b6a3c', '#6e4523']), CONT, 3);
     for (var i = 0; i < lim; i++) {
       var sx = bx + 12 + i * 86, sy = 112;
       var tipo = es.lista[i];
-      if (tipo) {
+      if (tipo && voando[tipo] && !voando[tipo].volta) {
+        // a carta ainda está voando até aqui: mostra o espaço brilhando
+        caixa(sx, sy, 78, 86, 10, 'rgba(255,225,77,' + (0.25 + 0.2 * Math.sin(t * 20)) + ')', 'rgba(255,255,255,0.8)', 2.5);
+      } else if (tipo) {
+        var pulo = 0;
+        if (es.ultimoPouso && es.ultimoPouso.tipo === tipo) pulo = Math.max(0, 1 - (es.t - es.ultimoPouso.t) / 0.25);
+        ctx.save();
+        if (pulo > 0) { ctx.translate(sx + 39, sy + 43); ctx.scale(1 + 0.12 * pulo, 1 + 0.12 * pulo); ctx.translate(-(sx + 39), -(sy + 43)); }
         cartaoPlanta(sx, sy, 78, 86, tipo, t);
+        ctx.restore();
         (function (tp) { registrar(sx, sy, 78, 86, function () { alternarSemente(tp); }, { semSom: true }); })(tipo);
       } else {
         ctx.setLineDash([6, 6]);
@@ -2611,18 +2702,28 @@
         ctx.setLineDash([]);
       }
     }
+    ctx.restore();
     // plantas disponíveis
+    ctx.save(); ctx.translate(-700 * (1 - ePlantas), 0);
     caixa(30, 226, 600, 368, 18, 'rgba(246,231,193,0.94)', CONT, 3);
     texto('Suas plantas (toque para escolher)', 330, 250, 20, '#3b2416', { fonte: FONTE, peso: '900' });
     for (var k = 0; k < disp.length; k++) {
       var cx = 48 + (k % 5) * 114, cy = 270 + Math.floor(k / 5) * 160;
       var tp2 = disp[k], def = L.PLANTAS[tp2];
       var marcado = es.lista.indexOf(tp2) >= 0;
-      cartaoPlanta(cx, cy, 100, 112, tp2, t, { marcado: marcado, apagado: marcado, escala: 1.15 });
+      if (voando[tp2] && voando[tp2].volta) {
+        ctx.setLineDash([6, 6]);
+        caixa(cx, cy, 100, 112, 10, 'rgba(0,0,0,0.06)', 'rgba(59,36,22,0.5)', 2.5);
+        ctx.setLineDash([]);
+      } else {
+        cartaoPlanta(cx, cy, 100, 112, tp2, t, { marcado: marcado, apagado: marcado, escala: 1.15 });
+      }
       texto(def.nome, cx + 50, cy + 126, def.nome.length > 14 ? 12 : 14, '#3b2416', { fonte: FONTE, peso: '900' });
       (function (tp) { registrar(cx, cy, 100, 120, function () { alternarSemente(tp); }, { semSom: true }); })(tp2);
     }
+    ctx.restore();
     // lendas que aparecem
+    ctx.save(); ctx.translate(720 * (1 - eLendas), 0);
     caixa(650, 226, 520, 368, 18, 'rgba(40,20,10,0.82)', CONT, 3);
     texto(arraial ? 'Lendas do Arraial: todas!' : 'Lendas desta fase', 910, 250, 22, '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 4 });
     var lendas = arraial ? L.ORDEM_LENDAS.slice() : L.lendasDaFase(es.fase);
@@ -2643,6 +2744,20 @@
         caixa(lx - 28, ly - 82, 56, 20, 8, L.INIMIGOS[lt].chefe ? '#c0392b' : '#ffd23f', CONT, 2);
         texto(L.INIMIGOS[lt].chefe ? 'CHEFE' : 'NOVA', lx, ly - 71, 13, L.INIMIGOS[lt].chefe ? '#fff' : '#3b2416', { fonte: FONTE, peso: '900' });
       }
+    }
+    ctx.restore();
+    // cartas voando entre o painel e a barra
+    for (var vo = 0; vo < es.voos.length; vo++) {
+      var v = es.voos[vo];
+      if (v.t < 0 || v.t >= VOO_DUR) continue;
+      var pv = suave(v.t / VOO_DUR);
+      var vw = v.de.w + (v.para.w - v.de.w) * pv, vh = v.de.h + (v.para.h - v.de.h) * pv;
+      var vx = v.de.x + (v.para.x - v.de.x) * pv;
+      var vy = v.de.y + (v.para.y - v.de.y) * pv - 90 * Math.sin(Math.PI * pv);
+      ctx.save();
+      ctx.translate(vx + vw / 2, vy + vh / 2); ctx.rotate((v.volta ? -1 : 1) * 0.5 * Math.sin(Math.PI * pv)); ctx.translate(-(vx + vw / 2), -(vy + vh / 2));
+      cartaoPlanta(vx, vy, vw, vh, v.tipo, t);
+      ctx.restore();
     }
     if (es.msg) texto(es.msg.texto, W / 2, 612, 22, '#fff', { fonte: FONTE, peso: '900', contorno: '#c0392b', lw: 6 });
     botao(30, 624, 200, 62, 'Voltar', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
@@ -3273,12 +3388,12 @@
     ctx.save(); ctx.translate(W / 2 + 120, 480); ctx.scale(1.4, 1.4);
     desenharLendaIcone('saci', t * 1.5, { estado: RM ? 'parado' : 'andando' }); ctx.restore();
     var de = e.modo === 'arraial' ? 'arraial' : e.fase;
-    botao(W / 2 - 300, 520, 280, 72, 'Tentar de novo', function () { iniciarFase(de, e.sementes); }, { tam: 30 });
+    botao(W / 2 - 300, 520, 280, 72, 'Tentar de novo', function () { ui.ultimaEscolha = e.sementes.slice(); abrirEscolha(de); }, { tam: 30 });
     botao(W / 2 + 20, 520, 280, 72, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
   }
 
   var TITULO_PREMIO = {
-    espaco: 'Você ganhou mais um espaço!', prata: 'Você ganhou o Troféu de Prata!',
+    espaco: 'Você ganhou mais um espaço!', medalha: 'Você ganhou uma medalha!', prata: 'Você ganhou o Troféu de Prata!',
     placa: 'Você ganhou uma placa!', trofeu: 'Você venceu o jogo!'
   };
   function desenharPremio(t) {
@@ -3305,6 +3420,7 @@
     if (planta) { ctx.scale(1.7, 1.7); desenharPlantaIcone(pr.tipo, t); }
     else if (pr.tipo === 'trofeu' || pr.tipo === 'prata') { ctx.translate(0, 12); ctx.scale(0.95, 0.95); desenharTrofeu(t, pr.tipo === 'prata'); }
     else if (pr.tipo === 'placa') { ctx.translate(0, 14); ctx.scale(1.15, 1.15); desenharPlaca(t); }
+    else if (pr.tipo === 'medalha') { ctx.translate(0, -6); ctx.scale(1.05, 1.05); desenharMedalha(t); }
     else { ctx.translate(0, -10); ctx.scale(1.4, 1.4); desenharCartaoEspaco(t); ctx.translate(0, 60); }
     ctx.restore();
     var nome = planta ? L.PLANTAS[pr.tipo].nome : L.PREMIOS[pr.tipo].nome;

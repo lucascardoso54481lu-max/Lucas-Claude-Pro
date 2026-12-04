@@ -250,7 +250,7 @@
     },
     {
       numero: 7, nome: 'A Rua do Saco', linhas: [true, true, true, true, true], solInicial: 150,
-      sementes: null, entregues: [], premio: 'espaco', novas: ['homemDoSaco'],
+      sementes: null, entregues: [], premio: 'medalha', novas: ['homemDoSaco'],
       ondas: montarOndas({ total: 26, pool: ['curupira', 'saci', 'bebado', 'mula', 'boitata', 'iara', 'lobisomem', 'homemDoSaco'], novas: ['homemDoSaco'], grandes: [8], gap: 8, semente: 7, limites: { mula: 3 } })
     },
     {
@@ -271,6 +271,8 @@
   ];
 
   var PREMIOS = {
+    medalha: { nome: 'Medalha do Saco Vazio', descricao: 'O Homem do Saco foi embora de saco vazio! Pendure no peito e mostre para a vizinhança.' },
+    // reservado para o capítulo 2 (o time passa de 6 para 7 plantas)
     espaco: { nome: '+1 espaço de semente', descricao: 'Agora cabem 7 sementes na barra! O SamuLouco achou mais um bolso na bermuda.' },
     prata: { nome: 'Troféu de Prata', descricao: 'Prata da casa! Você enfrentou até o Mapinguari, aquele gigante com a boca no umbigo.' },
     placa: { nome: 'Placa "Cuidado com a Cuca"', descricao: 'Pendure no portão. Dizem que a Cuca vem pegar quem não dorme cedo... e agora ela está vindo mesmo.' },
@@ -316,6 +318,7 @@
   }
 
   /* ---------- sementes liberadas e escolha ---------- */
+  var MAX_SEMENTES = 7; // limite absoluto do time, em qualquer capítulo
   // plantas que o jogador tem ao começar a fase n
   function plantasNaFase(n) {
     var r = ['acai'];
@@ -332,12 +335,21 @@
     return plantasNaFase(Math.min(TOTAL_FASES, progresso.liberadas));
   }
 
+  // Espaços do time por capítulo. Capítulo 1 = as 10 fases atuais: 6 plantas.
+  // Os próximos capítulos dão mais espaços, sempre até MAX_SEMENTES (7).
+  var CAPITULOS = [
+    { numero: 1, nome: 'O Quintal do SamuLouco', fases: [1, 10], espacos: 6 }
+  ];
+  function capituloAtual(progresso) {
+    var n = progresso && progresso.capitulo >= 1 ? progresso.capitulo : 1;
+    return CAPITULOS[Math.min(CAPITULOS.length, n) - 1];
+  }
   function limiteSementes(progresso, modo) {
-    if (modo === 'arraial') return 7;
-    return (progresso.liberadas > 7 || progresso.completo) ? 7 : 6;
+    return Math.min(MAX_SEMENTES, capituloAtual(progresso).espacos);
   }
 
-  function temEscolha(numero) { return numero === 'arraial' || numero >= 4; }
+  // toda fase (e o Arraial) abre a tela de escolha de plantas
+  function temEscolha(numero) { return numero === 'arraial' || (numero >= 1 && numero <= TOTAL_FASES); }
 
   function validarEscolha(progresso, lista, modo) {
     if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
@@ -358,7 +370,7 @@
     var fase = arraial ? null : FASES[numeroFase - 1];
     if (!arraial && !fase) throw new Error('Fase inexistente: ' + numeroFase);
     var linhas = (opcoes.linhas || (arraial ? [true, true, true, true, true] : fase.linhas)).slice();
-    var sementes = opcoes.sementes || (arraial ? ORDEM_PLANTAS.slice(0, 7) : (fase.sementes || plantasNaFase(fase.numero).slice(0, 6)));
+    var sementes = (opcoes.sementes || (arraial ? ORDEM_PLANTAS.slice(0, 6) : (fase.sementes || plantasNaFase(fase.numero).slice(0, 6)))).slice(0, MAX_SEMENTES);
     var estado = {
       fase: arraial ? 0 : fase.numero,
       modo: arraial ? 'arraial' : 'fase',
@@ -1226,7 +1238,7 @@
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
     lendasDaFase: lendasDaFase, ondaArraial: ondaArraial,
     plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
-    validarEscolha: validarEscolha, temEscolha: temEscolha,
+    validarEscolha: validarEscolha, temEscolha: temEscolha, MAX_SEMENTES: MAX_SEMENTES, CAPITULOS: CAPITULOS, capituloAtual: capituloAtual,
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao,

@@ -14,7 +14,8 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 
 - Toque numa semente na barra de cima e depois na grama para plantar. A **pá** arranca plantas.
 - Toque nos solzinhos para coletar (50 cada).
-- A partir da fase 4 você escolhe as sementes antes de jogar (6 espaços, 7 depois do prêmio da fase 7).
+- Antes de toda fase (e do Arraial) abre a tela de escolha do time: as cartas voam para a barra ao escolher e voltam ao tirar.
+- O time é dividido por capítulos. O **capítulo 1** (as 10 fases) tem **6 espaços**. Os próximos capítulos vão dar mais espaços, até o máximo de **7 plantas** (`CAPITULOS` e `MAX_SEMENTES` em `src/logica.js`).
 - O botão **1x / 1.5x**, ao lado da pausa, acelera o jogo todo. A escolha fica salva. O som liga e desliga no menu de pausa.
 - Teclado: `1`–`7` escolhem a semente, `V` troca a velocidade, `Esc`/`P` pausam, `M` liga e desliga o som. Botão direito cancela a seleção.
 - O progresso (fases, recorde do Arraial, lendas vistas, velocidade) fica salvo no `localStorage`. Sem ele (aba anônima bloqueada etc.), o jogo funciona do mesmo jeito, só não guarda o progresso. Saves da versão 1.0 continuam valendo.
