@@ -2132,7 +2132,7 @@
     abrirDialogo(n === 'arraial' ? FALAS.arraial : FALAS[n], function () { ui.textoInicio = 2; Som.tocar('comecar'); });
   }
 
-  /* escolha de sementes (antes de toda fase e do Arraial) */
+  /* escolha de sementes (quando há mais plantas do que espaços no time) */
   var VOO_DUR = 0.32, ENTRADA_DUR = 0.7, SAIDA_DUR = 0.5;
   function escolhaInfo(es) {
     var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
@@ -2160,7 +2160,7 @@
     return r;
   }
   function abrirEscolha(n) {
-    if (!L.temEscolha(n)) { iniciarFase(n); return; }
+    if (!L.temEscolha(n, ui.progresso)) { iniciarFase(n, L.timeAutomatico(n, ui.progresso)); return; }
     irPara('escolha');
     ui.escolha = { fase: n, lista: [], msg: null, t: 0, voos: [], saindo: -1 };
     // as sementes sugeridas entram voando, uma de cada vez

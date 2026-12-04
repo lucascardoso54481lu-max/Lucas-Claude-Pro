@@ -348,8 +348,21 @@
     return Math.min(MAX_SEMENTES, capituloAtual(progresso).espacos);
   }
 
-  // toda fase (e o Arraial) abre a tela de escolha de plantas
-  function temEscolha(numero) { return numero === 'arraial' || (numero >= 1 && numero <= TOTAL_FASES); }
+  // A tela de escolha só aparece quando há mais plantas do que espaços no time;
+  // antes disso a fase começa direto com todas as plantas que o jogador tem.
+  function temEscolha(numero, progresso) {
+    if (numero !== 'arraial' && !(numero >= 1 && numero <= TOTAL_FASES)) return false;
+    var p = progresso || progressoPadrao();
+    var modo = numero === 'arraial' ? 'arraial' : 'fase';
+    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(p);
+    return disp.length > limiteSementes(p, modo);
+  }
+  // time usado quando não há escolha: todas as plantas que o jogador já tem
+  function timeAutomatico(numero, progresso) {
+    var modo = numero === 'arraial' ? 'arraial' : 'fase';
+    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(progresso);
+    return disp.slice(0, limiteSementes(progresso, modo));
+  }
 
   function validarEscolha(progresso, lista, modo) {
     if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
@@ -1238,7 +1251,7 @@
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
     lendasDaFase: lendasDaFase, ondaArraial: ondaArraial,
     plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
-    validarEscolha: validarEscolha, temEscolha: temEscolha, MAX_SEMENTES: MAX_SEMENTES, CAPITULOS: CAPITULOS, capituloAtual: capituloAtual,
+    validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico, MAX_SEMENTES: MAX_SEMENTES, CAPITULOS: CAPITULOS, capituloAtual: capituloAtual,
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao,

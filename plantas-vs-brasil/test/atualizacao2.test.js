@@ -317,9 +317,20 @@ test('11. escolha de sementes: capítulo 1 tem 6 espaços em todas as fases (má
   assert.equal(L.validarEscolha(novato, ['maracuja']).ok, false);
   // Modo Arraial do capítulo 1: 6 espaços
   assert.equal(L.limiteSementes(novato, 'arraial'), 6);
-  // toda fase (e o Arraial) abre a tela de escolha
-  assert.deepEqual([1, 2, 3, 4, 10, 'arraial'].map(L.temEscolha), [true, true, true, true, true, true]);
-  assert.equal(L.temEscolha(11), false);
+  // a tela de escolha só aparece quando há mais plantas do que espaços no time
+  let prog = L.progressoPadrao();
+  const comEscolha = [];
+  for (let f = 1; f <= 10; f++) {
+    comEscolha.push(L.temEscolha(f, prog));
+    if (!L.temEscolha(f, prog)) {
+      // sem escolha: o time é tudo o que o jogador tem
+      assert.deepEqual(L.timeAutomatico(f, prog), L.plantasDisponiveis(prog));
+    }
+    prog = L.registrarVitoria(prog, f);
+  }
+  assert.deepEqual(comEscolha, [false, false, false, true, true, true, true, true, true, true]);
+  assert.equal(L.temEscolha('arraial', prog), true);
+  assert.equal(L.temEscolha(11, prog), false);
   // nunca mais de 7 plantas no time, nem se pedirem mais
   assert.equal(L.MAX_SEMENTES, 7);
   for (const n of [1, 5, 10, 'arraial']) {
@@ -563,7 +574,7 @@ function robo(e) {
   for (const l of ativas) if (tenta('inhame', l, 7)) return;
 }
 function jogarFase(fase, semente, progresso) {
-  const sementes = L.temEscolha(fase) ? escolherSementes(L.plantasDisponiveis(progresso), L.limiteSementes(progresso)) : undefined;
+  const sementes = L.temEscolha(fase, progresso) ? escolherSementes(L.plantasDisponiveis(progresso), L.limiteSementes(progresso)) : L.timeAutomatico(fase, progresso);
   const e = L.criarEstado(fase, { semente, sementes });
   let passos = 0;
   while (e.status === 'jogando' && passos < 20 * 60 * 15) {
