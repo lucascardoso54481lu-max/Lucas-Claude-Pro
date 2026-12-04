@@ -359,13 +359,13 @@
     1: { total: 10, gap: [9, 6], vida: 1 },
     2: { total: 14, gap: [9, 5.5], vida: 1 },
     3: { total: 18, gap: [9, 5], vida: 1 },
-    4: { total: 20, gap: [9, 4.5], vida: 1 },
-    5: { total: 22, gap: [9, 4.5], vida: 1 },
-    6: { total: 24, gap: [9, 4.2], vida: 1 },
-    7: { total: 26, gap: [9, 4.2], vida: 1 },
-    8: { total: 28, gap: [9, 4], vida: 1 },
-    9: { total: 32, gap: [9, 4], vida: 1 },
-    10: { total: 35, gap: [9, 4], vida: 1 }
+    4: { total: 20, gap: [9, 4.5], vida: 1.63 },
+    5: { total: 22, gap: [9, 4.5], vida: 1.94 },
+    6: { total: 24, gap: [9, 4.2], vida: 1.63 },
+    7: { total: 26, gap: [9, 4.2], vida: 2.25 },
+    8: { total: 28, gap: [9, 4], vida: 1.08 },
+    9: { total: 32, gap: [9, 4], vida: 1.63 },
+    10: { total: 35, gap: [9, 4], vida: 1.27 }
   };
   var DEF_FASES2 = [
     { cap: 2, numero: 1, nome: 'Boa Noite, Vizinho', novas: ['corpoSeco'], entregues: ['jabuticaba'], premio: 'damaDaNoite',

@@ -1,11 +1,12 @@
-// Robô de teste de equilíbrio: joga cada fase do Capítulo 1 só com a lógica (sem desenho).
-// Uso: node tools/balance.mjs [partidas por fase] [fase]
+// Robô de teste de equilíbrio: joga cada fase dos Capítulos 1 e 2 só com a lógica (sem desenho).
+// Uso: node tools/balance.mjs [partidas por fase] [fase] [capítulo: 1, 2 ou 0 para os dois]
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const L = require('../src/logic.js');
 
 const PARTIDAS = Number(process.argv[2]) || 20;
 const SO_FASE = Number(process.argv[3]) || 0;
+const SO_CAP = Number(process.argv[4]) || 0;
 const DT = 1 / 60;
 const DECIDE = 0.25; // o robô pensa a cada 0,25 s
 const ATIRADORES = ['caju', 'acai'];
@@ -13,7 +14,12 @@ const ATIRADORES = ['caju', 'acai'];
 const FAIXAS = { 1: [95, 100], 2: [95, 100], 3: [95, 100], 4: [75, 95], 5: [75, 95], 6: [75, 95], 7: [75, 95], 8: [75, 95], 9: [55, 85], 10: [55, 85] };
 
 // time do robô: só as plantas que ele sabe usar
-export function timeDoRobo(fase) {
+export function timeDoRobo(fase, cap = 1) {
+  if (cap === 2) {
+    const disp = L.plantasNaFase(fase, 2);
+    const pref = ['ipe', 'damaDaNoite', 'caju', 'jabuticaba', 'arruda', 'jaca', 'gameleira', 'abobora', 'pequi', 'acai'];
+    return pref.filter((p) => disp.includes(p)).slice(0, fase >= 7 ? 8 : 7);
+  }
   const disp = L.plantasNaFase(fase);
   if (fase < 4) return disp;
   const pref = ['acai', 'ipe', 'caju', 'jaca', 'abobora', 'inhame', 'boldo'];
@@ -28,7 +34,7 @@ function primeiraCasaLivre(e, l, c0, c1) {
   for (let c = c0; c <= c1; c++) if (!L.plantaEm(e, l, c)) return c;
   return -1;
 }
-function vivos(e) { return e.inimigos.filter((i) => L.vivo(i) && i.estado !== 'caido'); }
+function vivos(e) { return e.inimigos.filter((i) => L.vivo(i) && i.estado !== 'caido' && !i.hipnotizado); }
 
 function usarJaca(e, ativas) {
   if (!e.sementes.includes('jaca')) return false;
@@ -49,11 +55,52 @@ function usarJaca(e, ativas) {
   return false;
 }
 
-function plantarAtirador(e, l) {
+function plantarAtirador(e, l, lista = ATIRADORES) {
   const c = primeiraCasaLivre(e, l, 2, 4);
   if (c < 0) return false;
-  for (const t of ATIRADORES) if (pode(e, t, l, c)) { L.plantar(e, t, l, c); return true; }
+  for (const t of lista) if (pode(e, t, l, c)) { L.plantar(e, t, l, c); return true; }
   return false;
+}
+
+// Capítulo 2: sem sol do céu. Ipê e Dama-da-Noite atrás, Gameleira nos tocos,
+// uma Arruda por caminho (pega o Bicho-Papão), atiradoras e muralha quando a lenda chega perto.
+const ATIRADORES2 = ['caju', 'acai', 'jabuticaba'];
+const SOL2 = ['ipe', 'damaDaNoite'];
+function decidir2(e, ativas) {
+  for (const s of e.sois.slice()) L.coletarSol(e, s.id);
+  if (usarJaca(e, ativas)) return;
+  const v = vivos(e);
+  const ameacadas = new Set(v.filter((i) => i.x < L.COLUNAS).map((i) => i.linha));
+  const temSol = SOL2.filter((t) => e.sementes.includes(t));
+  if (temSol.length) {
+    const linha = [...ativas].sort((a, b) => plantaNaLinha(e, a, SOL2, 0, 1) - plantaNaLinha(e, b, SOL2, 0, 1))[0];
+    if (plantaNaLinha(e, linha, SOL2, 0, 1) < 2) {
+      const c = primeiraCasaLivre(e, linha, 0, 1);
+      if (c >= 0) { for (const t of temSol) if (pode(e, t, linha, c)) { L.plantar(e, t, linha, c); return; } }
+      // sem solzinho para uma planta de sol: espera, a não ser que a lenda já esteja chegando
+      if (!ameacadas.size || plantaNaLinha(e, linha, SOL2, 0, 1) === 0) return;
+    }
+  }
+  if (e.sementes.includes('gameleira') && e.tocos.length) {
+    for (const tk of e.tocos) if (!L.plantaEm(e, tk.linha, tk.col) && pode(e, 'gameleira', tk.linha, tk.col)) { L.plantar(e, 'gameleira', tk.linha, tk.col); return; }
+  }
+  const papao = v.some((i) => i.tipo === 'bichoPapao') || e.fase >= 3;
+  if (papao && e.sementes.includes('arruda')) {
+    for (const l of ativas) {
+      if (plantaNaLinha(e, l, ['arruda'], 0, 4) === 0 && plantaNaLinha(e, l, ATIRADORES2, 2, 4) > 0) {
+        const c = primeiraCasaLivre(e, l, 2, 4);
+        if (c >= 0 && pode(e, 'arruda', l, c)) { L.plantar(e, 'arruda', l, c); return; }
+      }
+    }
+  }
+  for (const muro of ['pequi', 'abobora']) {
+    if (!e.sementes.includes(muro)) continue;
+    for (const l of ativas) {
+      if (ameacadas.has(l) && plantaNaLinha(e, l, ATIRADORES2.concat(['arruda']), 2, 4) > 0 && !L.plantaEm(e, l, 5) && pode(e, muro, l, 5)) { L.plantar(e, muro, l, 5); return; }
+    }
+  }
+  const ordem = [...ativas].sort((a, b) => plantaNaLinha(e, a, ATIRADORES2, 2, 4) - plantaNaLinha(e, b, ATIRADORES2, 2, 4) || (ameacadas.has(b) - ameacadas.has(a)));
+  for (const l of ordem) if (plantarAtirador(e, l, ATIRADORES2)) return;
 }
 
 // A ordem é a da especificação: coleta o sol, Jaca quando vale a pena,
@@ -79,13 +126,15 @@ function decidir(e, ativas) {
 }
 
 export function jogar(fase, semente, opcoes = {}) {
-  const e = L.criarEstado(fase, { semente, sementes: timeDoRobo(fase) });
+  const cap = opcoes.cap || 1;
+  const e = L.criarEstado(fase, { semente, sementes: timeDoRobo(fase, cap), capitulo: cap });
+  const pensa = cap === 2 ? decidir2 : decidir;
   const ativas = [0, 1, 2, 3, 4].filter((l) => e.linhas[l]);
   let pensar = 0;
   const limite = opcoes.limite || 900;
   while (e.status === 'jogando' && e.tempo < limite) {
     pensar -= DT;
-    if (pensar <= 0) { pensar = DECIDE; decidir(e, ativas); }
+    if (pensar <= 0) { pensar = DECIDE; pensa(e, ativas); }
     L.atualizar(e, DT);
     e.eventos.length = 0;
   }
@@ -97,29 +146,30 @@ export function jogar(fase, semente, opcoes = {}) {
   };
 }
 
-export function rodar(partidas = PARTIDAS) {
+export function rodar(partidas = PARTIDAS, cap = 1) {
   const linhas = [];
   for (let f = 1; f <= L.TOTAL_FASES; f++) {
     if (SO_FASE && f !== SO_FASE) continue;
     let v = 0, carr = 0, sol = 0, tempo = 0;
     for (let i = 0; i < partidas; i++) {
-      const r = jogar(f, 1000 + i * 7919 + f * 31);
+      const r = jogar(f, 1000 + i * 7919 + f * 31, { cap });
       if (r.vitoria) v++;
       carr += r.carrinhos; sol += r.sol; tempo += r.tempo;
     }
     const pct = Math.round((v / partidas) * 100);
     const [min, max] = FAIXAS[f];
-    linhas.push({ fase: f, vitorias: pct, carrinhos: +(carr / partidas).toFixed(2), sol: Math.round(sol / partidas), tempo: Math.round(tempo / partidas), faixa: `${min}–${max}%`, ok: pct >= min && pct <= max });
+    linhas.push({ cap, fase: f, vitorias: pct, carrinhos: +(carr / partidas).toFixed(2), sol: Math.round(sol / partidas), tempo: Math.round(tempo / partidas), faixa: `${min}–${max}%`, ok: pct >= min && pct <= max });
   }
   return linhas;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const t0 = Date.now();
-  const linhas = rodar();
-  console.log('| Fase | Vitórias | Carrinhos (média) | Solzinho sobrando | Tempo médio | Faixa | OK |');
-  console.log('|---|---|---|---|---|---|---|');
-  for (const l of linhas) console.log(`| ${l.fase} | ${l.vitorias}% | ${l.carrinhos} | ${l.sol} | ${l.tempo} s | ${l.faixa} | ${l.ok ? 'sim' : 'NÃO'} |`);
+  const linhas = [];
+  for (const cap of [1, 2]) if (!SO_CAP || SO_CAP === cap) linhas.push(...rodar(PARTIDAS, cap));
+  console.log('| Cap. | Fase | Vitórias | Carrinhos (média) | Solzinho sobrando | Tempo médio | Faixa | OK |');
+  console.log('|---|---|---|---|---|---|---|---|');
+  for (const l of linhas) console.log(`| ${l.cap} | ${l.fase} | ${l.vitorias}% | ${l.carrinhos} | ${l.sol} | ${l.tempo} s | ${l.faixa} | ${l.ok ? 'sim' : 'NÃO'} |`);
   console.log(`(${PARTIDAS} partidas por fase, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   if (linhas.some((l) => !l.ok)) process.exitCode = 1;
 }
