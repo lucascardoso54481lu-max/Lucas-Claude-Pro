@@ -106,7 +106,7 @@
     mouse: { x: -1, y: -1, dentro: false },
     dialogo: null,
     pausado: false,
-    pacote: null,
+    pacote: null, pitaco: null, pitacoVistos: {}, pitacoT: 40,
     premio: null,
     derrota: 0,
     aviso: 0,
@@ -1402,30 +1402,66 @@
       var bob = Math.abs(anda) * -4;
       ctx.translate(0, bob);
       var come = inclinarAtaque(st, 6);
-      // cauda de peixe
-      ctx.beginPath();
-      ctx.moveTo(-14, -34);
-      ctx.bezierCurveTo(-18, -8, 10, -2, 34, -8);
-      ctx.bezierCurveTo(44, -10, 50, -14, 54, -18);
-      ctx.lineTo(56, -12);
-      ctx.bezierCurveTo(40, 0, 6, 6, -10, -4);
-      ctx.bezierCurveTo(-16, -12, -16, -24, -14, -34);
+      // cauda de sereia (refeita do zero): sai do quadril, deita no chão e sobe numa nadadeira bifurcada
+      var bal = RM ? 0 : Math.sin(t * 3.2) * 4;
+      var P0 = [-4, -40], P1 = [-4, -6], P2 = [30, 6], P3 = [50 + bal * 0.3, -22 - bal];
+      var bz = function (k, i) { var u = 1 - k; return u * u * u * P0[i] + 3 * u * u * k * P1[i] + 3 * u * k * k * P2[i] + k * k * k * P3[i]; };
+      var bzd = function (k, i) { var u = 1 - k; return 3 * u * u * (P1[i] - P0[i]) + 6 * u * k * (P2[i] - P1[i]) + 3 * k * k * (P3[i] - P2[i]); };
+      var NC = 18, esq = [], dir = [];
+      for (var q = 0; q <= NC; q++) {
+        var kq = q / NC, px = bz(kq, 0), py = bz(kq, 1), tx = bzd(kq, 0), ty = bzd(kq, 1);
+        var tl = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / tl, ny = tx / tl;
+        var larg = 14 * (1 - kq) + 3.5 + (kq < 0.25 ? (0.25 - kq) * 8 : 0);
+        esq.push([px + nx * larg, py + ny * larg]); dir.push([px - nx * larg, py - ny * larg]);
+      }
+      var corCauda = '#1fb5a0', corBarriga = '#8beedd';
+      ctx.beginPath(); ctx.moveTo(esq[0][0], esq[0][1]);
+      for (q = 1; q <= NC; q++) ctx.lineTo(esq[q][0], esq[q][1]);
+      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
       ctx.closePath();
-      ctx.fillStyle = gradL(-14, -30, 50, 0, ['#38d9c4', '#1b9e8a', '#137a6b']); ctx.fill();
-      ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
-      for (var e = 0; e < 7; e++) {
-        for (var fe = 0; fe < 2; fe++) {
-          ctx.beginPath(); ctx.arc(-6 + e * 7 + fe * 3.5, -18 + fe * 7 + e * 0.8, 4, 0.1 * Math.PI, 0.9 * Math.PI);
-          ctx.strokeStyle = fe ? 'rgba(255,255,255,0.55)' : 'rgba(10,90,80,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = F(corCauda); ctx.fill();
+      // escamas (fileiras de meia-lua ao longo da cauda) e barriguinha clara
+      ctx.save(); ctx.clip();
+      for (q = 1; q < NC; q += 1) {
+        var kk = q / NC, ex = bz(kk, 0), ey = bz(kk, 1), lg = 14 * (1 - kk) + 3.5;
+        var dx0 = bzd(kk, 0), dy0 = bzd(kk, 1), ll = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1;
+        var ang = Math.atan2(dy0 / ll, dx0 / ll);
+        for (var sx = -1; sx <= 1; sx++) {
+          var ox = ex + (-dy0 / ll) * sx * lg * 0.55 + (q % 2 ? 0 : 0), oy = ey + (dx0 / ll) * sx * lg * 0.55;
+          ctx.beginPath(); ctx.arc(ox, oy, 3.6, ang + Math.PI * 0.1, ang + Math.PI * 0.9);
+          ctx.strokeStyle = 'rgba(8,90,78,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
         }
       }
-      // barbatana
-      var bat = RM ? 0 : Math.sin(t * 5) * 0.2;
-      ctx.save(); ctx.translate(55, -15); ctx.rotate(bat);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -22, 20, -26); ctx.quadraticCurveTo(14, -6, 22, 10); ctx.quadraticCurveTo(10, 4, 0, 0);
-      ctx.fillStyle = est === 2 ? '#7fd8cb' : '#5ee0cf'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.stroke();
-      if (est === 2) { ctx.beginPath(); ctx.moveTo(16, -18); ctx.lineTo(10, -12); ctx.lineTo(18, -8); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(dir[0][0], dir[0][1]);
+      for (q = 1; q <= NC; q++) ctx.lineTo(dir[q][0] * 0.82 + bz(q / NC, 0) * 0.18, dir[q][1] * 0.82 + bz(q / NC, 1) * 0.18);
+      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
+      ctx.fillStyle = F(corBarriga); ctx.globalAlpha = 0.7; ctx.fill(); ctx.globalAlpha = 1;
       ctx.restore();
+      ctx.beginPath(); ctx.moveTo(esq[0][0], esq[0][1]);
+      for (q = 1; q <= NC; q++) ctx.lineTo(esq[q][0], esq[q][1]);
+      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
+      ctx.closePath(); ctx.strokeStyle = escurecer(corCauda); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+      // nadadeira da ponta, em leque com duas pontas, balançando
+      var fimA = Math.atan2(bzd(1, 1), bzd(1, 0));
+      ctx.save(); ctx.translate(P3[0], P3[1]); ctx.rotate(fimA + (RM ? 0 : Math.sin(t * 3.2 + 0.6) * 0.18));
+      var corNad = est === 2 ? '#7fd8cb' : '#5ee0cf';
+      ctx.beginPath();
+      ctx.moveTo(-2, -3);
+      ctx.bezierCurveTo(6, -10, 18, -22, 26, -26);
+      ctx.bezierCurveTo(22, -14, 18, -6, 14, 0);
+      ctx.bezierCurveTo(18, 6, 22, 14, 26, 26);
+      ctx.bezierCurveTo(18, 22, 6, 10, -2, 3);
+      ctx.closePath();
+      ctx.fillStyle = F(corNad); ctx.fill(); ctx.strokeStyle = escurecer(corCauda); ctx.lineWidth = 2.8; ctx.stroke();
+      for (var raio = -2; raio <= 2; raio++) linha(2, raio * 1.2, 20, raio * 9, 'rgba(10,110,95,0.45)', 1.5);
+      if (est === 2) { ctx.beginPath(); ctx.moveTo(24, -18); ctx.lineTo(16, -12); ctx.lineTo(22, -6); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.restore();
+      // nadadeirinhas do quadril e a cinta de alga onde a cauda encontra o corpo
+      ctx.save(); ctx.translate(16, -2); ctx.rotate(0.5);
+      elip(0, 0, 9, 4, 0, F(corNad), escurecer(corCauda), 2);
+      ctx.restore();
+      elip(-4, -38, 15, 5.5, 0, F('#3fae5a'), escurecer('#3fae5a'), 2);
+      for (var al = -2; al <= 2; al++) elip(-4 + al * 6, -34, 2.6, 5, al * 0.2, F('#3fae5a'), escurecer('#3fae5a'), 1.5);
       // cabelo comprido para trás
       var vento = RM ? 0 : Math.sin(t * 2.5) * 4;
       ctx.beginPath();
@@ -2350,7 +2386,7 @@
       bebado: [-61, -114, 91, 120], chibamba: [-51, -139, 97, 146], papangu: [-50, -139, 85, 145],
       romaozinho: [-31, -97, 61, 102], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
       boiBumba: [-91, -127, 153, 136], quibungo: [-82, -202, 150, 213], mula: [-69, -167, 129, 175],
-      boitata: [-69, -86, 223, 99], iara: [-39, -119, 122, 128], lobisomem: [-67, -139, 94, 146],
+      boitata: [-69, -86, 223, 99], iara: [-44, -124, 140, 134], lobisomem: [-67, -139, 94, 146],
       mapinguari: [-102, -222, 190, 233], cuca: [-91, -206, 201, 218],
       P_acai: [-45, -119, 94, 126], P_ipe: [-50, -113, 100, 120], P_inhame: [-32, -79, 64, 88],
       P_boldo: [-51, -87, 102, 102], P_abobora: [-48, -89, 96, 98], P_caju: [-39, -113, 80, 120],
@@ -3135,6 +3171,78 @@
     ui.fantasmas = []; ui.fogos = []; ui.textos = []; ui.itens = [];
     ui.pacote = null; ui.premio = null; ui.derrota = 0; ui.aviso = 0; ui.tremor = 0; ui.textoInicio = 0;
     ui.avisoOnda = null; ui.musicaT = 0; ui.chefeFalou = false; ui.vento = 0;
+    ui.pitaco = null; ui.pitacoVistos = {}; ui.pitacoT = 35 + Math.random() * 20;
+  }
+
+  /* ---- pitacos do SamuLouco: balãozinho no canto, sem pausar o jogo ---- */
+  var PITACO_DUR = 5.5, pitacosUsados = {};
+  function sortearFala(lista, chave) {
+    // não repete a mesma fala até ter usado todas da lista
+    var usados = pitacosUsados[chave] || (pitacosUsados[chave] = []);
+    if (usados.length >= lista.length) usados.length = 0;
+    var livres = [];
+    for (var i = 0; i < lista.length; i++) if (usados.indexOf(i) < 0) livres.push(i);
+    var esc = livres[Math.floor(Math.random() * livres.length)];
+    usados.push(esc);
+    return lista[esc];
+  }
+  function mostrarPitaco(chave) {
+    var P = FALAS.pitacos;
+    if (!P || !P[chave] || ui.pitaco) return false;
+    var txt = sortearFala(P[chave], chave);
+    var k = escalaReal(), fonte = '800 17px ' + FONTE;
+    var linhas = quebrarTexto(txt, 400, fonte);
+    var largura = 0;
+    ctx.font = fonte;
+    for (var i = 0; i < linhas.length; i++) largura = Math.max(largura, ctx.measureText(linhas[i]).width);
+    var bw = Math.ceil(largura) + 36, bh = linhas.length * 22 + 22;
+    // o balão é desenhado uma vez só numa telinha guardada
+    var tela = telaFora(bw + 14, bh + 8, k, function () {
+      caixa(14, 2, bw, bh, 14, '#fffaf0', '#4a2f22', 3);
+      ctx.beginPath(); ctx.moveTo(16, bh - 22); ctx.lineTo(2, bh - 8); ctx.lineTo(18, bh - 10); ctx.closePath();
+      ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fffaf0'; ctx.fillRect(15, bh - 22, 5, 13);
+      ctx.font = fonte; ctx.fillStyle = '#3b2416'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      for (var j = 0; j < linhas.length; j++) ctx.fillText(linhas[j], 32, 2 + 22 + j * 22);
+    });
+    ui.pitaco = { tela: tela, w: bw + 14, h: bh + 8, t: 0, dur: PITACO_DUR + linhas.length * 0.6 };
+    return true;
+  }
+  // rostinho do SamuLouco no medalhão (o mesmo desenho dele, só menor), com a boca aberta e fechada
+  var rostoSamu = {};
+  function telaRostoSamu(falando) {
+    var k = escalaReal(), ch = (falando ? 1 : 0) + '|' + k;
+    return rostoSamu[ch] || (rostoSamu[ch] = telaFora(104, 104, k, function () {
+      circ(52, 52, 48, '#ffd23f', '#4a2f22', 3.5);
+      ctx.save(); ctx.beginPath(); ctx.arc(52, 52, 45, 0, TAU); ctx.clip();
+      circ(52, 52, 45, '#7fd0ff');
+      ctx.translate(52, 52 + 192 * 0.92); ctx.scale(0.92, 0.92);
+      desenharSamuLouco(falando ? 0.07 : 0, falando);
+      ctx.restore();
+    }));
+  }
+  function atualizarPitaco(dt, e) {
+    if (ui.pitaco) {
+      ui.pitaco.t += dt;
+      if (ui.pitaco.t >= ui.pitaco.dur) ui.pitaco = null;
+      return;
+    }
+    if (!e || e.status !== 'jogando' || ui.dialogo || ui.prepara > 0) return;
+    ui.pitacoT -= dt;
+    if (ui.pitacoT <= 0) { mostrarPitaco('geral'); ui.pitacoT = 45 + Math.random() * 30; }
+  }
+  function desenharPitaco(t) {
+    var p = ui.pitaco;
+    if (!p) return;
+    var ent = Math.min(1, p.t / 0.25), sai = Math.min(1, (p.dur - p.t) / 0.3);
+    var a = Math.max(0, Math.min(ent, sai));
+    ctx.save(); ctx.globalAlpha = a;
+    var dy = RM ? 0 : (1 - ent) * 30;
+    var cx = 8, cy = H - 112 + dy;
+    var falando = p.t < p.dur - 0.8 && (RM || Math.sin(t * 18) > 0);
+    ctx.drawImage(telaRostoSamu(falando), cx, cy, 104, 104);
+    ctx.drawImage(p.tela, cx + 100, cy + 52 - p.h + 30, p.w, p.h);
+    ctx.restore();
   }
 
   function iniciarFase(n, sementes) {
@@ -3439,7 +3547,13 @@
           }
           break;
         }
-        case 'surgiu': marcarVisto(inim.tipo); break;
+        case 'surgiu':
+          marcarVisto(inim.tipo);
+          // primeira vez que essa lenda aparece na fase: o SamuLouco dá um pitaco
+          if (!ui.pitacoVistos[inim.tipo] && FALAS.pitacos && FALAS.pitacos[inim.tipo] && !ui.dialogo) {
+            if (mostrarPitaco(inim.tipo)) { ui.pitacoVistos[inim.tipo] = 1; ui.pitacoT = Math.max(ui.pitacoT, 25); }
+          }
+          break;
         case 'chefe':
           Som.tocar('chefe');
           ui.tremor = RM ? 0 : 1.4;
@@ -3671,6 +3785,7 @@
     if (ui.vento > 0) ui.vento = Math.max(0, ui.vento - dt);
     if (ui.aviso > 0) ui.aviso = Math.max(0, ui.aviso - dt);
     if (ui.avisoOnda) { ui.avisoOnda.t -= dt; if (ui.avisoOnda.t <= 0) ui.avisoOnda = null; }
+    if (ui.tela === 'jogo') atualizarPitaco(dt, ui.estado);
     if (ui.textoInicio > 0) ui.textoInicio = Math.max(0, ui.textoInicio - dt);
     if (ui.derrota > 0) ui.derrota += dt;
     if (ui.pacote) {
@@ -4752,6 +4867,7 @@
       texto(ui.avisoFinal ? 'Última onda!' : 'Lá vem a turma!', 0, 4, 70, '#fff', { contorno: ui.avisoFinal ? '#7b0f1a' : '#123a7a', lw: 12 });
       ctx.restore();
     }
+    desenharPitaco(t);
     if (ui.avisoOnda) {
       ctx.save(); ctx.globalAlpha = Math.min(1, ui.avisoOnda.t * 1.5);
       texto('Onda ' + ui.avisoOnda.n + '!', W / 2, 190, 64, '#ffe14d', { contorno: '#7b0f3a', lw: 12 });

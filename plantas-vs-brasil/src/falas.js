@@ -134,6 +134,93 @@
       { texto: 'A CUCA FOI EMBORA! O jardim tá salvo de dia E de noite! Agora sim eu durmo tranquilo... depois de um cuscuz, claro.' }
     ]
   };
+  // Pitacos do SamuLouco (2.2): comentários curtinhos durante a partida, num cantinho da tela,
+  // sem pausar o jogo. Um por lenda na primeira vez que ela aparece na fase, e uns soltos de vez em quando.
+  FALAS.pitacos = {
+    curupira: [
+      'Olha o Curupira! Pé virado pra trás. Quem segue a pegada dele vai parar na casa da sogra!',
+      'O Curupira protege a mata, vizinho. Ele só fica bravo com quem derruba árvore... e com quem pisa no meu jardim!'
+    ],
+    saci: [
+      'Saci! Esconde o fumo do vovô e a peneira da vovó, que ele adora fazer bagunça!',
+      'Dizem que dá pra prender o Saci com uma peneira. Eu tentei, mas só peguei um chuchu.'
+    ],
+    portaBandeira: [
+      'Lá vem a Porta-Bandeira abrindo o desfile! Ela gira tão bonito que até dá pena de atirar.'
+    ],
+    bebado: [
+      'Olha o Bêbado ziguezagueando! Esse aí saiu do boteco achando que o jardim era o caminho de casa.'
+    ],
+    chibamba: [
+      'O Chibamba vem coberto de folha de bananeira, roncando! Tira as folhas dele que ele fica peladinho e corre mais.'
+    ],
+    papangu: [
+      'Papangu mascarado! No Carnaval de Bezerros ninguém sabe quem tá debaixo da máscara. Pode até ser minha tia!'
+    ],
+    romaozinho: [
+      'Romãozinho de novo! Esse moleque mora no telhado dos outros e nunca pagou aluguel!'
+    ],
+    homemDoSaco: [
+      'Homem do Saco! Minha mãe dizia que ele levava criança que não comia o feijão. Eu comia dois pratos, por garantia.'
+    ],
+    et: [
+      'É o ET de Varginha! Em 1996 ele apareceu em Minas, e até hoje o pessoal de lá jura que viu. Eu também juro!',
+      'Olha os olhão vermelho dele! Será que em Varginha tem cuscuz? Coitado, deve tá com saudade de comer bem.',
+      'Dizem que o Exército levou o ET embora num caminhão. Pelo jeito ele fugiu e veio direto pro meu quintal!',
+      'Varginha tem até caixa-d\'água em formato de disco voador, vizinho! Eu quero uma dessa pra regar as plantas.',
+      'ET, se você me levar pra dar uma volta na nave, eu deixo você pisar na grama. Só um pouquinho!'
+    ],
+    boiBumba: [
+      'Boi-Bumbá! Lá em Parintins é Garantido contra Caprichoso. Aqui é o boi contra a Jaca!'
+    ],
+    quibungo: [
+      'Quibungo! Boca nas costas, vizinho! Imagina esse aí num rodízio de pizza.'
+    ],
+    saciRedemoinho: [
+      'Viu aquele redemoinho de poeira? Diz o povo que tem um Saci lá dentro. Hoje tem um Saci DESSE tamanho!'
+    ],
+    corpoSeco: [
+      'Corpo-Seco! Foi tão ruim em vida que nem a terra quis. Nem minha sogra é tão braba... quase.'
+    ],
+    mula: [
+      'Mula sem Cabeça! Se alguém tirar o freio de ferro da boca dela, ela vira moça de novo. Mas cadê a boca?'
+    ],
+    bichoPapao: [
+      'O Bicho-Papão saiu de debaixo da cama! Eu sempre soube que tinha alguém lá embaixo comendo minhas meias.'
+    ],
+    boitata: [
+      'Boitatá, a cobra de fogo! Ela só castiga quem põe fogo na mata. Então ela tá brava com quem, hein?'
+    ],
+    pisadeira: [
+      'A Pisadeira mora no telhado e espera todo mundo dormir. Por isso eu durmo de olho aberto e de barriga vazia... mentira, de barriga cheia.'
+    ],
+    lobisomem: [
+      'Lobisomem! Dizem que é o sétimo filho homem. Ainda bem que eu sou o sexto!',
+      'Ele vira lobo na sexta-feira de lua cheia. Hoje é sexta? Ai, ai, ai...'
+    ],
+    cabraCabriola: [
+      'A Cabra-Cabriola! Lá no Nordeste dizem que ela entra nas casas pra pegar menino travesso. Eu fui bonzinho, juro!'
+    ],
+    labatut: [
+      'Labatut, o gigante do Ceará! Um olho só e dente de javali. Deve ser difícil pra ele achar óculos.'
+    ],
+    cuca: [
+      'A Cuca é jacaré e é bruxa ao mesmo tempo. Já viu jacaré de avental? Eu agora já vi.'
+    ],
+    // soltos, de vez em quando (sem esperar lenda nenhuma)
+    geral: [
+      'Sabia que em Varginha os ETs viraram até nome de lanchonete? Lá tem X-ET! Eu pediria um X-Cuscuz.',
+      'Se o ET de Varginha voltar, eu vou pedir pra ele me levar pra ver a Lua. Dizem que lá não tem Saci.',
+      'Já pensou o ET de Varginha brigando com o Saci? Um some na nave e o outro some no redemoinho!',
+      'A Iara canta lá no rio e quem escuta pula na água. Eu escuto e corro pro outro lado!',
+      'O Mapinguari tem a boca na barriga e um olho só. Dizem que fede mais que meu chinelo depois do forró!',
+      'O Boto-cor-de-rosa vira moço bonito nas festas juninas. Eu viro moço bonito só no meu aniversário.',
+      'A Comadre Fulozinha protege a mata do Nordeste e dá nó no rabo dos cavalos. Ainda bem que eu não tenho rabo.',
+      'Tá caindo solzinho pra todo lado e eu aqui falando de lenda! Cata aí, vizinho!',
+      'Minha vó dizia: planta bem regada não tem medo de assombração. Ela também dizia que cuscuz cura tudo.',
+      'Se aparecer disco voador, não se assusta não: deve ser só o ET vindo buscar mais muda de Ipê.'
+    ]
+  };
   raiz.Falas = FALAS;
   if (typeof module !== 'undefined' && module.exports) module.exports = FALAS;
 })(typeof window !== 'undefined' ? window : this);

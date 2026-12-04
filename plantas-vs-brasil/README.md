@@ -11,6 +11,7 @@ Jogo de defesa de jardim para navegador: plantas brasileiras contra as lendas do
 - **Modo Arraial** (liberado ao vencer a fase 10): ondas sem fim numa quermesse de fim de tarde, com o Saci do Redemoinho a cada 10 ondas. O recorde fica salvo.
 - **Almanaque do Folclore**: ficha de cada planta e lenda já encontrada (dia e noite), com o modelo animado.
 - **Abertura com câmera**: a fase começa na rua, com as lendas que vão aparecer paradas esperando. Da fase 4 em diante (e em todo o Capítulo 2) o caderno de escolha do time abre por cima da cena; "Bora plantar!" leva a câmera até o jardim e vem o "Prepara... Aponta... PLANTA!". Toque ou Espaço pula; com movimento reduzido ligado, corta direto.
+- **Pitacos do SamuLouco**: durante a partida ele comenta cada lenda na primeira vez que ela aparece (o ET de Varginha tem vários) e solta uns causos de vez em quando, num balãozinho no canto, sem pausar o jogo (`FALAS.pitacos` em `src/falas.js`).
 - **Galeria**: `index.html#galeria` mostra todos os personagens a 200 px e a 48 px, de dia e de noite.
 
 ## Como jogar
