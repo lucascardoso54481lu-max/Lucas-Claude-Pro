@@ -75,16 +75,26 @@
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
 
   var INIMIGOS = {
-    curupira: { nome: 'Curupira', vida: 200, vel: VEL_NORMAL },
-    saci: { nome: 'Saci', vida: 120, vel: VEL_NORMAL * 2 },
-    mula: { nome: 'Mula sem Cabeça', vida: 800, vel: VEL_NORMAL * 0.7 },
-    bebado: { nome: 'Bêbado', vida: 250, vel: VEL_NORMAL },
-    boitata: { nome: 'Boitatá', vida: 300, vel: VEL_NORMAL * 1.5 },
-    iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL },
-    lobisomem: { nome: 'Lobisomem', vida: 400, vel: VEL_NORMAL },
-    homemDoSaco: { nome: 'Homem do Saco', vida: 300, vel: VEL_NORMAL },
-    mapinguari: { nome: 'Mapinguari', vida: 1500, vel: VEL_NORMAL * 0.5 },
-    cuca: { nome: 'Cuca', vida: 6000, vel: VEL_NORMAL * 0.4, chefe: true }
+    curupira: { nome: 'Curupira', vida: 200, vel: VEL_NORMAL,
+      descricao: 'Guardião das matas: tem cabelo de fogo e os pés virados para trás, para enganar caçador com pegadas ao contrário. Aqui ele só quer pisar na sua horta.' },
+    saci: { nome: 'Saci', vida: 120, vel: VEL_NORMAL * 2,
+      descricao: 'Moleque de uma perna só, gorro vermelho e cachimbo. Vive dentro de redemoinho e adora dar nó em crina de cavalo. Pula planta como quem pula amarelinha.' },
+    mula: { nome: 'Mula sem Cabeça', vida: 800, vel: VEL_NORMAL * 0.7,
+      descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. Pesadíssima e teimosa.' },
+    bebado: { nome: 'Bêbado', vida: 250, vel: VEL_NORMAL,
+      descricao: 'Não é lenda do folclore, é lenda de boteco: todo bairro tem um. Anda em zigue-zague de caminho em caminho. Uma xícara de Boldo resolve.' },
+    boitata: { nome: 'Boitatá', vida: 300, vel: VEL_NORMAL * 1.5,
+      descricao: 'Cobra de fogo que protege a mata contra quem põe fogo nela. Nome tupi: mboi (cobra) + tatá (fogo). A planta mordida fica queimando um tempão.' },
+    iara: { nome: 'Iara', vida: 250, vel: VEL_NORMAL,
+      descricao: 'A mãe-d\'água dos rios: metade moça, metade peixe. Seu canto encanta quem escuta. Aqui as plantas perto dela esquecem até de atirar.' },
+    lobisomem: { nome: 'Lobisomem', vida: 400, vel: VEL_NORMAL,
+      descricao: 'Diz a lenda que o sétimo filho homem vira lobo em noite de lua cheia. Apanhando muito ele uiva, vira lobo de vez e sai correndo.' },
+    homemDoSaco: { nome: 'Homem do Saco', vida: 300, vel: VEL_NORMAL,
+      descricao: 'O velho do saco que, segundo as avós, leva criança que não obedece. Aqui ele leva planta. Derrube antes que ele suma e a planta volta.' },
+    mapinguari: { nome: 'Mapinguari', vida: 1500, vel: VEL_NORMAL * 0.5,
+      descricao: 'Gigante peludo da Amazônia com um olho só e a boca na barriga. Dizem que o fedor dele derruba gente. Aqui o tapão derruba planta, até Mandacaru.' },
+    cuca: { nome: 'Cuca', vida: 6000, vel: VEL_NORMAL * 0.4, chefe: true,
+      descricao: 'A bruxa-jacaré das cantigas de ninar (\"dorme neném que a Cuca vem pegar\") e do Sítio do Picapau Amarelo. Faz poção que dá sono e chama a turma toda.' }
   };
   var ORDEM_LENDAS = ['curupira', 'saci', 'mula', 'bebado', 'boitata', 'iara', 'lobisomem', 'homemDoSaco', 'mapinguari', 'cuca'];
   var DANO_MORDIDA = 100; // por segundo

@@ -1,16 +1,23 @@
 # Plantas versus Brasil
 
 Jogo de defesa de jardim para navegador: plantas brasileiras contra as lendas do folclore.
-São 3 fases, com o gramado ainda incompleto: a fase 1 tem 1 caminho com grama e as fases 2 e 3 têm 3.
+
+- **10 fases**: 1 caminho de grama na fase 1, 3 nas fases 2 e 3 e 5 a partir da fase 4. Cada fase traz uma lenda nova e dá um prêmio.
+- **10 plantas**: Açaí Atirador, Ipê-Amarelo, Inhame, Jaca-Bomba, Boldo, Abóbora Moranga, Caju Repetidor, Maracujá Calmante, Mandacaru e Pimenta Malagueta.
+- **10 lendas**: Curupira, Saci, Mula sem Cabeça, Bêbado, Boitatá, Iara, Lobisomem, Homem do Saco, Mapinguari e a chefona Cuca (fase 10).
+- **Modo Arraial** (liberado ao vencer a fase 10): ondas sem fim na festa junina, com a Cuca a cada 10 ondas. O recorde fica salvo.
+- **Almanaque do Folclore**: ficha de cada planta e lenda já encontrada, com o modelo animado.
 
 ## Como jogar
 
 Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e só busca as fontes no Google Fonts. Sem internet, ele usa fontes do sistema.
 
 - Toque numa semente na barra de cima e depois na grama para plantar. A **pá** arranca plantas.
-- Toque nos solzinhos para coletar (25 cada).
-- Teclado: `1`–`4` escolhem a semente, `Esc`/`P` pausam, `M` liga e desliga o som. Botão direito cancela a seleção.
-- As fases liberadas ficam salvas no `localStorage`. Sem ele (aba anônima bloqueada etc.), o jogo funciona do mesmo jeito, só não guarda o progresso.
+- Toque nos solzinhos para coletar (50 cada).
+- A partir da fase 4 você escolhe as sementes antes de jogar (6 espaços, 7 depois do prêmio da fase 7).
+- O botão **1x / 1.5x**, ao lado da pausa, acelera o jogo todo. A escolha fica salva. O som liga e desliga no menu de pausa.
+- Teclado: `1`–`7` escolhem a semente, `V` troca a velocidade, `Esc`/`P` pausam, `M` liga e desliga o som. Botão direito cancela a seleção.
+- O progresso (fases, recorde do Arraial, lendas vistas, velocidade) fica salvo no `localStorage`. Sem ele (aba anônima bloqueada etc.), o jogo funciona do mesmo jeito, só não guarda o progresso. Saves da versão 1.0 continuam valendo.
 
 ## Estrutura
 
@@ -18,9 +25,11 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 |---|---|
 | `index.html` | O jogo pronto, gerado pelo `build.js`. É o único arquivo necessário para jogar. |
 | `src/logica.js` | Regras, estado e ondas, sem DOM. Vai para o `<script id="logica">`. |
-| `src/jogo.js` | Desenho em canvas, telas, entrada (mouse/toque), sons Web Audio. Vai para o `<script id="jogo">`. |
+| `src/falas.js` | Todas as falas do SamuLouco. Vai para o `<script id="falas">`. |
+| `src/jogo.js` | Desenho em canvas (uma função `drawX` por personagem), telas, entrada (mouse/toque), sons Web Audio. Vai para o `<script id="jogo">`. |
 | `src/pagina.html` | Esqueleto da página (CSS, canvas). |
-| `test/logica.test.js` | Testes da lógica com `node:test`, rodando o código de dentro do `index.html`. |
+| `test/logica.test.js` | Testes da versão 1.0 (ajustados para o solzinho de 50 e as fases novas). |
+| `test/atualizacao2.test.js` | Testes da atualização 2: plantas e lendas novas, caminhos, escolha de sementes, prêmios, Arraial, falas antigas e o desenho do SamuLouco intactos. |
 
 Depois de mudar algo em `src/`:
 
@@ -32,7 +41,7 @@ node build.js
 node --test
 ```
 
-Um teste confere que o `index.html` está em dia com `src/logica.js`. Outro coloca um "jogador robô" para jogar as três fases com várias sementes aleatórias e vencer, para garantir que o balanceamento continua jogável.
+Um teste confere que o `index.html` está em dia com `src/logica.js`. Outro coloca um "jogador robô" para jogar as dez fases em sequência (com até 3 tentativas por fase a partir da 4) e vencer, para garantir que o balanceamento continua jogável. Outro joga o Arraial até a onda 15.
 
 ## APK para Android
 
