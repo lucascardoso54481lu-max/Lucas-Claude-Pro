@@ -557,23 +557,24 @@
       var pelo = '#8a5a3a', pele = '#c98a5a';
       // golpe: ergue o braço e bate
       var golpe = st.estado === 'comendo' && st.golpeT != null ? Math.max(0, 1 - st.golpeT / 3) : 0;
-      perna(-18, -70, -20 + anda * 10, -14, pelo, 18);
-      perna(18, -70, 20 - anda * 10, -14, pelo, 18);
-      circ(-20 + anda * 10, -10, 13, F('#6e4a2e'), CONT, 3);
-      circ(20 - anda * 10, -10, 13, F('#6e4a2e'), CONT, 3);
+      // gigante parrudo: pernas grossas e pés largos
+      perna(-24, -70, -26 + anda * 10, -14, pelo, 26);
+      perna(24, -70, 26 - anda * 10, -14, pelo, 26);
+      elip(-27 + anda * 10, -10, 19, 13, 0, F('#6e4a2e'), CONT, 3);
+      elip(27 - anda * 10, -10, 19, 13, 0, F('#6e4a2e'), CONT, 3);
       // corpão peludo
       ctx.beginPath();
       for (var i = 0; i <= 20; i++) {
         var a = i * TAU / 20, r = i % 2 ? 46 : 50;
-        var px = Math.cos(a) * r * 0.9, py = -110 + Math.sin(a) * r * 1.05;
+        var px = Math.cos(a) * r * 1.22, py = -110 + Math.sin(a) * r * 1.05;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath(); ctx.fillStyle = F(pelo); ctx.fill(); ctx.strokeStyle = escurecer(pelo); ctx.lineWidth = 3.5; ctx.stroke();
-      elip(0, -100, 28, 30, 0, F('#a87050'));
+      elip(0, -100, 38, 31, 0, F('#a87050'));
       if (est >= 1) { linha(14, -128, 22, -112, escurecer(pelo), 3); linha(22, -112, 16, -100, escurecer(pelo), 3); }
       // braço de trás
-      perna(30, -130, 46, -80 + anda * 4, pelo, 14);
-      circ(46, -78 + anda * 4, 11, F(pele), CONT, 3);
+      perna(44, -132, 62, -80 + anda * 4, pelo, 20);
+      circ(62, -76 + anda * 4, 14, F(pele), CONT, 3);
       // cabeça (grande, quase metade do corpo)
       var hy = -178;
       for (var h = 0; h < 11; h++) {
@@ -594,9 +595,9 @@
       for (var d = 0; d < 2; d++) { ctx.beginPath(); ctx.moveTo(-18 + d * 20, hy + 17); ctx.lineTo(-15 + d * 20, hy + 25); ctx.lineTo(-12 + d * 20, hy + 17); ctx.fillStyle = '#fff'; ctx.fill(); }
       bochecha(-30, hy + 8, 6);
       // braço da frente com a mão aberta (golpe)
-      ctx.save(); ctx.translate(-32, -132); ctx.rotate(-0.4 - golpe * 1.8 + (golpe > 0.9 ? 2.2 : 0));
-      perna(0, 0, -6, 50, pelo, 15);
-      circ(-6, 56, 13, F(pele), CONT, 3);
+      ctx.save(); ctx.translate(-46, -132); ctx.rotate(-0.4 - golpe * 1.8 + (golpe > 0.9 ? 2.2 : 0));
+      perna(0, 0, -6, 52, pelo, 21);
+      circ(-6, 58, 16, F(pele), CONT, 3);
       ctx.restore();
       estrelinhasParalisado(st, hy - 40, t);
     });

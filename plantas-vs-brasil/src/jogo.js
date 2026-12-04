@@ -2357,7 +2357,7 @@
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
       saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-33, -92, 66, 100], P_pimenta: [-32, -74, 65, 80],
       corpoSeco: [-44, -122, 76, 127], bichoPapao: [-45, -110, 88, 117], pisadeira: [-55, -186, 90, 192],
-      cabraCabriola: [-95, -98, 138, 105], labatut: [-110, -250, 170, 262],
+      cabraCabriola: [-95, -98, 138, 105], labatut: [-128, -260, 220, 272],
       P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_arruda: [-33, -80, 101, 87],
       P_gameleira: [-48, -106, 88, 114], P_guarana: [-31, -98, 62, 104], P_dormideira: [-34, -87, 64, 93],
       P_jambu: [-36, -86, 71, 92], P_pequi: [-40, -99, 80, 108]
@@ -4311,6 +4311,15 @@
       var ls = L.lendasDaFase(n);
       for (var i = 0; i < ls.length; i++) if (r.indexOf(ls[i]) < 0) r.push(ls[i]);
     }
+    // Capítulo 2: as lendas das fases já vencidas da noite
+    var c2 = ui.progresso.capitulos && ui.progresso.capitulos[2];
+    if (c2) {
+      var ate2 = c2.completo ? L.TOTAL_FASES : (c2.liberadas || 1) - 1;
+      for (var n2 = 1; n2 <= ate2; n2++) {
+        var ls2 = L.lendasDaFase(n2, 2);
+        for (var j = 0; j < ls2.length; j++) if (r.indexOf(ls2[j]) < 0) r.push(ls2[j]);
+      }
+    }
     return r;
   }
   function abrirAlmanaque(volta) {
@@ -4341,26 +4350,28 @@
       (function (id) { registrar(ax, 84, 180, 46, function () { al.aba = id; al.sel = id === 'plantas' ? 'acai' : 'curupira'; }); })(abas[a][0]);
     }
     var plantas = al.aba === 'plantas';
-    var lista = plantas ? L.ORDEM_PLANTAS : L.ORDEM_LENDAS;
-    var achados = plantas ? L.plantasDisponiveis(ui.progresso) : lendasEncontradas();
+    // dia e noite juntos: as plantas e as lendas do Capítulo 2 entram depois das do Capítulo 1
+    var lista = plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2.filter(function (x) { return L.ORDEM_LENDAS.indexOf(x) < 0; }));
+    var achados = plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2)) : lendasEncontradas();
+    var colsA = 6, passoX = 68, passoY = 90, cwA = 62, chA = 82, kA = 0.86;
     for (var i = 0; i < lista.length; i++) {
       var tp = lista[i];
-      var gx = 60 + (i % 5) * 80, gy = 150 + Math.floor(i / 5) * 96;
+      var gx = 50 + (i % colsA) * passoX, gy = 146 + Math.floor(i / colsA) * passoY;
       var achou = achados.indexOf(tp) >= 0, sel = al.sel === tp;
-      caixa(gx, gy, 70, 84, 10, sel ? '#fff7cf' : '#e9d6a8', sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
-      ctx.save(); ctx.beginPath(); rret(gx + 4, gy + 4, 62, 76, 8); ctx.clip();
+      caixa(gx, gy, cwA, chA, 10, sel ? '#fff7cf' : (L.PLANTAS[tp] && L.PLANTAS[tp].noite) || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 2) ? '#d9cfe8' : '#e9d6a8', sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
+      ctx.save(); ctx.beginPath(); rret(gx + 4, gy + 4, cwA - 8, chA - 8, 8); ctx.clip();
       if (achou) {
-        ctx.translate(gx + 35 + (tp === 'boitata' ? -12 : 0), gy + 76);
-        var es = plantas ? ESCALA_ICONE[tp] * 0.85 : ESCALA_LENDA[tp] * 0.55;
+        ctx.translate(gx + cwA / 2 + (tp === 'boitata' ? -10 : 0), gy + chA - 8);
+        var es = (plantas ? ESCALA_ICONE[tp] * 0.85 : ESCALA_LENDA[tp] * 0.55) * kA;
         ctx.scale(es, es);
         if (plantas) desenharPlantaIcone(tp, RM ? 0 : t * 0.4); else desenharLendaIcone(tp, RM ? 0 : t * 0.4);
       } else {
-        texto('?', gx + 35, gy + 44, 44, '#a08a60', { contorno: '#6e5a3a', lw: 3 });
+        texto('?', gx + cwA / 2, gy + chA / 2 + 2, 40, '#a08a60', { contorno: '#6e5a3a', lw: 3 });
       }
       ctx.restore();
-      (function (id) { registrar(gx, gy, 70, 84, function () { al.sel = id; }); })(tp);
+      (function (id) { registrar(gx, gy, cwA, chA, function () { al.sel = id; }); })(tp);
     }
-    texto(plantas ? 'Plantas encontradas: ' + achados.length + '/' + lista.length : 'Lendas encontradas: ' + achados.filter(function (x) { return lista.indexOf(x) >= 0; }).length + '/' + lista.length,
+    texto((plantas ? 'Plantas' : 'Lendas') + ' encontradas: ' + lista.filter(function (x) { return achados.indexOf(x) >= 0; }).length + '/' + lista.length,
       260, 560, 18, '#5a3415', { fonte: FONTE, peso: '900' });
     // ficha
     var tipo = al.sel, achouSel = achados.indexOf(tipo) >= 0;
