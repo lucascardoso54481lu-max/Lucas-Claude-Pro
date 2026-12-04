@@ -2325,7 +2325,7 @@
   var DESENHO_PLANTA = {
     acai: drawAcai, ipe: drawIpe, inhame: drawInhame, jaca: drawJaca, boldo: drawBoldo,
     abobora: drawAbobora, caju: drawCaju, maracuja: drawMaracuja, mandacaru: drawMandacaru, pimenta: drawPimenta,
-    jabuticaba: drawJabuticaba, damaDaNoite: drawDamaDaNoite, arruda: drawArruda, gameleira: drawGameleira,
+    jabuticaba: drawJabuticaba, damaDaNoite: drawDamaDaNoite, cabaca: drawCabaca, arrudaSiamesa: drawArrudaSiamesa, gameleira: drawGameleira,
     guarana: drawGuarana, dormideira: drawDormideira, jambu: drawJambu, pequi: drawPequi
   };
   var DESENHO_LENDA = {
@@ -2338,7 +2338,7 @@
   };
   // escala para caber num cartão de semente / ficha
   var ESCALA_ICONE = { acai: 0.5, ipe: 0.47, inhame: 0.62, jaca: 0.6, boldo: 0.72, abobora: 0.58, caju: 0.56, maracuja: 0.52, mandacaru: 0.8, pimenta: 0.7,
-    jabuticaba: 0.75, damaDaNoite: 0.55, arruda: 0.62, gameleira: 0.52, guarana: 0.55, dormideira: 0.6, jambu: 0.62, pequi: 0.56 };
+    jabuticaba: 0.75, damaDaNoite: 0.55, cabaca: 0.6, arrudaSiamesa: 0.52, gameleira: 0.52, guarana: 0.55, dormideira: 0.6, jambu: 0.62, pequi: 0.56 };
   var ESCALA_LENDA = {
     curupira: 1, saci: 1, portaBandeira: 0.85, bebado: 0.95, chibamba: 0.85, papangu: 0.85, romaozinho: 1, homemDoSaco: 0.95,
     et: 1, boiBumba: 0.7, quibungo: 0.52, saciRedemoinho: 0.42,
@@ -2394,7 +2394,7 @@
       saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-33, -92, 66, 100], P_pimenta: [-32, -74, 65, 80],
       corpoSeco: [-44, -122, 76, 127], bichoPapao: [-45, -110, 88, 117], pisadeira: [-55, -186, 90, 192],
       cabraCabriola: [-95, -98, 138, 105], labatut: [-128, -260, 220, 272],
-      P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_arruda: [-33, -80, 101, 87],
+      P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_cabaca: [-46, -104, 92, 110], P_arrudaSiamesa: [-62, -112, 124, 118],
       P_gameleira: [-48, -106, 88, 114], P_guarana: [-31, -98, 62, 104], P_dormideira: [-34, -87, 64, 93],
       P_jambu: [-36, -86, 71, 92], P_pequi: [-40, -99, 80, 108]
     };
@@ -3310,16 +3310,14 @@
     return r;
   }
   // lendas paradas na rua: posição no mundo (x além de W) e linha
+  // grade fixa da lógica (ninguém encosta em ninguém), já em ordem de trás para a frente
   function montarLendasDaRua(n, cap) {
-    var tipos = n === 'arraial' ? L.ORDEM_LENDAS.slice(0, 8) : L.lendasDaRua(n, cap);
+    var pos = n === 'arraial' ? L.posicoesDaRua(n, cap, L.ORDEM_LENDAS.slice(0, 8)) : L.posicoesDaRua(n, cap);
     var r = [];
-    for (var i = 0; i < tipos.length; i++) {
-      var grande = /^(cuca|labatut|mapinguari|quibungo|saciRedemoinho|boiBumba)$/.test(tipos[i]);
-      var col = i % 3, lin = [1, 3, 2, 4, 2, 4, 1, 3][i];
-      r.push({ tipo: tipos[i], x: W + 150 + col * 120 + (lin % 2) * 50, linha: lin, id: i + 1, grande: grande });
+    for (var i = 0; i < pos.length; i++) {
+      var ps = pos[i];
+      r.push({ tipo: ps.tipo, x: W + ps.peX, y: ps.peY, corpo: ps.corpo, largura: ps.w, destaque: ps.destaque, id: i + 1 });
     }
-    // de trás para a frente (linha de cima primeiro)
-    r.sort(function (a, b) { return a.linha - b.linha; });
     return r;
   }
   function abrirEscolha(n) {
@@ -3678,8 +3676,8 @@
           Som.tocar('rachou');
           explosaoDeParticulas(cc.x, cc.y, 10, ['#9a7048', '#d7b382', '#c9a24a'], 200, 5);
           break;
-        case 'arruda':
-          if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x + 40, cc.y - 10, 6, ['#c8ebdc', '#9fd6c0', '#ffffff'], 120, 6); }
+        case 'baforada':
+          if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x + ev.lado * 44, cc.y - 30, 4, ['#c8ebdc', '#9fd6c0', '#ffffff'], 90, 5); }
           break;
         case 'jambu':
           Som.tocar('explosao'); ui.tremor = RM ? 0 : 0.5;
@@ -4302,10 +4300,12 @@
   // lendas paradas na rua, respirando (poses do cache de sprites)
   function desenharLendasDaRua(es, t) {
     for (var i = 0; i < es.rua.length; i++) {
-      var r = es.rua[i], x = r.x, y = pyPe(r.linha);
+      var r = es.rua[i], x = r.x, y = r.y;
       var st = lendaParada(r.tipo, 0, { estado: 'parado', idade: 0 });
       ctx.save(); ctx.translate(x, y);
-      var esc = r.grande ? 0.72 : 1;
+      // cabe na vaga: a altura do desenho vira a altura da vaga
+      var cxR = Sprites.caixa(r.tipo), altR = cxR ? -cxR[1] : 120, largR = cxR ? cxR[2] : 90;
+      var esc = Math.min(1, r.corpo / altR, r.largura * 1.5 / largR);
       if (!RM) { var resp = 1 + Math.sin(t * 2.6 + r.id) * 0.025; ctx.scale(esc / resp, esc * resp); }
       else ctx.scale(esc, esc);
       // pose única guardada no cache; a respiração é só a escala acima
@@ -4314,8 +4314,8 @@
       } else DESENHO_LENDA[r.tipo](ctx, 0, 0, 0.6, st);
       ctx.restore();
       var def = L.INIMIGOS[r.tipo], fx = faseInfo(es.fase, es.cap) || {};
-      if (def.chefe || (fx.novas && fx.novas.indexOf(r.tipo) >= 0)) {
-        var ty = y - (r.grande ? 190 : 150);
+      if (r.destaque && (def.chefe || (fx.novas && fx.novas.indexOf(r.tipo) >= 0))) {
+        var ty = y - r.corpo - 24;
         caixa(x - 30, ty, 60, 22, 8, def.chefe ? '#c0392b' : '#ffd23f', def.chefe ? '#7b1a12' : '#a8780a', 2.5);
         texto(def.chefe ? 'CHEFE' : 'NOVA', x, ty + 12, 13, def.chefe ? '#fff' : '#4a2f22', { fonte: FONTE, peso: '900' });
       }
@@ -4695,6 +4695,16 @@
     var cen = tipoCenario(e);
     if (cen === 'arraial') { fogueira(1172, 672, 0.42, t); fogueira(1172, 400, 0.42, t + 2); }
     desenharTocos(e, t);
+    // aviso do Bicho-Papão: 3 s antes de sair, o caminho pisca e a sombra cresce debaixo da cama
+    for (i = 0; i < e.inimigos.length; i++) {
+      var sp = e.inimigos[i];
+      if (sp.estado !== 'sombra') continue;
+      var pisca = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * 9);
+      ctx.fillStyle = 'rgba(90,40,140,' + (0.12 + 0.16 * pisca).toFixed(3) + ')';
+      ctx.fillRect(GX, GY + sp.linha * CH, CW * L.COLUNAS, CH);
+      var cresce = 1 - Math.max(0, sp.sombraT) / L.PAPAO_SOMBRA;
+      elip(px(sp.x), pyPe(sp.linha) - 6, 20 + 26 * cresce, 7 + 8 * cresce, 0, 'rgba(20,0,40,' + (0.35 + 0.3 * cresce).toFixed(3) + ')');
+    }
 
     for (var pg = 0; pg < ui.pegadas.length; pg++) {
       var pe = ui.pegadas[pg];
@@ -4774,6 +4784,8 @@
       } else if (pr.tipo === 'jabuticaba') {
         circ(prx, pry + 14, 6.5, '#4a1f6e', '#2a0f40', 2);
         circ(prx - 2, pry + 12, 1.8, 'rgba(255,255,255,0.7)');
+      } else if (pr.tipo === 'arrudaSiamesa') {
+        desenharBaforada(prx, pry - 6, pr.dir || 1, t + pr.id * 0.37);
       } else if (pr.tipo === 'dormideira') {
         circ(prx, pry, 9, 'rgba(255,150,210,0.35)');
         circ(prx, pry, 6.5, '#f06aa8', '#a83a70', 2);
@@ -4908,7 +4920,7 @@
     return false;
   }
   function estadoDaPlanta(e, p) {
-    var st = { dormindo: p.dormindo > 0, idade: p.idade };
+    var st = { dormindo: p.dormindo > 0 || !!p.noiteDorme, idade: p.idade };
     var desde = e.tempo - p.ultimaAcao;
     if (p.tipo === 'acai' || p.tipo === 'caju' || p.tipo === 'maracuja') st.acao = desde < 0.18 ? 1 - desde / 0.18 : 0;
     else if (p.tipo === 'boldo') st.acao = desde < 0.8 ? 1 - desde / 0.8 : 0;
@@ -4918,7 +4930,11 @@
     else if (p.tipo === 'pimenta') st.pavio = p.timer / L.PLANTAS.pimenta.pavio;
     else if (p.tipo === 'abobora') st.estagio = L.estagioAbobora(p);
     else if (p.tipo === 'jabuticaba' || p.tipo === 'dormideira') { st.acao = desde < 0.18 ? 1 - desde / 0.18 : 0; st.fechada = !!p.fechada; }
-    else if (p.tipo === 'arruda') st.acao = desde < 0.6 ? 1 - desde / 0.6 : 0;
+    else if (p.tipo === 'arrudaSiamesa') {
+      // cada cabeça tem o seu sopro: estufa a bochecha e recua
+      var dF = e.tempo - (p.ultimaF == null ? -9 : p.ultimaF), dT = e.tempo - (p.ultimaT == null ? -9 : p.ultimaT);
+      st.soproF = dF < 0.3 ? 1 - dF / 0.3 : 0; st.soproT = dT < 0.3 ? 1 - dT / 0.3 : 0;
+    } else if (p.tipo === 'cabaca') st.estagio = L.estagioAbobora(p);
     else if (p.tipo === 'damaDaNoite') { st.aberta = !!p.aberta; st.brilho = p.timer < 1.2 ? (1.2 - p.timer) / 1.2 : 0; }
     else if (p.tipo === 'jambu') st.pavio = p.timer / L.PLANTAS.jambu.pavio;
     else if (p.tipo === 'pequi') st.estagio = p.vida > p.vidaMax * 2 / 3 ? 0 : (p.vida > p.vidaMax / 3 ? 1 : 2);
@@ -4932,6 +4948,66 @@
   }
 
   var SEM_CACHE_PLANTA = { jaca: 1, pimenta: 1, jambu: 1 };
+  // altura do topo da planta (a partir do pé), pela caixa do cache
+  function alturaDaPlanta(tipo) { var cx = Sprites.caixa('P_' + tipo); return cx ? cx[1] + 6 : -90; }
+  // touquinha de dormir (guardada): cone listrado caído para o lado, com pompom
+  var telaTouca = null;
+  function desenharTouca(tipo) {
+    var k = escalaReal();
+    if (!telaTouca || telaTouca.kf !== k) {
+      telaTouca = telaFora(70, 50, k, function () {
+        ctx.translate(30, 40); LIMPO++;
+        var cone = new Path2D();
+        cone.moveTo(-24, 0); cone.bezierCurveTo(-18, -26, 6, -34, 30, -22); cone.bezierCurveTo(14, -18, 10, -6, 22, 0); cone.closePath();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#1b3a7a'; ctx.lineWidth = 5; ctx.stroke(cone);
+        ctx.fillStyle = '#4f7fe0'; ctx.fill(cone);
+        ctx.save(); ctx.clip(cone);
+        for (var lst = -20; lst < 34; lst += 12) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(lst, -40, 5, 44); }
+        ctx.restore();
+        caixa(-27, -5, 52, 9, 4.5, '#fffdf4', '#9aa6c8', 2);
+        circ(31, -22, 6, '#fffdf4', '#9aa6c8', 2);
+        LIMPO--;
+      });
+      telaTouca.kf = k;
+    }
+    var top = alturaDaPlanta(tipo);
+    ctx.drawImage(telaTouca, -30 - 2, top - 30, 70, 50);
+  }
+  function desenharZzz(x, y, t) {
+    for (var z = 0; z < 3; z++) {
+      var kz = RM ? z / 3 : (t * 0.5 + z / 3) % 1;
+      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - kz) * 1.6);
+      texto('z', x + 26 + kz * 16 + Math.sin(kz * 6) * 3, y - 4 - kz * 34, 13 + kz * 9, '#cfe3ff', { fonte: FONTE, peso: '900', contorno: '#1b2a5a', lw: 4 });
+      ctx.restore();
+    }
+  }
+  // baforada da Arruda Siamesa: bolinha verde-clara com folhinhas (2 quadros guardados), virada para o lado do sopro
+  var telasBaforada = {};
+  function desenharBaforada(x, y, dir, t) {
+    var k = escalaReal(), q = RM ? 0 : Math.floor(t * 8) % 2, ch = q + '|' + k;
+    var tb = telasBaforada[ch];
+    if (!tb) {
+      tb = telasBaforada[ch] = telaFora(44, 36, k, function () {
+        ctx.translate(22, 18); LIMPO++;
+        circ(0, 0, 14, 'rgba(200,240,215,0.45)');
+        circ(2, 0, 9.5, '#c8f0d2', '#6fb88a', 2.5);
+        circ(-1, -3, 3, 'rgba(255,255,255,0.85)');
+        for (var f = 0; f < 3; f++) {
+          var a = (q ? 0.5 : 0) + f * 2.1;
+          ctx.save(); ctx.translate(Math.cos(a) * 11 - 3, Math.sin(a) * 9); ctx.rotate(a);
+          elip(0, 0, 4.5, 2.2, 0, '#5fae5a', '#2f6b35', 1.5);
+          ctx.restore();
+        }
+        // rastrinho atrás
+        circ(-15, 2, 3.5, 'rgba(200,240,215,0.6)'); circ(-21, 4, 2.2, 'rgba(200,240,215,0.45)');
+        LIMPO--;
+      });
+    }
+    ctx.save(); ctx.translate(x, y); if (dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(tb, -22, -18, 44, 36);
+    ctx.restore();
+  }
   function chavePlanta(p, st) {
     if (!Sprites.ligado || RM || !Sprites.caixa('P_' + p.tipo) || st.morte || SEM_CACHE_PLANTA[p.tipo]) return null;
     var f = p.tipo;
@@ -4942,6 +5018,8 @@
     if (st.estagio != null) f += 'e' + st.estagio;
     if (st.fechada) f += 'F';
     if (st.aberta) f += 'O';
+    if (st.soproF) f += 'f' + Math.ceil(st.soproF * 3);
+    if (st.soproT) f += 't' + Math.ceil(st.soproT * 3);
     return f;
   }
   function desenharPlanta(e, p, t) {
@@ -4958,15 +5036,18 @@
     ctx.save(); ctx.translate(x + empurra, y);
     var chP = chavePlanta(p, st);
     if (chP) {
-      var qP = Sprites.quadroDe(p.dormindo > 0 ? 0 : tt), tqP = Sprites.tempoDe(qP);
+      var qP = Sprites.quadroDe(p.dormindo > 0 || p.noiteDorme ? 0 : tt), tqP = Sprites.tempoDe(qP);
       var cxP = Sprites.caixa('P_' + p.tipo);
       comTinta(tintas, cxP[0] - 16, cxP[1] - 16, cxP[2] + 32, cxP[3] + 32, function (c) {
         var real = ctx; ctx = c;
         Sprites.desenhar('P_' + p.tipo, chP + '|' + qP, function (g) { DESENHO_PLANTA[p.tipo](g, 0, 0, tqP, st); });
         ctx = real;
       });
-    } else comTinta(tintas, -80, -150, 160, 170, function (c) { DESENHO_PLANTA[p.tipo](c, 0, 0, p.dormindo > 0 ? 0 : tt, st); });
+    } else comTinta(tintas, -80, -150, 160, 170, function (c) { DESENHO_PLANTA[p.tipo](c, 0, 0, p.dormindo > 0 || p.noiteDorme ? 0 : tt, st); });
+    // planta do dia de noite: touquinha na cabeça e "zzz"
+    if (p.noiteDorme) desenharTouca(p.tipo);
     ctx.restore();
+    if (p.noiteDorme) desenharZzz(x, y + alturaDaPlanta(p.tipo), t + p.id);
     if (p.queimando > 0) {
       chama(x - 18, y - 4, 22, 14, t + p.id, false);
       chama(x + 16, y - 6, 18, 12, t + p.id + 1, false);

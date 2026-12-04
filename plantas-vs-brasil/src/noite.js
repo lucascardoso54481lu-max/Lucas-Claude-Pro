@@ -92,44 +92,120 @@
     });
   }
 
-  // Arruda: moita azulada que solta baforadas de fumaça; a boca é um biquinho redondo
-  function drawArruda(c, x, y, t, st) {
+  // Arruda Siamesa: duas cabeças de arruda num caule só. A da frente benze para a direita,
+  // a de trás vigia as costas. Cada uma tem um biquinho (a única boca): estufa a bochecha e recua ao soprar.
+  function cabecaArruda(lado, sopro, fechado, brava) {
+    ctx.save();
+    ctx.scale(lado, 1);
+    ctx.translate(-sopro * 4, 0); // recua ao soprar
+    ctx.scale(1 + sopro * 0.08, 1 - sopro * 0.05);
+    // tufo de folhinhas atrás da cabeça
+    for (var j = 0; j < 6; j++) {
+      var aa = j * TAU / 6 + 0.3;
+      elip(Math.cos(aa) * 18, Math.sin(aa) * 15, 8, 5.5, aa, '#8cc6ad', '#4f8a72', 2.5);
+    }
+    elip(0, 0, 21, 19, 0, '#86c2a8', '#4f8a72', 3);
+    brilho(-8, -9, 5, 3, -0.5, 0.35);
+    olho.iris = '#3c7a8a';
+    olho(-2, -4, 6.2, 1, 0.2, fechado); olho(10, -5, 5.6, 1, 0.2, fechado);
+    olho.iris = null;
+    if (!fechado) {
+      if (brava) { palpebra(-2, -4, 6.2, '#86c2a8', 0.45, 0.28); palpebra(10, -5, 5.6, '#86c2a8', 0.45, -0.28); sobrancelha(-9, -14, 2, -10); sobrancelha(6, -11, 16, -15); }
+      else { sobrancelha(-8, -11, 2, -14); sobrancelha(6, -15, 15, -12); }
+    }
+    // bochecha estufada + biquinho (a boca)
+    elip(13, 7, 5 + sopro * 4, 4 + sopro * 3.5, 0, '#94ccb4');
+    elip(19 + sopro * 2, 7, 3.4 + sopro * 1.4, 3.4 + sopro * 1.4, 0, '#3e5c4f', '#2e4a3e', 2);
+    bochecha(-11, 7, 3.2);
+    ctx.restore();
+  }
+  function drawArrudaSiamesa(c, x, y, t, st) {
     st = st || {};
     pintar(c, x, y, function () {
-      var m = st.morte || 0, sopro = st.acao || 0;
-      sombra(0, 0, 28, 7);
-      morrePlanta(m);
-      respirar(t, 0.02);
-      for (var i = 0; i < 7; i++) {
-        var a = -Math.PI + i * Math.PI / 6;
-        var bx = Math.cos(a) * 24, by = -12 + Math.sin(a) * 12;
-        caule(0, 0, bx * 0.6, by - 18, '#5c8f5a', 3);
-        for (var k = 0; k < 3; k++) elip(bx * (0.6 + k * 0.2), by - 20 - k * 8, 7, 5, a, k % 2 ? '#7fb8a0' : '#6aa892', CONT, 2);
-      }
-      ctx.save(); ctx.translate(0, -52); ctx.scale(1 + sopro * 0.1, 1 - sopro * 0.06);
-      elip(0, 0, 25, 22, 0, '#79b59c', CONT, 3);
-      for (var j = 0; j < 6; j++) {
-        var aa = j * TAU / 6 + 0.3;
-        elip(Math.cos(aa) * 21, Math.sin(aa) * 17, 9, 6, aa, '#8cc6ad', CONT, 2);
-      }
-      elip(0, 0, 20, 17, 0, '#86c2a8');
-      brilho(-9, -9, 6, 3, -0.5, 0.4);
+      var m = st.morte || 0, sf = st.soproF || 0, sb = st.soproT || 0;
       var fechado = m || st.dormindo;
-      olho.iris = '#3c7a8a';
-      olho(-7, -4, 7, 1, 0.2, fechado); olho(7, -5, 6.5, 1, 0.2, fechado);
-      olho.iris = null;
-      // ranzinza: pálpebras pesadas e cenho franzido
+      sombra(0, 0, 34, 7);
+      morrePlanta(m);
+      respirar(t, 0.018);
+      // um caule só, que se divide em dois pescoços (Path2D: o contorno passa por baixo de tudo)
+      var caulePath = new Path2D();
+      caulePath.moveTo(-6, 0); caulePath.bezierCurveTo(-6, -22, -8, -38, -30, -58);
+      caulePath.lineTo(-22, -64); caulePath.bezierCurveTo(-6, -48, -2, -40, 0, -34);
+      caulePath.bezierCurveTo(2, -40, 6, -48, 22, -64); caulePath.lineTo(30, -58);
+      caulePath.bezierCurveTo(8, -38, 6, -22, 6, 0); caulePath.closePath();
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#5c8f5a'; ctx.strokeStyle = escurecer('#5c8f5a'); ctx.lineWidth = 3;
+      ctx.fill(caulePath); ctx.stroke(caulePath);
+      folha(-4, -14, -26, -22, '#6aa892', 0.4);
+      folha(4, -18, 26, -28, '#7fb8a0', 0.4);
+      // cabeça de trás (olha para a esquerda) e da frente (para a direita)
+      ctx.save(); ctx.translate(-30, -76); cabecaArruda(-1, sb, fechado, false); ctx.restore();
+      ctx.save(); ctx.translate(30, -76); cabecaArruda(1, sf, fechado, true); ctx.restore();
+    });
+  }
+
+  // Cabaça-Lamparina: cabaça furadinha com uma vela acesa dentro. Não ataca; segura a lenda.
+  // 3 estágios de dano: a luz treme cada vez mais e o rosto passa de sonolento a assustado.
+  // O brilho é um gradiente pintado dentro do próprio sprite (nada de shadowBlur) e a chama tem 3 quadros.
+  function drawCabaca(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, est = st.estagio || 0;
+      var fechado = m || st.dormindo;
+      var quadro = RM ? 0 : Math.floor(t * 6) % 3;
+      var luz = fechado ? 0.25 : [1, 0.8, 0.55][est] * [1, 0.85, 0.93][quadro * (est ? 1 : 0)];
+      sombra(0, 0, 32, 7);
+      morrePlanta(m);
+      if (est === 2 && !m) tremer(t, 0.7);
+      // brilho de lamparina em volta
+      var g = ctx.createRadialGradient(0, -52, 8, 0, -52, 56);
+      g.addColorStop(0, 'rgba(255,214,110,' + (0.5 * luz).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,110,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -52, 56, 0, TAU); ctx.fill();
+      // corpo: dois gomos numa silhueta só
+      var corpo = new Path2D();
+      corpo.moveTo(-6, -92); corpo.bezierCurveTo(-8, -82, -22, -80, -22, -66);
+      corpo.bezierCurveTo(-22, -58, -14, -56, -14, -52);
+      corpo.bezierCurveTo(-34, -48, -38, -26, -32, -12);
+      corpo.bezierCurveTo(-24, 4, 24, 4, 32, -12);
+      corpo.bezierCurveTo(38, -26, 34, -48, 14, -52);
+      corpo.bezierCurveTo(14, -56, 22, -58, 22, -66);
+      corpo.bezierCurveTo(22, -80, 8, -82, 6, -92); corpo.closePath();
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#d99a4e'; ctx.strokeStyle = '#8a5a26'; ctx.lineWidth = 3;
+      ctx.fill(corpo); ctx.stroke(corpo);
+      // tom de sombra num lado só
+      ctx.save(); ctx.clip(corpo); elip(14, -20, 22, 26, 0, 'rgba(150,90,30,0.25)'); ctx.restore();
+      brilho(-16, -34, 6, 10, 0.3, 0.3);
+      // tampinha e alça
+      caixa(-7, -98, 14, 8, 3, '#7a5a34', '#4a3418', 2);
+      ctx.beginPath(); ctx.arc(0, -100, 7, Math.PI, 0); ctx.strokeStyle = '#4a3418'; ctx.lineWidth = 2.5; ctx.stroke();
+      // furinhos acesos (a luz da vela por dentro)
+      var furos = [[-24, -26], [24, -24], [-10, -68], [11, -70], [0, -6]];
+      for (var f = 0; f < furos.length; f++) {
+        circ(furos[f][0], furos[f][1], 3.6, 'rgba(255,236,150,' + (0.35 + 0.65 * luz).toFixed(3) + ')', '#8a5a26', 1.5);
+      }
+      // janelinha da vela: a chama aparece por um furo maior em cima do rosto
+      elip(0, -60, 7, 8, 0, '#4a2a10', '#8a5a26', 2);
       if (!fechado) {
-        palpebra(-7, -4, 7, '#86c2a8', 0.48, 0.28); palpebra(7, -5, 6.5, '#86c2a8', 0.48, -0.28);
-        sobrancelha(-15, -15, -2, -10); sobrancelha(2, -11, 14, -16);
+        var alt = [11, 13, 10][quadro] * (0.7 + 0.3 * luz), inc = [0, 1.5, -1.2][quadro] * (1 + est);
+        ctx.beginPath(); ctx.moveTo(-4, -56); ctx.quadraticCurveTo(-5, -60 - alt * 0.4, inc, -56 - alt);
+        ctx.quadraticCurveTo(5, -60 - alt * 0.4, 4, -56); ctx.closePath();
+        ctx.fillStyle = '#ffd23f'; ctx.fill();
+        elip(0, -58, 2, 3, 0, '#fff6cc');
       }
-      // biquinho para soprar (única boca)
-      elip(16, 7, 4 + sopro * 2, 4 + sopro * 2, 0, '#3e5c4f', '#2e4a3e', 2);
-      bochecha(-13, 7, 3.5);
-      ctx.restore();
-      if (sopro > 0.05) {
-        for (var s = 0; s < 3; s++) circ(26 + s * 12 + sopro * 10, -46 - s * 3, (5 + s * 2) * sopro, 'rgba(200,235,220,' + (0.7 * sopro) + ')');
+      // rachaduras por estágio
+      if (est >= 1) { linha(26, -40, 18, -30, '#8a5a26', 2); linha(18, -30, 22, -22, '#8a5a26', 2); }
+      if (est >= 2) { linha(-28, -16, -18, -10, '#8a5a26', 2); linha(-18, -10, -20, -2, '#8a5a26', 2); linha(8, -82, 14, -74, '#8a5a26', 2); }
+      // rosto: sonolento → preocupado → assustado
+      olho.iris = '#7a4a1a'; olho.medo = est === 2 && !fechado;
+      olho(-11, -30, 6.5, 0.5, 0, fechado); olho(11, -31, 6, 0.5, 0, fechado);
+      olho.iris = null; olho.medo = false;
+      if (!fechado) {
+        if (est === 0) { palpebra(-11, -30, 6.5, '#d99a4e', 0.35, 0); palpebra(11, -31, 6, '#d99a4e', 0.35, 0); sorriso(0, -20, 5); }
+        else if (est === 1) { sobrancelha(-17, -40, -6, -38); sobrancelha(6, -38, 17, -41); bocaMedo(0, -16, 6); }
+        else { sobrancelha(-17, -38, -6, -42); sobrancelha(6, -42, 17, -38); elip(0, -15, 4, 5, 0, '#4a2f22'); gotaSuor(-24, -40, 0.8); }
       }
+      bochecha(-19, -20, 3.5); bochecha(19, -21, 3.5);
     });
   }
 

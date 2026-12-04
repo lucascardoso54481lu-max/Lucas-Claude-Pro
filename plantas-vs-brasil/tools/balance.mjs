@@ -1,5 +1,5 @@
 // Robô de teste de equilíbrio: joga cada fase dos Capítulos 1 e 2 só com a lógica (sem desenho).
-// Uso: node tools/balance.mjs [partidas por fase] [fase] [capítulo: 1, 2 ou 0 para os dois]
+// Uso: node tools/balance.mjs [partidas por fase] [fase] [capítulo: 1, 2 (com a rodada sem Siamesa), 3 (só sem Siamesa) ou 0 para todos]
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const L = require('../src/logic.js');
@@ -13,12 +13,16 @@ const ATIRADORES = ['caju', 'acai'];
 
 const FAIXAS = { 1: [95, 100], 2: [95, 100], 3: [95, 100], 4: [75, 95], 5: [75, 95], 6: [75, 95], 7: [75, 95], 8: [75, 95], 9: [55, 85], 10: [55, 85] };
 
-// time do robô: só as plantas que ele sabe usar
-export function timeDoRobo(fase, cap = 1) {
+// time do robô: só as plantas que ele sabe usar.
+// Capítulo 2 (noite): nada de planta do dia (elas dormem), menos a Jaca-Bomba.
+// semSiamesa: o mesmo time sem a Arruda Siamesa (Jaca e Jambu cuidam do Bicho-Papão).
+export function timeDoRobo(fase, cap = 1, semSiamesa = false) {
   if (cap === 2) {
     const disp = L.plantasNaFase(fase, 2);
-    const pref = ['ipe', 'damaDaNoite', 'caju', 'jabuticaba', 'arruda', 'jaca', 'gameleira', 'abobora', 'pequi', 'acai'];
-    return pref.filter((p) => disp.includes(p)).slice(0, fase >= 7 ? 8 : 7);
+    const pref = semSiamesa
+      ? ['damaDaNoite', 'jabuticaba', 'cabaca', 'jaca', 'jambu', 'gameleira', 'dormideira', 'pequi']
+      : ['damaDaNoite', 'jabuticaba', 'cabaca', 'arrudaSiamesa', 'gameleira', 'jaca', 'dormideira', 'jambu', 'pequi'];
+    return pref.filter((p) => disp.includes(p) && !L.plantaDorme({ capitulo: 2, modo: 'fase' }, p)).slice(0, fase >= 7 ? 8 : 7);
   }
   const disp = L.plantasNaFase(fase);
   if (fase < 4) return disp;
@@ -62,44 +66,75 @@ function plantarAtirador(e, l, lista = ATIRADORES) {
   return false;
 }
 
-// Capítulo 2: sem sol do céu. Ipê e Dama-da-Noite atrás, Gameleira nos tocos,
-// uma Arruda por caminho (pega o Bicho-Papão), atiradoras e muralha quando a lenda chega perto.
-const ATIRADORES2 = ['caju', 'acai', 'jabuticaba'];
-const SOL2 = ['ipe', 'damaDaNoite'];
+// Capítulo 2: sem sol do céu. Ordem: coleta, Jaca quando vale a pena (e no Bicho-Papão sem Siamesa),
+// Jambu quando o Papão aparece ou a turma embola, Jabuticabinha de graça no começo de cada caminho,
+// Dama-da-Noite (2 por caminho nas colunas 0–1), Gameleira nos tocos, uma Siamesa por caminho
+// a partir da fase 3 (coluna 2, a cabeça de trás vigia a casa), Cabaça na coluna 5, e mais atiradoras.
+const ATIRADORES2 = ['dormideira', 'jabuticaba'];
+const ATACAM2 = ['dormideira', 'jabuticaba', 'arrudaSiamesa'];
+function papoes(e) { return vivos(e).filter((i) => i.tipo === 'bichoPapao' && i.estado !== 'sombra'); }
 function decidir2(e, ativas) {
   for (const s of e.sois.slice()) L.coletarSol(e, s.id);
   if (usarJaca(e, ativas)) return;
   const v = vivos(e);
   const ameacadas = new Set(v.filter((i) => i.x < L.COLUNAS).map((i) => i.linha));
-  const temSol = SOL2.filter((t) => e.sementes.includes(t));
-  if (temSol.length) {
-    const linha = [...ativas].sort((a, b) => plantaNaLinha(e, a, SOL2, 0, 1) - plantaNaLinha(e, b, SOL2, 0, 1))[0];
-    if (plantaNaLinha(e, linha, SOL2, 0, 1) < 2) {
+  const temSiamesa = e.sementes.includes('arrudaSiamesa');
+  // Bicho-Papão no jardim: sem Siamesa, explode ele com a Jaca ou paralisa tudo com o Jambu
+  const bps = papoes(e).filter((i) => i.x < L.COLUNAS);
+  if (bps.length && !temSiamesa) {
+    for (const bp of bps) {
+      const col = Math.max(0, Math.min(L.COLUNAS - 1, Math.round(bp.x + 0.3)));
+      for (const dc of [0, 1, -1]) {
+        const c = col + dc;
+        if (c >= 0 && c < L.COLUNAS && e.sementes.includes('jaca') && pode(e, 'jaca', bp.linha, c)) { L.plantar(e, 'jaca', bp.linha, c); return; }
+      }
+    }
+  }
+  if (e.sementes.includes('jambu') && (bps.length && !temSiamesa || v.filter((i) => i.x < 5).length >= 5)) {
+    const l = bps.length ? bps[0].linha : ativas[0];
+    for (let c = 8; c >= 0; c--) if (pode(e, 'jambu', l, c)) { L.plantar(e, 'jambu', l, c); return; }
+  }
+  // Jabuticabinha de graça: uma em cada caminho logo no começo
+  if (e.sementes.includes('jabuticaba')) {
+    for (const l of ativas) {
+      if (plantaNaLinha(e, l, ATACAM2, 2, 4) === 0) {
+        const c = [4, 3, 2].find((cc) => pode(e, 'jabuticaba', l, cc));
+        if (c != null) { L.plantar(e, 'jabuticaba', l, c); return; }
+      }
+    }
+  }
+  if (e.sementes.includes('damaDaNoite')) {
+    const linha = [...ativas].sort((a, b) => plantaNaLinha(e, a, ['damaDaNoite'], 0, 1) - plantaNaLinha(e, b, ['damaDaNoite'], 0, 1))[0];
+    if (plantaNaLinha(e, linha, ['damaDaNoite'], 0, 1) < 2) {
       const c = primeiraCasaLivre(e, linha, 0, 1);
-      if (c >= 0) { for (const t of temSol) if (pode(e, t, linha, c)) { L.plantar(e, t, linha, c); return; } }
-      // sem solzinho para uma planta de sol: espera, a não ser que a lenda já esteja chegando
-      if (!ameacadas.size || plantaNaLinha(e, linha, SOL2, 0, 1) === 0) return;
+      if (c >= 0) {
+        if (pode(e, 'damaDaNoite', linha, c)) { L.plantar(e, 'damaDaNoite', linha, c); return; }
+        // sem solzinho: espera, a não ser que a lenda já esteja chegando
+        if (!ameacadas.size) return;
+      }
     }
   }
   if (e.sementes.includes('gameleira') && e.tocos.length) {
     for (const tk of e.tocos) if (!L.plantaEm(e, tk.linha, tk.col) && pode(e, 'gameleira', tk.linha, tk.col)) { L.plantar(e, 'gameleira', tk.linha, tk.col); return; }
   }
-  const papao = v.some((i) => i.tipo === 'bichoPapao') || e.fase >= 3;
-  if (papao && e.sementes.includes('arruda')) {
+  if (temSiamesa && e.fase >= 3) {
     for (const l of ativas) {
-      if (plantaNaLinha(e, l, ['arruda'], 0, 4) === 0 && plantaNaLinha(e, l, ATIRADORES2, 2, 4) > 0) {
-        const c = primeiraCasaLivre(e, l, 2, 4);
-        if (c >= 0 && pode(e, 'arruda', l, c)) { L.plantar(e, 'arruda', l, c); return; }
+      if (plantaNaLinha(e, l, ['arrudaSiamesa'], 0, 8) === 0) {
+        const c = [2, 3, 4].find((cc) => !L.plantaEm(e, l, cc));
+        if (c == null) continue;
+        if (pode(e, 'arrudaSiamesa', l, c)) { L.plantar(e, 'arrudaSiamesa', l, c); return; }
+        if (ameacadas.size) break; // guarda o solzinho para ela
+        return;
       }
     }
   }
-  for (const muro of ['pequi', 'abobora']) {
+  for (const muro of ['cabaca', 'pequi']) {
     if (!e.sementes.includes(muro)) continue;
     for (const l of ativas) {
-      if (ameacadas.has(l) && plantaNaLinha(e, l, ATIRADORES2.concat(['arruda']), 2, 4) > 0 && !L.plantaEm(e, l, 5) && pode(e, muro, l, 5)) { L.plantar(e, muro, l, 5); return; }
+      if (ameacadas.has(l) && plantaNaLinha(e, l, ATACAM2, 2, 4) > 0 && !L.plantaEm(e, l, 5) && pode(e, muro, l, 5)) { L.plantar(e, muro, l, 5); return; }
     }
   }
-  const ordem = [...ativas].sort((a, b) => plantaNaLinha(e, a, ATIRADORES2, 2, 4) - plantaNaLinha(e, b, ATIRADORES2, 2, 4) || (ameacadas.has(b) - ameacadas.has(a)));
+  const ordem = [...ativas].sort((a, b) => plantaNaLinha(e, a, ATACAM2, 2, 4) - plantaNaLinha(e, b, ATACAM2, 2, 4) || (ameacadas.has(b) - ameacadas.has(a)));
   for (const l of ordem) if (plantarAtirador(e, l, ATIRADORES2)) return;
 }
 
@@ -127,7 +162,7 @@ function decidir(e, ativas) {
 
 export function jogar(fase, semente, opcoes = {}) {
   const cap = opcoes.cap || 1;
-  const e = L.criarEstado(fase, { semente, sementes: timeDoRobo(fase, cap), capitulo: cap });
+  const e = L.criarEstado(fase, { semente, sementes: timeDoRobo(fase, cap, !!opcoes.semSiamesa), capitulo: cap });
   const pensa = cap === 2 ? decidir2 : decidir;
   const ativas = [0, 1, 2, 3, 4].filter((l) => e.linhas[l]);
   let pensar = 0;
@@ -146,19 +181,21 @@ export function jogar(fase, semente, opcoes = {}) {
   };
 }
 
-export function rodar(partidas = PARTIDAS, cap = 1) {
+export function rodar(partidas = PARTIDAS, cap = 1, semSiamesa = false) {
   const linhas = [];
   for (let f = 1; f <= L.TOTAL_FASES; f++) {
     if (SO_FASE && f !== SO_FASE) continue;
     let v = 0, carr = 0, sol = 0, tempo = 0;
     for (let i = 0; i < partidas; i++) {
-      const r = jogar(f, 1000 + i * 7919 + f * 31, { cap });
+      const r = jogar(f, 1000 + i * 7919 + f * 31, { cap, semSiamesa });
       if (r.vitoria) v++;
       carr += r.carrinhos; sol += r.sol; tempo += r.tempo;
     }
     const pct = Math.round((v / partidas) * 100);
-    const [min, max] = FAIXAS[f];
-    linhas.push({ cap, fase: f, vitorias: pct, carrinhos: +(carr / partidas).toFixed(2), sol: Math.round(sol / partidas), tempo: Math.round(tempo / partidas), faixa: `${min}–${max}%`, ok: pct >= min && pct <= max });
+    // sem Siamesa: só as fases com Bicho-Papão, e basta vencer metade
+    if (semSiamesa && !(L.faseDe(f, 2).papaoTotal > 0)) continue;
+    const [min, max] = semSiamesa ? [50, 100] : FAIXAS[f];
+    linhas.push({ cap: semSiamesa ? '2 sem Siamesa' : cap, fase: f, vitorias: pct, carrinhos: +(carr / partidas).toFixed(2), sol: Math.round(sol / partidas), tempo: Math.round(tempo / partidas), faixa: `${min}–${max}%`, ok: pct >= min && pct <= max });
   }
   return linhas;
 }
@@ -167,6 +204,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const t0 = Date.now();
   const linhas = [];
   for (const cap of [1, 2]) if (!SO_CAP || SO_CAP === cap) linhas.push(...rodar(PARTIDAS, cap));
+  if (!SO_CAP || SO_CAP === 2 || SO_CAP === 3) linhas.push(...rodar(PARTIDAS, 2, true));
   console.log('| Cap. | Fase | Vitórias | Carrinhos (média) | Solzinho sobrando | Tempo médio | Faixa | OK |');
   console.log('|---|---|---|---|---|---|---|---|');
   for (const l of linhas) console.log(`| ${l.cap} | ${l.fase} | ${l.vitorias}% | ${l.carrinhos} | ${l.sol} | ${l.tempo} s | ${l.faixa} | ${l.ok ? 'sim' : 'NÃO'} |`);

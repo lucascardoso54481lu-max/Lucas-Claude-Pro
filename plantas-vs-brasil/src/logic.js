@@ -84,13 +84,18 @@
   };
   PLANTAS.damaDaNoite = {
     nome: 'Dama-da-Noite', custo: 25, vida: 300, recarga: 7.5, noite: true,
-    primeiro: 7, intervalo: 24, valor: 25, valorAberta: 50, desabrocha: 60,
+    primeiro: 5, intervalo: 20, valor: 25, valorAberta: 50, desabrocha: 60,
     descricao: 'Flor que só abre de noite e perfuma a rua inteira. Faz solzinho pequeno (25); depois de 1 minuto desabrocha e faz solzinho de 50.'
   };
-  PLANTAS.arruda = {
-    nome: 'Arruda', custo: 75, vida: 300, recarga: 7.5, noite: true,
-    intervalo: 1.5, dano: 20, alcance: 4,
-    descricao: 'Planta de benzedeira: solta uma baforada perfumada que atravessa todas as lendas das 4 casas à frente. Pega até o Bicho-Papão que vem por trás.'
+  PLANTAS.cabaca = {
+    nome: 'Cabaça-Lamparina', custo: 50, vida: 4000, recarga: 30, noite: true,
+    descricao: 'Cabaça furadinha com uma vela acesa dentro, igual lamparina de vó. Não ataca ninguém: só segura a lenda e ainda ilumina o quintal.'
+  };
+  // a Arruda antiga saiu do jogo: no lugar dela entrou a Arruda Siamesa (duas cabeças num pé só)
+  PLANTAS.arrudaSiamesa = {
+    nome: 'Arruda Siamesa', custo: 150, vida: 300, recarga: 7.5, noite: true,
+    intervalo: 1.8, dano: 20, frente: 2, tras: 3, entreBaforadas: 0.18,
+    descricao: 'Um pé de arruda com duas cabeças: a da frente solta 2 baforadas nas lendas que vêm vindo, e a de trás solta 3 em quem chegar por trás, como o Bicho-Papão. Cada baforada pega uma lenda.'
   };
   PLANTAS.gameleira = {
     nome: 'Gameleira-Broto', custo: 75, vida: 9999, semVida: true, recarga: 7.5, noite: true,
@@ -117,7 +122,7 @@
     descricao: 'Muralha cheia de espinho, igual o caroço do pequi. Quem morde leva 20 de dano por mordida. Goiano sabe: pequi não se morde!'
   };
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
-  var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'arruda', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
+  var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'cabaca', 'arrudaSiamesa', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
   var TODAS_PLANTAS = ORDEM_PLANTAS.concat(ORDEM_NOITE);
   var EXPLOSIVAS = ['jaca', 'inhame', 'pimenta'];
 
@@ -154,8 +159,8 @@
       descricao: 'Diz a lenda que foi um homem tão ruim que nem a terra quis ficar com ele: secou e virou um tronco retorcido. De noite ele sai dos tocos secos.' },
     mula: { nome: 'Mula sem Cabeça', vida: 700, vel: VEL_NORMAL * 0.8, capitulo: 2,
       descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. A primeira planta leva um coice.' },
-    bichoPapao: { nome: 'Bicho-Papão', vida: 250, vel: VEL_NORMAL, capitulo: 2, imuneTiro: true,
-      descricao: 'Mora debaixo da cama. Aqui ele sai pertinho da casa e anda para a direita, pegando as plantas por trás. Tiro não alcança: só Arruda e explosão.' },
+    bichoPapao: { nome: 'Bicho-Papão', vida: 180, vel: VEL_NORMAL * 0.8, mordida: 60, capitulo: 2, imuneTiro: true,
+      descricao: 'Mora debaixo da cama. Aqui ele sai pertinho da casa e anda para a direita, pegando as plantas por trás. Tiro comum não alcança: só a cabeça de trás da Arruda Siamesa, explosão e Jambu. Antes de sair, a sombra dele aparece no caminho.' },
     pisadeira: { nome: 'Pisadeira', vida: 300, vel: VEL_NORMAL, capitulo: 2,
       descricao: 'Velha magra de unhas compridas que pisa no peito de quem dorme de barriga cheia. Pula nas plantas e elas pegam no sono. Não morde ninguém.' },
     cabraCabriola: { nome: 'Cabra-Cabriola', vida: 450, vel: VEL_NORMAL, capitulo: 2,
@@ -200,7 +205,10 @@
   var CHEFE_PULO = 18, CHEFE_REDEMOINHO = 14, CHEFE_CHAMADO = 15, CHEFE_FURIOSO = 10;
   // novas do Capítulo 2
   var COICE_MULA = 200;
-  var PAPAO_SOMBRA = 2;
+  var PAPAO_SOMBRA = 3; // aviso: a sombra aparece 3 s antes
+  var PAPAO_INTERVALO = 15; // mínimo entre um Bicho-Papão e outro
+  var PRIMEIRA_LENDA_NOITE = 20;
+  var SOL_INICIAL_NOITE = 150;
   var PISA_INTERVALO = 5, PISA_SONO = 6, PISA_DURACAO = 0.6;
   var LABATUT_INTERVALO = 3, LABATUT_GOLPE_FORTE = 1000;
   var CUCA_CANTIGA = 25, CUCA_COCHILO = 3;
@@ -239,27 +247,32 @@
     var rnd = rngFixo(cfg.semente || 7);
     var contagem = {};
     function pegar(tipo) { contagem[tipo] = (contagem[tipo] || 0) + 1; return tipo; }
-    function sortear() {
+    // na noite os limites valem também nas ondas grandes (no dia fica como era, para não mudar as fases)
+    function noLimite(tipo) { return !!cfg.foraOnda1 && cfg.limites && cfg.limites[tipo] != null && (contagem[tipo] || 0) >= cfg.limites[tipo]; }
+    function sortear(excluir) {
       for (var tentativa = 0; tentativa < 60; tentativa++) {
         var soma = 0, i;
         for (i = 0; i < cfg.pool.length; i++) soma += PESOS[cfg.pool[i]];
         var r = rnd() * soma;
         for (i = 0; i < cfg.pool.length; i++) { r -= PESOS[cfg.pool[i]]; if (r <= 0) break; }
         var tipo = cfg.pool[Math.min(i, cfg.pool.length - 1)];
-        if (cfg.limites && cfg.limites[tipo] != null && (contagem[tipo] || 0) >= cfg.limites[tipo]) continue;
+        if ((cfg.limites && cfg.limites[tipo] != null && (contagem[tipo] || 0) >= cfg.limites[tipo]) || (excluir && excluir.indexOf(tipo) >= 0)) continue;
         return pegar(tipo);
       }
       return pegar(cfg.pool[0]);
     }
     var novas = (cfg.novas || []).filter(function (n) { return n !== 'portaBandeira' && !INIMIGOS[n].chefe; });
+    // lendas que nunca vêm na onda 1 (o Bicho-Papão)
+    var fora1 = cfg.foraOnda1 || [];
+    var novas1 = novas.filter(function (n) { return fora1.indexOf(n) < 0; });
 
     // onda 1: básicas e, por último, as lendas novas, uma de cada vez
     var onda1 = [];
-    var nNovas = Math.min(novas.length, cfg.onda1 - 1);
+    var nNovas = Math.min(novas1.length, cfg.onda1 - 1);
     var basicas = cfg.onda1 - nNovas;
     var basica = cfg.basica || 'curupira';
-    for (var b = 0; b < basicas; b++) onda1.push(pegar(cfg.todas && b > 0 ? sortear() : basica));
-    for (var nv = 0; nv < nNovas; nv++) onda1.push(pegar(novas[nv]));
+    for (var b = 0; b < basicas; b++) onda1.push(pegar(cfg.todas && b > 0 ? sortear(fora1) : basica)); // (conta dobrado como na 1.x: mantém as ondas do dia iguais)
+    for (var nv = 0; nv < nNovas; nv++) onda1.push(pegar(novas1[nv]));
 
     var nGrandes = 0, k;
     for (k = 0; k < cfg.grandes.length; k++) nGrandes += cfg.grandes[k];
@@ -302,11 +315,11 @@
       for (var p = 0; p < (cfg.porta || 0); p++) membros.push(pegar('portaBandeira'));
       if (final && cfg.todas) {
         // "todas juntas": quem ainda não apareceu entra na onda final
-        for (var f = 0; f < cfg.pool.length; f++) if (!contagem[cfg.pool[f]]) membros.push(pegar(cfg.pool[f]));
+        for (var f = 0; f < cfg.pool.length; f++) if (!contagem[cfg.pool[f]] && !noLimite(cfg.pool[f])) membros.push(pegar(cfg.pool[f]));
       }
       for (var i = membros.length; i < tamanho; i++) {
         var nova = novas[i - (cfg.porta || 0)];
-        membros.push(nova && i - (cfg.porta || 0) < novas.length ? pegar(nova) : sortear());
+        membros.push(nova && i - (cfg.porta || 0) < novas.length && !noLimite(nova) ? pegar(nova) : sortear());
       }
       return { t: r1(t), inimigos: membros, final: final, grande: true };
     }
@@ -355,39 +368,40 @@
 
   // Capítulo 2: os 5 caminhos desde a fase 1, sem sol do céu e com tocos secos a partir da fase 3
   var POOL_CAP2 = ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola', 'labatut'];
+  // noite (2.2): menos lendas, primeira só aos 20 s e intervalo de ~12 s caindo até ~5 s depois da onda 1
   var AJUSTE2 = {
-    1: { total: 10, gap: [9, 6], vida: 1 },
-    2: { total: 14, gap: [9, 5.5], vida: 1 },
-    3: { total: 18, gap: [9, 5], vida: 1 },
-    4: { total: 20, gap: [9, 4.5], vida: 1.63 },
-    5: { total: 22, gap: [9, 4.5], vida: 1.94 },
-    6: { total: 24, gap: [9, 4.2], vida: 1.63 },
-    7: { total: 26, gap: [9, 4.2], vida: 2.25 },
-    8: { total: 28, gap: [9, 4], vida: 1.08 },
-    9: { total: 32, gap: [9, 4], vida: 1.63 },
-    10: { total: 35, gap: [9, 4], vida: 1.27 }
+    1: { total: 8, gap: [12, 5], vida: 1 },
+    2: { total: 10, gap: [12, 5], vida: 1 },
+    3: { total: 14, gap: [12, 5], vida: 1 },
+    4: { total: 16, gap: [12,5], vida: 1.6 },
+    5: { total: 18, gap: [9,3.5], vida: 2.5 },
+    6: { total: 20, gap: [12,5], vida: 1.75 },
+    7: { total: 22, gap: [12,5], vida: 1.7 },
+    8: { total: 24, gap: [12, 5], vida: 1 },
+    9: { total: 28, gap: [12,4], vida: 1.45 },
+    10: { total: 30, gap: [12,5], vida: 1.05 }
   };
   var DEF_FASES2 = [
-    { cap: 2, numero: 1, nome: 'Boa Noite, Vizinho', novas: ['corpoSeco'], entregues: ['jabuticaba'], premio: 'damaDaNoite',
+    { cap: 2, numero: 1, nome: 'Boa Noite, Vizinho', novas: ['corpoSeco'], entregues: ['jabuticaba', 'damaDaNoite'], premio: 'cabaca',
       pool: ['corpoSeco'], grandes: [3], onda1: 3 },
-    { cap: 2, numero: 2, nome: 'Quinta pra Sexta', novas: ['mula'], entregues: [], premio: 'arruda',
+    { cap: 2, numero: 2, nome: 'Quinta pra Sexta', novas: ['mula'], entregues: [], premio: 'arrudaSiamesa',
       pool: ['corpoSeco', 'mula'], grandes: [4], onda1: 3, limites: { mula: 4 } },
     { cap: 2, numero: 3, nome: 'Debaixo da Cama', novas: ['bichoPapao'], entregues: ['gameleira'], premio: 'guarana', tocos: [3, 4],
-      pool: ['corpoSeco', 'mula', 'bichoPapao'], grandes: [5], onda1: 3, limites: { bichoPapao: 4, mula: 4 } },
+      pool: ['corpoSeco', 'mula', 'bichoPapao'], grandes: [5], onda1: 3, limites: { bichoPapao: 2, mula: 4 }, papao: [1, 2] },
     { cap: 2, numero: 4, nome: 'Fogo na Mata', novas: ['boitata'], entregues: [], premio: 'dormideira', tocos: [3, 5],
-      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata'], grandes: [6], onda1: 4, limites: { bichoPapao: 4 } },
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata'], grandes: [6], onda1: 4, limites: { bichoPapao: 3 }, papao: [1, 3] },
     { cap: 2, numero: 5, nome: 'Barriga Cheia', novas: ['pisadeira'], entregues: [], premio: 'jambu', tocos: [4, 5],
-      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira'], grandes: [7], onda1: 4, limites: { bichoPapao: 4, pisadeira: 5 } },
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira'], grandes: [7], onda1: 4, limites: { bichoPapao: 3, pisadeira: 5 }, papao: [1, 3] },
     { cap: 2, numero: 6, nome: 'Lua Cheia', novas: ['lobisomem'], entregues: [], premio: 'espaco2', tocos: [4, 6],
-      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem'], grandes: [7], onda1: 4, limites: { bichoPapao: 4 } },
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem'], grandes: [7], onda1: 4, limites: { bichoPapao: 3 }, papao: [1, 3] },
     { cap: 2, numero: 7, nome: 'Fogo pelas Ventas', novas: ['cabraCabriola'], entregues: [], premio: 'pequi', tocos: [4, 6],
-      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola'], grandes: [8], onda1: 4, limites: { bichoPapao: 4, cabraCabriola: 5 } },
+      pool: ['corpoSeco', 'mula', 'bichoPapao', 'boitata', 'pisadeira', 'lobisomem', 'cabraCabriola'], grandes: [8], onda1: 4, limites: { bichoPapao: 3, cabraCabriola: 5 }, papao: [1, 3] },
     { cap: 2, numero: 8, nome: 'O Gigante do Sertão', novas: ['labatut'], entregues: [], premio: 'prataNoite', tocos: [4, 6],
-      pool: POOL_CAP2, grandes: [6, 8], onda1: 4, limites: { labatut: 3, bichoPapao: 4 } },
+      pool: POOL_CAP2, grandes: [6, 8], onda1: 4, limites: { labatut: 3, bichoPapao: 3 }, papao: [1, 3] },
     { cap: 2, numero: 9, nome: 'Meia-Noite', novas: [], entregues: [], premio: 'placaCuca', tocos: [5, 6],
-      pool: POOL_CAP2, grandes: [10, 12], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 5 } },
+      pool: POOL_CAP2, grandes: [10, 12], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 4 }, papao: [2, 4] },
     { cap: 2, numero: 10, nome: 'Dorme, Neném', novas: ['cuca'], entregues: [], premio: 'trofeuNoite', chefe: 'cuca', tocos: [5, 6],
-      pool: POOL_CAP2, grandes: [8, 10], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 5 } }
+      pool: POOL_CAP2, grandes: [8, 10], onda1: 4, todas: true, limites: { labatut: 3, bichoPapao: 4 }, papao: [2, 4] }
   ];
 
   function montarFase(d) {
@@ -400,17 +414,41 @@
     var o = montarOndas({
       total: aj.total + extra, onda1: d.onda1, pool: d.pool, novas: d.novas, gap: aj.gap, grandes: grandes,
       porta: d.porta, todas: d.todas, limites: d.limites, chefe: d.chefe, semente: d.numero * 7 + 3 + (cap - 1) * 1000,
-      basica: cap === 2 ? 'corpoSeco' : 'curupira'
+      basica: cap === 2 ? 'corpoSeco' : 'curupira', foraOnda1: cap === 2 ? ['bichoPapao'] : null
     });
+    if (d.papao) ajustarPapoes(o, d.papao[1]);
     return {
       capitulo: cap, numero: d.numero, nome: d.nome,
       linhas: cap === 2 ? CAMINHOS[5].slice() : CAMINHOS[d.caminhos].slice(),
-      solInicial: cap === 1 && d.numero === 1 ? 150 : 50,
+      solInicial: cap === 2 ? SOL_INICIAL_NOITE : (d.numero === 1 ? 150 : 50),
+      primeiraLenda: cap === 2 ? PRIMEIRA_LENDA_NOITE : PRIMEIRA_LENDA,
+      papaoVivos: d.papao ? d.papao[0] : 0, papaoTotal: d.papao ? d.papao[1] : 0,
       entregues: d.entregues, premio: d.premio, novas: d.novas,
       chefe: d.chefe || null, intervaloSol: d.intervaloSol || INTERVALO_SOL_CEU, vidaMult: aj.vida,
       semSolDoCeu: cap === 2, tocos: d.tocos || null, noite: cap === 2,
       onda1: o.onda1, ondas: o.ondas
     };
+  }
+  // deixa exatamente `alvo` Bichos-Papões na fase, espalhados pelas ondas depois da onda 1
+  // (troca Corpos-Secos por Papões, ou o contrário)
+  function ajustarPapoes(o, alvo) {
+    var vagas = [], papoes = [];
+    for (var i = 0; i < o.ondas.length; i++) {
+      if (o.ondas[i].chefe) continue;
+      for (var j = 0; j < o.ondas[i].inimigos.length; j++) {
+        var tp = o.ondas[i].inimigos[j];
+        if (tp === 'bichoPapao') papoes.push([i, j]);
+        else if (tp === 'corpoSeco') vagas.push([i, j]);
+      }
+    }
+    while (papoes.length > alvo) { var x = papoes.pop(); o.ondas[x[0]].inimigos[x[1]] = 'corpoSeco'; }
+    var faltam = alvo - papoes.length;
+    for (var k = 0; k < faltam && vagas.length; k++) {
+      // espalhado: pega vagas em pontos iguais da lista
+      var idx = Math.min(vagas.length - 1, Math.floor((k + 0.5) * vagas.length / faltam));
+      var v = vagas.splice(idx, 1)[0];
+      o.ondas[v[0]].inimigos[v[1]] = 'bichoPapao';
+    }
   }
   var FASES = DEF_FASES.map(montarFase);
   var FASES2 = DEF_FASES2.map(montarFase);
@@ -497,6 +535,38 @@
     for (var k = 0; r.length < 8 && comuns.length && k < 8; k++) r.push(comuns[k % comuns.length]);
     return r;
   }
+
+  // Posições das lendas paradas na rua (tela de sementes), em coordenadas da rua (x de 0 a 520, y = pé).
+  // Grade fixa que não deixa ninguém encostar: 3 + 2 + 3 vagas, com pelo menos uma largura de
+  // personagem entre as vizinhas. A caixa da lenda em destaque inclui o espaço da etiqueta "NOVA"
+  // em cima da cabeça, então a etiqueta também nunca cobre ninguém.
+  // Uma de cada tipo em destaque (na frente); as repetidas vão para as vagas de trás, menores.
+  var VAGAS_RUA = [
+    [90, 608], [250, 608], [410, 608], // frente
+    [170, 472], [330, 472], // meio
+    [90, 336], [250, 336], [410, 336] // fundo
+  ];
+  var CAIXA_DESTAQUE = [66, 135], CAIXA_REPETIDA = [50, 82], ETIQUETA_RUA = 26;
+  function posicoesDaRua(numero, cap, tiposDados) {
+    var tipos = tiposDados || lendasDaRua(numero, cap);
+    var unicos = [], repetidas = [];
+    for (var i = 0; i < tipos.length; i++) (unicos.indexOf(tipos[i]) < 0 ? unicos : repetidas).push(tipos[i]);
+    var r = [];
+    for (var v = 0; v < VAGAS_RUA.length; v++) {
+      var destaque = v < unicos.length;
+      var tipo = destaque ? unicos[v] : repetidas[v - unicos.length];
+      if (!tipo) break;
+      var cx = destaque ? CAIXA_DESTAQUE : CAIXA_REPETIDA;
+      var pe = VAGAS_RUA[v];
+      r.push({ tipo: tipo, destaque: destaque, peX: pe[0], peY: pe[1], x: pe[0] - cx[0] / 2, y: pe[1] - cx[1], w: cx[0], h: cx[1], corpo: cx[1] - (destaque ? ETIQUETA_RUA : 0) });
+    }
+    // de trás para a frente: quem está mais embaixo é desenhado por último
+    r.sort(function (a, b) { return a.peY - b.peY || a.peX - b.peX; });
+    return r;
+  }
+
+  // tipos que saíram do jogo e o que entra no lugar (saves antigos)
+  var TIPOS_ANTIGOS = { arruda: 'arrudaSiamesa' };
 
   function linhasAtivasLista(estado) {
     var r = [];
@@ -608,7 +678,9 @@
     if (!arraial && !fase) throw new Error('Fase inexistente: ' + numeroFase);
     var linhas = (opcoes.linhas || (arraial ? [true, true, true, true, true] : fase.linhas)).slice();
     var padrao = arraial ? ORDEM_PLANTAS.slice(0, MAX_SEMENTES_PREMIO) : timeAutomatico(fase.numero, opcoes.progresso, cap);
-    var sementes = (opcoes.sementes || padrao).slice(0, MAX_SEMENTES_NOITE);
+    // a Arruda antiga virou Arruda Siamesa (times guardados de versões anteriores)
+    var sementes = (opcoes.sementes || padrao).map(function (x) { return TIPOS_ANTIGOS[x] || x; })
+      .filter(function (x, i, arr) { return PLANTAS[x] && arr.indexOf(x) === i; }).slice(0, MAX_SEMENTES_NOITE);
     var estado = {
       fase: arraial ? 0 : fase.numero,
       capitulo: cap,
@@ -619,7 +691,7 @@
       linhas: linhas,
       sol: opcoes.sol != null ? opcoes.sol : (arraial ? 150 : fase.solInicial),
       sementes: sementes.slice(),
-      onda1: { lista: (opcoes.onda1 || (arraial ? ['curupira', 'curupira', 'saci', 'bebado'] : fase.onda1)).slice(), idx: 0, atual: null, proxima: PRIMEIRA_LENDA, fim: false },
+      onda1: { lista: (opcoes.onda1 || (arraial ? ['curupira', 'curupira', 'saci', 'bebado'] : fase.onda1)).slice(), idx: 0, atual: null, proxima: (fase && fase.primeiraLenda) || PRIMEIRA_LENDA, fim: false },
       ondas: opcoes.ondas || (arraial ? [] : fase.ondas),
       base: null, // momento em que a onda 1 terminou
       intervaloSol: opcoes.intervaloSol || (fase && fase.intervaloSol) || INTERVALO_SOL_CEU,
@@ -647,6 +719,7 @@
       proximoId: 1,
       ultimaMorte: null,
       chefe: null,
+      papao: { vivosMax: (fase && fase.papaoVivos) || 1, ultimoT: -999, ultimaLinha: -1, surgidos: 0 },
       arraial: arraial ? { onda: 1, inicio: 0, proxima: 0, tamanho: 0 } : null
     };
     if (opcoes.semOnda1) { estado.onda1.lista = []; }
@@ -729,10 +802,11 @@
     if (tipo === 'boldo') p.timer = def.intervalo;
     if (tipo === 'inhame') p.timer = def.arma;
     if (tipo === 'damaDaNoite') p.timer = def.primeiro;
-    if (tipo === 'arruda') p.timer = 0.4;
     if (tipo === 'gameleira') p.timer = def.abraco;
     if (tipo === 'jambu') p.timer = def.pavio;
     if (tipo === 'dormideira') p.fechada = false;
+    if (tipo === 'arrudaSiamesa') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
+    if (plantaDorme(estado, tipo)) p.noiteDorme = true;
     estado.plantas.push(p);
     evento(estado, 'plantou', { planta: p });
     return p;
@@ -959,8 +1033,17 @@
     return e;
   }
 
+  // Capítulo 2: as plantas do dia dormem (menos a Jaca-Bomba, que só cai e explode).
+  // Dormindo de noite, elas não atiram, não fazem solzinho, não curam, não explodem e não seguram ninguém.
+  function dormeDeNoite(estado, p) {
+    return estado.capitulo === 2 && estado.modo === 'fase' && !PLANTAS[p.tipo].noite && p.tipo !== 'jaca';
+  }
+  function plantaDorme(estado, tipo) {
+    return estado.capitulo === 2 && estado.modo === 'fase' && !PLANTAS[tipo].noite && tipo !== 'jaca';
+  }
   function podeAtacar(e, p) {
     var def = PLANTAS[p.tipo];
+    if (p.noiteDorme) return false; // dormindo de noite: a lenda passa como se a casa estivesse vazia
     if (def.usoUnico) return false; // jaca, pimenta e jambu não seguram ninguém
     if (p.tipo === 'gameleira') return false; // está abraçando o toco
     if (p.tipo === 'mandacaru') return e.tipo === 'quibungo';
@@ -1249,7 +1332,7 @@
       var alvo = null;
       for (var i = 0; i < estado.plantas.length; i++) {
         var p = estado.plantas[i];
-        if (p.linha !== e.linha || PLANTAS[p.tipo].usoUnico || p.tipo === 'gameleira') continue;
+        if (p.linha !== e.linha || PLANTAS[p.tipo].usoUnico || p.tipo === 'gameleira' || p.noiteDorme) continue;
         // a planta em que ela está em cima ou a da frente (até 1 casa)
         if (p.col + 1.05 >= e.x - 1 && p.col <= e.x && (!alvo || p.col > alvo.col)) alvo = p;
       }
@@ -1390,14 +1473,14 @@
             if (alvo.vida <= 0) { removerPlanta(estado, alvo); e.estado = 'andando'; }
           }
         } else if (e.tipo === 'labatut') {
-          // pisão do gigante: elimina na hora (Abóbora e Pequi aguentam 1000)
+          // pisão do gigante: elimina na hora (Abóbora, Cabaça e Pequi aguentam 1000)
           if (e.estado !== 'comendo') e.golpeT = Math.min(e.golpeT, 0.6);
           e.estado = 'comendo';
           e.golpeT -= dt;
           if (e.golpeT <= 0) {
             e.golpeT = LABATUT_INTERVALO;
             e.atacando = 0.35;
-            if (alvo.tipo === 'abobora' || alvo.tipo === 'pequi') alvo.vida -= LABATUT_GOLPE_FORTE;
+            if (alvo.tipo === 'abobora' || alvo.tipo === 'pequi' || alvo.tipo === 'cabaca') alvo.vida -= LABATUT_GOLPE_FORTE;
             else alvo.vida = 0;
             evento(estado, 'golpe', { inimigo: e, planta: alvo });
             if (alvo.vida <= 0) { removerPlanta(estado, alvo); e.estado = 'andando'; }
@@ -1423,7 +1506,7 @@
             if (alvo.tipo === 'pequi') { ferir(estado, e, PLANTAS.pequi.espinho); evento(estado, 'espinho', { inimigo: e, planta: alvo }); }
           }
           e.mordidaT -= dt;
-          alvo.vida -= DANO_MORDIDA * dt;
+          alvo.vida -= (INIMIGOS[e.tipo].mordida || DANO_MORDIDA) * dt;
           if (e.tipo === 'boitata') alvo.queimando = FOGO_BOITATA;
           if (e.tipo === 'cabraCabriola') {
             // o fogo pelas ventas pega também a planta de trás
@@ -1484,24 +1567,50 @@
     }
     return false;
   }
-  // Arruda: a fumaça atravessa todas as lendas das 4 casas à frente (e o Bicho-Papão que vem por trás)
-  function noCheiroDaArruda(p, e) {
-    if (!atingivel(e) || e.hipnotizado || e.linha !== p.linha) return false;
-    var frente = e.x > p.col + 0.3 && e.x <= p.col + 1 + PLANTAS.arruda.alcance && e.x < COLUNAS + 0.1;
-    var costas = e.tipo === 'bichoPapao' && e.x <= p.col + 0.3 && e.x >= p.col - PLANTAS.arruda.alcance;
-    return frente || costas;
+  // Arruda Siamesa: alguma lenda à frente (cabeça da frente) ou atrás (cabeça de trás) no caminho?
+  function lendaNaFrente(estado, p) {
+    var lista = estado.porLinha[p.linha];
+    for (var i = 0; i < lista.length; i++) { var e = lista[i]; if (e.x >= p.col + 0.2 && e.x < COLUNAS + 0.1) return true; }
+    return false;
   }
-  function baforadaDeArruda(estado, p) {
-    var atingidos = [];
+  // atrás: qualquer lenda (o Bicho-Papão também) que já esteja no gramado, entre a casa e a planta
+  function alvoDeTras(e) { return atingivel(e) && !e.hipnotizado; }
+  function lendaAtras(estado, p) {
     for (var i = 0; i < estado.inimigos.length; i++) {
       var e = estado.inimigos[i];
-      if (noCheiroDaArruda(p, e)) atingidos.push(e);
+      if (e.linha === p.linha && alvoDeTras(e) && e.x < p.col + 0.2 && e.x > -0.6) return true;
     }
-    if (!atingidos.length) return atingidos;
-    for (var j = 0; j < atingidos.length; j++) ferir(estado, atingidos[j], PLANTAS.arruda.dano);
+    return false;
+  }
+  // uma baforada: projétil que acerta UMA lenda. lado 1 = frente, -1 = trás
+  function baforada(estado, p, lado) {
+    var def = PLANTAS.arrudaSiamesa;
+    var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
+    pr.id = estado.proximoId++; pr.linha = p.linha; pr.dano = def.dano; pr.tipo = 'arrudaSiamesa';
+    pr.lento = 0; pr.dir = lado; pr.pegaPapao = lado < 0;
+    pr.x = lado > 0 ? p.col + 0.8 : p.col + 0.2;
+    pr.xMax = lado > 0 ? COLUNAS + 0.6 : -0.9;
+    estado.projeteis.push(pr);
+    if (lado > 0) p.ultimaF = estado.tempo; else p.ultimaT = estado.tempo;
     p.ultimaAcao = estado.tempo;
-    evento(estado, 'arruda', { planta: p, atingidos: atingidos.length });
-    return atingidos;
+    evento(estado, 'baforada', { planta: p, lado: lado });
+  }
+  function atualizarSiamesa(estado, p, dt) {
+    var def = PLANTAS.arrudaSiamesa;
+    // rajadas em andamento
+    if (p.rajF > 0) { p.rajFT -= dt; if (p.rajFT <= 0) { p.rajF--; p.rajFT = def.entreBaforadas; baforada(estado, p, 1); } }
+    if (p.rajT > 0) { p.rajTT -= dt; if (p.rajTT <= 0) { p.rajT--; p.rajTT = def.entreBaforadas; baforada(estado, p, -1); } }
+    // as duas cabeças são independentes
+    p.timerF -= dt;
+    if (p.timerF <= 0) {
+      if (lendaNaFrente(estado, p)) { p.timerF = def.intervalo; baforada(estado, p, 1); p.rajF = def.frente - 1; p.rajFT = def.entreBaforadas; }
+      else p.timerF = 0;
+    }
+    p.timerT -= dt;
+    if (p.timerT <= 0) {
+      if (lendaAtras(estado, p)) { p.timerT = def.intervalo; baforada(estado, p, -1); p.rajT = def.tras - 1; p.rajTT = def.entreBaforadas; }
+      else p.timerT = 0;
+    }
   }
   function tremorDeJambu(estado, p) {
     var def = PLANTAS.jambu, n = 0;
@@ -1532,6 +1641,7 @@
     var def = PLANTAS[p.tipo];
     var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
     pr.id = estado.proximoId++; pr.linha = p.linha; pr.x = p.col + 0.75; pr.dano = def.dano; pr.tipo = p.tipo;
+    pr.dir = 1; pr.pegaPapao = false;
     pr.lento = def.lento || 0;
     pr.xMax = def.alcance ? p.col + 0.5 + def.alcance + 0.3 : COLUNAS + 0.6;
     estado.projeteis.push(pr);
@@ -1546,7 +1656,8 @@
       p.vida -= DANO_FOGO * dt;
       if (p.vida <= 0) { removerPlanta(estado, p); return; }
     }
-    if (p.tipo === 'abobora') {
+    if (p.noiteDorme) return; // zzz
+    if (p.tipo === 'abobora' || p.tipo === 'cabaca') {
       var est = estagioAbobora(p);
       if (est > p.estagio) { p.estagio = est; evento(estado, 'rachou', { planta: p, estagio: est }); }
       return;
@@ -1591,13 +1702,8 @@
         p.ultimaAcao = estado.tempo;
         criarSol(estado, p.col + 0.5, p.linha + 0.15, p.linha + 0.55, 'dama', p.aberta ? def.valorAberta : def.valor);
       }
-    } else if (p.tipo === 'arruda') {
-      p.timer -= dt;
-      if (p.timer <= 0) {
-        var temAlvo = false;
-        for (var a = 0; a < estado.inimigos.length && !temAlvo; a++) temAlvo = noCheiroDaArruda(p, estado.inimigos[a]);
-        if (temAlvo) { p.timer = def.intervalo; baforadaDeArruda(estado, p); } else p.timer = 0;
-      }
+    } else if (p.tipo === 'arrudaSiamesa') {
+      atualizarSiamesa(estado, p, dt);
     } else if (p.tipo === 'gameleira') {
       p.timer -= dt;
       if (p.timer <= 0) {
@@ -1718,8 +1824,12 @@
     var ativas = linhasAtivasLista(estado);
     if (tipo === 'et') return criarEt(estado, escolher(estado, ativas));
     if (tipo === 'bichoPapao') {
-      // sai de debaixo da cama: aparece perto da casa e anda para a direita
-      var lp = escolher(estado, ativas);
+      // sai de debaixo da cama: aparece perto da casa e anda para a direita (nunca no mesmo caminho do anterior)
+      var lpOpc = ativas.length > 1 ? ativas.filter(function (x) { return x !== estado.papao.ultimaLinha; }) : ativas;
+      var lp = escolher(estado, lpOpc);
+      estado.papao.ultimaLinha = lp;
+      estado.papao.ultimoT = estado.tempo;
+      estado.papao.surgidos++;
       var bp = criarInimigo(estado, 'bichoPapao', lp, 0.3);
       bp.dir = 1;
       bp.estado = 'sombra';
@@ -1738,9 +1848,28 @@
     return criarInimigo(estado, tipo, linha, X_ENTRADA + aleatorio(estado) * 0.2);
   }
 
+  function papoesVivos(estado) {
+    var n = 0;
+    for (var i = 0; i < estado.inimigos.length; i++) { var e = estado.inimigos[i]; if (e.tipo === 'bichoPapao' && vivo(e)) n++; }
+    return n;
+  }
+  // o Bicho-Papão espera a vez: no máximo N vivos e 15 s entre um e outro
+  function papaoPodeSair(estado) {
+    return papoesVivos(estado) < estado.papao.vivosMax && estado.tempo - estado.papao.ultimoT >= PAPAO_INTERVALO;
+  }
+  function adiarNaFila(estado, f, t) {
+    f.t = t;
+    var i = 0;
+    while (i < estado.fila.length && estado.fila[i].t <= t) i++;
+    estado.fila.splice(i, 0, f);
+  }
   function atualizarFila(estado) {
     while (estado.fila.length && estado.fila[0].t <= estado.tempo) {
       var f = estado.fila.shift();
+      if (f.tipo === 'bichoPapao' && !papaoPodeSair(estado)) {
+        adiarNaFila(estado, f, Math.max(estado.tempo + 1, estado.papao.ultimoT + PAPAO_INTERVALO));
+        continue;
+      }
       if (f.toco) {
         var cs = criarInimigo(estado, f.tipo, f.toco.linha, f.toco.col + 0.5);
         evento(estado, 'saiuDoToco', { inimigo: cs, linha: f.toco.linha, col: f.toco.col });
@@ -1926,12 +2055,14 @@
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
-      pr.x += VEL_PROJETIL * dt;
-      var acertou = null, lista = estado.porLinha[pr.linha];
+      var dirP = pr.dir || 1;
+      pr.x += VEL_PROJETIL * dt * dirP;
+      var acertou = null, lista = pr.pegaPapao ? estado.inimigos : estado.porLinha[pr.linha];
       for (var k = 0; k < lista.length; k++) {
         var e = lista[k];
-        if (Math.abs(e.x - pr.x) < 0.35 && e.x < COLUNAS + 0.1 && alvoDeTiro(estado, e)) {
-          if (!acertou || e.x < acertou.x) acertou = e;
+        if (pr.pegaPapao ? (e.linha !== pr.linha || !alvoDeTras(e)) : !alvoDeTiro(estado, e)) continue;
+        if (Math.abs(e.x - pr.x) < 0.35 && e.x < COLUNAS + 0.1) {
+          if (!acertou || (dirP > 0 ? e.x < acertou.x : e.x > acertou.x)) acertou = e;
         }
       }
       if (acertou) {
@@ -1940,7 +2071,7 @@
         evento(estado, 'acerto', { inimigo: acertou, linha: pr.linha, x: pr.x, projetil: pr.tipo });
         estado.projeteis.splice(j, 1);
         estado.poolProjeteis.push(pr);
-      } else if (pr.x > (pr.xMax || COLUNAS + 0.6)) {
+      } else if (dirP > 0 ? pr.x > (pr.xMax || COLUNAS + 0.6) : pr.x < pr.xMax) {
         estado.projeteis.splice(j, 1);
         estado.poolProjeteis.push(pr);
       }
@@ -2087,7 +2218,7 @@
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
     VIDA_SOL: VIDA_SOL, ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
     faseDe: faseDe, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
-    baforadaDeArruda: baforadaDeArruda, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
+    baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,
     criarInimigo: criarInimigo, criarEt: criarEt, trocarLinhaBebado: trocarLinhaBebado, ficarSobrio: ficarSobrio,
@@ -2096,7 +2227,7 @@
     alvoDeTiro: alvoDeTiro, trocarPlantas: trocarPlantas, alvoDaPedra: alvoDaPedra,
     atualizar: atualizar, verificarVitoria: verificarVitoria, montarOndas: montarOndas,
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
-    lendasDaFase: lendasDaFase, ondaArraial: ondaArraial, vivo: vivo,
+    lendasDaFase: lendasDaFase, posicoesDaRua: posicoesDaRua, ondaArraial: ondaArraial, vivo: vivo,
     plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
     validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico,
     avisoSemExplosiva: avisoSemExplosiva, MAX_SEMENTES: MAX_SEMENTES, MAX_SEMENTES_PREMIO: MAX_SEMENTES_PREMIO,

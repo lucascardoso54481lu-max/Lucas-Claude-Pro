@@ -1,5 +1,6 @@
 'use strict';
-// Os 16 testes da atualização 2.1 (Capítulo 2: Jardim de Noite), na ordem da especificação.
+// Os 16 testes da atualização 2.1 (Capítulo 2: Jardim de Noite), na ordem da especificação,
+// ajustados às regras da 2.2 (plantas do dia dormem à noite, Arruda Siamesa no lugar da Arruda).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -47,7 +48,7 @@ test('1. no Capítulo 2 não cai solzinho do céu', () => {
   let doCeu = 0;
   rodar(e, 120, (s) => { for (const ev of s.eventos) if (ev.tipo === 'solApareceu' && ev.sol.origem === 'ceu') doCeu++; });
   assert.equal(doCeu, 0);
-  assert.equal(e.sol, 50, 'solzinho inicial da noite é 50');
+  assert.equal(e.sol, 150, 'solzinho inicial da noite é 150 (2.2)');
   // no Capítulo 1 o céu continua soltando
   const dia = L.criarEstado(1, { semOnda1: true, ondas: [{ t: 9999, inimigos: [], final: false }] });
   let ceuDia = 0;
@@ -88,16 +89,12 @@ test('3. a Gameleira só nasce em toco seco, o toco some em 4 s, e não há cemi
   }
 });
 
-test('4. a Arruda acerta todas as lendas das 4 casas à frente', () => {
+test('4. a baforada da Arruda Siamesa acerta uma lenda só (não atravessa mais)', () => {
   const e = noite();
-  plantarJa(e, 'arruda', 2, 1);
-  const perto = [parada(e, 'corpoSeco', 2, 2.5), parada(e, 'corpoSeco', 2, 3.6), parada(e, 'corpoSeco', 2, 5.7)];
-  const longe = parada(e, 'corpoSeco', 2, 7.4);
-  const outra = parada(e, 'corpoSeco', 1, 3);
-  rodar(e, 0.5);
-  for (const i of perto) assert.equal(i.vida, 180, 'atravessa todas: ' + i.x);
-  assert.equal(longe.vida, 200, 'fora do alcance');
-  assert.equal(outra.vida, 200, 'outro caminho');
+  plantarJa(e, 'arrudaSiamesa', 2, 1);
+  const a = parada(e, 'corpoSeco', 2, 3.6), b = parada(e, 'corpoSeco', 2, 3.65);
+  rodar(e, 1);
+  assert.equal((200 - a.vida) + (200 - b.vida), 40, 'duas baforadas de 20, cada uma em uma lenda');
 });
 
 test('5. o Guaraná faz a lenda trocar de lado e brigar com as outras, e não funciona em chefão', () => {
@@ -171,9 +168,9 @@ test('8. o Pequi devolve 20 de dano por mordida', () => {
 
 test('9. o Bicho-Papão nasce na coluna 0, anda para a direita e os tiros não o alcançam', () => {
   const e = L.criarEstado(3, { capitulo: 2, semOnda1: true, vidaMult: 1, tocos: [], ondas: [{ t: 0, inimigos: ['bichoPapao'], final: false }] });
-  const atirador = plantarJa(e, 'acai', 2, 4);
-  plantarJa(e, 'acai', 1, 4);
-  plantarJa(e, 'acai', 3, 4);
+  const atirador = plantarJa(e, 'dormideira', 2, 4);
+  plantarJa(e, 'dormideira', 1, 4);
+  plantarJa(e, 'dormideira', 3, 4);
   let papao = null, tiros = 0;
   rodar(e, 0.1, (s) => { papao = papao || s.inimigos.find((i) => i.tipo === 'bichoPapao'); });
   assert.ok(papao);
@@ -185,26 +182,26 @@ test('9. o Bicho-Papão nasce na coluna 0, anda para a direita e os tiros não o
   assert.equal(papao.vida, papao.vidaMax, 'tiro não acerta');
   assert.equal(tiros, 0, 'atiradores nem atiram nele');
   assert.equal(L.alvoDeTiro(e, papao), false);
-  assert.ok(atirador.vida <= 300);
+  assert.ok(atirador.vida <= 200);
 });
 
 test('10. a Pisadeira faz a planta dormir 6 s e não morde', () => {
   const e = noite();
-  const p = plantarJa(e, 'acai', 2, 3);
+  const p = plantarJa(e, 'jabuticaba', 2, 3);
   const pis = L.criarInimigo(e, 'pisadeira', 2, 4.6);
   let pisou = null;
   rodar(e, 8, (s) => { for (const ev of s.eventos) if (ev.tipo === 'pisou' && !pisou) pisou = { t: s.tempo, dormindo: ev.planta.dormindo }; });
   assert.ok(pisou, 'pisou');
   assert.ok(Math.abs(pisou.dormindo - 6) < 1e-9);
-  assert.equal(p.vida, 300, 'sem mordida');
+  assert.equal(p.vida, 200, 'sem mordida');
   assert.ok(pis.x < 4.6, 'segue andando por cima');
 });
 
 test('11. a Cabra-Cabriola queima 2 plantas ao mesmo tempo', () => {
   const e = noite();
-  const frente = plantarJa(e, 'abobora', 2, 3);
-  const tras = plantarJa(e, 'abobora', 2, 2);
-  const longe = plantarJa(e, 'abobora', 2, 0);
+  const frente = plantarJa(e, 'cabaca', 2, 3);
+  const tras = plantarJa(e, 'cabaca', 2, 2);
+  const longe = plantarJa(e, 'cabaca', 2, 0);
   L.criarInimigo(e, 'cabraCabriola', 2, 3.95);
   rodar(e, 1);
   assert.ok(frente.vida < 4000 - 80 && frente.vida > 4000 - 120, 'frente: ' + frente.vida);
@@ -212,8 +209,8 @@ test('11. a Cabra-Cabriola queima 2 plantas ao mesmo tempo', () => {
   assert.equal(longe.vida, 4000, 'só duas');
 });
 
-test('12. o Labatut elimina na hora, menos a Abóbora e o Pequi (1000 de dano)', () => {
-  for (const [tipo, sobra] of [['acai', null], ['abobora', 3000], ['pequi', 1500]]) {
+test('12. o Labatut elimina na hora, menos a Cabaça e o Pequi (1000 de dano)', () => {
+  for (const [tipo, sobra] of [['jabuticaba', null], ['cabaca', 3000], ['pequi', 1500]]) {
     const e = noite();
     const p = plantarJa(e, tipo, 2, 3);
     const lab = L.criarInimigo(e, 'labatut', 2, 3.95);
@@ -278,6 +275,7 @@ test('16. as falas antigas do SamuLouco continuam idênticas', () => {
   const antigas = Object.assign({}, FALAS);
   delete antigas.noite;
   delete antigas.pitacos; // falas novas da 2.2 (só acrescentadas)
+  delete antigas.noite22;
   const hash = crypto.createHash('sha256').update(JSON.stringify(antigas)).digest('hex');
   assert.equal(hash, 'a49fc00ac300254a33d54c7ac1a608e7c7fd821b19a7c150daa2694062b75ea2');
   const n = FALAS.noite;

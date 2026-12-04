@@ -134,6 +134,18 @@
       { texto: 'A CUCA FOI EMBORA! O jardim tá salvo de dia E de noite! Agora sim eu durmo tranquilo... depois de um cuscuz, claro.' }
     ]
   };
+  // Noite, atualização de equilíbrio: falas novas (as de cima não mudam)
+  FALAS.noite22 = {
+    dormem: [
+      { texto: 'Ô vizinho, de noite as plantas do dia vão tudo nanar! Só a Jaca que não, essa aí é doida igual eu!', mostrar: 'jaca' }
+    ],
+    cabaca: [
+      { texto: 'Toma essa Cabaça-Lamparina! Segura lenda e ainda ilumina o quintal. Economia de luz, vizinho!', mostrar: 'cabaca' }
+    ],
+    siamesa: [
+      { texto: 'Arruda de duas cabeças, vizinho! Uma benze pra frente e a outra vigia as costas, igual mãe em festa!', mostrar: 'arrudaSiamesa' }
+    ]
+  };
   // Pitacos do SamuLouco (2.2): comentários curtinhos durante a partida, num cantinho da tela,
   // sem pausar o jogo. Um por lenda na primeira vez que ela aparece na fase, e uns soltos de vez em quando.
   FALAS.pitacos = {
