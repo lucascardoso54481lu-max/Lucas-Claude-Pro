@@ -1028,6 +1028,98 @@
     g.restore();
   }
 
+
+  /* ======================= SAMULOUCO (repaginado) =======================
+     O vizinho doido que narra tudo: cuscuzeira soltando vapor na cabeça,
+     barba desgrenhada em tufos de guache, regata amarela com a gola verde
+     (e uma mancha de cuscuz), bermuda azul e chinelo de dedo. Um olho
+     grande e um pequeno, rodando cada um para um lado. Pés em (0, 0),
+     cabeça em y = -182 (mesmo tamanho do desenho antigo).
+     st: { falando: bool } */
+  var PELE = '#d99a6c', PELE_S = '#b0703f', PELE_L = '#f3c49a';
+  function samuLouco(g, t, st) {
+    st = st || {};
+    var falando = !!st.falando, quieto = !!st.quieto;
+    var b = quieto ? 0 : sin(t * 3) * 3;
+    var boca = falando ? (sin(t * 22) > 0 ? 1 : 0.3) : 0.15;
+    A.sombraChao(g, 0, 1, 44, 9);
+    // pernas e chinelos
+    for (var k = -1; k <= 1; k += 2) {
+      membro(g, k * 14, -74, k * 16, -40, k * 16, -10, 14, 12, { cor: PELE, sombra: PELE_S, s: 700 + k, linha: 2.4, tr: 0.4 });
+      A.pintar(g, A.bolha(k * 16 - 4, -4, 19, 6, 9, 0.05, 703 + k), { cor: '#2d6bd6', sombra: '#1b4a9c', s: 703 + k, linha: 2.2, tr: 0.3 });
+      A.risco(g, [k * 16 - 13, -6, k * 16 - 3, -13, k * 16 + 6, -6], 3.4, '#ffd23f', 0.2, 705 + k);
+    }
+    g.save(); g.translate(0, b);
+    // bermuda (com as listras do lado)
+    A.pintar(g, [-34, -104, 34, -104, 36, -62, 4, -60, 0, -82, -4, -60, -36, -62], { cor: '#2a72d6', sombra: '#1b4f9c', luz: '#6aa6ff', s: 710, linha: 2.6 });
+    A.risco(g, [-33, -96, -35, -66], 3, 'rgba(255,255,255,0.7)', 0.3, 711);
+    A.risco(g, [33, -96, 35, -66], 3, 'rgba(255,255,255,0.7)', 0.3, 712);
+    // braço de trás, solto do lado
+    membro(g, -30, -150, -40, -126, -41, -102, 12, 10, { cor: PELE, sombra: PELE_S, s: 713, linha: 2.2, tr: 0.4 });
+    A.pintar(g, A.bolha(-41, -97, 9, 8.5, 8, 0.1, 714), { cor: PELE, sombra: PELE_S, s: 714, linha: 2.2, tr: 0.3 });
+    // regata amarela
+    A.pintar(g, [-34, -98, -37, -150, -29, -163, -20, -159, -12, -145, 0, -141, 12, -145, 20, -159, 29, -163, 37, -150, 34, -98],
+      { cor: '#ffd23f', sombra: '#e09a16', luz: '#fff3a8', s: 715, linha: 2.6 });
+    A.risco(g, [-20, -158, -12, -145, 0, -141, 12, -145, 20, -158], 4.2, '#1e9b4b', 0.3, 716);
+    A.risco(g, [-34, -101, 0, -99, 34, -101], 4.2, '#1e9b4b', 0.3, 717);
+    A.pintar(g, A.bolha(-11, -120, 5, 4, 7, 0.25, 718), { cor: 'rgba(196,140,60,0.55)', linha: 0, grao: 0, tr: 0.3, s: 718 }); // mancha de cuscuz
+    A.pintar(g, A.bolha(-4, -126, 2.2, 2, 6, 0.2, 719), { cor: 'rgba(196,140,60,0.5)', linha: 0, grao: 0, tr: 0.3, s: 719 });
+    // braço da frente: acena quando fala, senão fica com a mão na cintura
+    if (falando && !quieto) {
+      var ac = sin(t * 6) * 12;
+      membro(g, 30, -150, 48, -166, 50 + ac, -194, 12, 10, { cor: PELE, sombra: PELE_S, s: 720, linha: 2.2, tr: 0.4 });
+      A.pintar(g, A.bolha(51 + ac, -199, 9.5, 9, 8, 0.12, 721), { cor: PELE, sombra: PELE_S, s: 721, linha: 2.2, tr: 0.3 });
+    } else {
+      membro(g, 30, -150, 46, -126, 34, -106, 12, 10, { cor: PELE, sombra: PELE_S, s: 722, linha: 2.2, tr: 0.4 });
+      A.pintar(g, A.bolha(32, -104, 8.5, 8, 8, 0.1, 723), { cor: PELE, sombra: PELE_S, s: 723, linha: 2.2, tr: 0.3 });
+    }
+    // cabeça
+    var hy = -182;
+    A.pintar(g, A.bolha(-29, hy + 2, 6.5, 9, 7, 0.08, 724), { cor: PELE, sombra: PELE_S, s: 724, linha: 2.2, tr: 0.3 });
+    A.pintar(g, A.bolha(29, hy + 2, 6.5, 9, 7, 0.08, 725), { cor: PELE, sombra: PELE_S, s: 725, linha: 2.2, tr: 0.3 });
+    A.pintar(g, A.bolha(0, hy, 32, 31, 12, 0.04, 726), { cor: PELE, sombra: PELE_S, luz: PELE_L, s: 726, linha: 2.8 });
+    // barba desgrenhada: um tufo grande e fiapos soltos
+    A.pintar(g, A.bolha(0, hy + 27, 30, 21, 16, 0.2, 727), { cor: '#4f2f1a', sombra: '#2e1a0e', luz: '#7c4c2c', s: 727, linha: 2.6, tr: 1.3 });
+    for (var f = 0; f < 6; f++) {
+      var fx = -20 + f * 8;
+      A.pincelada(g, fx, hy + 40, fx + 5, hy + 48, fx + 1 + (f % 2 ? 3 : -3), hy + 56, 3.4, f % 2 ? '#4f2f1a' : '#3a2213', true);
+    }
+    A.pincelada(g, -26, hy + 10, -33, hy + 22, -30, hy + 34, 3, '#3a2213', true);
+    A.pincelada(g, 26, hy + 10, 33, hy + 22, 30, hy + 34, 3, '#3a2213', true);
+    // boca (abre quando fala) dentro da barba
+    var ab = 3 + boca * 8;
+    A.pintar(g, A.bolha(0, hy + 21, 10.5, ab, 9, 0.05, 728), { cor: '#5e1a12', linha: 2.2, grao: 0, tr: 0.3, s: 728 });
+    if (boca > 0.5) { g.fillStyle = '#fffbea'; g.fillRect(-6, hy + 21 - ab + 2, 12, 3.4); }
+    // nariz de batata
+    A.pintar(g, A.bolha(1, hy + 5, 6.5, 5.5, 8, 0.08, 729), { cor: '#c97f52', sombra: '#a1603a', s: 729, linha: 2, tr: 0.3 });
+    // olhos doidos: um grande e um pequeno, rodando cada um para um lado
+    var gira = quieto ? 0.8 : t * 4;
+    A.olho(g, -13, hy - 7, 11, { olhar: [cos(gira) * 0.8, sin(gira) * 0.8], pupila: 0.5, pele: PELE, s: 730 });
+    A.olho(g, 13, hy - 8, 7.8, { olhar: [cos(-gira * 1.3) * 0.8, sin(-gira * 1.3) * 0.8], pupila: 0.55, pele: PELE, s: 731 });
+    A.pincelada(g, -25, hy - 23, -15, hy - 27, -4, hy - 21, 3.8, TINTA);
+    A.pincelada(g, 6, hy - 21, 14, hy - 18, 23, hy - 24, 3.8, TINTA);
+    // cuscuzeira na cabeça (balança um pouco)
+    g.save(); g.translate(2, hy - 30); g.rotate(0.12 + (quieto ? 0 : sin(t * 2.5) * 0.04));
+    A.risco(g, [-30, -30, -38, -26, -38, -18, -31, -14], 3.6, '#2b2b2b', 0.2, 732); // alças
+    A.risco(g, [30, -30, 38, -26, 38, -18, 31, -14], 3.6, '#2b2b2b', 0.2, 733);
+    A.pintar(g, [-30, -38, 30, -38, 32, -3, -32, -3], { cor: '#c9d0d6', sombra: '#8d96a0', luz: '#ffffff', s: 734, linha: 2.6, tr: 0.5 });
+    for (var fu = -20; fu <= 20; fu += 10) { g.fillStyle = '#5d6670'; g.beginPath(); g.arc(fu, -21, 2, 0, TAU); g.fill(); }
+    A.pintar(g, A.bolha(0, -2, 33, 6, 12, 0.03, 735), { cor: '#a7b0b9', sombra: '#7d8791', s: 735, linha: 2.4, tr: 0.4 });
+    var tampa = [];
+    for (var i = 0; i <= 10; i++) { var a = Math.PI + i / 10 * Math.PI; tampa.push(cos(a) * 28, -38 + sin(a) * 15); }
+    A.pintar(g, tampa, { cor: '#d6dce1', sombra: '#9aa3ac', luz: '#ffffff', s: 736, linha: 2.4, tr: 0.4 });
+    A.pintar(g, A.bolha(0, -55, 6, 4.5, 8, 0.06, 737), { cor: '#2b2b2b', s: 737, linha: 1.8, tr: 0.2, grao: 0 });
+    // vapor: nuvenzinhas brancas e macias subindo da tampa
+    if (!quieto) for (var v = 0; v < 3; v++) {
+      var q = (t * 0.6 + v / 3) % 1, vx = -8 + v * 8 + sin(t * 2 + v) * 4 + q * 6, vy = -62 - q * 42, vr = 5 + q * 8;
+      g.save(); g.globalAlpha = 0.75 * (1 - q);
+      A.pintar(g, A.bolha(vx, vy, vr, vr * 0.85, 8, 0.12, 740 + v), { cor: '#ffffff', sombra: '#e4e8ec', linha: 0, grao: 0, tr: 0.4, s: 740 + v });
+      g.restore();
+    }
+    g.restore();
+    g.restore();
+  }
+
   window.Personagens = {
     acai: { nome: 'Açaí Atirador', desenho: acai, planta: true, papel: 'Ofensivo · decidido' },
     ipe: { nome: 'Ipê-Amarelo', desenho: ipe, planta: true, papel: 'Suporte · acolhedor' },
@@ -1037,6 +1129,7 @@
     curupira: { nome: 'Curupira', desenho: curupira, papel: 'Misterioso · ágil' },
     boitata: { nome: 'Boitatá', desenho: boitata, papel: 'Imponente · sinuoso' },
     cuca: { nome: 'Cuca', desenho: cuca, papel: 'Astuta · chefona' },
+    samuLouco: { nome: 'SamuLouco', desenho: samuLouco, papel: 'Narrador · doido' },
     sol: sol, semente: sementeAcai, folha: folha, membro: membro, fumaca: fumaca
   };
 })();

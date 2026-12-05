@@ -2944,8 +2944,14 @@
     var rr = 18 + pseudo(bi + 50) * 18;
     BARBA.push([Math.cos(ang) * rr, 4 + Math.sin(ang) * rr, 5 + pseudo(bi + 99) * 5]);
   }
-  // o SamuLouco fica exatamente como era: nada de borda à mão nem guache nele
+  // SamuLouco repaginado (arte nova, desenho em personagens.js); o antigo fica de reserva
   function desenharSamuLouco(t, falando) {
+    if (ARTE && NOVOS && NOVOS.samuLouco) {
+      if (!arteIniciada) iniciarArte(ctx);
+      var b0 = ARTE.boil; ARTE.boil = RM ? 0 : Math.floor(t * 8) % 3;
+      try { NOVOS.samuLouco.desenho(ctx, t, { falando: falando, quieto: RM }); } finally { ARTE.boil = b0; }
+      return;
+    }
     var u = UI_MAO, gq = GUACHE;
     UI_MAO = false; GUACHE = false;
     try { samuLoucoComoEra(t, falando); } finally { UI_MAO = u; GUACHE = gq; }
@@ -3850,7 +3856,10 @@
     usados.push(esc);
     return lista[esc];
   }
+  // os pitacos do canto da tela atrapalhavam: ficam desligados (as falas continuam em falas.js)
+  var PITACOS = false;
   function mostrarPitaco(chave) {
+    if (!PITACOS) return false;
     var P = FALAS.pitacos;
     // cada capítulo pode ter os próprios pitacos; os gerais valem para o resto
     var PC = ui.estado && ui.estado.capitulo === 4 ? FALAS.floresta.pitacos : (ui.estado && ui.estado.capitulo === 3 ? FALAS.rio.pitacos : null);
@@ -3894,7 +3903,7 @@
       if (ui.pitaco.t >= ui.pitaco.dur) ui.pitaco = null;
       return;
     }
-    if (!e || e.status !== 'jogando' || ui.dialogo || ui.prepara > 0) return;
+    if (!PITACOS || !e || e.status !== 'jogando' || ui.dialogo || ui.prepara > 0) return;
     ui.pitacoT -= dt;
     if (ui.pitacoT <= 0) { mostrarPitaco('geral'); ui.pitacoT = 45 + Math.random() * 30; }
   }
