@@ -19,7 +19,8 @@
   }
   var TAU = Math.PI * 2;
   var CONT = '#2a1a10';
-  var FONTE_TIT = '"Lilita One", "Arial Black", Impact, sans-serif';
+  // arte nova: títulos em letra desenhada à mão (Chewy); textos corridos continuam em Nunito
+  var FONTE_TIT = 'Chewy, "Lilita One", "Arial Black", Impact, sans-serif';
   var FONTE = 'Nunito, "Trebuchet MS", system-ui, sans-serif';
 
   var canvas = document.getElementById('tela');
@@ -48,6 +49,8 @@
      conteúdo muda; câmera, tremor e o deslizar do menu são transformações CSS. ---- */
   var telaFundo = document.getElementById('fundo'), telaCamada = document.getElementById('camada');
   var CAMADAS = !!(telaFundo && telaCamada);
+  // grão de papel do fundo numa camada própria (CSS): montar um fundo não paga o grão
+  var telaGrao = document.getElementById('grao'), GRAO_CSS = !!(CAMADAS && telaGrao), graoCss = '';
   var idTela = 0;
   function marcar(c) { c._id = ++idTela; return c; }
   function encherCamada(el, fontes, largura) {
@@ -95,6 +98,19 @@
       dx += fontes[0].xMundo || 0;
     }
     camadas.fundo = posicionar(telaFundo, 'fundo', chave, fontes, largura, dx, dy);
+    if (GRAO_CSS) {
+      var cssG = camadas.fundo ? largura + '|' + camadaAtual.fundoCss : '';
+      if (cssG !== graoCss) {
+        graoCss = cssG;
+        if (cssG) {
+          if (!telaGrao.style.backgroundImage && telaPadraoGrao) telaGrao.style.backgroundImage = 'url(' + telaPadraoGrao.toDataURL() + ')';
+          telaGrao.style.backgroundSize = '77px 77px';
+          telaGrao.style.width = largura + 'px'; telaGrao.style.height = H + 'px';
+          telaGrao.style.transform = camadaAtual.fundoCss;
+          telaGrao.style.display = 'block'; telaGrao.style.opacity = '0.85';
+        } else telaGrao.style.opacity = '0';
+      }
+    }
     var es = ui.escolha, chaveM = '';
     if (tela === 'escolha' && es && es.comMenu && es.camada && es.camada.kf === escalaReal() && (es.etapa === 'menu' || es.etapa === 'saindo')) chaveM = String(es.camada._id);
     camadas.menu = posicionar(telaCamada, 'menu', chaveM, chaveM ? [es.camada] : null, W, 0, chaveM ? deslocMenu(es) : 0);
@@ -293,7 +309,7 @@
      Dentro de pintar() os personagens usam cores chapadas: degradê vira a cor do meio, o
      contorno é uma versão escura da cor da própria parte (não preto) e a sombra no chão é
      clara. Fora dele (SamuLouco, telas, fundo) tudo continua como era. */
-  var LIMPO = 0, CONT_ANTIGO = '#2a1a10', CONT_LIMPO = '#4a2f22';
+  var LIMPO = 0, CONT_ANTIGO = '#2a1a10', CONT_LIMPO = '#2b1a12';
   var memoCor = {};
   function lerCor(s) {
     if (typeof s !== 'string') return null;
@@ -315,9 +331,17 @@
     var r = Math.round(a[0]), g = Math.round(a[1]), b = Math.round(a[2]);
     return a[3] < 1 ? 'rgba(' + r + ',' + g + ',' + b + ',' + a[3] + ')' : '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
-  var memoEscuro = {};
+  var memoEscuro = {}, memoEscuroAntigo = {};
   // versão escura e um pouco mais saturada da cor, para o contorno
   function escurecer(s) {
+    if (ANTIGA) {
+      var ma = memoEscuroAntigo[s];
+      if (ma) return ma;
+      var aa = lerCor(s);
+      if (!aa) return '#4a2f22';
+      var ka = (aa[0] + aa[1] + aa[2]) / 3 > 200 ? 0.5 : 0.55, oa = [aa[0] * ka, aa[1] * ka, aa[2] * ka, Math.min(1, aa[3] + 0.4)];
+      return (memoEscuroAntigo[s] = corTexto([oa[0] * 0.8 + 74 * 0.2, oa[1] * 0.8 + 47 * 0.2, oa[2] * 0.8 + 34 * 0.2, oa[3]]));
+    }
     var m = memoEscuro[s];
     if (m) return m;
     var a = lerCor(s);
@@ -325,8 +349,8 @@
     var k = 0.55, lum = (a[0] + a[1] + a[2]) / 3;
     if (lum > 200) k = 0.5;
     var o = [a[0] * k, a[1] * k, a[2] * k, Math.min(1, a[3] + 0.4)];
-    // nunca preto: mistura com um marrom-escuro quente
-    o = [o[0] * 0.8 + 74 * 0.2, o[1] * 0.8 + 47 * 0.2, o[2] * 0.8 + 34 * 0.2, o[3]];
+    // nanquim (arte nova): quase o marrom-escuro da tinta, com um toque da cor da parte
+    o = [o[0] * 0.42 + 43 * 0.58, o[1] * 0.42 + 26 * 0.58, o[2] * 0.42 + 18 * 0.58, o[3]];
     return (memoEscuro[s] = corTexto(o));
   }
   var memoMistura = {};
@@ -359,8 +383,40 @@
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.lineWidth = lw || 3; ctx.strokeStyle = contornoDe(fill, stroke); ctx.stroke(); }
   }
+  /* ---- arte nova na interface: caixas (painéis, botões, cartas) com borda feita à mão ----
+     Fora dos personagens, toda caixa razoável vira um retângulo de cantos redondos com lados
+     levemente barrigudos (sorteados pela posição e tamanho, então não tremem de um quadro para
+     o outro). O caminho também fica num Path2D para o guache da caixa. */
+  var UI_MAO = true, rretPath = null;
+  function rretMao(x, y, w, h, r) {
+    var sd = semente(x * 0.37 + w * 1.7, y * 0.71 + h * 2.3);
+    var j = function (i) { return semente(sd * 97 + i, w - h) * 2 - 1; };
+    var a = Math.min(2.2, Math.max(w, h) * 0.012), q = 0.7;
+    var P = typeof Path2D !== 'undefined' ? new Path2D() : null;
+    var pts = [
+      ['M', x + r, y + j(1) * q],
+      ['Q', x + w / 2, y + j(2) * a, x + w - r, y + j(3) * q],
+      ['Q', x + w + j(4) * q, y + j(5) * q, x + w + j(6) * q, y + r],
+      ['Q', x + w + j(7) * a, y + h / 2, x + w + j(8) * q, y + h - r],
+      ['Q', x + w + j(9) * q, y + h + j(10) * q, x + w - r, y + h + j(11) * q],
+      ['Q', x + w / 2, y + h + j(12) * a, x + r, y + h + j(13) * q],
+      ['Q', x + j(14) * q, y + h + j(15) * q, x + j(16) * q, y + h - r],
+      ['Q', x + j(17) * a, y + h / 2, x + j(18) * q, y + r],
+      ['Q', x + j(19) * q, y + j(20) * q, x + r, y + j(1) * q]
+    ];
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var c = pts[i];
+      if (c[0] === 'M') { ctx.moveTo(c[1], c[2]); if (P) P.moveTo(c[1], c[2]); }
+      else { ctx.quadraticCurveTo(c[1], c[2], c[3], c[4]); if (P) P.quadraticCurveTo(c[1], c[2], c[3], c[4]); }
+    }
+    ctx.closePath(); if (P) P.closePath();
+    rretPath = P;
+  }
   function rret(x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
+    rretPath = null;
+    if (UI_MAO && !LIMPO && !PASSADA && w > 22 && h > 14) { rretMao(x, y, w, h, Math.max(2, r)); return; }
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -371,8 +427,19 @@
   }
   function caixa(x, y, w, h, r, fill, stroke, lw) {
     rret(x, y, w, h, r);
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.lineWidth = lw || 3; ctx.strokeStyle = contornoDe(fill, stroke); ctx.stroke(); }
+    var mao = rretPath;
+    if (fill) {
+      ctx.fillStyle = fill; ctx.fill();
+      // guache na interface: só nas caixas com borda e de bom tamanho (objetos, não sombras)
+      if (mao && stroke && GUACHE && w * h > 1800) guache(ctx, mao);
+    }
+    if (stroke) {
+      ctx.lineWidth = lw || 3; ctx.strokeStyle = contornoDe(fill, stroke); ctx.stroke();
+      // segunda pincelada de nanquim, um pouco deslocada e mais fina
+      if (mao && (lw || 3) >= 2) {
+        ctx.save(); ctx.translate(0.7, 0.6); ctx.lineWidth = (lw || 3) * 0.55; ctx.globalAlpha *= 0.7; ctx.stroke(mao); ctx.restore();
+      }
+    }
   }
   function linha(x0, y0, x1, y1, cor, lw) {
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
@@ -537,6 +604,33 @@
   function sobre(x, y, w, h) {
     return ui.mouse.dentro && ui.mouse.x >= x && ui.mouse.x <= x + w && ui.mouse.y >= y && ui.mouse.y <= y + h;
   }
+  // letreiro feito à mão: letra por letra, cada uma um pouco girada e fora da linha
+  function letreiro(txt, x, y, tam, cor, tinta, sd) {
+    ctx.save();
+    ctx.font = tam + 'px ' + FONTE_TIT;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    var larg = [], total = 0, esp = tam * 0.02;
+    for (var i = 0; i < txt.length; i++) { larg.push(ctx.measureText(txt[i]).width); total += larg[i] + esp; }
+    var cx = x - total / 2;
+    for (var pass = 0; pass < 3; pass++) {
+      var px0 = cx;
+      for (i = 0; i < txt.length; i++) {
+        var rot = (semente(sd, i) * 2 - 1) * 0.08, dy = (semente(sd, i + 40) * 2 - 1) * tam * 0.05;
+        ctx.save(); ctx.translate(px0 + larg[i] / 2, y + dy); ctx.rotate(rot);
+        if (pass === 0) { ctx.fillStyle = 'rgba(43,26,18,0.35)'; ctx.fillText(txt[i], -larg[i] / 2 + tam * 0.05, tam * 0.07); }
+        else if (pass === 1) { ctx.lineWidth = tam * 0.17; ctx.strokeStyle = tinta; ctx.strokeText(txt[i], -larg[i] / 2, 0); }
+        else {
+          ctx.fillStyle = cor; ctx.fillText(txt[i], -larg[i] / 2, 0);
+          // luz de pincel seco no alto da letra
+          ctx.save(); ctx.beginPath(); ctx.rect(-larg[i], -tam, larg[i] * 2, tam * 0.62); ctx.clip();
+          ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff'; ctx.fillText(txt[i], -larg[i] / 2 - tam * 0.02, -tam * 0.03); ctx.restore();
+        }
+        ctx.restore();
+        px0 += larg[i] + esp;
+      }
+    }
+    ctx.restore();
+  }
   function botao(x, y, w, h, rotulo, acao, opcoes) {
     opcoes = opcoes || {};
     var hov = sobre(x, y, w, h);
@@ -545,7 +639,7 @@
     if (hov) { ctx.translate(x + w / 2, y + h / 2); ctx.scale(1.04, 1.04); ctx.translate(-(x + w / 2), -(y + h / 2)); }
     caixa(x, y + 5, w, h, 16, 'rgba(0,0,0,0.3)');
     caixa(x, y, w, h, 16, escura);
-    caixa(x, y, w, h - 5, 16, gradL(0, y, 0, y + h, [lighten(cor), cor]), CONT, 3);
+    caixa(x, y, w, h - 5, 16, GUACHE ? cor : gradL(0, y, 0, y + h, [lighten(cor), cor]), CONT, 3);
     texto(rotulo, x + w / 2, y + h / 2 - 2, opcoes.tam || 28, '#fff', { contorno: 'rgba(0,0,0,0.45)', lw: 5 });
     ctx.restore();
     registrar(x, y, w, h, acao, opcoes);
@@ -571,7 +665,8 @@
   function botaoRedondo(cx, cy, r, desenho, acao) {
     var hov = sobre(cx - r, cy - r, 2 * r, 2 * r);
     circ(cx, cy + 3, r, 'rgba(0,0,0,0.3)');
-    circ(cx, cy, r * (hov ? 1.06 : 1), gradL(0, cy - r, 0, cy + r, ['#ffe680', '#f2b705']), CONT, 3);
+    circ(cx, cy, r * (hov ? 1.06 : 1), GUACHE ? '#f7c51e' : gradL(0, cy - r, 0, cy + r, ['#ffe680', '#f2b705']), CONT, 3);
+    if (GUACHE) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r * (hov ? 1.06 : 1) - 1.5, 0, TAU); ctx.clip(); circ(cx + r * 0.25, cy + r * 0.3, r * 0.95, 'rgba(190,110,10,0.35)'); circ(cx - r * 0.3, cy - r * 0.35, r * 0.45, 'rgba(255,250,200,0.45)'); ctx.restore(); }
     ctx.save(); ctx.translate(cx, cy); desenho(); ctx.restore();
     registrar(cx - r, cy - r, 2 * r, 2 * r, acao);
   }
@@ -599,7 +694,7 @@
     c.save();
     c.translate(x, y);
     c.lineJoin = 'round';
-    LIMPO++; CONT = CONT_LIMPO;
+    LIMPO++; CONT = ANTIGA ? '#4a2f22' : CONT_LIMPO;
     try {
       if (PASSADA || !DUAS_PASSADAS) fn();
       else {
@@ -623,10 +718,19 @@
   function passada(c, n) {
     PASSADA = n;
     var ultimo = null;
-    c.beginPath = function () { ultimo = null; return PCTX.beginPath.call(this); };
+    c.beginPath = function () { ultimo = null; caminhoGuache = GUACHE ? new Path2D() : null; trCur = trIni = null; return PCTX.beginPath.call(this); };
+    // o caminho atual também é copiado num Path2D (para o guache recortar a forma sem mexer no
+    // caminho de quem está desenhando) e passa pelo traço à mão (tremido)
+    if (GUACHE) for (var mi = 0; mi < METODOS_CAMINHO.length; mi++) (function (nome) {
+      c[nome] = TREMIDO[nome] ? function () { if (ANTIGA || LEVE) { emitir(this, nome, arguments); return; } TREMIDO[nome](this, arguments); }
+        : function () { emitir(this, nome, arguments); };
+    })(METODOS_CAMINHO[mi]);
     c.fill = function (a) {
       ultimo = (typeof Path2D !== 'undefined' && a instanceof Path2D) ? a : 'atual';
-      if (n === 2 || MANTER) return PCTX.fill.apply(this, arguments);
+      if (n === 2 || MANTER) {
+        PCTX.fill.apply(this, arguments);
+        if (n === 2 && !MANTER && GUACHE && !BRANCO && !ANTIGA && !LEVE) guache(this, ultimo === 'atual' ? caminhoGuache : a);
+      }
     };
     c.stroke = function (a) {
       var dePath = typeof Path2D !== 'undefined' && a instanceof Path2D;
@@ -636,6 +740,16 @@
         if (MANTER) return; // o detalhe é desenhado inteiro na 2ª passada
         var lw = this.lineWidth; this.lineWidth = lw * 2;
         PCTX.stroke.apply(this, arguments);
+        // traço de nanquim: uma segunda pincelada levemente deslocada deixa o contorno
+        // mais grosso de um lado, como a pressão do pincel
+        var cam = dePath ? a : caminhoGuache;
+        if (cam && GUACHE && !ANTIGA && !LEVE) {
+          PCTX.save.call(this);
+          PCTX.translate.call(this, 0.9, 0.7);
+          this.lineWidth = lw * 1.7;
+          PCTX.stroke.call(this, cam);
+          PCTX.restore.call(this);
+        }
         this.lineWidth = lw;
         return;
       }
@@ -647,9 +761,110 @@
     }
   }
   function desfazerPassada(c) {
+    for (var mi = 0; mi < METODOS_CAMINHO.length; mi++) delete c[METODOS_CAMINHO[mi]];
+    caminhoGuache = null;
     delete c.beginPath; delete c.fill; delete c.stroke;
     delete c.fillRect; delete c.strokeRect; delete c.fillText; delete c.strokeText; delete c.drawImage; delete c.clearRect;
     PASSADA = 0; MANTER = 0;
+  }
+  /* ---- guache (arte nova) ----
+     Cada parte pintada de cor chapada ganha volume como no guache feito à mão: uma sombra em
+     meia-lua embaixo à direita e uma luz de pincel seco em cima à esquerda, as duas dentro da
+     própria forma. É uma "sombra de dentro": recorta a forma e enche o lado de fora com sombra
+     deslocada, sem desfoque (barato). Só na 2ª passada, só em cor opaca. */
+  var GUACHE = typeof Path2D !== 'undefined', memoGuache = {}, caminhoGuache = null, ANTIGA = 0;
+  // LEVE: desenho direto a cada quadro (chefões, poses raras, memória de poses cheia):
+  // mantém o nanquim e as cores e pula a sombra de guache, o traço tremido e o 2º traço,
+  // que são caros para refazer a cada quadro
+  var LEVE = 0;
+  /* ---- traço à mão (tremido) ----
+     Dentro dos personagens, círculos e elipses viram contornos levemente irregulares (ondas
+     suaves e fixas, sorteadas pela posição) e as retas compridas ganham uma barriguinha, como
+     linha feita a pincel. O resultado é o mesmo nas duas passadas, então contorno e cor casam. */
+  var trCur = null, trIni = null;
+  function emitir(c, nome, args) {
+    if (caminhoGuache) caminhoGuache[nome].apply(caminhoGuache, args);
+    PCTX[nome].apply(c, args);
+    if (nome === 'moveTo') { trCur = [args[0], args[1]]; trIni = trCur; }
+    else if (nome === 'lineTo') { trCur = [args[0], args[1]]; if (!trIni) trIni = trCur; }
+    else if (nome === 'quadraticCurveTo') trCur = [args[2], args[3]];
+    else if (nome === 'bezierCurveTo') trCur = [args[4], args[5]];
+    else if (nome === 'arcTo') trCur = [args[2], args[3]];
+    else if (nome === 'closePath') trCur = trIni;
+  }
+  function semente(a, b, c) { var v = Math.sin(a * 12.9898 + b * 78.233 + (c || 0) * 37.719) * 43758.5453; return v - Math.floor(v); }
+  function varrida(a0, a1, ccw) {
+    var v;
+    if (!ccw) { v = a1 - a0; if (v >= TAU) return TAU; v = ((v % TAU) + TAU) % TAU; return v; }
+    v = a0 - a1; if (v >= TAU) return -TAU; v = ((v % TAU) + TAU) % TAU; return -v;
+  }
+  function arcoTremido(c, x, y, rx, ry, rot, a0, a1, ccw) {
+    var sw = varrida(a0, a1, ccw), rm = Math.min(rx, ry);
+    var n = Math.max(4, Math.min(34, Math.ceil(Math.abs(sw) * Math.max(rx, ry) / 4.5)));
+    var amp = Math.min(1.15, rm * 0.05), f1 = semente(x, y, rx) * TAU, f2 = semente(y, x, ry) * TAU, f3 = 2 + Math.floor(semente(rx, ry, x) * 2);
+    var cr = Math.cos(rot), sr = Math.sin(rot);
+    for (var i = 0; i <= n; i++) {
+      var an = a0 + sw * i / n;
+      var d = amp * (0.65 * Math.sin(an * f3 + f1) + 0.35 * Math.sin(an * 5 + f2));
+      var ex = Math.cos(an) * (rx + d), ey = Math.sin(an) * (ry + d);
+      var px2 = x + ex * cr - ey * sr, py2 = y + ex * sr + ey * cr;
+      emitir(c, i === 0 && !trCur ? 'moveTo' : 'lineTo', [px2, py2]);
+    }
+  }
+  var TREMIDO = {
+    arc: function (c, a) {
+      if (a[2] < 2.6) return emitir(c, 'arc', a);
+      arcoTremido(c, a[0], a[1], a[2], a[2], 0, a[3], a[4], a[5]);
+    },
+    ellipse: function (c, a) {
+      if (Math.min(a[2], a[3]) < 2.6) return emitir(c, 'ellipse', a);
+      arcoTremido(c, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+    },
+    lineTo: function (c, a) {
+      if (!trCur) return emitir(c, 'lineTo', a);
+      var x0 = trCur[0], y0 = trCur[1], dx = a[0] - x0, dy = a[1] - y0, len = Math.hypot(dx, dy);
+      if (len < 14) return emitir(c, 'lineTo', a);
+      var bow = (semente(x0 + a[0], y0 + a[1]) * 2 - 1) * Math.min(1.3, len * 0.022);
+      emitir(c, 'quadraticCurveTo', [(x0 + a[0]) / 2 - dy / len * bow, (y0 + a[1]) / 2 + dx / len * bow, a[0], a[1]]);
+    },
+    rect: function (c, a) {
+      if (a[2] < 14 && a[3] < 14) return emitir(c, 'rect', a);
+      emitir(c, 'moveTo', [a[0], a[1]]);
+      TREMIDO.lineTo(c, [a[0] + a[2], a[1]]); TREMIDO.lineTo(c, [a[0] + a[2], a[1] + a[3]]); TREMIDO.lineTo(c, [a[0], a[1] + a[3]]);
+      emitir(c, 'closePath', []);
+    }
+  };
+  var METODOS_CAMINHO = ['moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath'];
+  function corGuache(cor) {
+    var m = memoGuache[cor];
+    if (m !== undefined) return m;
+    var a = lerCor(cor);
+    if (!a || a[3] < 0.99) return (memoGuache[cor] = null);
+    var lum = (a[0] * 0.3 + a[1] * 0.55 + a[2] * 0.15);
+    if (lum < 34) return (memoGuache[cor] = null); // preto e quase preto (pupila, boca) ficam lisos
+    // sombra: a mesma cor, mais escura e puxada para o roxo-marrom; luz: mais clara e quente
+    var sb = corTexto([a[0] * 0.62 + 30 * 0.38 * 0.5, a[1] * 0.56 + 10, a[2] * 0.6 + 24 * 0.4, 0.55]);
+    var lz = corTexto([Math.min(255, a[0] + (255 - a[0]) * 0.5), Math.min(255, a[1] + (255 - a[1]) * 0.45), Math.min(255, a[2] + (255 - a[2]) * 0.3), lum > 200 ? 0.35 : 0.5]);
+    return (memoGuache[cor] = { sombra: sb, luz: lz });
+  }
+  function guache(c, path) {
+    var fs = c.fillStyle;
+    if (!path || typeof fs !== 'string') return;
+    var gc = corGuache(fs);
+    if (!gc) return;
+    var mt = c.getTransform(), esc = Math.hypot(mt.a, mt.b);
+    var d = Math.max(1.5, 4.2 * esc), dl = Math.max(1, 2.6 * esc);
+    PCTX.save.call(c);
+    PCTX.clip.call(c, path);
+    var fora = new Path2D(path);
+    fora.rect(-4000, -4000, 8000, 8000);
+    c.fillStyle = '#000';
+    c.shadowBlur = 0;
+    c.shadowColor = gc.sombra; c.shadowOffsetX = -d; c.shadowOffsetY = -d * 1.1;
+    PCTX.fill.call(c, fora, 'evenodd');
+    c.shadowColor = gc.luz; c.shadowOffsetX = dl; c.shadowOffsetY = dl * 1.2;
+    PCTX.fill.call(c, fora, 'evenodd');
+    PCTX.restore.call(c);
   }
   // desenha fn com os traços por dentro (só na 2ª passada, por cima das cores)
   function manterTraco(fn) {
@@ -2406,7 +2621,7 @@
       for (var k in st) st2[k] = st[k];
       st2.estado = st.estado === 'comendo' ? 'comendo' : 'andando';
       if (m) { st2.morte = m; st2.estado = 'pulando'; }
-      drawSaci(ctx, 0, 0, t, st2);
+      NOVO_SACI(ctx, 0, 0, t, st2);
       ctx.restore();
       if (brava && !RM && !m) {
         for (var fu = 0; fu < 3; fu++) {
@@ -2419,20 +2634,87 @@
 
   /* ---------------- tabelas de personagens ---------------- */
   /*NOITE*/
+  /* ================= ARTE NOVA: os 8 personagens redesenhados =================
+     Açaí, Ipê, Abóbora, Jaca, Saci, Curupira, Boitatá e Cuca vêm de Personagens (src/personagens.js),
+     desenhados com as ferramentas de Arte (src/arte.js): nanquim, guache, grão e o traço que "ferve"
+     8 vezes por segundo. Aqui o estado do jogo vira o estado do desenho novo. Só entra o que está na
+     chave do cache de poses (nada de piscar de golpe), para a pose guardada sair sempre igual. */
+  var ARTE = window.Arte, NOVOS = window.Personagens, arteIniciada = false;
+  // no jogo o grão vai uma vez só no desenho pronto (granular); o grão de cada forma
+  // (soft-light, caro) fica só na amostra
+  function iniciarArte(g) { ARTE.iniciar(g); ARTE.grao = null; arteIniciada = true; }
+  function desenhoNovo(tipo, antigo, conv) {
+    if (!ARTE || !NOVOS || !NOVOS[tipo]) return antigo;
+    return function (c, x, y, t, st) {
+      st = st || {};
+      if (!arteIniciada) iniciarArte(c);
+      var o = conv(st, t) || {}, m = st.morte || 0, ns = o.st || {};
+      if (m) ns.humor = 'triste';
+      c.save(); c.translate(x, y);
+      if (o.dy) c.translate(0, o.dy);
+      if (o.gira) { c.translate(0, o.gira[0]); c.rotate(o.gira[1]); c.scale(o.gira[2], o.gira[2]); c.translate(0, -o.gira[0]); }
+      if (m) { c.globalAlpha *= Math.max(0, 1 - m * 0.85); c.rotate((o.lenda ? -1 : 1) * m * 0.9); }
+      if (o.escala) c.scale(o.escala, o.escala);
+      var boil = ARTE.boil;
+      ARTE.boil = RM ? 0 : Math.floor(t * 8) % 3;
+      try { NOVOS[tipo].desenho(c, t, ns); } finally { ARTE.boil = boil; c.restore(); }
+    };
+  }
+  function humorLenda(st) { return (st.estagio || 0) >= 2 ? 'triste' : null; }
+  var NOVO_ACAI = desenhoNovo('acai', drawAcai, function (st) {
+    var a = st.acao || 0;
+    return { st: { acao: a > 0 ? 'ataque' : 'parado', ta: a > 0 ? (1 - a) * 0.18 : 9, humor: st.dormindo ? 'feliz' : null } };
+  });
+  var NOVO_IPE = desenhoNovo('ipe', drawIpe, function (st) {
+    var b = st.brilho || 0;
+    return { st: { acao: b > 0 ? 'ataque' : 'parado', ta: b > 0 ? (1 - b) * 0.7 : 9, humor: st.dormindo ? 'feliz' : null } };
+  });
+  var NOVO_ABOBORA = desenhoNovo('abobora', drawAbobora, function (st) {
+    return { st: { vida: [1, 0.5, 0.2][st.estagio || 0] || 1 } };
+  });
+  var NOVO_JACA = desenhoNovo('jaca', drawJaca, function (st) {
+    var aceso = st.pavio != null, pv = aceso ? Math.max(0.001, 1 - Math.max(0, Math.min(1, st.pavio))) : 0, dy = 0;
+    if (st.idade != null && st.idade < 0.35) dy = -320 * Math.pow(1 - st.idade / 0.35, 2);
+    return { st: { pavio: pv, acesa: aceso }, dy: dy };
+  });
+  var NOVO_SACI = desenhoNovo('saci', drawSaci, function (st) {
+    var o = { lenda: true, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', humor: humorLenda(st) } };
+    if (st.estado === 'pulando' && st.pulo) {
+      var k = Math.min(1, st.pulo.t / 0.9);
+      o.dy = -Math.sin(k * Math.PI) * 70;
+      o.gira = [-45, RM ? 0 : -k * TAU, 0.85];
+      o.st.andando = false; o.st.humor = 'feliz';
+    }
+    return o;
+  });
+  var NOVO_CURUPIRA = desenhoNovo('curupira', drawCurupira, function (st) {
+    return { lenda: true, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', humor: humorLenda(st) } };
+  });
+  var NOVO_BOITATA = desenhoNovo('boitata', drawBoitata, function (st) {
+    return { lenda: true, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', humor: humorLenda(st) } };
+  });
+  var NOVO_CUCA = desenhoNovo('cuca', drawCuca, function (st) {
+    // furiosa: cara de brava (sem riso); jogando caldeirão: "ataque"
+    // a chefona fica um pouco maior que as outras lendas
+    return { lenda: true, escala: 1.2, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', dor: st.furiosa && !RM ? 0.25 : 0, humor: humorLenda(st) } };
+  });
+
+  // o Inhame fica exatamente como era (pedido do autor): sem guache, sem tremido, contorno antigo
+  function inhameComoEra(c, x, y, t, st) { ANTIGA++; try { drawInhame(c, x, y, t, st); } finally { ANTIGA--; } }
   var DESENHO_PLANTA = {
-    acai: drawAcai, ipe: drawIpe, inhame: drawInhame, jaca: drawJaca, boldo: drawBoldo,
-    abobora: drawAbobora, caju: drawCaju, maracuja: drawMaracuja, mandacaru: drawMandacaru, pimenta: drawPimenta,
+    acai: NOVO_ACAI, ipe: NOVO_IPE, inhame: inhameComoEra, jaca: NOVO_JACA, boldo: drawBoldo,
+    abobora: NOVO_ABOBORA, caju: drawCaju, maracuja: drawMaracuja, mandacaru: drawMandacaru, pimenta: drawPimenta,
     jabuticaba: drawJabuticaba, damaDaNoite: drawDamaDaNoite, cabaca: drawCabaca, arrudaSiamesa: drawArrudaSiamesa, gameleira: drawGameleira,
     guarana: drawGuarana, dormideira: drawDormideira, jambu: drawJambu, pequi: drawPequi,
     vitoria: drawVitoria, aguape: drawAguape, taboa: drawTaboa, canaFacao: drawCanaFacao, leque: drawLeque, mandioca: drawMandioca,
     samauma: drawSamauma, castanheira: drawCastanheira, seringueira: drawSeringueira, jatoba: drawJatoba, pauBrasil: drawPauBrasil
   };
   var DESENHO_LENDA = {
-    curupira: drawCurupira, saci: drawSaci, portaBandeira: drawPortaBandeira, bebado: drawBebado, chibamba: drawChibamba,
+    curupira: NOVO_CURUPIRA, saci: NOVO_SACI, portaBandeira: drawPortaBandeira, bebado: drawBebado, chibamba: drawChibamba,
     papangu: drawPapangu, romaozinho: drawRomaozinho, homemDoSaco: drawHomemDoSaco, et: drawEt, boiBumba: drawBoiBumba,
     quibungo: drawQuibungo, saciRedemoinho: drawSaciRedemoinho,
     // próximos capítulos
-    mula: drawMula, boitata: drawBoitata, iara: drawIara, lobisomem: drawLobisomem, mapinguari: drawMapinguari, cuca: drawCuca,
+    mula: drawMula, boitata: NOVO_BOITATA, iara: drawIara, lobisomem: drawLobisomem, mapinguari: drawMapinguari, cuca: NOVO_CUCA,
     corpoSeco: drawCorpoSeco, bichoPapao: drawBichoPapao, pisadeira: drawPisadeira, cabraCabriola: drawCabraCabriola, labatut: drawLabatut,
     caboclo: drawCaboclo, cabecaCuia: drawCabecaCuia, boto: drawBoto, minhocao: drawMinhocao, barbaRuiva: drawBarbaRuiva,
     cobraNorato: drawCobraNorato, ipupiara: drawIpupiara, boiuna: drawBoiuna,
@@ -2491,22 +2773,50 @@
      (tipo + estado + estágio + quadro da animação) é desenhada uma vez numa tela pequena e
      depois só copiada. A animação roda a 10 quadros por segundo num ciclo de 2π s: as
      ondas sin(t·k) com k inteiro fecham o ciclo sem pulo. */
+  /* ---- grão de papel e guache por cima dos desenhos guardados (só onde já tem tinta) ---- */
+  var padraoGrao = null, telaPadraoGrao = null;
+  function granular(g, pw, ph) {
+    if (!GUACHE) return;
+    if (padraoGrao === null) {
+      var gc = document.createElement('canvas'); gc.width = gc.height = 96;
+      var gg = gc.getContext('2d'), img = gg.createImageData(96, 96), d = img.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var v = semente(i * 0.25, i * 0.013) * 2 - 1, claro = v > 0;
+        d[i] = d[i + 1] = d[i + 2] = claro ? 255 : 40;
+        d[i + 3] = Math.round(Math.abs(v) * (claro ? 40 : 46));
+      }
+      gg.putImageData(img, 0, 0);
+      // fibras do papel
+      for (var f = 0; f < 22; f++) {
+        var fx = semente(f, 1) * 96, fy = semente(f, 2) * 96, fa = semente(f, 3) * TAU, fl = 6 + semente(f, 4) * 12;
+        gg.beginPath(); gg.moveTo(fx, fy); gg.lineTo(fx + Math.cos(fa) * fl, fy + Math.sin(fa) * fl);
+        gg.strokeStyle = f % 2 ? 'rgba(255,255,255,0.16)' : 'rgba(40,25,15,0.12)'; gg.lineWidth = 0.8; gg.stroke();
+      }
+      telaPadraoGrao = gc;
+      padraoGrao = g.createPattern(gc, 'repeat') || false;
+    }
+    if (!padraoGrao) return;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = padraoGrao; g.fillRect(0, 0, pw, ph);
+    g.restore();
+  }
   var Sprites = (function () {
     var QPS = 10, CICLO = TAU, NQ = Math.round(CICLO * QPS);
     // memória máxima das telas guardadas (menos no celular)
     var TETO = (('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) ? 56 : 80) * 1024 * 1024;
     // caixas medidas de cada desenho (x, y, largura, altura), com folga
     var CAIXAS = {
-      curupira: [-43, -151, 78, 159], saci: [-53, -136, 87, 141], portaBandeira: [-89, -130, 128, 137],
+      curupira: [-40, -139, 85, 149], saci: [-67, -151, 110, 160], portaBandeira: [-89, -130, 128, 137],
       bebado: [-61, -114, 91, 120], chibamba: [-51, -139, 97, 146], papangu: [-50, -139, 85, 145],
       romaozinho: [-31, -97, 61, 102], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
       boiBumba: [-91, -127, 153, 136], quibungo: [-82, -202, 150, 213], mula: [-69, -167, 129, 175],
-      boitata: [-69, -86, 223, 99], iara: [-44, -124, 140, 134], lobisomem: [-67, -139, 94, 146],
-      mapinguari: [-104, -224, 193, 237], cuca: [-91, -206, 201, 218],
-      P_acai: [-45, -119, 94, 126], P_ipe: [-50, -113, 100, 120], P_inhame: [-32, -79, 64, 88],
-      P_boldo: [-51, -87, 102, 102], P_abobora: [-48, -89, 96, 98], P_caju: [-39, -113, 80, 120],
+      boitata: [-70, -115, 255, 135], iara: [-44, -124, 140, 134], lobisomem: [-67, -139, 94, 146],
+      mapinguari: [-104, -224, 193, 237], cuca: [-110, -202, 210, 218],
+      P_acai: [-47, -135, 105, 146], P_ipe: [-52, -137, 101, 149], P_inhame: [-32, -79, 64, 88],
+      P_boldo: [-51, -87, 102, 102], P_abobora: [-62, -81, 124, 94], P_caju: [-39, -113, 80, 120],
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
-      saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-33, -92, 66, 100], P_pimenta: [-32, -74, 65, 80],
+      saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-40, -119, 80, 130], P_pimenta: [-32, -74, 65, 80],
       corpoSeco: [-44, -122, 76, 127], bichoPapao: [-45, -110, 88, 117], pisadeira: [-55, -186, 90, 192],
       cabraCabriola: [-95, -98, 138, 105], labatut: [-128, -260, 220, 272],
       P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_cabaca: [-46, -104, 92, 110], P_arrudaSiamesa: [-62, -112, 124, 118],
@@ -2541,12 +2851,13 @@
         if (!ent) {
           var pw = Math.ceil(w * esc), ph = Math.ceil(h * esc), tam = pw * ph * 4;
           // memória cheia: só joga fora pose que não aparece há mais de 8 s; senão desenha direto
-          if (bytes + tam > TETO && !liberar(tam)) { api.erros++; fn(ctx); return; }
+          if (bytes + tam > TETO && !liberar(tam)) { api.erros++; LEVE++; try { fn(ctx); } finally { LEVE--; } return; }
           var tela = livres.pop() || document.createElement('canvas');
           tela.width = pw; tela.height = ph;
           var g = tela.getContext('2d');
           g.setTransform(esc, 0, 0, esc, -x0 * esc, -y0 * esc);
           fn(g);
+          if (id !== 'P_inhame') granular(g, pw, ph);
           ent = mapa[k] = { tela: tela, tam: tam, uso: quadro };
           n++; bytes += tam;
         } else api.acertos++;
@@ -2633,7 +2944,13 @@
     var rr = 18 + pseudo(bi + 50) * 18;
     BARBA.push([Math.cos(ang) * rr, 4 + Math.sin(ang) * rr, 5 + pseudo(bi + 99) * 5]);
   }
+  // o SamuLouco fica exatamente como era: nada de borda à mão nem guache nele
   function desenharSamuLouco(t, falando) {
+    var u = UI_MAO, gq = GUACHE;
+    UI_MAO = false; GUACHE = false;
+    try { samuLoucoComoEra(t, falando); } finally { UI_MAO = u; GUACHE = gq; }
+  }
+  function samuLoucoComoEra(t, falando) {
     var b = RM ? 0 : Math.sin(t * 3) * 3;
     var boca = falando ? (Math.sin(t * 22) > 0 ? 1 : 0.3) : 0.15;
     sombra(0, 0, 46, 10);
@@ -2776,7 +3093,13 @@
         g.addColorStop(0, 'rgba(255,236,140,0.75)'); g.addColorStop(0.5, 'rgba(255,220,90,0.3)'); g.addColorStop(1, 'rgba(255,220,90,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 2, 0, TAU); ctx.fill();
       }),
-      raios: nova(R * 3.2, function () {
+      raios: ARTE ? nova(R * 3.4, function () {
+        // arte nova: raios de pincelada, alternando laranja e amarelo
+        for (var i = 0; i < 12; i++) {
+          var a = i / 12 * TAU, r0 = R * 1.02, r1 = R * (i % 2 ? 1.45 : 1.68);
+          ARTE.pincelada(ctx, Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a + 0.12) * (r0 + r1) / 2, Math.sin(a + 0.12) * (r0 + r1) / 2, Math.cos(a) * r1, Math.sin(a) * r1, R * 0.32, i % 2 ? '#ffb31f' : '#f58a1f');
+        }
+      }) : nova(R * 3.2, function () {
         ctx.beginPath();
         for (var i = 0; i < 9; i++) {
           var a = i / 9 * TAU;
@@ -2787,7 +3110,21 @@
         ctx.fillStyle = '#ffb627'; ctx.fill();
         ctx.lineWidth = R * 0.08; ctx.strokeStyle = '#e8890c'; ctx.stroke();
       }),
-      corpo: nova(R * 2.4, function () {
+      corpo: ARTE ? nova(R * 2.4, function () {
+        // arte nova: bolinha de guache com nanquim, olhos de jabuticaba e bochecha
+        if (!arteIniciada) iniciarArte(ctx);
+        var x = 0, y = 0, r = R, b0 = ARTE.boil; ARTE.boil = 0;
+        ARTE.pintar(ctx, ARTE.bolha(x, y, r, r, 10, 0.04, 480), { cor: '#ffd93b', sombra: '#f2a01c', luz: '#fff7c2', s: 480, linha: Math.max(1.6, r * 0.11) });
+        var e = r * 0.3;
+        ctx.fillStyle = ARTE.TINTA;
+        ctx.beginPath(); ctx.ellipse(x - e, y - r * 0.12, r * 0.08, r * 0.12, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + e, y - r * 0.12, r * 0.08, r * 0.12, 0, 0, TAU); ctx.fill();
+        ARTE.risco(ctx, [x - r * 0.25, y + r * 0.18, x, y + r * 0.34, x + r * 0.25, y + r * 0.18], Math.max(1.2, r * 0.09), ARTE.TINTA, 0.2, 481);
+        ctx.globalAlpha = 0.5; ctx.fillStyle = '#f5865f';
+        ctx.beginPath(); ctx.ellipse(x - r * 0.52, y + r * 0.15, r * 0.15, r * 0.09, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + r * 0.52, y + r * 0.15, r * 0.15, r * 0.09, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1; ARTE.boil = b0;
+      }) : nova(R * 2.4, function () {
         circ(0, 0, R, '#ffc93c', '#e8890c', R * 0.09);
         circ(-R * 0.08, -R * 0.08, R * 0.72, '#ffe27a');
         circ(-R * 0.1, -R * 0.12, R * 0.42, '#fff3b8');
@@ -3194,7 +3531,7 @@
       if (estado.linhas[l]) {
         for (var col = 0; col < L.COLUNAS; col++) {
           ctx.fillStyle = jardimNoite ? ((col + l) % 2 ? '#2f8a5a' : '#287a50') : ((col + l) % 2 ? '#5dbb3f' : '#4fab33');
-          ctx.fillRect(GX + col * CW, y, CW, CH);
+          ladrilho(GX + col * CW, y, CW, CH, l * 16 + col);
         }
         for (var g = 0; g < 70; g++) {
           var gx = GX + pseudo(l * 100 + g) * CW * 9, gy = y + 6 + pseudo(l * 100 + g + 50) * (CH - 10);
@@ -3250,6 +3587,36 @@
     }
     ctx = real;
     return c;
+  }
+
+  /* ---- arte nova: casa do gramado pintada à mão. A cor (fillStyle já escolhido) vai num
+     quadrado de bordas tremidas que passa um pouco da casa (a costura fica ondulada), com
+     duas pinceladas secas por dentro, uma clara e uma escura. ---- */
+  function ladrilho(x, y, w, h, sd) {
+    if (!GUACHE) { ctx.fillRect(x, y, w, h); return; }
+    var e = 3, pts = [], i, n = 5;
+    var cantos = [[x - e, y - e], [x + w + e, y - e], [x + w + e, y + h + e], [x - e, y + h + e]];
+    for (var c = 0; c < 4; c++) {
+      var a = cantos[c], b = cantos[(c + 1) % 4];
+      for (i = 0; i < n; i++) {
+        var f = i / n, j = i === 0 ? 0 : (semente(sd, c * 7 + i) * 2 - 1) * 2.6;
+        var nx = c % 2 ? 1 : 0, ny = c % 2 ? 0 : 1;
+        pts.push([a[0] + (b[0] - a[0]) * f + nx * j, a[1] + (b[1] - a[1]) * f + ny * j]);
+      }
+    }
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (i = 1; i <= pts.length; i++) {
+      var p0 = pts[i - 1], p1 = pts[i % pts.length];
+      ctx.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.lineCap = 'round';
+    for (var k = 0; k < 2; k++) {
+      var sx = x + 14 + semente(sd, 40 + k) * (w - 50), sy = y + 16 + semente(sd, 50 + k) * (h - 32), cmp = 26 + semente(sd, 60 + k) * 30;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + cmp / 2, sy - 4 + semente(sd, 70 + k) * 8, sx + cmp, sy + 2);
+      ctx.strokeStyle = k ? 'rgba(20,50,10,0.07)' : 'rgba(255,255,220,0.09)'; ctx.lineWidth = 9 + semente(sd, 80 + k) * 8; ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /* ---- tela larga: a casa que as lendas querem alcançar continua na margem esquerda (x < 0).
@@ -3333,7 +3700,7 @@
       }
       for (var col = 0; col < L.COLUNAS; col++) {
         ctx.fillStyle = (col + l) % 2 ? '#7cb84a' : '#6eaa40';
-        ctx.fillRect(GX + col * CW, y, CW, CH);
+        ladrilho(GX + col * CW, y, CW, CH, l * 16 + col);
       }
       for (var g = 0; g < 60; g++) {
         var gx = GX + pseudo(l * 100 + g) * CW * 9, gy = y + 6 + pseudo(l * 100 + g + 50) * (CH - 10);
@@ -4321,11 +4688,10 @@
     }
     if (!telaLogo || telaLogo.kf !== k) telaLogo = telaFora(700, 300, k, function () {
       ctx.translate(350, 150); ctx.rotate(-0.03);
-      texto('Plantas', 0, -40, 92, '#ffe14d', { contorno: '#0f5a2a', lw: 16 });
-      texto('Plantas', 0, -40, 92, '#ffe14d', { contorno: '#1e9b4b', lw: 7 });
-      texto('versus', 0, 22, 44, '#ffffff', { contorno: '#0f5a2a', lw: 10 });
-      texto('Brasil', 0, 90, 104, '#3ddc84', { contorno: '#0b3d91', lw: 18 });
-      texto('Brasil', 0, 90, 104, '#3ddc84', { contorno: '#ffd23f', lw: 7 });
+      // letreiro pintado à mão: cada letra com seu jeitinho, nanquim por fora e sombra de guache
+      letreiro('Plantas', 0, -40, 96, '#ffd84a', '#2b1a12', 1);
+      letreiro('versus', 0, 22, 44, '#fff6e0', '#2b1a12', 2);
+      letreiro('Brasil', 0, 92, 108, '#4cc96a', '#2b1a12', 3);
     });
     ctx.save();
     ctx.translate(W / 2, 150);
@@ -4633,7 +4999,45 @@
     // escurecido leve para fora, como a beira de uma folha pintada
     if (sE) { var gE = g.createLinearGradient(0, 0, sE, 0); gE.addColorStop(0, 'rgba(20,12,6,0.22)'); gE.addColorStop(1, 'rgba(20,12,6,0)'); g.fillStyle = gE; g.fillRect(0, 0, sE, n.height); }
     if (sD) { var gD = g.createLinearGradient(x1, 0, x1 + sD, 0); gD.addColorStop(0, 'rgba(20,12,6,0)'); gD.addColorStop(1, 'rgba(20,12,6,0.22)'); g.fillStyle = gD; g.fillRect(x1, 0, sD, n.height); }
+    pinturaDeFundo(g, n.width, n.height, k);
     return n;
+  }
+  /* ---- arte nova nos cenários: manchas de aquarela (o pigmento junta mais em uns lugares),
+     papel com grão e fibras, e as bordas um pouco mais escuras, como folha pintada ---- */
+  var manchasFundo = {};
+  function pinturaDeFundo(g, pw, ph, k) {
+    if (!GUACHE) return;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    // as manchas são borradas: pintadas em 1/6 da resolução, guardadas por tamanho e
+    // esticadas de uma vez (antes eram ~140 degradês grandes a cada fundo montado)
+    var ch = Math.round(pw / 6) + 'x' + Math.round(ph / 6) + '@' + k.toFixed(2), m = manchasFundo[ch];
+    if (!m) {
+      var q = 6, mw = Math.max(1, Math.round(pw / q)), mh = Math.max(1, Math.round(ph / q));
+      m = document.createElement('canvas'); m.width = mw; m.height = mh;
+      var mg = m.getContext('2d'), n = Math.round(pw * ph / (k * k) / 9000);
+      for (var i = 0; i < n; i++) {
+        var x = semente(i, 11) * mw, y = semente(i, 12) * mh, r = (30 + semente(i, 13) * 110) * k / q;
+        var claro = semente(i, 14) > 0.55;
+        var gr = mg.createRadialGradient(x, y, r * 0.15, x, y, r);
+        gr.addColorStop(0, claro ? 'rgba(255,250,225,0.07)' : 'rgba(70,45,20,0.06)');
+        gr.addColorStop(0.75, claro ? 'rgba(255,250,225,0.04)' : 'rgba(70,45,20,0.035)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        mg.fillStyle = gr; mg.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      var nomes = Object.keys(manchasFundo); if (nomes.length > 8) delete manchasFundo[nomes[0]];
+      manchasFundo[ch] = m;
+    }
+    g.imageSmoothingEnabled = true;
+    g.drawImage(m, 0, 0, pw, ph);
+    if (padraoGrao === null) granular(document.createElement('canvas').getContext('2d'), 1, 1);
+    // com a camada de grão em CSS o fundo sai sem grão (a camada põe por cima)
+    if (padraoGrao && !GRAO_CSS) {
+      g.globalAlpha = 0.85;
+      g.fillStyle = padraoGrao;
+      if (k > 1.2) { g.scale(k / 1.25, k / 1.25); g.fillRect(0, 0, pw * 1.25 / k, ph * 1.25 / k); }
+      else g.fillRect(0, 0, pw, ph);
+    }
+    g.restore();
   }
   // desenha uma tela do mundo (que pode começar antes de 0) a partir de x
   function telaNoMundo(c, x) { ctx.drawImage(c, x + (c.xMundo || 0), 0, c.larguraMundo || W, H); }
@@ -5776,8 +6180,13 @@
         Sprites.desenhar(inim.tipo, chL, function (g) { DESENHO_LENDA[inim.tipo](g, 0, 0, tq, st); });
         ctx = real;
       });
-    } else if (inim.tipo === 'coronel') comTinta(tintas, -320, -CH * 3, 640, CH * 3 + 30, function (c) { DESENHO_LENDA.coronel(c, 0, 0, t, st); });
-    else comTinta(tintas, -120, grande ? -300 : -200, grande ? 320 : 290, grande ? 330 : 230, function (c) { DESENHO_LENDA[inim.tipo](c, 0, 0, t, st); });
+    } else {
+      LEVE++;
+      try {
+        if (inim.tipo === 'coronel') comTinta(tintas, -320, -CH * 3, 640, CH * 3 + 30, function (c) { DESENHO_LENDA.coronel(c, 0, 0, t, st); });
+        else comTinta(tintas, -120, grande ? -300 : -200, grande ? 320 : 290, grande ? 330 : 230, function (c) { DESENHO_LENDA[inim.tipo](c, 0, 0, t, st); });
+      } finally { LEVE--; }
+    }
     ctx.restore();
     if (inim.lento > 0 && !st.morte) {
       var kz = RM ? 0.5 : (t * 0.9 + inim.id * 0.37) % 1;
@@ -6236,7 +6645,10 @@
   try {
     if (document.fonts && document.fonts.load) {
       document.fonts.load('40px "Lilita One"');
+      document.fonts.load('40px Chewy');
       document.fonts.load('800 20px Nunito');
+      // telas guardadas com texto são refeitas quando as fontes chegam
+      if (document.fonts.ready) document.fonts.ready.then(function () { ui.fundoTitulo = null; ui.baseBarra = null; titulosMenu = {}; telaLogo = null; });
     }
   } catch (e) { /* sem API de fontes */ }
 

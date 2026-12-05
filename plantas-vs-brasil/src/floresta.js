@@ -676,7 +676,7 @@
       var y = GY + l * CH;
       for (var col = 0; col < L.COLUNAS; col++) {
         ctx.fillStyle = (col + l) % 2 ? '#4f8f3c' : '#478434';
-        ctx.fillRect(GX + col * CW, y, CW, CH);
+        ladrilho(GX + col * CW, y, CW, CH, l * 16 + col);
       }
       // folhas secas e samambaias no chão
       for (var g = 0; g < 34; g++) {

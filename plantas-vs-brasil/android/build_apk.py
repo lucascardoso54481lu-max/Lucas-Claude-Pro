@@ -68,6 +68,8 @@ def preparar_www(destino):
     html = open(os.path.join(PROJETO, 'index.html'), encoding='utf-8').read()
     fontes_css = (
         '<style>\n'
+        "@font-face { font-family: 'Chewy'; font-style: normal; font-weight: 400; font-display: swap;"
+        " src: url(fontes/chewy.woff2) format('woff2'); }\n"
         "@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap;"
         " src: url(fontes/lilita-one.woff2) format('woff2'); }\n"
         "@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 200 1000; font-display: swap;"

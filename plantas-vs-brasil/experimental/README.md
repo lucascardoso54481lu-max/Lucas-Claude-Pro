@@ -1,8 +1,9 @@
 # Arte Nova — amostra experimental (etapa 1)
 
 Amostra da nova identidade visual de Plantas versus Brasil: desenho feito à mão,
-nanquim, guache e papel. **Não mexe no jogo**: o `index.html`, os saves e o APK
-oficial continuam iguais. Tudo da amostra mora nesta pasta.
+nanquim, guache e papel. A direção foi aprovada e já está no jogo desde a versão
+2.6: `arte.js` e `personagens.js` agora moram em `../src/` e são usados pelos dois.
+A amostra continua aqui como vitrine e não mexe nos saves.
 
 ## Como ver
 
@@ -26,15 +27,15 @@ oficial continuam iguais. Tudo da amostra mora nesta pasta.
 Os personagens da amostra são 4 plantas e 4 lendas:
 
 - **Plantas:** Açaí Atirador (ofensivo), Ipê-Amarelo (suporte), Abóbora Moranga
-  (defensiva) e Jaca-Bomba (explosiva).
+  (defensiva, sem óculos e com olhos iguais aos do Ipê) e Jaca-Bomba (explosiva).
 - **Lendas:** Saci, Curupira, Boitatá e a chefona Cuca.
 
 ## Arquivos
 
 | Arquivo | Papel |
 |---|---|
-| `src/arte.js` | ferramentas do desenho à mão: traço que "ferve", sombra em meia-lua, pincelada, grão, papel, olhos, letreiros |
-| `src/personagens.js` | os 8 personagens e o solzinho |
+| `../src/arte.js` | ferramentas do desenho à mão: traço que "ferve", sombra em meia-lua, pincelada, grão, papel, olhos, letreiros |
+| `../src/personagens.js` | os 8 personagens e o solzinho |
 | `src/cenario.js` | o Jardim de Dia e o fundo do título, pintados uma vez só |
 | `src/interface.js` | madeira, papel, pacotinho, caixote, cipó de progresso, ícones, balão, faixa, bandeirinhas |
 | `src/demo.js` | telas, partida curta, galeria e cache de desenhos |

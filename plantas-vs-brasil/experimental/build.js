@@ -4,10 +4,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const aqui = (...p) => path.join(__dirname, ...p);
-const ler = (f) => fs.readFileSync(aqui('src', f), 'utf8');
+// arte.js e personagens.js agora moram em src/ (são do jogo); o resto é só da amostra
+const onde = (f) => (['arte.js', 'personagens.js'].includes(f) ? path.join(__dirname, '..', 'src', f) : aqui('src', f));
+const ler = (f) => fs.readFileSync(onde(f), 'utf8');
 const fonte = (f) => fs.readFileSync(aqui('fontes', f)).toString('base64');
 const scripts = ['arte.js', 'personagens.js', 'cenario.js', 'interface.js', 'demo.js']
-  .filter((f) => fs.existsSync(aqui('src', f)))
+  .filter((f) => fs.existsSync(onde(f)))
   .map((f) => '<script>\n' + ler(f) + '</script>').join('\n');
 const html = ler('pagina.html')
   .replace('/*FONTES*/', () =>
