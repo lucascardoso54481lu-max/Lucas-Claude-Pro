@@ -133,11 +133,14 @@ test('5. capim só a partir da fase 4, nas colunas 5–8 das margens, e não seg
   assert.ok(c.vida < c.vidaMax, 'o Açaí acertou a lenda escondida');
 });
 
-test('6. a Cana-Facão revela 3×3; o capim volta 10 s depois que ela sai', () => {
+test('6. a Cana-Facão revela as linhas vizinhas, de 1 casa atrás até 2 à frente; o capim volta 10 s depois que ela sai', () => {
   const e = rio(4);
-  const cana = plantarJa(e, 'canaFacao', 1, 6);
+  const cana = plantarJa(e, 'canaFacao', 1, 5);
   for (let l = 0; l <= 2; l++) for (let c = 5; c <= 7; c++) assert.equal(L.capimEm(e, l, c), false, l + ',' + c);
-  assert.equal(L.capimEm(e, 1, 8), true);
+  assert.equal(L.capimEm(e, 1, 8), true, '3 casas à frente o capim continua');
+  L.remover(e, 1, 5);
+  plantarJa(e, 'canaFacao', 1, 6);
+  assert.equal(L.capimEm(e, 1, 8), false, '2 casas à frente já é roçado');
   assert.equal(L.capimEm(e, 4, 6), true);
   L.remover(e, 1, 6);
   assert.ok(!e.plantas.includes(cana));
@@ -186,10 +189,12 @@ test('9. os espinhos da Taboa acertam lendas em qualquer caminho', () => {
   const b = rio();
   plantarJa(b, 'taboa', 2, 0);
   const z = parada(b, 'caboclo', 5, 5);
+  z.vida = z.vidaMax = 5000;
   let acertos = 0;
   rodar(b, 1.55 + 1.5, (s) => { for (const ev of s.eventos) if (ev.tipo === 'acerto' && ev.projetil === 'taboa') acertos++; });
   assert.ok(acertos >= 2, '2 espinhos por disparo (' + acertos + ')');
-  assert.equal(z.vidaMax - z.vida, acertos * 20);
+  assert.equal(z.vidaMax - z.vida, acertos * L.PLANTS.taboa.dano);
+  assert.equal(L.PLANTS.taboa.dano, 50, 'espinho forte: 50 de dano');
 });
 
 test('10. o Cabeça de Cuia mergulhado não toma tiro, mas toma explosão', () => {

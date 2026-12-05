@@ -91,7 +91,7 @@ test('2. o Bicho-Papão não vem na onda 1, espera 15 s entre um e outro e não 
   assert.equal(p.estado, 'sombra');
   rodar(e, 0.3);
   assert.equal(p.estado, 'andando');
-  assert.equal(p.vidaMax, 120);
+  assert.equal(p.vidaMax, 150);
 });
 
 test('3. a cabeça da frente da Arruda Siamesa solta 2 baforadas por disparo e a de trás, 3', () => {

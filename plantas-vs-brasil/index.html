@@ -189,12 +189,12 @@
   };
   PLANTAS.taboa = {
     nome: 'Taboa', custo: 225, vida: 300, recarga: 7.5, aquatica: true,
-    intervalo: 1.5, dano: 20, espinhos: 2, atira: true, guiado: true,
+    intervalo: 1.5, dano: 50, espinhos: 2, atira: true, guiado: true,
     descricao: 'Aquela espiga marrom de beira de lagoa que parece salsicha no palito. Solta 2 espinhos teleguiados que vão atrás da lenda mais perto, em qualquer caminho.'
   };
   PLANTAS.canaFacao = {
-    nome: 'Cana-Facão', custo: 75, vida: 300, recarga: 7.5, soTerra: true, roca: 1,
-    descricao: 'A folha da cana corta que nem facão (quem já cortou cana sabe). Enquanto está viva, roça o capim alto em volta dela e deixa tudo à vista. Não ataca ninguém.'
+    nome: 'Cana-Facão', custo: 75, vida: 300, recarga: 7.5, soTerra: true, roca: 2,
+    descricao: 'A folha da cana corta que nem facão (quem já cortou cana sabe). Enquanto está viva, roça o capim alto em volta dela e até 2 casas à frente, e deixa tudo à vista. Não ataca ninguém.'
   };
   PLANTAS.leque = {
     nome: 'Leque de Buriti', custo: 100, vida: 9999, semVida: true, recarga: 30, soTerra: true, usoUnico: true,
@@ -270,7 +270,7 @@
       descricao: 'Diz a lenda que foi um homem tão ruim que nem a terra quis ficar com ele: secou e virou um tronco retorcido. De noite ele sai dos tocos secos.' },
     mula: { nome: 'Mula sem Cabeça', vida: 700, vel: VEL_NORMAL * 0.8, capitulo: 2,
       descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. A primeira planta leva um coice.' },
-    bichoPapao: { nome: 'Bicho-Papão', vida: 120, vel: VEL_NORMAL * 0.8, mordida: 60, capitulo: 2, imuneTiro: true,
+    bichoPapao: { nome: 'Bicho-Papão', vida: 150, vel: VEL_NORMAL * 0.8, mordida: 60, capitulo: 2, imuneTiro: true,
       descricao: 'Mora debaixo da cama. Aqui ele sai pertinho da casa e anda para a direita, pegando as plantas por trás. Tiro comum não alcança: só a cabeça de trás da Arruda Siamesa, explosão e Jambu. Antes de sair, a sombra dele aparece no caminho.' },
     pisadeira: { nome: 'Pisadeira', vida: 300, vel: VEL_NORMAL, capitulo: 2,
       descricao: 'Velha magra de unhas compridas que pisa no peito de quem dorme de barriga cheia. Pula nas plantas e elas pegam no sono. Não morde ninguém.' },
@@ -1154,10 +1154,14 @@
   function capimNaturalEm(estado, l, c) {
     return !!estado.capim && !ehRio(estado, l) && c >= CAPIM_COL && c < COLUNAS && l >= 0 && l < estado.linhas.length;
   }
+  // área roçada pela Cana-Facão: a linha dela e as vizinhas, da casa de trás até 'roca' casas à frente
+  function naRocada(p, l, c) {
+    return Math.abs(p.linha - l) <= 1 && c - p.col >= -1 && c - p.col <= (PLANTAS[p.tipo].roca || 1);
+  }
   function rocadaPorCana(estado, l, c) {
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.tipo === 'canaFacao' && Math.abs(p.linha - l) <= 1 && Math.abs(p.col - c) <= 1) return true;
+      if (p.tipo === 'canaFacao' && naRocada(p, l, c)) return true;
     }
     return false;
   }
@@ -1376,8 +1380,8 @@
     estado.plantas.splice(idx, 1);
     // a Cana-Facão saiu: o capim em volta volta a crescer 10 s depois
     if (p.tipo === 'canaFacao') {
-      var area = area3x3(p.linha, p.col, estado.linhas.length);
-      for (var a = 0; a < area.length; a++) estado.capimVolta[area[a].linha * COLUNAS + area[a].col] = estado.tempo + CAPIM_VOLTA;
+      for (var al = 0; al < estado.linhas.length; al++) for (var ac = 0; ac < COLUNAS; ac++)
+        if (naRocada(p, al, ac)) estado.capimVolta[al * COLUNAS + ac] = estado.tempo + CAPIM_VOLTA;
     }
     // a vitória-régia afundou: a planta de cima vai junto
     if (p.tipo === 'vitoria') {
@@ -12081,7 +12085,7 @@
     botaoRedondo(W - 60, H - 60, 30, function () { iconeSom(ui.progresso.mudo); }, alternarMudo);
     texto(ui.progresso.mudo ? 'Som desligado' : 'Som ligado', W - 110, H - 60, 18, '#fff', { fonte: FONTE, peso: '900', alinhar: 'right', contorno: 'rgba(0,0,0,0.5)', lw: 4 });
     if (ui.progresso.recordeArraial > 0) texto('Recorde do Arraial: onda ' + ui.progresso.recordeArraial, W / 2, 492, 20, '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
-    texto('versão 2.9', 14, H - 14, 14, 'rgba(255,255,255,0.85)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
+    texto('versão 3.0', 14, H - 14, 14, 'rgba(255,255,255,0.85)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
   }
 
   /* ---- escolha de capítulo ---- */
