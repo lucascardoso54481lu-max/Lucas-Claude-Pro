@@ -52,7 +52,7 @@
       descricao: 'Fica enterradinho brotando por 15 s. Depois de armado, quem pisar nele leva um susto daqueles. Inhame é força!'
     },
     abobora: {
-      nome: 'Abóbora Moranga', custo: 50, vida: 4000, recarga: 30,
+      nome: 'Abóbora Moranga', custo: 50, vida: 6000, recarga: 30,
       descricao: 'Não ataca ninguém: só fica parada segurando a lenda. Gorda, teimosa e resistente, que nem a vó no sofá.'
     },
     caju: {
@@ -88,7 +88,7 @@
     descricao: 'Flor que só abre de noite e perfuma a rua inteira. Faz solzinho pequeno (25); depois de 1 minuto desabrocha e faz solzinho de 50.'
   };
   PLANTAS.cabaca = {
-    nome: 'Cabaça-Lamparina', custo: 50, vida: 4000, recarga: 30, noite: true,
+    nome: 'Cabaça-Lamparina', custo: 50, vida: 6000, recarga: 30, noite: true,
     descricao: 'Cabaça furadinha com uma vela acesa dentro, igual lamparina de vó. Não ataca ninguém: só segura a lenda e ainda ilumina o quintal.'
   };
   // a Arruda antiga saiu do jogo: no lugar dela entrou a Arruda Siamesa (duas cabeças num pé só)
@@ -104,7 +104,7 @@
   };
   PLANTAS.guarana = {
     nome: 'Guaraná Hipnótico', custo: 75, vida: 100, recarga: 30, noite: true,
-    descricao: 'O fruto parece um olho, como na lenda do guaraná. Quem morder fica ligadão: vira para o outro lado e briga com as outras lendas. Não funciona em chefão.'
+    descricao: 'O fruto parece um olho, como na lenda do guaraná. Quem morder fica ligadão: vira para o outro lado e briga com as outras lendas. Não funciona em chefão. De dia ele dorme, mas funciona igual: a lenda morde e fica ligadona do mesmo jeito.'
   };
   PLANTAS.dormideira = {
     nome: 'Dormideira', custo: 25, vida: 200, recarga: 7.5, noite: true,
@@ -117,7 +117,7 @@
     descricao: 'Uso único: dá aquele tremor de jambu na boca de todo mundo. Todas as lendas da tela ficam paralisadas por 4 s e lentas por mais 6.'
   };
   PLANTAS.pequi = {
-    nome: 'Pequi Espinhento', custo: 100, vida: 2500, recarga: 30, noite: true,
+    nome: 'Pequi Espinhento', custo: 100, vida: 3750, recarga: 30, noite: true,
     espinho: 20,
     descricao: 'Muralha cheia de espinho, igual o caroço do pequi. Quem morde leva 20 de dano por mordida. Goiano sabe: pequi não se morde!'
   };
@@ -157,15 +157,15 @@
   };
   PLANTAS.castanheira = {
     nome: 'Castanheira Catapulta', custo: 125, vida: 300, recarga: 7.5, atira: true, arco: true,
-    intervalo: 2, dano: 40, voandoX: 2.5,
-    descricao: 'O ouriço da castanha-do-pará é tão duro que só a cutia abre. Ela lança um ouriço em arco que passa por cima de muralha, escudo e chapéu. Mira primeiro em quem está voando, e nessas o ouriço dá dano 2,5 vezes maior.'
+    intervalo: 2, dano: 60, voandoX: 2,
+    descricao: 'O ouriço da castanha-do-pará é tão duro que só a cutia abre. Ela lança um ouriço em arco que passa por cima de muralha, escudo e chapéu. Mira primeiro em quem está voando, e nessas o ouriço dá dano em dobro.'
   };
   PLANTAS.seringueira = {
     nome: 'Seringueira', custo: 75, vida: 300, recarga: 20, gruda: LATEX_GRUDA, usos: LATEX_USOS,
     descricao: 'A árvore da borracha: o seringueiro corta a casca e sai látex. Ela pinga uma poça grudenta na casa da frente que prende cada lenda por 3 s, até grudar 3.'
   };
   PLANTAS.jatoba = {
-    nome: 'Jatobá Blindado', custo: 125, vida: 8000, recarga: 30,
+    nome: 'Jatobá Blindado', custo: 125, vida: 10000, recarga: 30,
     descricao: 'A vagem do jatobá é tão dura que precisa de martelo. Muralha alta: segura a lenda e ninguém pula nem se teletransporta por cima dela.'
   };
   PLANTAS.pauBrasil = {
@@ -215,7 +215,7 @@
       descricao: 'Diz a lenda que foi um homem tão ruim que nem a terra quis ficar com ele: secou e virou um tronco retorcido. De noite ele sai dos tocos secos.' },
     mula: { nome: 'Mula sem Cabeça', vida: 700, vel: VEL_NORMAL * 0.8, capitulo: 2,
       descricao: 'Segundo a lenda, é uma moça amaldiçoada que vira mula nas noites de quinta para sexta. Não tem cabeça, mas solta fogo pelo pescoço. A primeira planta leva um coice.' },
-    bichoPapao: { nome: 'Bicho-Papão', vida: 180, vel: VEL_NORMAL * 0.8, mordida: 60, capitulo: 2, imuneTiro: true,
+    bichoPapao: { nome: 'Bicho-Papão', vida: 120, vel: VEL_NORMAL * 0.8, mordida: 60, capitulo: 2, imuneTiro: true,
       descricao: 'Mora debaixo da cama. Aqui ele sai pertinho da casa e anda para a direita, pegando as plantas por trás. Tiro comum não alcança: só a cabeça de trás da Arruda Siamesa, explosão e Jambu. Antes de sair, a sombra dele aparece no caminho.' },
     pisadeira: { nome: 'Pisadeira', vida: 300, vel: VEL_NORMAL, capitulo: 2,
       descricao: 'Velha magra de unhas compridas que pisa no peito de quem dorme de barriga cheia. Pula nas plantas e elas pegam no sono. Não morde ninguém.' },
@@ -1483,7 +1483,8 @@
   function desativada(p) { return !!(p.noiteDorme || p.boiando); }
   function podeAtacar(e, p) {
     var def = PLANTAS[p.tipo];
-    if (desativada(p)) return false; // a lenda passa como se a casa estivesse vazia
+    // a lenda passa como se a casa estivesse vazia; menos o Guaraná dormindo de dia, que ela morde igual
+    if (desativada(p)) return p.tipo === 'guarana' && !p.boiando;
     if (def.usoUnico) return false; // jaca, pimenta e jambu não seguram ninguém
     if (p.tipo === 'gameleira' || p.tipo === 'samauma') return false; // abraçando o toco / quebrando o asfalto
     if (p.tipo === 'mandacaru') return e.tipo === 'quibungo' || e.tipo === 'mapinguari';

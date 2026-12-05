@@ -102,7 +102,7 @@ test('5. a cura do Boldo nunca passa da vida máxima', () => {
   const a = plantarJa(e, 'acai', 2, 3);
   const ab = plantarJa(e, 'abobora', 2, 5);
   const bo = plantarJa(e, 'boldo', 2, 4);
-  a.vida = 290; ab.vida = 3990;
+  a.vida = 290; ab.vida = ab.vidaMax - 10;
   for (let i = 0; i < 5; i++) L.curarBoldo(e, bo);
   assert.equal(a.vida, a.vidaMax); assert.equal(ab.vida, ab.vidaMax);
 });
@@ -300,7 +300,7 @@ test('17. o Quibungo só engole depois de 2 s virando, não engole a Abóbora e 
   const ab = plantarJa(e2, 'abobora', 2, 3);
   L.criarInimigo(e2, 'quibungo', 2, 4.0);
   rodar(e2, 5);
-  assert.ok(e2.plantas.includes(ab)); assert.ok(ab.vida <= 4000 - 800);
+  assert.ok(e2.plantas.includes(ab)); assert.ok(ab.vida <= ab.vidaMax - 800);
   const e3 = semOndas(8);
   const m = plantarJa(e3, 'mandacaru', 2, 3);
   L.criarInimigo(e3, 'quibungo', 2, 4.0);

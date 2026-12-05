@@ -204,13 +204,13 @@ test('11. a Cabra-Cabriola queima 2 plantas ao mesmo tempo', () => {
   const longe = plantarJa(e, 'cabaca', 2, 0);
   L.criarInimigo(e, 'cabraCabriola', 2, 3.95);
   rodar(e, 1);
-  assert.ok(frente.vida < 4000 - 80 && frente.vida > 4000 - 120, 'frente: ' + frente.vida);
-  assert.ok(tras.vida < 4000 - 80 && tras.vida > 4000 - 120, 'trás: ' + tras.vida);
-  assert.equal(longe.vida, 4000, 'só duas');
+  assert.ok(frente.vida < 6000 - 80 && frente.vida > 6000 - 120, 'frente: ' + frente.vida);
+  assert.ok(tras.vida < 6000 - 80 && tras.vida > 6000 - 120, 'trás: ' + tras.vida);
+  assert.equal(longe.vida, 6000, 'só duas');
 });
 
 test('12. o Labatut elimina na hora, menos a Cabaça e o Pequi (1000 de dano)', () => {
-  for (const [tipo, sobra] of [['jabuticaba', null], ['cabaca', 3000], ['pequi', 1500]]) {
+  for (const [tipo, sobra] of [['jabuticaba', null], ['cabaca', 5000], ['pequi', 2750]]) {
     const e = noite();
     const p = plantarJa(e, tipo, 2, 3);
     const lab = L.criarInimigo(e, 'labatut', 2, 3.95);

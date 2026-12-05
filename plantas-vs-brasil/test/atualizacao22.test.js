@@ -91,7 +91,7 @@ test('2. o Bicho-Papão não vem na onda 1, espera 15 s entre um e outro e não 
   assert.equal(p.estado, 'sombra');
   rodar(e, 0.3);
   assert.equal(p.estado, 'andando');
-  assert.equal(p.vidaMax, 180);
+  assert.equal(p.vidaMax, 120);
 });
 
 test('3. a cabeça da frente da Arruda Siamesa solta 2 baforadas por disparo e a de trás, 3', () => {
@@ -179,7 +179,7 @@ test('5. no Capítulo 2 as plantas do dia dormem; a Jaca-Bomba explode normalmen
   c.vida = c.vidaMax = 1e6;
   rodar(e2, 12);
   assert.ok(c.x < 4, 'passou: ' + c.x);
-  assert.equal(L.plantaEm(e2, 2, 4).vida, 4000, 'nem mordeu');
+  assert.equal(L.plantaEm(e2, 2, 4).vida, 6000, 'nem mordeu');
   // o Inhame não explode
   const e3 = vazia();
   const inh = plantarJa(e3, 'inhame', 2, 4);
@@ -218,17 +218,17 @@ test('6. no Capítulo 1 as plantas noturnas funcionam normalmente', () => {
 
 test('7. a Cabaça-Lamparina segura as lendas e troca de estágio em 2/3 e 1/3 da vida', () => {
   const d = L.PLANTS.cabaca;
-  assert.deepEqual([d.custo, d.vida, d.recarga, !!d.noite], [50, 4000, 30, true]);
+  assert.deepEqual([d.custo, d.vida, d.recarga, !!d.noite], [50, 6000, 30, true]);
   const e = vazia();
   const cab = plantarJa(e, 'cabaca', 2, 3);
   const c = L.criarInimigo(e, 'corpoSeco', 2, 4.3);
   c.vida = c.vidaMax = 1e7;
   rodar(e, 6);
   assert.ok(c.x > 3.5 && c.estado === 'comendo', 'segura');
-  cab.vida = 4000 * 2 / 3 - 1;
+  cab.vida = 6000 * 2 / 3 - 1;
   rodar(e, 0.1);
   assert.equal(cab.estagio, 1);
-  cab.vida = 4000 / 3 - 1;
+  cab.vida = 6000 / 3 - 1;
   rodar(e, 0.1);
   assert.equal(cab.estagio, 2);
 });

@@ -176,8 +176,8 @@ test('6. a Castanheira acerta a Matinta voando, e tiro reto não acerta', () => 
   plantarJa(e, 'castanheira', 1, 0);
   rodar(e, 3.5);
   assert.ok(m.vida < m.vidaMax, 'o ouriço acertou');
-  // voando, o ouriço dá dano 2,5 vezes maior (40 x 2,5)
-  assert.equal(m.vidaMax - m.vida, 100 * Math.round((m.vidaMax - m.vida) / 100), 'dano 100 por ouriço na lenda voando');
+  // voando, o ouriço dá dano em dobro (60 x 2)
+  assert.equal(m.vidaMax - m.vida, 120 * Math.round((m.vidaMax - m.vida) / 120), 'dano 120 por ouriço na lenda voando');
   // e passa por cima do escudo/chapéu: acerta o corpo direto
   const e2 = mata();
   plantarJa(e2, 'castanheira', 3, 0);
@@ -401,4 +401,14 @@ test('Castanheira: mira primeiro na lenda voando e derruba a Matinta sozinha', (
   const m2 = L.criarInimigo(e2, 'matinta', 2, 9);
   rodar(e2, 60, (est) => { if (m2.x < 1) assert.fail('a Matinta chegou na Castanheira'); });
   assert.ok(m2.vida <= 0 || !e2.inimigos.includes(m2), 'a Matinta caiu');
+});
+
+test('Guaraná de dia: dorme, mas a lenda morde e fica ligadona igual', () => {
+  const e = mata();
+  const g = plantarJa(e, 'guarana', 2, 3);
+  assert.ok(L.plantaDorme(e, 'guarana'), 'de dia o Guaraná dorme');
+  const c = L.criarInimigo(e, 'curupira', 2, 5);
+  rodar(e, 20, () => {}, 1 / 60);
+  assert.ok(!e.plantas.includes(g), 'foi mordido');
+  assert.ok(c.hipnotizado, 'a lenda ficou ligadona');
 });
