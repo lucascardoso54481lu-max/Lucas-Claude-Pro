@@ -176,7 +176,8 @@ test('6. a Castanheira acerta a Matinta voando, e tiro reto não acerta', () => 
   plantarJa(e, 'castanheira', 1, 0);
   rodar(e, 3.5);
   assert.ok(m.vida < m.vidaMax, 'o ouriço acertou');
-  assert.equal(m.vidaMax - m.vida, 40 * Math.round((m.vidaMax - m.vida) / 40), 'dano 40 por ouriço');
+  // voando, o ouriço dá dano 2,5 vezes maior (40 x 2,5)
+  assert.equal(m.vidaMax - m.vida, 100 * Math.round((m.vidaMax - m.vida) / 100), 'dano 100 por ouriço na lenda voando');
   // e passa por cima do escudo/chapéu: acerta o corpo direto
   const e2 = mata();
   plantarJa(e2, 'castanheira', 3, 0);
@@ -385,3 +386,19 @@ test('17. as falas antigas do SamuLouco continuam idênticas', () => {
   assert.equal(FALAS.floresta[8][0].texto, 'Esse é o Mapinguari Gigante, o guarda-costas do Coronel! Ele tem uma boca na barriga e nenhuma educação!');
 });
 const FALAS_24 = '71fde38f6e619ccf106213ec96379829524c3e6aea7971659fbcc5586006fca1';
+
+test('Castanheira: mira primeiro na lenda voando e derruba a Matinta sozinha', () => {
+  const e = mata();
+  plantarJa(e, 'castanheira', 2, 0);
+  const chao = parada(e, 'peDeGarrafa', 2, 3);
+  const m = L.criarInimigo(e, 'matinta', 2, 8.5);
+  rodar(e, 3);
+  assert.equal(chao.vida, chao.vidaMax, 'a lenda do chão espera: a voando vem primeiro');
+  assert.ok(m.vida < m.vidaMax);
+  // fase difícil (vida x 2,4): mesmo assim a Matinta não chega na Castanheira
+  const e2 = mata(1, { vidaMult: 2.4 });
+  plantarJa(e2, 'castanheira', 2, 0);
+  const m2 = L.criarInimigo(e2, 'matinta', 2, 9);
+  rodar(e2, 60, (est) => { if (m2.x < 1) assert.fail('a Matinta chegou na Castanheira'); });
+  assert.ok(m2.vida <= 0 || !e2.inimigos.includes(m2), 'a Matinta caiu');
+});

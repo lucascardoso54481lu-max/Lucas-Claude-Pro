@@ -156,9 +156,9 @@
     descricao: 'Broto da samaúma, a rainha da floresta, que passa dos 60 metros e tem raízes que parecem paredes. Só nasce no asfalto: em 4 s as raízes racham tudo e a casa volta a ser de terra.'
   };
   PLANTAS.castanheira = {
-    nome: 'Castanheira Catapulta', custo: 150, vida: 300, recarga: 7.5, atira: true, arco: true,
-    intervalo: 2.5, dano: 40,
-    descricao: 'O ouriço da castanha-do-pará é tão duro que só a cutia abre. Ela lança um ouriço em arco que passa por cima de muralha, escudo e chapéu e acerta até lenda voando.'
+    nome: 'Castanheira Catapulta', custo: 125, vida: 300, recarga: 7.5, atira: true, arco: true,
+    intervalo: 2, dano: 40, voandoX: 2.5,
+    descricao: 'O ouriço da castanha-do-pará é tão duro que só a cutia abre. Ela lança um ouriço em arco que passa por cima de muralha, escudo e chapéu. Mira primeiro em quem está voando, e nessas o ouriço dá dano 2,5 vezes maior.'
   };
   PLANTAS.seringueira = {
     nome: 'Seringueira', custo: 75, vida: 300, recarga: 20, gruda: LATEX_GRUDA, usos: LATEX_USOS,
@@ -582,7 +582,7 @@
     2: { total: 14, gap: [10, 5.5], vida: 1 },
     3: { total: 16, gap: [10, 5], vida: 1 },
     4: { total: 18, gap: [7, 3], vida: 2.6 },
-    5: { total: 20, gap: [9, 4], vida: 1.75 },
+    5: { total: 20, gap: [9, 4], vida: 2.2 },
     6: { total: 22, gap: [8, 3.5], vida: 2.4 },
     7: { total: 24, gap: [8, 3.5], vida: 2.1 },
     8: { total: 26, gap: [8, 3.5], vida: 2.4 },
@@ -2016,11 +2016,12 @@
     return e.linha === l || ((e.duas || e.tres) && e.linha + 1 === l) || (e.tres && e.linha + 2 === l);
   }
   function alvoDoArco(estado, l, xMin) {
+    // quem está voando vem primeiro (só a Castanheira e poucas outras alcançam), depois o mais perto
     var melhor = null;
     for (var i = 0; i < estado.inimigos.length; i++) {
       var e = estado.inimigos[i];
       if (!alvoArco(e) || !cobreLinha(e, l) || e.x < xMin || e.x >= COLUNAS + 0.1) continue;
-      if (!melhor || e.x < melhor.x) melhor = e;
+      if (!melhor || (!!e.voando !== !!melhor.voando ? e.voando : e.x < melhor.x)) melhor = e;
     }
     return melhor;
   }
@@ -2052,7 +2053,7 @@
       }
     }
     if (a) {
-      ferir(estado, a, pr.dano, false, false, true);
+      ferir(estado, a, pr.dano * (a.voando ? (PLANTAS[pr.tipo].voandoX || 1) : 1), false, false, true);
       evento(estado, 'acerto', { inimigo: a, linha: pr.linha, x: pr.x1, projetil: pr.tipo });
     } else evento(estado, 'ouricoCaiu', { linha: pr.linha, x: pr.x1 });
     return true;
