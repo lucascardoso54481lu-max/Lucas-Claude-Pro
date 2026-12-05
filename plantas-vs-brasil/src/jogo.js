@@ -10,6 +10,13 @@
   /* ---------------- tela e escala ---------------- */
   var W = 1200, H = 700;
   var GX = 150, GY = 112, CW = 110, CH = 115; // gramado
+  // número de caminhos do capítulo: 5 (Capítulos 1 e 2) ou 6 (Beira do Rio); ESC_G encolhe os bonecos para caber
+  var NLIN = 5, ESC_G = 1;
+  function usarGrade(estado) {
+    var n = estado && estado.linhas ? estado.linhas.length : 5;
+    if (n === NLIN) return;
+    NLIN = n; CH = n === 6 ? 96 : 115; ESC_G = CH / 115;
+  }
   var TAU = Math.PI * 2;
   var CONT = '#2a1a10';
   var FONTE_TIT = '"Lilita One", "Arial Black", Impact, sans-serif';
@@ -2389,7 +2396,8 @@
     acai: drawAcai, ipe: drawIpe, inhame: drawInhame, jaca: drawJaca, boldo: drawBoldo,
     abobora: drawAbobora, caju: drawCaju, maracuja: drawMaracuja, mandacaru: drawMandacaru, pimenta: drawPimenta,
     jabuticaba: drawJabuticaba, damaDaNoite: drawDamaDaNoite, cabaca: drawCabaca, arrudaSiamesa: drawArrudaSiamesa, gameleira: drawGameleira,
-    guarana: drawGuarana, dormideira: drawDormideira, jambu: drawJambu, pequi: drawPequi
+    guarana: drawGuarana, dormideira: drawDormideira, jambu: drawJambu, pequi: drawPequi,
+    vitoria: drawVitoria, aguape: drawAguape, taboa: drawTaboa, canaFacao: drawCanaFacao, leque: drawLeque, mandioca: drawMandioca
   };
   var DESENHO_LENDA = {
     curupira: drawCurupira, saci: drawSaci, portaBandeira: drawPortaBandeira, bebado: drawBebado, chibamba: drawChibamba,
@@ -2397,16 +2405,20 @@
     quibungo: drawQuibungo, saciRedemoinho: drawSaciRedemoinho,
     // próximos capítulos
     mula: drawMula, boitata: drawBoitata, iara: drawIara, lobisomem: drawLobisomem, mapinguari: drawMapinguari, cuca: drawCuca,
-    corpoSeco: drawCorpoSeco, bichoPapao: drawBichoPapao, pisadeira: drawPisadeira, cabraCabriola: drawCabraCabriola, labatut: drawLabatut
+    corpoSeco: drawCorpoSeco, bichoPapao: drawBichoPapao, pisadeira: drawPisadeira, cabraCabriola: drawCabraCabriola, labatut: drawLabatut,
+    caboclo: drawCaboclo, cabecaCuia: drawCabecaCuia, boto: drawBoto, minhocao: drawMinhocao, barbaRuiva: drawBarbaRuiva,
+    cobraNorato: drawCobraNorato, ipupiara: drawIpupiara, boiuna: drawBoiuna
   };
   // escala para caber num cartão de semente / ficha
   var ESCALA_ICONE = { acai: 0.5, ipe: 0.47, inhame: 0.62, jaca: 0.6, boldo: 0.72, abobora: 0.58, caju: 0.56, maracuja: 0.52, mandacaru: 0.8, pimenta: 0.7,
-    jabuticaba: 0.75, damaDaNoite: 0.55, cabaca: 0.6, arrudaSiamesa: 0.52, gameleira: 0.52, guarana: 0.55, dormideira: 0.6, jambu: 0.62, pequi: 0.56 };
+    jabuticaba: 0.75, damaDaNoite: 0.55, cabaca: 0.6, arrudaSiamesa: 0.52, gameleira: 0.52, guarana: 0.55, dormideira: 0.6, jambu: 0.62, pequi: 0.56,
+    vitoria: 0.62, aguape: 0.7, taboa: 0.5, canaFacao: 0.55, leque: 0.6, mandioca: 0.62 };
   var ESCALA_LENDA = {
     curupira: 1, saci: 1, portaBandeira: 0.85, bebado: 0.95, chibamba: 0.85, papangu: 0.85, romaozinho: 1, homemDoSaco: 0.95,
     et: 1, boiBumba: 0.7, quibungo: 0.52, saciRedemoinho: 0.42,
     mula: 0.8, boitata: 0.62, iara: 0.95, lobisomem: 0.9, mapinguari: 0.5, cuca: 0.47,
-    corpoSeco: 1, bichoPapao: 0.95, pisadeira: 0.85, cabraCabriola: 0.8, labatut: 0.45
+    corpoSeco: 1, bichoPapao: 0.95, pisadeira: 0.85, cabraCabriola: 0.8, labatut: 0.45,
+    caboclo: 1, cabecaCuia: 0.9, boto: 0.95, minhocao: 0.8, barbaRuiva: 0.95, cobraNorato: 0.72, ipupiara: 0.7, boiuna: 0.3
   };
 
   function desenharPlantaIcone(tipo, t, st) {
@@ -2459,7 +2471,11 @@
       cabraCabriola: [-95, -98, 138, 105], labatut: [-128, -260, 220, 272],
       P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_cabaca: [-46, -104, 92, 110], P_arrudaSiamesa: [-62, -112, 124, 118],
       P_gameleira: [-48, -106, 88, 114], P_guarana: [-31, -98, 62, 104], P_dormideira: [-34, -87, 64, 93],
-      P_jambu: [-36, -86, 71, 92], P_pequi: [-40, -99, 80, 108]
+      P_jambu: [-36, -86, 71, 92], P_pequi: [-40, -99, 80, 108],
+      P_vitoria: [-52, -24, 104, 26], P_aguape: [-40, -80, 80, 98], P_taboa: [-36, -178, 80, 182], P_canaFacao: [-34, -116, 100, 120],
+      P_leque: [-62, -108, 124, 112], P_mandioca: [-42, -112, 84, 116],
+      caboclo: [-40, -120, 78, 124], cabecaCuia: [-44, -148, 88, 152], boto: [-64, -140, 112, 146], minhocao: [-56, -78, 140, 84],
+      barbaRuiva: [-42, -128, 82, 132], cobraNorato: [-70, -70, 166, 80], ipupiara: [-62, -150, 116, 154]
     };
     var FOLGA = 16;
     var mapa = {}, n = 0, bytes = 0, quadro = 0, livres = [];
@@ -2526,6 +2542,8 @@
     if (st.dir > 0) f += 'D'; if (st.paralisado > 0) f += 'P';
     if (st.folhasMax) f += 'f' + (st.folhas <= 0 ? 3 : (st.folhas > st.folhasMax * 2 / 3 ? 0 : (st.folhas > st.folhasMax / 3 ? 1 : 2)));
     if (st.saco) f += 's' + st.saco;
+    if (st.mergulhado) f += 'M'; if (st.homem) f += 'H'; if (st.cavando) f += 'V';
+    if (st.chapeu > 0) f += 'c'; if (st.etapa != null) f += 'e' + st.etapa + 'r' + (st.fase || 1);
     if (st.atacando > 0) f += 'a';
     if (inim.tipo === 'quibungo' && st.golpeT != null && inim.estado === 'comendo') f += 'g' + Math.floor(Math.max(0, 1 - st.golpeT / 2) * 4);
     if (inim.tipo === 'labatut' && st.golpeT != null && inim.estado === 'comendo') f += 'g' + Math.floor(Math.max(0, 1 - st.golpeT / 3) * 6);
@@ -2763,10 +2781,12 @@
     sombra(0, 0, 50, 10);
     caixa(-44, -30, 88, 30, 6, '#6b3f1f', CONT, 3);
     caixa(-30, -46, 60, 18, 4, '#8a5a2b', CONT, 3);
-    var metal = prata
+    var metal = prata === 'bronze'
+      ? gradL(-50, 0, 50, 0, ['#7a4416', '#e0a060', '#c07a38', '#f6c48c', '#8a5020'])
+      : prata
       ? gradL(-50, 0, 50, 0, ['#7d8791', '#e9edf1', '#b6bec6', '#ffffff', '#8d96a0'])
       : gradL(-50, 0, 50, 0, ['#b8860b', '#ffe066', '#ffd23f', '#fff3b0', '#c9971a']);
-    var alca = prata ? '#cfd6dc' : '#ffd23f';
+    var bronze = prata === 'bronze', alca = bronze ? '#d89858' : prata ? '#cfd6dc' : '#ffd23f';
     caixa(-8, -80, 16, 36, 3, metal, CONT, 3);
     ctx.beginPath();
     ctx.moveTo(-50, -170); ctx.lineTo(50, -170); ctx.quadraticCurveTo(48, -92, 0, -82); ctx.quadraticCurveTo(-48, -92, -50, -170);
@@ -2775,7 +2795,7 @@
     ctx.strokeStyle = alca; ctx.lineWidth = 5; ctx.stroke();
     ctx.beginPath(); ctx.arc(50, -140, 20, -Math.PI * 0.5, Math.PI * 0.5); ctx.strokeStyle = CONT; ctx.lineWidth = 9; ctx.stroke();
     ctx.strokeStyle = alca; ctx.lineWidth = 5; ctx.stroke();
-    elip(0, -170, 50, 9, 0, prata ? '#aab3bc' : '#e0b400', CONT, 3);
+    elip(0, -170, 50, 9, 0, bronze ? '#b0703a' : prata ? '#aab3bc' : '#e0b400', CONT, 3);
     caixa(-38, -134, 76, 16, 3, '#1e9b4b', CONT, 2);
     linha(-36, -126, 36, -126, '#ffd23f', 4);
     brilho(-26, -150, 6, 14, 0.2, 0.45);
@@ -2787,10 +2807,10 @@
     }
     ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
     ctx.restore();
-    texto(prata ? 'PRATA DA CASA' : 'DEFENSOR DO BRASIL', 0, -15, 11, '#ffe14d', { fonte: FONTE, peso: '900' });
+    texto(bronze ? 'BRONZE DO RIO' : prata ? 'PRATA DA CASA' : 'DEFENSOR DO BRASIL', 0, -15, 11, '#ffe14d', { fonte: FONTE, peso: '900' });
   }
 
-  function desenharPlaca(t) {
+  function desenharPlaca(t, cobra) {
     sombra(0, 0, 40, 8);
     var bal = RM ? 0 : Math.sin(t * 1.5) * 0.03;
     caixa(-7, -120, 14, 120, 3, gradL(-7, 0, 7, 0, ['#8a5a2b', '#6b4423']), CONT, 3);
@@ -2799,8 +2819,9 @@
     caixa(-82, 0, 164, 84, 8, gradL(0, 0, 0, 84, ['#e2b97a', '#c4945a']), CONT, 3);
     for (var v = 0; v < 4; v++) linha(-78, 14 + v * 20, 78, 14 + v * 20, 'rgba(90,50,20,0.2)', 2);
     texto('CUIDADO', 0, 22, 24, '#b5121b', { contorno: '#fff4d6', lw: 4 });
-    texto('COM O SACI!', 0, 50, 20, '#b5121b', { contorno: '#fff4d6', lw: 4 });
-    ctx.save(); ctx.translate(62, 80); ctx.scale(0.36, 0.36); desenharLendaIcone('saci', t, { estado: 'parado' }); ctx.restore();
+    texto(cobra ? 'COM A COBRA!' : 'COM O SACI!', 0, 50, 20, '#b5121b', { contorno: '#fff4d6', lw: 4 });
+    if (cobra) { ctx.save(); ctx.translate(40, 98); ctx.scale(0.22, 0.22); desenharLendaIcone('cobraNorato', t, { estado: 'parado' }); ctx.restore(); }
+    else { ctx.save(); ctx.translate(62, 80); ctx.scale(0.36, 0.36); desenharLendaIcone('saci', t, { estado: 'parado' }); ctx.restore(); }
     ctx.restore();
   }
 
@@ -2847,7 +2868,8 @@
     if (L.PLANTAS[tipo]) { ctx.save(); ctx.scale(escalaPlanta || 1, escalaPlanta || 1); desenharPlantaIcone(tipo, t); ctx.restore(); }
     else if (tipo === 'trofeu') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, false); ctx.restore(); }
     else if (tipo === 'prata') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, true); ctx.restore(); }
-    else if (tipo === 'placa') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 30); desenharPlaca(t); ctx.restore(); }
+    else if (tipo === 'bronze') { ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(0, 40); desenharTrofeu(t, 'bronze'); ctx.restore(); }
+    else if (tipo === 'placa' || tipo === 'placaRio') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 30); desenharPlaca(t, tipo === 'placaRio'); ctx.restore(); }
     else if (tipo === 'espaco') { ctx.save(); ctx.scale(0.7, 0.7); ctx.translate(0, 20); desenharCartaoEspaco(t); ctx.restore(); }
   }
 
@@ -3002,7 +3024,7 @@
 
   /* fundo da fase (desenhado uma vez numa tela fora da vista) */
   function tipoCenario(estado) {
-    return estado.modo === 'arraial' ? 'arraial' : (estado.cenario === 'noite' ? 'noite' : 'dia');
+    return estado.modo === 'arraial' ? 'arraial' : (estado.cenario === 'noite' ? 'noite' : (estado.cenario === 'rio' ? 'rio' : 'dia'));
   }
   function ceuTarde(h) {
     ctx.fillStyle = gradL(0, 0, 0, h, ['#ff9a5a', '#ffc46b', '#ffe3a3']);
@@ -3068,11 +3090,12 @@
   // fundos já montados (por cenário, linhas de grama e resolução): abrir de novo é instantâneo
   var fundosProntos = {};
   function montarFundo(estado) {
-    var chaveF = tipoCenario(estado) + '|' + estado.linhas.join('') + '|' + escalaReal();
+    var chaveF = tipoCenario(estado) + '|' + estado.linhas.join('') + '|' + (estado.agua ? 'a' : '') + '|' + escalaReal();
     if (fundosProntos[chaveF]) return fundosProntos[chaveF];
     return (fundosProntos[chaveF] = montarFundoNovo(estado));
   }
   function montarFundoNovo(estado) {
+    usarGrade(estado);
     var c = marcar(document.createElement('canvas'));
     // na resolução real da tela (até 2×), para o fundo não ficar borrado
     var kf = Math.max(1, Math.min(2, Math.round(dpr * escala * 4) / 4));
@@ -3082,6 +3105,7 @@
     ctx = c.getContext('2d');
     ctx.scale(kf, kf);
     var cen = tipoCenario(estado);
+    if (cen === 'rio') { fundoBeiraRio(estado); ctx = real; return c; }
     var noite = false, tarde = cen === 'arraial', jardimNoite = cen === 'noite';
     if (tarde) ceuTarde(110);
     else if (jardimNoite) ceuNoite(110, false);
@@ -3118,7 +3142,7 @@
         circ(tx + 17, ty + 17, 3, par ? '#f2e3c6' : '#2a6f97');
       }
     }
-    for (var l = 0; l < L.LINHAS; l++) {
+    for (var l = 0; l < NLIN; l++) {
       var y = GY + l * CH;
       if (estado.linhas[l]) {
         for (var col = 0; col < L.COLUNAS; col++) {
@@ -3146,7 +3170,7 @@
       }
       ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(GX, y + CH - 3, CW * 9, 3);
     }
-    var yb = GY + CH * L.LINHAS;
+    var yb = GY + CH * NLIN;
     ctx.fillStyle = jardimNoite ? '#4a3a3a' : '#6b4a2a'; ctx.fillRect(GX, yb, CW * 9, H - yb);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(GX, yb, CW * 9, 3);
     ctx.fillStyle = jardimNoite ? '#c9c6d8' : '#f3efe6'; ctx.fillRect(GX + CW * 9, GY, W - GX - CW * 9, H - GY);
@@ -3181,11 +3205,106 @@
     return c;
   }
 
+  // Capítulo 3: margens de terra com mato (caminhos 0–1 e 4–5), o rio no meio (2–3) e a casinha de palafita.
+  // A água do rio é desenhada por cima, a cada quadro, com 4 quadros prontos (ver desenharAguaRio).
+  function fundoBeiraRio(estado) {
+    fundoDoRio();
+    var xFim = GX + CW * L.COLUNAS;
+    // barranco à esquerda (onde ficava a casa) e casinha de palafita
+    ctx.fillStyle = '#8a6438'; ctx.fillRect(0, GY - 2, GX, H);
+    ctx.fillStyle = '#3f9a8a'; ctx.fillRect(0, GY + CH * 2, GX, CH * 2);
+    casinhaPalafita(8, GY + CH * 1.3, GX - 22, CH * 2.4);
+    for (var l = 0; l < NLIN; l++) {
+      var y = GY + l * CH;
+      if (estado.agua && estado.agua[l]) {
+        ctx.fillStyle = '#3a9a8e'; ctx.fillRect(GX, y, CW * L.COLUNAS, CH);
+        continue;
+      }
+      for (var col = 0; col < L.COLUNAS; col++) {
+        ctx.fillStyle = (col + l) % 2 ? '#7cb84a' : '#6eaa40';
+        ctx.fillRect(GX + col * CW, y, CW, CH);
+      }
+      for (var g = 0; g < 60; g++) {
+        var gx = GX + pseudo(l * 100 + g) * CW * 9, gy = y + 6 + pseudo(l * 100 + g + 50) * (CH - 10);
+        linha(gx, gy, gx + 2, gy - 7, 'rgba(40,90,15,0.35)', 2);
+      }
+      // barranco de terra na beira do rio
+      var beira = l === 1 ? y + CH - 10 : (l === 4 ? y : -1);
+      if (beira >= 0) {
+        ctx.fillStyle = '#9a6a3a'; ctx.fillRect(GX - 40, beira, CW * 9 + 40, 10);
+        for (var p = 0; p < 30; p++) elip(GX + pseudo(l * 9 + p) * CW * 9, beira + 5, 6, 2.5, 0, 'rgba(70,40,15,0.35)');
+      }
+      // moitinhas
+      for (var mt = 0; mt < 5; mt++) {
+        var mx = GX + 40 + pseudo(l * 31 + mt) * CW * 8.4, my = y + 18 + pseudo(l * 13 + mt) * (CH - 36);
+        for (var fo = -2; fo <= 2; fo++) linha(mx, my, mx + fo * 5, my - 12 + Math.abs(fo) * 2, '#4c8a2e', 2.5);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(GX, y + CH - 3, CW * 9, 3);
+    }
+    // a margem continua à direita (por onde as lendas chegam)
+    ctx.fillStyle = '#7cb84a'; ctx.fillRect(xFim, GY, W - xFim, CH * 2);
+    ctx.fillRect(xFim, GY + CH * 4, W - xFim, H);
+    ctx.fillStyle = '#3a9a8e'; ctx.fillRect(xFim, GY + CH * 2, W - xFim, CH * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(xFim, GY, 4, H - GY);
+    var yb = GY + CH * NLIN;
+    if (yb < H) { ctx.fillStyle = '#6b4a2a'; ctx.fillRect(0, yb, W, H - yb); }
+  }
+  // água do rio animada: 4 quadros prontos em ciclo (sem desenhar vetor por quadro)
+  function desenharAguaRio(e, t) {
+    if (!e.agua) return;
+    var l0 = e.agua.indexOf(true);
+    if (l0 < 0) return;
+    var w = CW * L.COLUNAS + GX, h = CH * 2;
+    var qs = quadrosDaAgua(w, h, escalaReal());
+    var q = RM ? 0 : Math.floor(t * 4) % 4;
+    ctx.drawImage(qs[q], 0, GY + l0 * CH, w, h);
+    ctx.drawImage(qs[(q + 2) % 4], W - (W - GX - CW * L.COLUNAS), GY + l0 * CH, W - GX - CW * L.COLUNAS, h);
+    // casinha de palafita por cima da água
+    if (!telaCasinha || telaCasinha.kf !== escalaReal()) {
+      telaCasinha = telaFora(GX, CH * 3, escalaReal(), function () { casinhaPalafita(8, CH * 0.3, GX - 22, CH * 2.4); });
+      telaCasinha.kf = escalaReal();
+    }
+    ctx.drawImage(telaCasinha, 0, GY + CH, GX, CH * 3);
+  }
+  var telaCasinha = null;
+  // cheia: água subindo nas colunas 4–8 dos caminhos 1 e 4 (1,5 s para subir e para baixar)
+  function desenharCheia(e) {
+    var ch = e.cheia;
+    if (!ch) return;
+    var k = Math.max(0, Math.min(1, (e.tempo - ch.mudou) / 1.5));
+    var nivel = ch.alagado ? k : 1 - k;
+    if (nivel <= 0) return;
+    var c0 = L.CHEIA_COLS[0], nc = L.CHEIA_COLS[1] - c0 + 1;
+    var tela = aguaDaCheia(CW * nc, CH, escalaReal());
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * nivel;
+    for (var i = 0; i < L.CHEIA_LINHAS.length; i++) {
+      var l = L.CHEIA_LINHAS[i], hh = CH * nivel;
+      ctx.drawImage(tela, GX + c0 * CW, GY + l * CH + (CH - hh), CW * nc, hh);
+    }
+    ctx.restore();
+  }
+  // capim alto: um tufo pronto por casa; só balança onde tem lenda escondida
+  function desenharCapimLinha(e, l, t) {
+    if (!e.capim) return;
+    var tufos = tufosDeCapim(escalaReal());
+    for (var c = 5; c < L.COLUNAS; c++) {
+      if (!L.capimEm(e, l, c)) continue;
+      var q = 1;
+      if (!RM) for (var i = 0; i < e.inimigos.length; i++) {
+        var en = e.inimigos[i];
+        if (en.linha === l && Math.floor(en.x) === c && L.escondida(e, en)) { q = [0, 1, 2, 1][Math.floor(t * 6 + c) % 4]; break; }
+      }
+      var hc = CH * 0.95;
+      ctx.drawImage(tufos[q], GX + c * CW - 5, GY + l * CH + CH - hc * 1.02, CW + 10, hc);
+    }
+  }
+
   /* ================= CONVERSÃO DE COORDENADAS ================= */
   function px(x) { return GX + x * CW; }
   function pyPe(linhaV) { return GY + linhaV * CH + CH * 0.84; }
   function casaDoPonto(x, y) {
-    if (x < GX || x >= GX + CW * L.COLUNAS || y < GY || y >= GY + CH * L.LINHAS) return null;
+    usarGrade(ui.estado);
+    if (x < GX || x >= GX + CW * L.COLUNAS || y < GY || y >= GY + CH * NLIN) return null;
     return { col: Math.floor((x - GX) / CW), linha: Math.floor((y - GY) / CH) };
   }
   function posSol(s) { return { x: px(s.x), y: GY + s.y * CH }; }
@@ -3335,9 +3454,15 @@
       if (n === 3) return N2.siamesa.concat(N[3]);
       return N[n];
     }
+    if (cap === 3) {
+      var R = FALAS.rio;
+      if (n === 1) return R.inicio.concat(R[1]);
+      return R[n];
+    }
     return FALAS[n];
   }
-  var VISUAL_PREMIO = { espaco2: 'espaco', prataNoite: 'prata', placaCuca: 'placa', trofeuNoite: 'trofeu' };
+  var VISUAL_PREMIO = { espaco2: 'espaco', prataNoite: 'prata', placaCuca: 'placa', trofeuNoite: 'trofeu',
+    espaco3: 'espaco', bronzeRio: 'bronze', prataRio: 'prata', placaBoiuna: 'placaRio', trofeuRio: 'trofeu' };
   function visualPremio(tipo) { return VISUAL_PREMIO[tipo] || tipo; }
 
   /* ================= ABERTURA COM CÂMERA + ESCOLHA DE SEMENTES =================
@@ -3356,6 +3481,12 @@
     var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasDisponiveis(ui.progresso, es.cap);
     // de noite, as plantas da noite vêm primeiro; as do dia (que dormem) ficam no fim
     if (es.cap === 2 && modo === 'fase') disp = disp.filter(function (p) { return L.PLANTAS[p].noite; }).concat(disp.filter(function (p) { return !L.PLANTAS[p].noite; }));
+    // na Beira do Rio (de dia), as do rio primeiro, depois as do dia e o Jambu; as da noite (que dormem) no fim
+    if (es.cap === 3 && modo === 'fase') {
+      var dorme3 = function (p) { return L.plantaDorme({ capitulo: 3, modo: 'fase' }, p); };
+      disp = disp.filter(function (p) { return L.ORDEM_RIO.indexOf(p) >= 0; })
+        .concat(disp.filter(function (p) { return L.ORDEM_RIO.indexOf(p) < 0 && !dorme3(p); }), disp.filter(dorme3));
+    }
     return { modo: modo, lim: lim, disp: disp };
   }
   // tábua no alto com as escolhidas
@@ -3365,9 +3496,11 @@
     return { x: bx + 12 + i * SLOT_P, y: 18, w: SLOT_W, h: SLOT_H };
   }
   // caderno à esquerda com as disponíveis (até 7 por linha, 3 linhas cabem 21 cartas)
+  // com mais de 21 cartas (Capítulo 3) vira caderno de 4 linhas, com cartas mais baixas
   var CARTA_W = 84, CARTA_H = 112;
+  function ajustarCaderno(n) { CARTA_H = n > 21 ? 100 : 112; }
   function posGradeEscolha(k) {
-    return { x: 36 + (k % 7) * 92, y: 184 + Math.floor(k / 7) * 122, w: CARTA_W, h: CARTA_H };
+    return { x: 36 + (k % 7) * 92, y: 184 + Math.floor(k / 7) * (CARTA_H === 112 ? 122 : 104), w: CARTA_W, h: CARTA_H };
   }
   function suave(p) { p = Math.max(0, Math.min(1, p)); return 1 - Math.pow(1 - p, 3); }
   function suaveDosLados(p) { p = Math.max(0, Math.min(1, p)); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
@@ -3377,7 +3510,7 @@
     var info = escolhaInfo(es), lim = info.lim, disp = info.disp;
     var antes = (ui.ultimaEscolha || []).filter(function (p) { return disp.indexOf(p) >= 0; });
     var r = antes.slice(0, lim);
-    var pref = cap === 2 ? L.timeAutomatico(n, ui.progresso, 2) : ['ipe', 'acai', 'caju', 'abobora', 'pimenta', 'maracuja', 'jaca', 'inhame', 'boldo', 'mandacaru'];
+    var pref = cap === 2 || cap === 3 ? L.timeAutomatico(n, ui.progresso, cap) : ['ipe', 'acai', 'caju', 'abobora', 'pimenta', 'maracuja', 'jaca', 'inhame', 'boldo', 'mandacaru'];
     for (var i = 0; i < pref.length && r.length < lim; i++) if (disp.indexOf(pref[i]) >= 0 && r.indexOf(pref[i]) < 0 && !dormeNoMenu(es, pref[i])) r.push(pref[i]);
     return r;
   }
@@ -3410,6 +3543,7 @@
     var es = ui.escolha;
     if (comMenu) {
       var info = escolhaInfo(es);
+      ajustarCaderno(info.disp.length);
       for (var i = 0; i < sug.length; i++) es.lista.push(sug[i]);
       es.camada = montarCamadaMenu(es, info);
       es.titulo = tituloDoMenu(es);
@@ -3426,7 +3560,12 @@
     ctx.restore();
   }
   // de noite (Capítulo 2), as plantas do dia dormem — menos a Jaca-Bomba
-  function dormeNoMenu(es, tipo) { return es.cap === 2 && es.fase !== 'arraial' && L.plantaDorme({ capitulo: 2, modo: 'fase' }, tipo); }
+  // e de dia (Capítulo 3), as plantas da noite dormem — menos o Jambu ('dia' = faixa "Dorme de dia")
+  function dormeNoMenu(es, tipo) {
+    if (es.fase === 'arraial' || (es.cap !== 2 && es.cap !== 3)) return false;
+    if (!L.plantaDorme({ capitulo: es.cap, modo: 'fase' }, tipo)) return false;
+    return es.cap === 3 ? 'dia' : true;
+  }
   function alternarSemente(tipo) {
     var es = ui.escolha;
     if (es.etapa !== 'menu') return;
@@ -3504,7 +3643,9 @@
     Som.tocar('pacote');
     var premio = faseInfo(e.fase, e.capitulo).premio;
     ui.pacote = null;
-    if (premio === 'trofeuNoite') {
+    if (premio === 'trofeuRio') {
+      abrirDialogo(FALAS.rio.vitoria, function () { irPara('premio'); ui.premio = { tipo: premio, fase: e.fase, t: 0 }; });
+    } else if (premio === 'trofeuNoite') {
       abrirDialogo(FALAS.noite.final, function () { irPara('premio'); ui.premio = { tipo: premio, fase: e.fase, t: 0 }; });
     } else if (premio === 'trofeu') {
       abrirDialogo(FALAS.final.concat(FALAS.arraialLiberado), function () { irPara('premio'); ui.premio = { tipo: 'trofeu', fase: e.fase, t: 0 }; });
@@ -3632,7 +3773,7 @@
           ui.tremor = RM ? 0 : 1.4;
           ui.vento = 5;
           ui.musicaT = 3.2;
-          var falaChefe = e.capitulo === 2 ? FALAS.noite.chefe : FALAS.chefe;
+          var falaChefe = e.capitulo === 3 ? FALAS.rio.chefe : e.capitulo === 2 ? FALAS.noite.chefe : FALAS.chefe;
           if (!ui.chefeFalou && falaChefe) { ui.chefeFalou = true; abrirDialogo(falaChefe, function () { ui.tremor = RM ? 0 : 0.8; }); }
           break;
         case 'mascara':
@@ -3785,17 +3926,42 @@
           cc = centroCasa(ev.planta.linha, ev.planta.col);
           explosaoDeParticulas(cc.x, cc.y - 20, 12, ['#8fd14f', '#b9f26b', '#5a9e2a'], 200, 6);
           break;
-        case 'chamado': Som.tocar('chamado'); ui.baloes.push({ alvo: inim, texto: inim.tipo === 'cuca' ? 'Vem, Curupira!' : 'Vem, molecada!', t: 1.8 }); break;
+        case 'chamado': Som.tocar('chamado'); ui.baloes.push({ alvo: inim, texto: inim.tipo === 'cuca' ? 'Vem, Curupira!' : (inim.tipo === 'boiuna' ? 'Vem, Caboclada!' : 'Vem, molecada!'), t: 1.8 }); break;
         case 'furiosa':
           Som.tocar('furiosa');
           ui.tremor = RM ? 0 : 0.7;
-          ui.baloes.push({ alvo: inim, texto: inim.tipo === 'cuca' ? 'AGORA EU FIQUEI BRAVA!' : 'AGORA EU FIQUEI BRAVO!', t: 2.4 });
+          ui.baloes.push({ alvo: inim, texto: inim.tipo === 'cuca' || inim.tipo === 'boiuna' ? 'AGORA EU FIQUEI BRAVA!' : 'AGORA EU FIQUEI BRAVO!', t: 2.4 });
           break;
         case 'carrinho':
           Som.tocar('pamonha');
           ui.baloes.push({ carrinho: ev.linha, texto: ev.fala, t: 2.8 });
           break;
-        case 'turma': Som.tocar('turma'); ui.aviso = 3.6; ui.avisoFinal = !!ev.final; break;
+        case 'turma': Som.tocar('turma'); ui.aviso = 3.6; ui.avisoFinal = !!ev.final; ui.avisoTexto = null; break;
+        // Capítulo 3
+        case 'avisoCheia': Som.tocar('turma'); ui.aviso = 3.6; ui.avisoFinal = false; ui.avisoTexto = FALAS.rio.cheia; break;
+        case 'cheia': case 'vazante': Som.tocar('pa'); break;
+        case 'aguape':
+          Som.tocar('golpe');
+          cc = centroCasa(ev.linha, ev.col);
+          explosaoDeParticulas(cc.x, cc.y + 20, 16, ['#bfe9ff', '#ffffff', '#7ccf5a'], 220, 6);
+          break;
+        case 'leque':
+          Som.tocar('cura');
+          for (var lq = 0; lq < 8; lq++) explosaoDeParticulas(GX + lq * CW * 1.2, GY + CH * (lq % NLIN + 0.5), 4, ['#7fa83a', '#b0c860'], 260, 5);
+          break;
+        case 'tremor': case 'puxouMinhocao':
+          Som.tocar('golpe'); ui.tremor = RM ? 0 : 0.3;
+          if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x, cc.y + 30, 10, ['#8a5a2e', '#9a6a3a', '#c49a6a'], 220, 6); }
+          if (ev.tipo === 'puxouMinhocao') ui.baloes.push({ alvo: inim, texto: 'Ai! Me puxaram!', t: 1.4 });
+          break;
+        case 'botoVirou': ui.baloes.push({ alvo: inim, texto: 'Boa noite, moça!', t: 1.4 }); break;
+        case 'chapeuCaiu': if (inim && inim.homem) ui.baloes.push({ alvo: inim, texto: 'Meu chapéu!', t: 1.3 }); break;
+        case 'rabada': Som.tocar('golpe'); break;
+        case 'engoliu': if (inim && (inim.tipo === 'ipupiara' || inim.tipo === 'boiuna')) Som.tocar('golpe'); break;
+        case 'ondaBoiuna':
+          Som.tocar('furiosa'); ui.tremor = RM ? 0 : 0.5;
+          for (var ob = 0; ob < 9; ob++) explosaoDeParticulas(GX + (ob + 0.5) * CW, GY + CH * 3, 5, ['#bfe9ff', '#ffffff', '#6fc3df'], 260, 6);
+          break;
         case 'ondaArraial':
           Som.tocar('comecar');
           ui.avisoOnda = { n: ev.onda, t: 2.6 };
@@ -4085,16 +4251,22 @@
     var noite = capAtual() === 2, pc = pcAtual();
     if (!ui.fundoMapa || ui.fundoMapa.cap !== capAtual() || ui.fundoMapa.kf !== escalaReal()) {
       // o mapa ilustrado (céu, grama e caminho) é desenhado uma vez numa tela guardada
-      ui.fundoMapa = telaFora(W, H, escalaReal(), function () { fundoDoMapa(noite); });
+      ui.fundoMapa = telaFora(W, H, escalaReal(), function () { fundoDoMapa(noite, capAtual() === 3); });
       ui.fundoMapa.cap = capAtual(); ui.fundoMapa.kf = escalaReal();
     }
     if (!camadas.fundo) ctx.drawImage(ui.fundoMapa, 0, 0, W, H);
     if (noite) desenharVagalumes(t, W);
-    texto(noite ? 'Capítulo 2 · Jardim de Noite' : 'Escolha a fase', W / 2, 70, noite ? 44 : 50, '#ffe14d', { contorno: noite ? '#1b2a5a' : '#0f5a2a', lw: 11 });
-    desenharMapaResto(t, noite, pc);
+    var rio = capAtual() === 3;
+    texto(noite ? 'Capítulo 2 · Jardim de Noite' : (rio ? 'Capítulo 3 · Beira do Rio' : 'Escolha a fase'), W / 2, 70, noite || rio ? 44 : 50, '#ffe14d', { contorno: noite ? '#1b2a5a' : (rio ? '#0f4a5a' : '#0f5a2a'), lw: 11 });
+    desenharMapaResto(t, noite || rio, pc);
   }
-  function fundoDoMapa(noite) {
-    if (noite) { ceuNoite(150); ctx.fillStyle = '#245a3e'; ctx.fillRect(0, 140, W, H - 140); for (var gi = 0; gi < 160; gi++) { var gx = pseudo(gi + 3) * W, gy = 140 + pseudo(gi + 9) * (H - 140); linha(gx, gy, gx + 3, gy - 9, 'rgba(10,40,30,0.5)', 2); } }
+  function fundoDoMapa(noite, rio) {
+    if (rio) {
+      // mapa da Beira do Rio: margem verde com o rio passando por baixo do caminho
+      ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140);
+      ctx.fillStyle = '#3a9a8e'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.bezierCurveTo(300, 330, 600, 470, W, 400); ctx.lineTo(W, 500); ctx.bezierCurveTo(600, 560, 300, 430, 0, 480); ctx.closePath(); ctx.fill();
+      for (var ri = 0; ri < 26; ri++) { var rx = pseudo(ri + 40) * W, ry = 410 + pseudo(ri + 70) * 60 + Math.sin(rx / 190) * 20; linha(rx, ry, rx + 26, ry, 'rgba(230,250,245,0.5)', 2.5); }
+    } else if (noite) { ceuNoite(150); ctx.fillStyle = '#245a3e'; ctx.fillRect(0, 140, W, H - 140); for (var gi = 0; gi < 160; gi++) { var gx = pseudo(gi + 3) * W, gy = 140 + pseudo(gi + 9) * (H - 140); linha(gx, gy, gx + 3, gy - 9, 'rgba(10,40,30,0.5)', 2); } }
     else { ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140); }
     ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 140, W, 8);
     // caminho de terra
@@ -4115,6 +4287,15 @@
   function desenharMapaResto(t, noite, pc) {
     // troféus conquistados (do capítulo aberto)
     var tx = 30, lib = pc.liberadas, fim = pc.completo;
+    if (capAtual() === 3) {
+      // Capítulo 3: espaço (6), bronze (7), prata (8), placa da cobra (9), ouro (10)
+      if (lib > 6 || fim) { ctx.save(); ctx.translate(tx + 30, 112); ctx.scale(0.38, 0.38); desenharCartaoEspaco(t); ctx.restore(); tx += 70; }
+      if (lib > 7 || fim) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, 'bronze'); ctx.restore(); tx += 70; }
+      if (lib > 8 || fim) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, true); ctx.restore(); tx += 70; }
+      if (lib > 9 || fim) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.34, 0.34); desenharPlaca(t, true); ctx.restore(); tx += 70; }
+      if (fim) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, false); ctx.restore(); }
+      lib = -1; fim = false;
+    }
     if (noite && (lib > 6 || fim)) { ctx.save(); ctx.translate(tx + 30, 112); ctx.scale(0.38, 0.38); desenharCartaoEspaco(t); ctx.restore(); tx += 70; }
     if (!noite && (lib > 7 || fim)) { ctx.save(); ctx.translate(tx + 30, 112); ctx.scale(0.38, 0.38); desenharCartaoEspaco(t); ctx.restore(); tx += 70; }
     if (lib > 8 || fim) { ctx.save(); ctx.translate(tx + 30, 126); ctx.scale(0.36, 0.36); desenharTrofeu(t, true); ctx.restore(); tx += 70; }
@@ -4154,12 +4335,20 @@
       ctx.translate(100, 76);
       circ(0, 6, R, 'rgba(0,0,0,0.25)');
       circ(0, 0, R, liberada ? '#f7cc3a' : '#a9a9a9', liberada ? '#a8780a' : '#6a6a6a', 4);
-      circ(0, 0, R - 11, liberada ? (capAtual() === 2 ? '#3b4a8a' : '#62c06a') : '#6d6d6d', liberada ? '#2a5a2a' : '#4a4a4a', 3);
+      circ(0, 0, R - 11, liberada ? (capAtual() === 2 ? '#3b4a8a' : (capAtual() === 3 ? '#3a9a8e' : '#62c06a')) : '#6d6d6d', liberada ? '#2a5a2a' : '#4a4a4a', 3);
       if (liberada) {
         ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R - 13, 0, TAU); ctx.clip();
         var ic = iconeDaFase(n);
         if (ic) { ctx.translate(ic === 'boitata' ? -14 : 0, 30); var es = ESCALA_LENDA[ic] * 0.5; ctx.scale(es, es); desenharLendaIcone(ic, 0.6); }
         else if (n === 9 && capAtual() === 2) { circ(0, 0, 22, '#fff6cc', '#d9c98a', 3); circ(-6, -4, 4, 'rgba(200,185,120,0.5)'); circ(7, 6, 3, 'rgba(200,185,120,0.5)'); }
+        else if (n === 9 && capAtual() === 3) {
+          // a cheia: três ondas subindo
+          for (var o = 0; o < 3; o++) {
+            ctx.beginPath(); ctx.moveTo(-34, 14 - o * 14);
+            for (var ox = -34; ox <= 34; ox += 17) ctx.quadraticCurveTo(ox + 8.5, 4 - o * 14, ox + 17, 14 - o * 14);
+            ctx.strokeStyle = o === 2 ? '#e8f8ff' : '#a6e0f0'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+          }
+        }
         else if (n === 9) { solzinhoMapa(0); }
         ctx.restore();
       } else cadeado(0, 4, 0.85);
@@ -4239,7 +4428,7 @@
   }
   // carta de semente: o mesmo estilo para todas; dia ou noite fica só no selo
   function retratoCarta(tipo, w, h, comNome, dorme) {
-    var k = escalaReal(), chave = tipo + '|' + w + '|' + h + '|' + (comNome ? 1 : 0) + '|' + (dorme ? 1 : 0) + '|' + k;
+    var k = escalaReal(), chave = tipo + '|' + w + '|' + h + '|' + (comNome ? 1 : 0) + '|' + (dorme ? String(dorme) : 0) + '|' + k;
     var r = retratos[chave];
     if (r) return r;
     var def = L.PLANTAS[tipo], noite = !!def.noite;
@@ -4252,7 +4441,8 @@
       // aba do envelope
       ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(w / 2, 16); ctx.lineTo(w - 4, 4);
       ctx.strokeStyle = 'rgba(150,100,40,0.3)'; ctx.lineWidth = 2; ctx.stroke();
-      var faixa = dorme ? 15 : 0;
+      // carta baixa (caderno de 4 linhas): a faixa "Dorme" fica por cima do pé do desenho
+      var sobre = h < 112, faixa = dorme && !sobre ? 15 : 0;
       var ah = h - 28 - altNome - faixa;
       caixa(6, 8, w - 12, ah, 8, '#bfe6ff');
       ctx.save(); ctx.beginPath(); rret(6, 8, w - 12, ah, 8); ctx.clip();
@@ -4265,8 +4455,9 @@
       ctx.restore();
       if (dorme) {
         // faixa no pé do desenho: esta dorme de noite
-        caixa(2, 9 + ah, w - 4, 14, 5, '#26306a');
-        texto('Dorme à noite', w / 2, 16 + ah, 11, '#e8eeff', { fonte: FONTE, peso: '800' });
+        var fy = sobre ? ah - 8 : 9 + ah;
+        caixa(2, fy, w - 4, 14, 5, '#26306a');
+        texto(dorme === 'dia' ? 'Dorme de dia' : 'Dorme à noite', w / 2, fy + 7, 11, '#e8eeff', { fonte: FONTE, peso: '800' });
       }
       if (nome) {
         // o nome fica logo abaixo do desenho (e da faixa "Dorme à noite"), sem encostar em nada
@@ -4284,7 +4475,7 @@
   }
   function cartaoPlanta(x, y, w, h, tipo, t, opcoes) {
     opcoes = opcoes || {};
-    var r = retratoCarta(tipo, w, h, !!opcoes.comNome, !!opcoes.dorme);
+    var r = retratoCarta(tipo, w, h, !!opcoes.comNome, opcoes.dorme || false);
     var hov = !opcoes.apagado && sobre(x, y, w, h);
     if (hov) {
       ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(1.06, 1.06); ctx.translate(-(x + w / 2), -(y + h / 2));
@@ -4606,14 +4797,16 @@
     }
     var plantas = al.aba === 'plantas';
     // dia e noite juntos: as plantas e as lendas do Capítulo 2 entram depois das do Capítulo 1
-    var lista = plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2.filter(function (x) { return L.ORDEM_LENDAS.indexOf(x) < 0; }));
-    var achados = plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2)) : lendasEncontradas();
-    var colsA = 6, passoX = 68, passoY = 90, cwA = 62, chA = 82, kA = 0.86;
+    var lista = plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE, L.ORDEM_RIO) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2, L.ORDEM_LENDAS3).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
+    var achados = plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2), L.capituloLiberado(ui.progresso, 3) ? L.plantasDisponiveis(ui.progresso, 3) : []) : lendasEncontradas();
+    // com mais de 24 fichas, a grade fica com 8 colunas menores (cabe tudo na página da esquerda)
+    var muitas = lista.length > 24;
+    var colsA = muitas ? 8 : 6, passoX = muitas ? 52 : 68, passoY = muitas ? 72 : 90, cwA = muitas ? 48 : 62, chA = muitas ? 66 : 82, kA = muitas ? 0.68 : 0.86;
     for (var i = 0; i < lista.length; i++) {
       var tp = lista[i];
       var gx = 50 + (i % colsA) * passoX, gy = 146 + Math.floor(i / colsA) * passoY;
       var achou = achados.indexOf(tp) >= 0, sel = al.sel === tp;
-      caixa(gx, gy, cwA, chA, 10, sel ? '#fff7cf' : (L.PLANTAS[tp] && L.PLANTAS[tp].noite) || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 2) ? '#d9cfe8' : '#e9d6a8', sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
+      caixa(gx, gy, cwA, chA, 10, sel ? '#fff7cf' : (L.PLANTAS[tp] && L.PLANTAS[tp].noite) || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 2) ? '#d9cfe8' : ((L.ORDEM_RIO.indexOf(tp) >= 0 || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 3)) ? '#cfe8e2' : '#e9d6a8'), sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
       ctx.save(); ctx.beginPath(); rret(gx + 4, gy + 4, cwA - 8, chA - 8, 8); ctx.clip();
       if (achou) {
         ctx.translate(gx + cwA / 2 + (tp === 'boitata' ? -10 : 0), gy + chA - 8);
@@ -4636,11 +4829,11 @@
     else { ctx.fillStyle = '#3f6b2a'; ctx.fillRect(503, 300, 654, 63); }
     ctx.save(); ctx.beginPath(); rret(500, 96, 660, 270, 16); ctx.clip();
     if (achouSel) {
-      var bx = tipo === 'boitata' ? 780 : 830;
+      var bx = tipo === 'boitata' ? 780 : (tipo === 'boiuna' ? 760 : 830);
       ctx.translate(bx, 330);
       if (plantas) { ctx.scale(1.9, 1.9); desenharPlantaIcone(tipo, t, tipo === 'inhame' ? { armado: (t % 6) > 3, progresso: (t % 3) / 3 } : (tipo === 'abobora' ? { estagio: Math.floor(t / 2) % 3 } : {})); }
       else {
-        var esF = { mapinguari: 0.85, cuca: 0.78, boitata: 1.2 }[tipo] || Math.min(1.5, ESCALA_LENDA[tipo] * 1.75);
+        var esF = { mapinguari: 0.85, cuca: 0.78, boitata: 1.2, boiuna: 0.62 }[tipo] || Math.min(1.5, ESCALA_LENDA[tipo] * 1.75);
         ctx.scale(esF, esF);
         var extra = { estado: 'andando' };
         if (tipo === 'lobisomem') extra.lobo = (t % 6) > 3;
@@ -4648,6 +4841,10 @@
         if (tipo === 'cuca' || tipo === 'saciRedemoinho') extra.furiosa = (t % 8) > 4;
         if (tipo === 'chibamba') { extra.folhasMax = def.folhas; extra.folhas = def.folhas * (1 - (Math.floor(t / 2.5) % 3) / 2); }
         if (tipo === 'papangu') extra.mascara = (t % 6) < 4;
+        if (tipo === 'barbaRuiva') { extra.etapa = Math.floor(t / 3) % 3; extra.fase = 6; }
+        if (tipo === 'boto') { extra.homem = (t % 8) > 4; extra.chapeu = 300; }
+        if (tipo === 'boiuna') { extra.furiosa = (t % 8) > 4; extra.altLinha = 60; }
+        if (tipo === 'cabecaCuia') extra.mergulhado = false;
         extra.estagio = Math.floor(t / 2.5) % 3;
         desenharLendaIcone(tipo, t, extra);
       }
@@ -4677,7 +4874,7 @@
      numa tela guardada que só muda quando o time muda; por cima vêm só a cortina da
      recarga, o cinza sem solzinho, a seleção e o número do sol. */
   function geometriaBarra(n) {
-    var passo = n > 7 ? 78 : 86;
+    var passo = Math.min(86, Math.floor(614 / n));
     return { passo: passo, cw: passo - 8, x0: 112, xp: 112 + n * passo + 4 };
   }
   function montarBaseBarra(e) {
@@ -4758,7 +4955,7 @@
       var fc = Math.max(0, chefe.vida / chefe.vidaMax);
       var pulC = chefe.furiosa && !RM ? 0.75 + Math.sin(t * 10) * 0.25 : 1;
       var nomeChefe = L.INIMIGOS[chefe.tipo].nome.toUpperCase();
-      texto(chefe.furiosa ? nomeChefe + ' FURIOSO' : nomeChefe, bx + bw / 2, by - 2, chefe.furiosa ? 12 : 14, chefe.furiosa ? '#ff8a7a' : '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 4 });
+      texto(chefe.furiosa ? nomeChefe + (chefe.tipo === 'boiuna' ? ' FURIOSA' : ' FURIOSO') : nomeChefe, bx + bw / 2, by - 2, chefe.furiosa ? 12 : 14, chefe.furiosa ? '#ff8a7a' : '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 4 });
       caixa(bx - 4, by + 8, bw + 8, bh + 4, 12, '#3b1020', CONT, 2.5);
       if (fc > 0) caixa(bx, by + 11, bw * fc, bh - 2, 9, gradL(0, by + 11, 0, by + bh + 9, chefe.furiosa ? ['rgba(255,90,60,' + pulC + ')', 'rgba(170,20,20,' + pulC + ')'] : ['#b8f26b', '#4f9d3a']));
     } else {
@@ -4828,12 +5025,14 @@
   function desenharJogo(t) {
     var e = ui.estado;
     var i;
+    usarGrade(e);
     ctx.save();
     if (ui.trX || ui.trY) ctx.translate(ui.trX, ui.trY);
     if (ui.fundo && ui.estado && ui.fundo.kf !== escalaReal()) ui.fundo = montarFundo(ui.estado);
     if (ui.fundo && !camadas.fundo) ctx.drawImage(ui.fundo, 0, 0, W, H);
     var cen = tipoCenario(e);
     if (cen === 'arraial') { fogueira(1172, 672, 0.42, t); fogueira(1172, 400, 0.42, t + 2); }
+    if (cen === 'rio') { desenharAguaRio(e, t); desenharCheia(e); }
     desenharTocos(e, t);
     // aviso do Bicho-Papão: 3 s antes de sair, o caminho pisca e a sombra cresce debaixo da cama
     for (i = 0; i < e.inimigos.length; i++) {
@@ -4860,7 +5059,7 @@
       if (ui.selecao !== 'pa') {
         ctx.fillStyle = ok ? 'rgba(255,255,255,0.22)' : 'rgba(200,0,0,0.18)';
         ctx.fillRect(GX, GY + casa.linha * CH, CW * 9, CH);
-        ctx.fillRect(GX + casa.col * CW, GY, CW, CH * 5);
+        ctx.fillRect(GX + casa.col * CW, GY, CW, CH * NLIN);
       }
       if (ok && ui.selecao !== 'pa') {
         ctx.save(); ctx.globalAlpha = 0.5;
@@ -4873,7 +5072,9 @@
     for (var c = 0; c < e.carrinhos.length; c++) {
       var car = e.carrinhos[c];
       if (car.estado === 'usado') continue;
-      ctx.save(); ctx.translate(px(car.x), pyPe(car.linha)); desenharCarrinho(t, car.estado === 'correndo'); ctx.restore();
+      ctx.save(); ctx.translate(px(car.x), pyPe(car.linha)); ctx.scale(ESC_G, ESC_G);
+      if (car.tipo === 'canoa') desenharCanoa(t, car.estado === 'correndo'); else desenharCarrinho(t, car.estado === 'correndo');
+      ctx.restore();
       if (car.estado === 'correndo' && !RM) {
         for (var sl = 0; sl < 3; sl++) linha(px(car.x) - 50 - sl * 12, pyPe(car.linha) - 30 - sl * 14, px(car.x) - 80 - sl * 12, pyPe(car.linha) - 30 - sl * 14, 'rgba(255,255,255,0.7)', 3);
       }
@@ -4881,13 +5082,15 @@
 
     // plantas (e as que acabaram de ser comidas) e lendas, de cima para baixo
     var itens = [];
-    for (i = 0; i < e.plantas.length; i++) itens.push({ y: e.plantas[i].linha, z: e.plantas[i].tipo === 'mandacaru' ? -1 : 0, p: e.plantas[i] });
+    for (i = 0; i < e.plantas.length; i++) itens.push({ y: e.plantas[i].linha, z: e.plantas[i].tipo === 'mandacaru' || e.plantas[i].tipo === 'vitoria' ? -1 : 0, p: e.plantas[i] });
+    if (e.capim) for (i = 0; i < NLIN; i++) itens.push({ y: i, z: 2, capim: i });
     for (i = 0; i < ui.fantasmas.length; i++) itens.push({ y: ui.fantasmas[i].p.linha, z: 0, f: ui.fantasmas[i] });
     for (i = 0; i < e.inimigos.length; i++) if (e.inimigos[i].estado !== 'fugiu') itens.push({ y: e.inimigos[i].linhaVisual, z: 1, e: e.inimigos[i] });
     itens.sort(function (a, b) { return (a.y - b.y) || (a.z - b.z); });
     for (i = 0; i < itens.length; i++) {
       var it = itens[i];
       if (it.p) desenharPlanta(e, it.p, t);
+      else if (it.capim != null) desenharCapimLinha(e, it.capim, t);
       else if (it.f) desenharFantasma(it.f, t);
       else desenharInimigoNoJogo(it.e, t);
     }
@@ -4910,7 +5113,15 @@
     // projéteis
     for (i = 0; i < e.projeteis.length; i++) {
       var pr = e.projeteis[i];
-      var prx = px(pr.x), pry = pyPe(pr.linha) - 60;
+      var prx = px(pr.x), pry = pyPe(pr.guiado ? pr.y : pr.linha) - 60 * ESC_G;
+      if (pr.guiado) {
+        // espinho da Taboa voando na direção do alvo
+        ctx.save(); ctx.translate(prx, pry); ctx.rotate(pr.ang || 0);
+        ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -3.5); ctx.lineTo(-5, 0); ctx.lineTo(-8, 3.5); ctx.closePath();
+        ctx.fillStyle = '#8a5a2e'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       elip(prx, pyPe(pr.linha) - 2, 7, 2.5, 0, 'rgba(0,0,0,0.2)');
       if (pr.tipo === 'caju') {
         ctx.save(); ctx.translate(prx, pry); ctx.rotate(RM ? 0 : t * 14);
@@ -5016,7 +5227,7 @@
       ctx.scale(sca, sca);
       ctx.globalAlpha = Math.min(1, ka);
       faixaFesta(0, 0, 640, ui.avisoFinal ? '#e63946' : '#2d6bd6');
-      texto(ui.avisoFinal ? 'Última onda!' : 'Lá vem a turma!', 0, 4, 70, '#fff', { contorno: ui.avisoFinal ? '#7b0f1a' : '#123a7a', lw: 12 });
+      texto(ui.avisoTexto || (ui.avisoFinal ? 'Última onda!' : 'Lá vem a turma!'), 0, 4, 70, '#fff', { contorno: ui.avisoFinal ? '#7b0f1a' : '#123a7a', lw: 12 });
       ctx.restore();
     }
     desenharPitaco(t);
@@ -5077,6 +5288,9 @@
     } else if (p.tipo === 'cabaca') st.estagio = L.estagioAbobora(p);
     else if (p.tipo === 'damaDaNoite') { st.aberta = !!p.aberta; st.brilho = p.timer < 1.2 ? (1.2 - p.timer) / 1.2 : 0; }
     else if (p.tipo === 'jambu') st.pavio = p.timer / L.PLANTAS.jambu.pavio;
+    else if (p.tipo === 'taboa') st.acao = desde < 0.25 ? 1 - desde / 0.25 : 0;
+    else if (p.tipo === 'leque') st.pavio = p.timer / L.PLANTAS.leque.pavio;
+    else if (p.tipo === 'mandioca') st.estagio = L.estagioAbobora(p);
     else if (p.tipo === 'pequi') st.estagio = p.vida > p.vidaMax * 2 / 3 ? 0 : (p.vida > p.vidaMax / 3 ? 1 : 2);
     else if (p.tipo === 'mandacaru') {
       for (var i = 0; i < e.inimigos.length; i++) {
@@ -5087,7 +5301,7 @@
     return st;
   }
 
-  var SEM_CACHE_PLANTA = { jaca: 1, pimenta: 1, jambu: 1 };
+  var SEM_CACHE_PLANTA = { jaca: 1, pimenta: 1, jambu: 1, leque: 1 };
   // altura do topo da planta (a partir do pé), pela caixa do cache
   function alturaDaPlanta(tipo) { var cx = Sprites.caixa('P_' + tipo); return cx ? cx[1] + 6 : -90; }
   // touquinha de dormir (guardada): cone listrado caído para o lado, com pompom
@@ -5164,6 +5378,9 @@
   }
   function desenharPlanta(e, p, t) {
     var x = px(p.col + 0.5), y = pyPe(p.linha);
+    // em cima da vitória-régia a planta fica um pouco mais alta; boiando na cheia, balança
+    if (p.sobreVitoria) y -= 9 * ESC_G;
+    if (p.boiando) y -= 6 + (RM ? 0 : Math.sin(t * 2.5 + p.id) * 4);
     var tt = t + p.id * 0.7;
     var st = estadoDaPlanta(e, p);
     var tintas = [];
@@ -5173,7 +5390,8 @@
     if (encantada) tintas.push({ cor: 'rgba(255,120,200,0.2)' });
     if (p._flash > 0) tintas.push({ cor: 'rgba(255,255,255,0.8)', branco: true });
     var empurra = sendoComida(e, p) && !RM ? Math.sin(t * 30) * 2 : 0;
-    ctx.save(); ctx.translate(x + empurra, y);
+    ctx.save(); ctx.translate(x + empurra, y); if (ESC_G !== 1) ctx.scale(ESC_G, ESC_G);
+    if (p.boiando) ctx.rotate(RM ? 0 : Math.sin(t * 2 + p.id) * 0.08);
     var chP = chavePlanta(p, st);
     if (chP) {
       var qP = Sprites.quadroDe(p.dormindo > 0 || p.noiteDorme ? 0 : tt), tqP = Sprites.tempoDe(qP);
@@ -5225,12 +5443,19 @@
   }
 
   function desenharInimigoNoJogo(inim, t) {
-    var x = px(inim.x), y = pyPe(inim.linhaVisual);
+    var e3 = ui.estado;
+    // escondida no capim alto: não desenha (só o capim balança)
+    if (e3 && e3.capim && L.escondida(e3, inim)) return;
+    var x = px(inim.x), y = pyPe(inim.linhaVisual + (inim.duas ? 1 : 0));
     var st = estadoDaLenda(inim);
+    if (inim.duas) st.altLinha = CH / ESC_G;
+    // quem anda dentro d'água (rio ou margem alagada) fica com as pernas escondidas
+    var naAgua = e3 && e3.agua && !NADADORES[inim.tipo] && (L.ehRio(e3, Math.round(inim.linhaVisual)) || L.alagadaCasa(e3, inim.linha, Math.floor(inim.x))) && !st.morte;
     var tintas = [];
     if (inim.lento > 0 && !st.morte) tintas.push({ cor: 'rgba(70,140,255,0.38)' });
     if (inim.flash > 0 && !st.morte) tintas.push({ cor: 'rgba(255,255,255,0.85)', branco: true });
-    ctx.save(); ctx.translate(x, y);
+    ctx.save(); ctx.translate(x, y); if (ESC_G !== 1) ctx.scale(ESC_G, ESC_G);
+    if (naAgua) { ctx.save(); aneisAgua(30, t + inim.id); ctx.restore(); ctx.beginPath(); ctx.rect(-200, -400, 400, 386); ctx.clip(); ctx.translate(0, 14); }
     if (!RM && !st.morte && inim.estado !== 'comendo') {
       var resp = 1 + Math.sin(t * 3 + inim.id) * 0.018;
       ctx.scale(1 / resp, resp);
@@ -5258,6 +5483,9 @@
       ctx.restore();
     }
   }
+
+  // desenham a própria água (nadam): não leva o recorte de "pernas na água"
+  var NADADORES = { iara: 1, boto: 1, cabecaCuia: 1, cobraNorato: 1, ipupiara: 1, boiuna: 1, minhocao: 1 };
 
   function desenharBalao(e, b) {
     var x, y;
@@ -5394,7 +5622,10 @@
     espaco: 'Mais um espaço no time!', prata: 'Você ganhou o Troféu de Prata!',
     placa: 'Você ganhou uma placa!', trofeu: 'Você venceu o Capítulo 1!',
     espaco2: 'Mais um espaço no time!', prataNoite: 'Você ganhou o Troféu da Lua!',
-    placaCuca: 'Você ganhou uma placa!', trofeuNoite: 'Você venceu o Capítulo 2!'
+    placaCuca: 'Você ganhou uma placa!', trofeuNoite: 'Você venceu o Capítulo 2!',
+    espaco3: 'Mais um espaço no time!', bronzeRio: 'Troféu de Bronze do Rio!',
+    prataRio: 'Troféu de Prata do Rio!', placaBoiuna: 'Você ganhou uma placa!',
+    trofeuRio: 'Você venceu o Capítulo 3!'
   };
   function desenharPremio(t) {
     var pr = ui.premio;
@@ -5418,8 +5649,8 @@
     caixa(-130, -180, 260, 200, 16, '#a8d8ff', CONT, 3);
     ctx.save(); ctx.beginPath(); rret(-130, -180, 260, 200, 16); ctx.clip();
     if (planta) { ctx.scale(1.7, 1.7); desenharPlantaIcone(pr.tipo, t); }
-    else if (visualPremio(pr.tipo) === 'trofeu' || visualPremio(pr.tipo) === 'prata') { ctx.translate(0, 12); ctx.scale(0.95, 0.95); desenharTrofeu(t, visualPremio(pr.tipo) === 'prata'); }
-    else if (visualPremio(pr.tipo) === 'placa') { ctx.translate(0, 14); ctx.scale(1.15, 1.15); desenharPlaca(t); }
+    else if (visualPremio(pr.tipo) === 'trofeu' || visualPremio(pr.tipo) === 'prata' || visualPremio(pr.tipo) === 'bronze') { var vp = visualPremio(pr.tipo); ctx.translate(0, 12); ctx.scale(0.95, 0.95); desenharTrofeu(t, vp === 'bronze' ? 'bronze' : vp === 'prata'); }
+    else if (visualPremio(pr.tipo) === 'placa' || visualPremio(pr.tipo) === 'placaRio') { ctx.translate(0, 14); ctx.scale(1.15, 1.15); desenharPlaca(t, visualPremio(pr.tipo) === 'placaRio'); }
     else if (visualPremio(pr.tipo) === 'espaco') { ctx.translate(0, -78); ctx.scale(1.1, 1.1); desenharCartaoEspaco(t); }
     ctx.restore();
     var nome = planta ? L.PLANTAS[pr.tipo].nome : L.PREMIOS[pr.tipo].nome;
@@ -5531,7 +5762,7 @@
       ev.preventDefault();
     } else if (k === ' ' && ui.tela === 'jogo' && ui.prepara > 0) {
       ev.preventDefault(); ui.prepara = 0;
-    } else if (ui.tela === 'jogo' && ui.estado && /^[1-8]$/.test(k)) {
+    } else if (ui.tela === 'jogo' && ui.estado && /^[1-9]$/.test(k)) {
       var tipo = ui.estado.sementes[Number(k) - 1];
       if (tipo) selecionar(tipo);
     } else if ((k === 'Enter' || k === ' ') && ui.tela === 'titulo') {
@@ -5694,11 +5925,13 @@
 
   /* ---- galeria (#galeria): todos os personagens a 200 px e a 48 px, de dia e de noite ---- */
   function caixaDoPersonagem(id) {
+    // a Boiúna (chefona, sem sprite guardado) é comprida: ocupa os dois caminhos do rio
+    if (id === 'boiuna') return [-90, -165, 430, 180];
     return Sprites.caixa(id) || [-60, -140, 120, 146];
   }
   function montarGaleria() {
     var lendas = [], vistos = {};
-    L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2 || [], L.LENDAS_FUTURAS || []).forEach(function (x) { if (!vistos[x] && DESENHO_LENDA[x]) { vistos[x] = 1; lendas.push(x); } });
+    L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2 || [], L.ORDEM_LENDAS3 || [], L.LENDAS_FUTURAS || []).forEach(function (x) { if (!vistos[x] && DESENHO_LENDA[x]) { vistos[x] = 1; lendas.push(x); } });
     var plantas = (L.TODAS_PLANTAS || L.ORDEM_PLANTAS).filter(function (x) { return DESENHO_PLANTA[x]; });
     var itens = plantas.map(function (x) { return { tipo: x, planta: true }; }).concat(lendas.map(function (x) { return { tipo: x }; }));
     var COL = 6, CEL = 230, ALT = 300, porPag = Math.ceil(itens.length / COL);
@@ -5720,7 +5953,7 @@
       ctx.fillRect(x0 + 4, y0 + 200, CEL - 8, ALT - 204);
       var id = it.planta ? 'P_' + it.tipo : it.tipo, cx = caixaDoPersonagem(id);
       var k = 200 / Math.max(cx[3], cx[2] * 0.9);
-      var st = it.planta ? { estagio: 0 } : lendaParada(it.tipo, 0.6);
+      var st = it.planta ? { estagio: 0 } : lendaParada(it.tipo, 0.6, it.tipo === 'barbaRuiva' ? { etapa: 1, fase: 5 } : null);
       ctx.save(); ctx.translate(x0 + CEL / 2 - (cx[0] + cx[2] / 2) * k, y0 + 214 - (cx[1] + cx[3]) * k); ctx.scale(k, k);
       (it.planta ? DESENHO_PLANTA : DESENHO_LENDA)[it.tipo](ctx, 0, 0, 0.6, st);
       ctx.restore();

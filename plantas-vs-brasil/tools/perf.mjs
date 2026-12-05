@@ -1,6 +1,7 @@
 // Teste de desempenho no navegador (Playwright + Chromium).
 // Abre e fecha o menu de sementes 20 vezes, escolhe e devolve 30 sementes, roda a abertura
-// com câmera e 60 s da fase 10 do Capítulo 2 (com plantas atirando).
+// com câmera e 60 s da fase 10 do Capítulo 2 (com plantas atirando); depois o menu do Capítulo 3
+// e 60 s da fase 9 do Capítulo 3 com as duas cheias do rio.
 // Falha se um quadro do menu passar de 20 ms ou se a média da partida passar de 16,7 ms.
 // O custo de cada quadro é medido dentro do jogo (modo #perf): lógica + desenho + rasterização.
 // Uso: node tools/perf.mjs [lentidão da CPU, padrão 1 (2 = teste de estresse)] [escala de pixels, padrão 1.5]
@@ -86,6 +87,60 @@ const jogo = await pagina.evaluate(() => {
   const e = PVB.ui.estado;
   return { quadros: PVB.debug.registro.filter((r) => r.tela === 'jogo'), lendas: e ? e.inimigos.length : 0, plantas: e ? e.plantas.length : 0, sprites: PVB.Sprites().contagem() };
 });
+// 5) Capítulo 3: abre o menu de sementes de todas as fases e escolhe/devolve sementes
+await pagina.evaluate(() => {
+  const p = PVB.ui.progresso;
+  p.capitulos[2] = { liberadas: 10, completo: true }; p.capitulos[3] = { liberadas: 10, completo: false };
+  PVB.irPara('mapa'); PVB.ui.cap = 3; PVB.debug.registro.length = 0;
+});
+await espera(200);
+for (let i = 0; i < 10; i++) {
+  abrir.push(await pagina.evaluate((n) => { const t0 = performance.now(); PVB.abrirEscolha(n); return performance.now() - t0; }, 1 + i));
+  await espera(250);
+  await pagina.evaluate(() => PVB.irPara('mapa'));
+  await espera(80);
+}
+await pagina.evaluate(() => PVB.abrirEscolha(9));
+await espera(400);
+const disp3 = await pagina.evaluate(() => Logica.plantasDisponiveis(PVB.ui.progresso, 3));
+for (let i = 0; i < 20; i++) {
+  const tipo = disp3[i % disp3.length];
+  toques.push(await pagina.evaluate((tp) => { const t0 = performance.now(); PVB.alternarSemente(tp); return performance.now() - t0; }, tipo));
+  await espera(130);
+}
+await pagina.evaluate(() => PVB.confirmarEscolha());
+await espera(1800);
+const menu3 = await pagina.evaluate(() => PVB.debug.registro.filter((r) => r.tela === 'escolha'));
+// 6) 60 s da fase 9 do Capítulo 3 (seis linhas, rio, capim e as duas cheias)
+await pagina.evaluate(() => {
+  while (PVB.ui.dialogo) PVB.avancarDialogo();
+  PVB.ui.prepara = 0;
+  const e = PVB.ui.estado;
+  for (const tp of ['vitoria', 'ipe', 'acai', 'abobora']) if (!e.sementes.includes(tp)) e.sementes.push(tp);
+  if (e.base == null) e.base = e.tempo;
+  // primeira cheia logo no começo e a segunda aos 40 s (cada uma dura 30 s)
+  e.cheia.tempos = [e.tempo - e.base + 6, e.tempo - e.base + 40];
+  PVB.debug.registro.length = 0;
+});
+const fim3 = Date.now() + 60000;
+while (Date.now() < fim3) {
+  await pagina.evaluate(() => {
+    const e = PVB.ui.estado;
+    if (!e || e.status !== 'jogando') return;
+    e.sol = 9999;
+    for (const tp in e.recargas) e.recargas[tp] = 0;
+    for (let l = 0; l < e.linhas.length; l++) for (let c = 0; c < 5; c++) {
+      const tipo = c === 0 ? 'ipe' : (c === 4 ? 'abobora' : 'acai');
+      if (Logica.ehRio(e, l) && Logica.podePlantar(e, 'vitoria', l, c).ok) Logica.plantar(e, 'vitoria', l, c);
+      if (Logica.podePlantar(e, tipo, l, c).ok) Logica.plantar(e, tipo, l, c);
+    }
+  });
+  await espera(2000);
+}
+const jogo3 = await pagina.evaluate(() => {
+  const e = PVB.ui.estado;
+  return { quadros: PVB.debug.registro.filter((r) => r.tela === 'jogo'), lendas: e ? e.inimigos.length : 0, cheias: e && e.cheia ? e.cheia.idx + (e.cheia.alagado ? 1 : 0) : 0 };
+});
 await navegador.close();
 
 const soMenu = menu.filter((r) => r.etapa === 'menu' || r.etapa === 'saindo');
@@ -97,6 +152,7 @@ function resumo(lista) {
   return { quadros: ms.length, media: +media.toFixed(2), p95: +ms[Math.floor(ms.length * 0.95)].toFixed(2), pior: +ms[ms.length - 1].toFixed(2) };
 }
 const rMenu = resumo(soMenu), rCam = resumo(soCamera), rJogo = resumo(jogo.quadros);
+const rMenu3 = resumo(menu3.filter((r) => r.etapa === 'menu' || r.etapa === 'saindo')), rJogo3 = resumo(jogo3.quadros);
 const piorAbrir = Math.max(...abrir), piorToque = Math.max(...toques);
 console.log('CPU ' + LENTIDAO + 'x mais lenta, escala de pixels ' + DPR);
 console.log('abrir o menu:      pior ' + piorAbrir.toFixed(1) + ' ms (meta < 100 ms)');
@@ -104,10 +160,12 @@ console.log('tocar numa carta:  pior ' + piorToque.toFixed(2) + ' ms (responde n
 console.log('quadros do menu:   ' + JSON.stringify(rMenu) + ' (meta: nenhum > 20 ms)');
 console.log('abertura/câmera:   ' + JSON.stringify(rCam));
 console.log('partida (60 s):    ' + JSON.stringify(rJogo) + ' (meta: média ≤ 16,7 ms) · lendas no fim ' + jogo.lendas + ' · sprites ' + jogo.sprites);
+console.log('Cap. 3 · menu:      ' + JSON.stringify(rMenu3) + ' (meta: nenhum > 20 ms)');
+console.log('Cap. 3 · fase 9 (60 s, ' + jogo3.cheias + ' cheias): ' + JSON.stringify(rJogo3) + ' (meta: média < 16,7 ms) · lendas no fim ' + jogo3.lendas);
 console.log('cada abertura (ms): ' + abrir.map((x) => x.toFixed(0)).join(' '));
 const lentos = soMenu.map((r, i) => [i, r.ms]).filter((x) => x[1] > 20);
 if (lentos.length) console.log('quadros do menu acima de 20 ms (posição: ms): ' + lentos.map((x) => x[0] + ' ' + soMenu[x[0]].etapa + ': ' + x[1].toFixed(1) + ' [lógica ' + soMenu[x[0]].logica + ', desenho ' + soMenu[x[0]].desenho + ', sprites novos ' + soMenu[x[0]].novos + ', camadas ' + (soMenu[x[0]].enche - (soMenu[x[0] - 2] || soMenu[x[0]]).enche) + ', heap ' + (((soMenu[x[0]].heap - (soMenu[x[0] - 1] || soMenu[x[0]]).heap) / 1e6).toFixed(2)) + ' MB]').join(', '));
 if (erros.length) console.log('erros no console:', erros.slice(0, 5));
-const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || piorAbrir >= 100 || erros.length > 0;
+const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || rMenu3.pior > 20 || rJogo3.media >= 16.7 || piorAbrir >= 100 || erros.length > 0;
 console.log(falhou ? 'FALHOU' : 'PASSOU');
 process.exit(falhou ? 1 : 0);

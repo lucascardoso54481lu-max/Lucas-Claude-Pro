@@ -8,6 +8,6 @@ const versao = JSON.parse(fs.readFileSync(path.join(__dirname, 'android', 'versa
 const html = ler('pagina.html')
   .replace('<!--LOGICA-->', () => '<script id="logica">\n' + ler('logic.js') + '</script>')
   .replace('<!--FALAS-->', () => '<script id="falas">\n' + ler('falas.js') + '</script>')
-  .replace('<!--JOGO-->', () => '<script id="jogo">\n' + ler('jogo.js').replace('__VERSAO__', versao).replace('  /*NOITE*/\n', () => ler('noite.js')) + '</script>');
+  .replace('<!--JOGO-->', () => '<script id="jogo">\n' + ler('jogo.js').replace('__VERSAO__', versao).replace('  /*NOITE*/\n', () => ler('noite.js') + ler('rio.js')) + '</script>');
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html gerado (' + Math.round(html.length / 1024) + ' KB)');

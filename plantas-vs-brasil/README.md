@@ -2,8 +2,9 @@
 
 Jogo de defesa de jardim para navegador: plantas brasileiras contra as lendas do folclore.
 
-- **4 capítulos**: **Capítulo 1, Jardim de Dia**, e **Capítulo 2, Jardim de Noite** (liberado ao vencer a fase 10 do dia), são jogáveis. Beira do Rio e Floresta Amazônica aparecem com cadeado e "Em breve" (o SamuLouco comenta quando você toca neles).
+- **4 capítulos**: **Capítulo 1, Jardim de Dia**, **Capítulo 2, Jardim de Noite** (liberado ao vencer a fase 10 do dia) e **Capítulo 3, Beira do Rio** (liberado ao vencer a fase 10 da noite) são jogáveis. A Floresta Amazônica aparece com cadeado e "Em breve" (o SamuLouco comenta quando você toca nela).
 - **Capítulo 2, Jardim de Noite**: 10 fases com os 5 caminhos desde o começo, **sem solzinho do céu** (só o das plantas, e a fase começa com 150) e com **tocos secos** a partir da fase 3, de onde saem Corpos-Secos. **De noite as plantas do dia dormem** (de touquinha e "zzz": não atiram, não fazem solzinho e não seguram ninguém), menos a Jaca-Bomba. 9 plantas noturnas (Jabuticabinha, Dama-da-Noite, Cabaça-Lamparina, Arruda Siamesa, Gameleira-Broto, Guaraná Hipnótico, Dormideira, Jambu e Pequi Espinhento) e 9 lendas (Corpo-Seco, Mula sem Cabeça, Bicho-Papão, Boitatá, Pisadeira, Lobisomem, Cabra-Cabriola, Labatut e a chefona Cuca). O time chega a 8 espaços.
+- **Capítulo 3, Beira do Rio**: de dia (cai solzinho do céu e a fase começa com 150) num terreno de **9×6** só deste capítulo: linhas 0–1 barranco de cima, 2–3 rio, 4–5 barranco de baixo, as 6 desde a fase 1. As plantas da noite dormem (menos o Jambu) e o caderno mostra "Dorme de dia". Planta de terra só vai no rio em cima de uma **Vitória-régia**; planta da água só vai na água. A casa vira uma **casinha de palafita**; nos barrancos ficam os carrinhos de pamonha e no rio, **canoas**. A partir da fase 4 tem **capim alto** nas colunas 5–8 dos barrancos, que esconde as lendas (os tiros acertam do mesmo jeito) e volta 10 s depois que a Cana-Facão sai. Na fase 9, **a cheia**: duas vezes ("O rio tá subindo!" 5 s antes) as colunas 4–8 das linhas 1 e 4 alagam por 30 s, as plantas de terra sem vitória-régia boiam e param, e as lendas da água entram. 6 plantas novas (Vitória-régia, Aguapé Agarrador, Taboa, Cana-Facão, Leque de Buriti e Mandioca Raizuda) e 9 lendas (Caboclo-d'Água, Cabeça de Cuia, Iara, Boto, Minhocão, Barba Ruiva, Cobra Norato, Ipupiara e a chefona Boiúna, que ocupa os dois caminhos do rio). O time chega a 9 espaços.
 - **10 fases** no Capítulo 1: 1 caminho de grama na fase 1, 3 nas fases 2 e 3 e 5 a partir da fase 4. Cada fase dá um prêmio (planta nova, +1 espaço no time, troféu de prata, placa "Cuidado com o Saci" e troféu de ouro).
 - **10 plantas**: Açaí Atirador, Ipê-Amarelo, Inhame, Jaca-Bomba, Boldo, Abóbora Moranga, Caju Repetidor, Maracujá Calmante, Mandacaru e Pimenta Malagueta.
 - **12 lendas** no Capítulo 1: Curupira, Saci, Porta-Bandeira, Bêbado, Chibamba, Papangu, Romãozinho, Homem do Saco, ET de Varginha, Boi-Bumbá, Quibungo e o chefão Saci do Redemoinho (fase 10). Iara e Mapinguari estão no registro para os próximos capítulos.
@@ -24,9 +25,9 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 - Toque numa semente na barra de cima e depois na grama para plantar. A **pá** arranca plantas.
 - Toque nos solzinhos para coletar (50 cada).
 - Nas fases 1 a 3 o time é montado sozinho. A partir da fase 4, e no Arraial, abre a tela de escolha do time, que mostra as lendas da fase e avisa (sem impedir) quando há Quibungo ou chefão e nenhuma planta explosiva no time.
-- O time tem **6 espaços**; o prêmio da fase 7 dá o **7º espaço**. O Arraial sempre tem 7 (`limiteSementes` em `src/logic.js`).
+- O time tem **6 espaços**; o prêmio da fase 7 dá o **7º espaço**, o da fase 6 da noite o 8º e o da fase 6 do rio o 9º. O Arraial sempre tem 7 (`limiteSementes` em `src/logic.js`).
 - O botão **1x / 1.5x**, ao lado da pausa, acelera o jogo todo. A escolha fica salva. O som liga e desliga no menu de pausa.
-- Teclado: `1`–`8` escolhem a semente, `Espaço` pula a abertura, `V` troca a velocidade, `Esc`/`P` pausam, `M` liga e desliga o som, `F` mostra o contador de FPS (também abre com `#debug` no endereço). Botão direito cancela a seleção.
+- Teclado: `1`–`9` escolhem a semente, `Espaço` pula a abertura, `V` troca a velocidade, `Esc`/`P` pausam, `M` liga e desliga o som, `F` mostra o contador de FPS (também abre com `#debug` no endereço). Botão direito cancela a seleção.
 - O progresso (capítulos, fases, recorde do Arraial, lendas vistas, velocidade) fica salvo no `localStorage` em `plantas-vs-brasil:progresso`. Sem ele (aba anônima bloqueada etc.), o jogo funciona do mesmo jeito, só não guarda o progresso. Saves das versões anteriores são migrados.
 
 ## Estrutura
@@ -38,10 +39,11 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 | `src/falas.js` | Todas as falas do SamuLouco. Vai para o `<script id="falas">`. |
 | `src/jogo.js` | Desenho em canvas (uma função `drawX` por personagem), cache de sprites, telas, entrada (mouse/toque), sons Web Audio. Vai para o `<script id="jogo">`. |
 | `src/noite.js` | Desenho das plantas e lendas do Capítulo 2. O `build.js` coloca dentro do `jogo.js`. |
+| `src/rio.js` | Desenho das plantas e lendas do Capítulo 3 e do cenário do rio (água em 4 quadros guardados, tufos de capim em 3 quadros, cheia, canoa, casinha de palafita). O `build.js` coloca dentro do `jogo.js`, junto com o `noite.js`. |
 | `src/pagina.html` | Esqueleto da página (CSS, canvas). |
-| `test/` | Os testes da especificação dos dois capítulos (plantas, lendas, tocos, ondas, saves, falas, desempenho da lógica) e o teste de que o `index.html` está em dia. |
-| `tools/balance.mjs` | Robô de equilíbrio: joga cada fase dos dois capítulos 20 vezes só com a lógica e confere a taxa de vitória. |
-| `tools/perf.mjs` | Teste de desempenho no navegador (Playwright + Chromium): menu de sementes, abertura com câmera e 60 s da fase 10 do Capítulo 2. |
+| `test/` | Os testes da especificação dos três capítulos (plantas, lendas, tocos, ondas, saves, falas, desempenho da lógica) e o teste de que o `index.html` está em dia. |
+| `tools/balance.mjs` | Robô de equilíbrio: joga cada fase dos três capítulos 20 vezes só com a lógica e confere a taxa de vitória. |
+| `tools/perf.mjs` | Teste de desempenho no navegador (Playwright + Chromium): menu de sementes, abertura com câmera, 60 s da fase 10 do Capítulo 2, menu do Capítulo 3 e 60 s da fase 9 do Capítulo 3 com as duas cheias. |
 
 Depois de mudar algo em `src/`:
 
@@ -61,7 +63,9 @@ node tools/balance.mjs
 node tools/perf.mjs
 ```
 
-O robô usa a ordem de jogo da especificação (coleta o sol, Jaca em grupos ou no Quibungo/chefão, Ipês atrás, Abóbora na frente, atiradores no meio) e exige 95–100% de vitórias nas fases 1–3, 75–95% nas fases 4–8 e 55–85% nas fases 9–10. No Capítulo 2 o robô planta Ipê e Dama-da-Noite atrás, Gameleira nos tocos, uma Arruda por caminho (por causa do Bicho-Papão), atiradoras no meio e Pequi ou Abóbora na frente. Se alguma fase sair da faixa, o comando termina com erro; ajuste a quantidade de lendas, os intervalos ou a vida em `AJUSTE` (dia) e `AJUSTE2` (noite). Os valores das plantas ficam fixos. `node tools/balance.mjs 20 0 2` roda só o Capítulo 2.
+O robô usa a ordem de jogo da especificação (coleta o sol, Jaca em grupos ou no Quibungo/chefão, Ipês atrás, Abóbora na frente, atiradores no meio) e exige 95–100% de vitórias nas fases 1–3, 75–95% nas fases 4–8 e 55–85% nas fases 9–10. No Capítulo 2 o robô planta Ipê e Dama-da-Noite atrás, Gameleira nos tocos, uma Arruda por caminho (por causa do Bicho-Papão), atiradoras no meio e Pequi ou Abóbora na frente. Se alguma fase sair da faixa, o comando termina com erro; ajuste a quantidade de lendas, os intervalos ou a vida em `AJUSTE` (dia), `AJUSTE2` (noite) e `AJUSTE3` (rio). Os valores das plantas ficam fixos. No Capítulo 3 o robô planta Ipês nos barrancos, Vitória-régia com Açaí ou Caju no rio, 1 Taboa a partir da fase 2, Cana-Facão na coluna 4 a partir da fase 4, Mandioca contra o Minhocão, Aguapé contra o Ipupiara e a Jaca como nos outros capítulos.
+
+O terceiro número escolhe o capítulo: `node tools/balance.mjs 20 0 2` roda só o Capítulo 2, `node tools/balance.mjs 20 0 3` só o Capítulo 3, `23` o Capítulo 2 sem a Arruda Siamesa e `0` (padrão) todos. O segundo número escolhe uma fase só (`0` = todas).
 
 ## Desempenho
 
@@ -70,7 +74,8 @@ O robô usa a ordem de jogo da especificação (coleta o sol, Jaca em grupos ou 
 - A lógica anda em passos fixos de 1/60 s com acumulador (o tempo de um quadro é limitado a 0,1 s) e pausa quando a aba some.
 - Nitidez limitada a 2× no computador e 1,5× no celular; nada de `shadowBlur`, `filter` ou `backdrop-filter`; no máximo 150 partículas e 20 vaga-lumes, com pool; um único buffer de ruído para os sons.
 - **Menu de sementes (o lag da 2.0)**: ele redesenhava a cada quadro uns 30 personagens animados em vetor, mais céu e grama com degradês. Agora as cartas são retratos guardados, o caderno é montado uma vez por número de vagas, e o fundo e o caderno ficam em `<canvas>` próprios atrás do jogo, que o navegador só compõe e move (câmera e deslizar por `transform`). Esconder e mostrar de novo a mesma camada não a repinta.
-- `node tools/perf.mjs [lentidão da CPU] [nitidez]` (padrão 1 e 1,5) abre e fecha o menu 20 vezes, escolhe e devolve 30 sementes, roda a abertura com câmera e 60 s da fase 10 do Capítulo 2. Falha se um quadro do menu passar de 20 ms, se abrir o menu levar 100 ms ou mais, ou se a média da partida passar de 16,7 ms. Com `2` na lentidão, vira teste de estresse.
+- **Rio do Capítulo 3**: a água anima com 4 quadros desenhados uma vez (trocados 4 vezes por segundo), as marolas são partículas, cada tufo de capim é um sprite com 3 quadros de balanço e a cheia sobe e desce em 1,5 s só com transparência e altura.
+- `node tools/perf.mjs [lentidão da CPU] [nitidez]` (padrão 1 e 1,5) abre e fecha o menu 20 vezes, escolhe e devolve 30 sementes, roda a abertura com câmera e 60 s da fase 10 do Capítulo 2; depois abre o menu de sementes das 10 fases do Capítulo 3, escolhe e devolve 20 sementes e joga 60 s da fase 9 do Capítulo 3 com as duas cheias. Falha se um quadro do menu passar de 20 ms, se abrir o menu levar 100 ms ou mais, ou se a média da partida passar de 16,7 ms. Com `2` na lentidão, vira teste de estresse.
 
 ## APK para Android
 
