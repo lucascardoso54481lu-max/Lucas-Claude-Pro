@@ -624,18 +624,6 @@
     linha(4, 0, 64, 0, escurecer(cor), 1.5);
     ctx.restore();
   }
-  function casaDeMadeira(x, y, w, h) {
-    // casinha de madeira do vizinho na beira da mata (à esquerda, onde as lendas querem chegar)
-    caixa(x, y, w, h, 4, '#a7713f', CONT, 3);
-    for (var i = 1; i < 6; i++) linha(x + 3, y + i * h / 6, x + w - 3, y + i * h / 6, 'rgba(70,40,15,0.45)', 2);
-    ctx.beginPath(); ctx.moveTo(x - 16, y + 6); ctx.lineTo(x + w / 2, y - h * 0.32); ctx.lineTo(x + w + 16, y + 6); ctx.closePath();
-    ctx.fillStyle = '#d8b25a'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
-    for (var p = 0; p < 7; p++) linha(x - 8 + p * (w + 16) / 7, y + 2, x + w / 2, y - h * 0.3, 'rgba(120,80,20,0.35)', 1.5);
-    caixa(x + w * 0.3, y + h * 0.5, w * 0.4, h * 0.5, 3, '#6b3f1f', CONT, 2.5);
-    circ(x + w * 0.62, y + h * 0.76, 2.5, '#ffd23f');
-    caixa(x + w * 0.2, y + h * 0.14, w * 0.6, h * 0.22, 3, '#ffe9a8', CONT, 2.5);
-    linha(x + w * 0.5, y + h * 0.14, x + w * 0.5, y + h * 0.36, CONT, 2);
-  }
   // obras do Coronel à direita: crescem a cada fase (mais cones, placa, monte de asfalto)
   function obrasDoCoronel(fase) {
     var xf = GX + CW * L.COLUNAS;
@@ -683,7 +671,7 @@
     obrasDoCoronel(fase);
     // beira esquerda: chão de terra e a casa de madeira
     ctx.fillStyle = '#7a5530'; ctx.fillRect(0, GY - 2, GX, H);
-    casaDeMadeira(14, GY + CH * 1.4, GX - 34, CH * 1.6);
+    // a casa de madeira fica na margem esquerda (casaDaMargem), longe dos carrinhos
     for (var l = 0; l < NLIN; l++) {
       var y = GY + l * CH;
       for (var col = 0; col < L.COLUNAS; col++) {
@@ -870,7 +858,7 @@
   }
   // fala = { texto, duracao }; progresso de 0 a 1 (quanto do áudio já "tocou")
   function desenharAudio(fala, progresso, t, dica) {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(VX0, 0, VW, H);
     var x0 = W / 2 - 330, y0 = 90, w = 660, h = 520;
     caixa(x0, y0 + 8, w, h, 26, 'rgba(0,0,0,0.3)');
     caixa(x0, y0, w, h, 26, '#e9e2d4', CONT, 4);
@@ -922,6 +910,7 @@
       for (var g = 0; g < 120; g++) { var gx = pseudo(g + 800) * W, gy = 440 + pseudo(g + 900) * 250; linha(gx, gy, gx + 2, gy - 8, 'rgba(30,90,20,0.4)', 2); }
       for (var r = 0; r < 4; r++) { var rx = 200 + r * 280; ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + 60, 0); ctx.lineTo(rx - 40, H); ctx.lineTo(rx - 160, H); ctx.closePath(); ctx.fillStyle = 'rgba(255,250,200,0.12)'; ctx.fill(); }
     });
+    telaClareira = alargar(telaClareira, true, true); telaClareira.kf = k;
     return telaClareira;
   }
   function balaoFinal(x, y, w, txt, quem) {
@@ -964,8 +953,8 @@
     var f = ui.final;
     if (!f) { irPara('capitulos'); return; }
     var dt = ui.tempo - f.desde;
-    ctx.drawImage(clareira(), 0, 0, W, H);
-    registrar(0, 0, W, H, avancarFinal, { semSom: true });
+    telaNoMundo(clareira(), 0);
+    registrar(VX0, 0, VW, H, avancarFinal, { semSom: true });
     var i;
     if (f.etapa < 3) {
       // plantinhas em volta

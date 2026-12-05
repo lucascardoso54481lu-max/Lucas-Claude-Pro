@@ -637,7 +637,7 @@
       ['Traço', 'Contorno de nanquim marrom, grosso embaixo e fino em cima, com uma segunda linha de esboço. Ele "ferve" 8 vezes por segundo, como desenho animado feito quadro a quadro.'],
       ['Pintura', 'Cor de guache chapada, sombra em meia-lua do lado oposto à luz (que vem sempre de cima e da esquerda), pincelada seca de luz e grão de tinta sobre papel.'],
       ['Formas', 'Nada é círculo perfeito: cada forma é torta do seu jeito, e cada personagem tem silhueta própria (palmeirinha, copa fofa, gomos, cobra ondulando).'],
-      ['Personalidade', 'Rostos diferentes: Açaí de sobrancelha fechada, Abóbora de óculos de vó, Jaca de dente cerrado, Saci piscando, Curupira de olho verde, Boitatá com olhos de brasa.'],
+      ['Personalidade', 'Rostos diferentes: Açaí de sobrancelha fechada, Abóbora de bochecha rosada, Jaca de dente cerrado, Saci piscando, Curupira de olho verde, Boitatá com olhos de brasa.'],
       ['Interface', 'Placas de madeira com prego, papel de caderno com fita crepe, pacotinhos de semente no lugar das cartas, caixote de feira, cipó com bandeirinhas na barra das ondas.'],
       ['Letras', 'Duas fontes desenhadas à mão (Chewy nos letreiros, Patrick Hand nos textos), com letra torta e contorno de nanquim. Vão dentro do arquivo: funciona sem internet.']
     ];

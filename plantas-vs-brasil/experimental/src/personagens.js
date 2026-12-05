@@ -179,7 +179,7 @@
 
   /* ======================= ABÓBORA MORANGA =======================
      Defensiva, teimosa "que nem a vó no sofá": larga, de gomos,
-     com óculos de leitura na ponta do nariz e cara de quem não
+     de olhos redondos e bochecha rosada, com cara de quem não
      sai dali. Racha quando apanha e começa a suar de nervoso. */
   function abobora(g, t, st) {
     var dor = st.dor || 0, vida = st.vida == null ? 1 : st.vida, feliz = st.humor === 'feliz', triste = st.humor === 'triste';
@@ -199,28 +199,19 @@
     // rachaduras conforme a vida
     if (vida < 0.67) A.risco(g, [-38, -46, -33, -40, -36, -35, -30, -29, -33, -24], 1.8, TINTA, 0.3, 140);
     if (vida < 0.34) A.risco(g, [36, -50, 31, -44, 34, -38, 29, -31], 1.8, TINTA, 0.3, 141);
-    // rosto
-    var pis = A.piscada(t * 0.7, 9), nervosa = vida < 0.34 || triste;
-    if (dor > 0.3) { A.olhoFechado(g, -9, -38, 5.5, 'dor'); A.olhoFechado(g, 9, -38, 5.5, 'dor'); }
-    else if (feliz) { A.olhoFechado(g, -9, -37, 5.5, 'feliz'); A.olhoFechado(g, 9, -37, 5.5, 'feliz'); }
+    // rosto: bochechas rosadas e olhos redondos de íris marrom, iguais aos do Ipê
+    var nervosa = vida < 0.34 || triste;
+    g.save(); g.globalAlpha = 0.5;
+    A.pintar(g, A.bolha(-17, -27, 5, 3.2, 7, 0.1, 146), { cor: '#f0604a', linha: 0, grao: 0, tr: 0.3 });
+    A.pintar(g, A.bolha(17, -27, 5, 3.2, 7, 0.1, 147), { cor: '#f0604a', linha: 0, grao: 0, tr: 0.3 });
+    g.restore();
+    if (dor > 0.3) { A.olhoFechado(g, -8, -37, 5, 'dor'); A.olhoFechado(g, 8, -37, 5, 'dor'); }
+    else if (feliz) { A.olhoFechado(g, -8, -36, 5.5, 'feliz'); A.olhoFechado(g, 8, -36, 5.5, 'feliz'); }
     else {
-      // olhinhos pequenos e caídos de vó: tranquila, meio sonolenta
-      var fecha = nervosa ? 0.3 : 0.55;
-      A.olho(g, -9, -37, 4.3, { olhar: nervosa ? [-0.5, 0] : [0, 0.35], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : -0.25, pele: '#ee8a32', s: 142, lado: 1, pupila: 0.78, ry: 0.85 });
-      A.olho(g, 9, -37, 4.3, { olhar: nervosa ? [-0.5, 0] : [0, 0.35], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : -0.25, pele: '#ee8a32', s: 143, lado: -1, pupila: 0.78, ry: 0.85 });
-      A.risco(g, [-12.5, -33.6, -9, -32.4, -5.5, -33.6], 1, 'rgba(107,52,24,0.55)', 0.1, 144);
-      A.risco(g, [5.5, -33.6, 9, -32.4, 12.5, -33.6], 1, 'rgba(107,52,24,0.55)', 0.1, 145);
+      var pis = A.piscada(t * 0.8, 9);
+      A.olho(g, -8, -37, 5.6, { olhar: nervosa ? [-0.5, 0.2] : [0.15, 0.1], fecha: Math.max(pis, nervosa ? 0.3 : 0), raiva: nervosa ? -0.8 : 0, iris: '#6b3b10', pupila: 0.72, pele: '#ee8a32', s: 142, lado: 1 });
+      A.olho(g, 8, -37, 5.6, { olhar: nervosa ? [-0.5, 0.2] : [0.15, 0.1], fecha: Math.max(pis, nervosa ? 0.3 : 0), raiva: nervosa ? -0.8 : 0, iris: '#6b3b10', pupila: 0.72, pele: '#ee8a32', s: 143, lado: -1 });
     }
-    // óculos de leitura (vó)
-    g.strokeStyle = TINTA; g.lineWidth = 1.8;
-    for (var k = -1; k <= 1; k += 2) {
-      g.save(); g.globalAlpha = 0.18; g.fillStyle = '#e8f6ff'; g.beginPath(); g.arc(k * 9.5, -36, 8.6, 0, TAU); g.fill(); g.restore();
-      g.strokeStyle = '#4a2a14'; g.lineWidth = 1.5; A.caminho(g, A.bolha(k * 9.5, -36, 8.6, 8.2, 9, 0.03, 150 + k), true, 0.25, 150 + k); g.stroke();
-      g.save(); g.globalAlpha = 0.7; A.pincelada(g, k * 9.5 - 5, -38, k * 9.5 - 3, -42, k * 9.5 + 1, -43, 1.6, '#ffffff'); g.restore();
-    }
-    A.risco(g, [-1.5, -37, 0, -39, 1.5, -37], 1.6, TINTA, 0.2, 152);
-    A.risco(g, [-18, -38, -26, -41], 1.5, TINTA, 0.2, 153);
-    A.risco(g, [18, -38, 26, -41], 1.5, TINTA, 0.2, 154);
     // boca
     if (feliz) A.risco(g, [-6, -24, 0, -20, 6, -24], 2.2, TINTA, 0.3, 155);
     else if (dor > 0.3) { A.pintar(g, A.bolha(0, -23, 4, 3, 7, 0.1, 156), { cor: '#7a2416', linha: 1.6, grao: 0, tr: 0.3 }); }

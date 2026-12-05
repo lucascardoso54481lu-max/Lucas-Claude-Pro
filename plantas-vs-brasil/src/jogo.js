@@ -25,6 +25,9 @@
   var canvas = document.getElementById('tela');
   var ctx = canvas.getContext('2d');
   var escala = 1, offX = 0, offY = 0, dpr = 1;
+  /* ---- tela larga: em celulares mais compridos que 12:7 o mundo continua dos lados
+     (até MARGEM de cada lado), em vez de faixas pretas. VX0 e VW dizem o que aparece. ---- */
+  var MARGEM = 300, extE = 0, extD = 0, VX0 = 0, VW = W;
 
   function redimensionar() {
     // nitidez limitada: 2 no computador, 1,5 no celular (tela de toque)
@@ -36,6 +39,9 @@
     escala = Math.min(vw / W, vh / H);
     offX = (vw - W * escala) / 2;
     offY = (vh - H * escala) / 2;
+    var sobra = Math.max(0, Math.min(2 * MARGEM, vw / escala - W));
+    extE = extD = Math.floor(sobra / 2);
+    VX0 = -extE; VW = W + extE + extD;
   }
   /* ---- camadas no DOM: o fundo estático (jardim + rua, ou o mapa) e o caderno do menu
      ficam em canvas próprios embaixo do canvas do jogo. Eles só são pintados quando o
@@ -49,6 +55,7 @@
     if (typeof debug !== 'undefined') debug.enchidas = (debug.enchidas || 0) + 1;
     var lw = Math.round(largura * k), lh = Math.round(H * k);
     var g = el.getContext('2d'), x = 0;
+    // x conta a partir do começo da primeira tela (que pode começar antes de 0: margem da tela larga)
     if (el.width !== lw || el.height !== lh) { el.width = lw; el.height = lh; } else g.clearRect(0, 0, lw, lh);
     for (var i = 0; i < fontes.length; i++) {
       var w = fontes[i].larguraMundo || W;
@@ -78,11 +85,15 @@
     var tela = ui.tela, fontes = null, largura = W, dx = 0, dy = 0;
     if ((tela === 'jogo' || tela === 'escolha') && ui.fundo && ui.fundo.kf === escalaReal() && (!ui.rua || ui.rua.kf === escalaReal())) {
       fontes = ui.rua ? [ui.fundo, ui.rua] : [ui.fundo];
-      largura = W + (ui.rua ? RUA_W : 0);
       dx = -(ui.cam || 0) + (ui.trX || 0); dy = ui.trY || 0;
     } else if (tela === 'mapa' && ui.fundoMapa && ui.fundoMapa.kf === escalaReal()) fontes = [ui.fundoMapa];
     else if (tela === 'titulo' && ui.fundoTitulo && ui.fundoTitulo.kf === escalaReal()) fontes = [ui.fundoTitulo];
     var chave = fontes ? fontes.map(function (f) { return f._id; }).join(',') : '';
+    if (fontes) {
+      largura = 0;
+      for (var fi = 0; fi < fontes.length; fi++) largura += fontes[fi].larguraMundo || W;
+      dx += fontes[0].xMundo || 0;
+    }
     camadas.fundo = posicionar(telaFundo, 'fundo', chave, fontes, largura, dx, dy);
     var es = ui.escolha, chaveM = '';
     if (tela === 'escolha' && es && es.comMenu && es.camada && es.camada.kf === escalaReal() && (es.etapa === 'menu' || es.etapa === 'saindo')) chaveM = String(es.camada._id);
@@ -3126,7 +3137,8 @@
   function montarFundo(estado) {
     var chaveF = tipoCenario(estado) + (estado.cenario === 'floresta' ? estado.fase : '') + '|' + estado.linhas.join('') + '|' + (estado.agua ? 'a' : '') + '|' + escalaReal();
     if (fundosProntos[chaveF]) return fundosProntos[chaveF];
-    return (fundosProntos[chaveF] = montarFundoNovo(estado));
+    var cenF = tipoCenario(estado);
+    return (fundosProntos[chaveF] = alargar(montarFundoNovo(estado), true, false, function () { casaDaMargem(cenF, estado); }));
   }
   function montarFundoNovo(estado) {
     usarGrade(estado);
@@ -3240,6 +3252,71 @@
     return c;
   }
 
+  /* ---- tela larga: a casa que as lendas querem alcançar continua na margem esquerda (x < 0).
+     A faixa 0..46 é a fachada (com a porta); dali para a esquerda vêm parede, janelas e telhado.
+     Os carrinhos (x ≈ 50..130) ficam sempre livres, na frente da casa. ---- */
+  function casaDaMargem(cen, estado) {
+    var M = MARGEM, topo = GY - 2;
+    var madeira = cen === 'floresta' || cen === 'rio';
+    var noite = cen === 'noite', tarde = cen === 'arraial';
+    var cor = madeira ? '#a7713f' : (tarde ? '#d98f86' : (noite ? '#9a86b8' : '#f1a7a7'));
+    if (cen === 'rio') {
+      ctx.fillStyle = '#8a6438'; ctx.fillRect(-M, topo, M, H);
+      ctx.fillStyle = '#3f9a8a'; ctx.fillRect(-M, GY + CH * 2, M, CH * 2);
+      casinhaPalafita(-164, GY + CH * 1.3, 128, CH * 2.4);
+      // trapiche de tábuas na fachada (onde ficava a casinha)
+      for (var tr = 0; tr < 2; tr++) {
+        var ty0 = GY + tr * CH * 4, ty1 = ty0 + CH * 2;
+        caixa(2, ty0 + 6, 34, ty1 - ty0 - 12, 4, '#9a6a3a', escurecer('#9a6a3a'), 2.5);
+        for (var tb = 1; tb < 6; tb++) linha(5, ty0 + 6 + tb * (ty1 - ty0 - 12) / 6, 33, ty0 + 6 + tb * (ty1 - ty0 - 12) / 6, 'rgba(70,40,15,0.45)', 2);
+      }
+      for (var es = 0; es < 3; es++) caixa(6 + es * 12, GY + CH * 2, 6, CH * 2, 2, '#6a4a2a', escurecer('#6a4a2a'), 1.5);
+      return;
+    }
+    if (cen === 'floresta') { ctx.fillStyle = '#7a5530'; ctx.fillRect(-M, topo, M + GX, H); }
+    // parede da casa (da margem até a fachada)
+    ctx.fillStyle = cor; ctx.fillRect(-M, topo, M + 46, H);
+    if (madeira) for (var i = 0; i < 22; i++) linha(-M, topo + 18 + i * 28, 44, topo + 18 + i * 28, 'rgba(70,40,15,0.4)', 2);
+    else {
+      // barrado azul embaixo, como nas casas do interior
+      ctx.fillStyle = noite ? '#4a5a9a' : '#3f7fc0'; ctx.fillRect(-M, H - 46, M + 46, 46);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(-M, H - 46, M + 46, 4);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(40, topo, 6, H);
+    // porta na fachada
+    caixa(8, 250, 26, 160, 4, madeira ? '#6b3f1f' : '#7a4b22', CONT, 3);
+    circ(28, 330, 3, '#ffd23f');
+    // janelas (com luz acesa de noite)
+    var vidro = noite ? '#ffe27a' : (madeira ? '#ffe9a8' : '#bfe6ff'), folhaJ = madeira ? '#6b3f1f' : (tarde ? '#2d6bd6' : '#2e8b57');
+    for (var j = 0; j < 2; j++) {
+      var jx = -112 - j * 150, jy = GY + 90;
+      if (noite) circ(jx + 30, jy + 42, 70, gradR(jx + 30, jy + 42, 10, 80, ['rgba(255,230,130,0.35)', 'rgba(255,230,130,0)']));
+      caixa(jx, jy, 60, 84, 4, vidro, CONT, 3);
+      linha(jx + 30, jy, jx + 30, jy + 84, CONT, 2.5); linha(jx, jy + 42, jx + 60, jy + 42, CONT, 2.5);
+      caixa(jx - 24, jy - 2, 22, 88, 3, folhaJ, CONT, 2.5); caixa(jx + 62, jy - 2, 22, 88, 3, folhaJ, CONT, 2.5);
+      caixa(jx - 8, jy + 84, 76, 10, 3, madeira ? '#8a5a2e' : '#f3efe6', CONT, 2.5);
+      // vaso de flor na janela
+      caixa(jx + 14, jy + 70, 32, 16, 4, '#c75b39', CONT, 2);
+      circ(jx + 22, jy + 66, 7, tarde ? '#ffd23f' : '#e63946', CONT, 2); circ(jx + 38, jy + 64, 7, '#ff8fb1', CONT, 2);
+    }
+    // vasos no chão, encostados na parede
+    for (var v = 0; v < 2; v++) {
+      var vx = -60 - v * 170, vy = H - 52;
+      caixa(vx - 18, vy - 30, 36, 32, 6, '#c75b39', CONT, 2.5);
+      folha(vx, vy - 28, vx - 22, vy - 66, '#3f9a3a', 0.4); folha(vx, vy - 28, vx + 20, vy - 70, '#4fab33', 0.4); folha(vx, vy - 28, vx + 2, vy - 80, '#3f9a3a', 0.35);
+    }
+    // telhado: beiral de telhas por cima da parede
+    var ty = topo - 40;
+    ctx.beginPath(); ctx.moveTo(-M, ty - 14); ctx.lineTo(58, ty + 4); ctx.lineTo(58, topo + 10); ctx.lineTo(-M, topo + 10); ctx.closePath();
+    ctx.fillStyle = madeira ? '#d8b25a' : '#c75b39'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+    for (var tl = 0; tl < 15; tl++) {
+      var tx = -M + 6 + tl * 24;
+      if (madeira) linha(tx, ty - 8, tx + 8, topo + 8, 'rgba(120,80,20,0.4)', 2);
+      else { ctx.beginPath(); ctx.arc(tx + 12, topo + 10, 12, Math.PI, 0); ctx.fillStyle = '#b04a2c'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+    if (tarde) bandeirinhas(-M, 58, topo + 16, 8, null, 16);
+  }
+
   // Capítulo 3: margens de terra com mato (caminhos 0–1 e 4–5), o rio no meio (2–3) e a casinha de palafita.
   // A água do rio é desenhada por cima, a cada quadro, com 4 quadros prontos (ver desenharAguaRio).
   function fundoBeiraRio(estado) {
@@ -3248,7 +3325,6 @@
     // barranco à esquerda (onde ficava a casa) e casinha de palafita
     ctx.fillStyle = '#8a6438'; ctx.fillRect(0, GY - 2, GX, H);
     ctx.fillStyle = '#3f9a8a'; ctx.fillRect(0, GY + CH * 2, GX, CH * 2);
-    casinhaPalafita(8, GY + CH * 1.3, GX - 22, CH * 2.4);
     for (var l = 0; l < NLIN; l++) {
       var y = GY + l * CH;
       if (estado.agua && estado.agua[l]) {
@@ -3299,7 +3375,11 @@
       telaCasinha = telaFora(GX, CH * 3, escalaReal(), function () { casinhaPalafita(8, CH * 0.3, GX - 22, CH * 2.4); });
       telaCasinha.kf = escalaReal();
     }
-    ctx.drawImage(telaCasinha, 0, GY + CH, GX, CH * 3);
+    // na margem (tela larga): a água continua e a casinha de palafita fica lá, fora do caminho dos barcos
+    if (extE > 0) {
+      ctx.drawImage(qs[(q + 1) % 4], -w, GY + l0 * CH, w, h);
+      ctx.drawImage(telaCasinha, -172, GY + CH, GX, CH * 3);
+    }
   }
   var telaCasinha = null;
   // cheia: água subindo nas colunas 4–8 dos caminhos 1 e 4 (1,5 s para subir e para baixar)
@@ -3473,7 +3553,7 @@
     opcoes.capitulo = n === 'arraial' ? 1 : capAtual();
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
-    ui.rua = null; ui.cam = 0;
+    ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
     limparEfeitos();
     abrirDialogo(falasDaFase(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('comecar'); });
   }
@@ -4217,8 +4297,12 @@
   ];
   function desenharTitulo(t) {
     var k = escalaReal();
-    if (!ui.fundoTitulo || ui.fundoTitulo.kf !== k) ui.fundoTitulo = telaFora(W, H, k, fundoDoTitulo);
-    if (!camadas.fundo) ctx.drawImage(ui.fundoTitulo, 0, 0, W, H);
+    if (!ui.fundoTitulo || ui.fundoTitulo.kf !== k) ui.fundoTitulo = alargar(telaFora(W, H, k, fundoDoTitulo), true, true, function () {
+      // um sol só: o reflexo do espelho vira céu e ganha um coqueiro de verdade
+      ctx.beginPath(); ctx.arc(2 * W - 1060, 110, 96, 0, TAU); ctx.fillStyle = gradL(0, 0, 0, H, ['#1e88e5', '#4fb3ff', '#a8dcff']); ctx.fill();
+      coqueiro(2 * W - 1040, 600, 1, 0);
+    });
+    if (!camadas.fundo) telaNoMundo(ui.fundoTitulo, 0);
     if (!telaNuvem || telaNuvem.kf !== k) telaNuvem = telaFora(260, 120, k, function () { nuvem(110, 50, 1); });
     var n1 = RM ? 150 : (t * 12) % (W + 300) - 200, n2 = RM ? 800 : (t * 8 + 600) % (W + 300) - 200;
     ctx.drawImage(telaNuvem, n1 - 110, 40, 260, 120);
@@ -4286,10 +4370,11 @@
     }
     ctx.restore();
   }
+  var telaCapitulos = null;
   function desenharCapitulos(t) {
-    ceu(150);
-    nuvem(200, 60, 0.6); nuvem(860, 40, 0.55);
-    grama(140);
+    // céu e grama prontos numa tela guardada (alargada para celular comprido)
+    if (!telaCapitulos || telaCapitulos.kf !== escalaReal()) telaCapitulos = alargar(telaFora(W, H, escalaReal(), function () { ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140); }), true, true);
+    telaNoMundo(telaCapitulos, 0);
     texto('Escolha o capítulo', W / 2, 70, 50, '#ffe14d', { contorno: '#0f5a2a', lw: 11 });
     var caps = L.CHAPTERS;
     var cw = 250, ch = 330, gap = 30, x0 = (W - (cw * 4 + gap * 3)) / 2, y0 = 170;
@@ -4363,10 +4448,10 @@
     var noite = capAtual() === 2, pc = pcAtual();
     if (!ui.fundoMapa || ui.fundoMapa.cap !== capAtual() || ui.fundoMapa.kf !== escalaReal()) {
       // o mapa ilustrado (céu, grama e caminho) é desenhado uma vez numa tela guardada
-      ui.fundoMapa = telaFora(W, H, escalaReal(), function () { fundoDoMapa(noite, capAtual() === 3, capAtual() === 4); });
+      ui.fundoMapa = alargar(telaFora(W, H, escalaReal(), function () { fundoDoMapa(noite, capAtual() === 3, capAtual() === 4); }), true, true);
       ui.fundoMapa.cap = capAtual(); ui.fundoMapa.kf = escalaReal();
     }
-    if (!camadas.fundo) ctx.drawImage(ui.fundoMapa, 0, 0, W, H);
+    if (!camadas.fundo) telaNoMundo(ui.fundoMapa, 0);
     if (noite) desenharVagalumes(t, W);
     var rio = capAtual() === 3, mata = capAtual() === 4;
     texto(noite ? 'Capítulo 2 · Jardim de Noite' : (rio ? 'Capítulo 3 · Beira do Rio' : (mata ? 'Floresta Amazônica' : 'Escolha a fase')), mata ? W / 2 + 40 : W / 2, 70, noite || rio ? 44 : (mata ? 42 : 50), '#ffe14d', { contorno: noite ? '#1b2a5a' : (rio ? '#0f4a5a' : (mata ? '#123d1c' : '#0f5a2a')), lw: 11 });
@@ -4529,6 +4614,29 @@
     try { fn(); } finally { ctx = antes; }
     return c;
   }
+  // tela larga: alarga uma tela guardada espelhando as beiradas (esq e/ou dir) por MARGEM,
+  // com um leve escurecido para fora; pinta() desenha por cima, em coordenadas do mundo
+  function alargar(c, esq, dir, pinta) {
+    var k = c.kf || 1, w = c.larguraMundo || W, mE = esq ? MARGEM : 0, mD = dir ? MARGEM : 0;
+    var n = marcar(document.createElement('canvas'));
+    n.kf = k; n.larguraMundo = w + mE + mD; n.xMundo = (c.xMundo || 0) - mE;
+    n.width = Math.round(n.larguraMundo * k); n.height = c.height;
+    var g = n.getContext('2d'), sE = Math.round(mE * k), sD = Math.round(mD * k), x1 = sE + c.width;
+    g.drawImage(c, sE, 0);
+    if (sE) { g.save(); g.translate(sE, 0); g.scale(-1, 1); g.drawImage(c, 0, 0, sE, c.height, 0, 0, sE, c.height); g.restore(); }
+    if (sD) { g.save(); g.translate(x1, 0); g.scale(-1, 1); g.drawImage(c, c.width - sD, 0, sD, c.height, -sD, 0, sD, c.height); g.restore(); }
+    if (pinta) {
+      var antes = ctx; ctx = g;
+      g.save(); g.setTransform(k, 0, 0, k, (mE - (c.xMundo || 0)) * k, 0);
+      try { pinta(); } finally { ctx = antes; g.restore(); }
+    }
+    // escurecido leve para fora, como a beira de uma folha pintada
+    if (sE) { var gE = g.createLinearGradient(0, 0, sE, 0); gE.addColorStop(0, 'rgba(20,12,6,0.22)'); gE.addColorStop(1, 'rgba(20,12,6,0)'); g.fillStyle = gE; g.fillRect(0, 0, sE, n.height); }
+    if (sD) { var gD = g.createLinearGradient(x1, 0, x1 + sD, 0); gD.addColorStop(0, 'rgba(20,12,6,0)'); gD.addColorStop(1, 'rgba(20,12,6,0.22)'); g.fillStyle = gD; g.fillRect(x1, 0, sD, n.height); }
+    return n;
+  }
+  // desenha uma tela do mundo (que pode começar antes de 0) a partir de x
+  function telaNoMundo(c, x) { ctx.drawImage(c, x + (c.xMundo || 0), 0, c.larguraMundo || W, H); }
   // retrato estático da carta (envelope de papel com a planta, o nome e o custo num selo),
   // desenhado uma vez por tipo/tamanho/resolução
   var retratos = {};
@@ -4700,7 +4808,7 @@
   var ruasProntas = {};
   function montarRua(cen) {
     var chaveR = cen + '|' + escalaReal();
-    return ruasProntas[chaveR] || (ruasProntas[chaveR] = montarRuaNova(cen));
+    return ruasProntas[chaveR] || (ruasProntas[chaveR] = alargar(montarRuaNova(cen), false, true));
   }
   function montarRuaNova(cen) {
     var noite = cen === 'noite', tarde = cen === 'arraial';
@@ -4785,14 +4893,14 @@
     var esM = ui.escolha;
     if (camadas.menu && esM && esM.comMenu) {
       var dyM = deslocMenu(esM), limM = escolhaInfo(esM).lim, largT = limM * SLOT_P + 24;
-      ctx.beginPath(); ctx.rect(-10, -10, W + 20, H + 20);
+      ctx.beginPath(); ctx.rect(VX0 - 10, -10, VW + 20, H + 20);
       ctx.rect(22, 128 + dyM, 672, 478); ctx.rect((W - largT) / 2, 8 + dyM, largT, SLOT_H + 25);
       ctx.clip('evenodd');
     }
     ctx.translate(-ui.cam, 0);
     if (!camadas.fundo) {
-      if (ui.fundo) ctx.drawImage(ui.fundo, 0, 0, W, H);
-      if (ui.rua) ctx.drawImage(ui.rua, W, 0, RUA_W, H);
+      if (ui.fundo) telaNoMundo(ui.fundo, 0);
+      if (ui.rua) telaNoMundo(ui.rua, W);
     }
     desenharTocos(e, t);
     if (tipoCenario(e) === 'noite') desenharVagalumes(t, W + RUA_W);
@@ -4817,11 +4925,11 @@
       texto('Lá vem a turma!', 0, 2, 38, '#fff', { contorno: '#123a7a', lw: 9 });
       ctx.restore();
       texto('Toque para pular', W - 110, H - 24, 16, '#fff', { fonte: FONTE, peso: '900', contorno: 'rgba(0,0,0,0.5)', lw: 4 });
-      registrar(0, 0, W, H, pularAbertura, { semSom: true });
+      registrar(VX0, 0, VW, H, pularAbertura, { semSom: true });
       return;
     }
     if (es.etapa === 'camera') {
-      registrar(0, 0, W, H, pularAbertura, { semSom: true });
+      registrar(VX0, 0, VW, H, pularAbertura, { semSom: true });
       return;
     }
     if (!es.comMenu) return;
@@ -4923,8 +5031,8 @@
   function desenharAlmanaque(t) {
     var al = ui.almanaque;
     ctx.fillStyle = gradL(0, 0, 0, H, ['#7a4b22', '#5a3415']);
-    ctx.fillRect(0, 0, W, H);
-    for (var v = 0; v < 12; v++) linha(0, 40 + v * 60, W, 40 + v * 60, 'rgba(0,0,0,0.12)', 3);
+    ctx.fillRect(VX0, 0, VW, H);
+    for (var v = 0; v < 12; v++) linha(VX0, 40 + v * 60, VX0 + VW, 40 + v * 60, 'rgba(0,0,0,0.12)', 3);
     // livro aberto
     caixa(30, 70, W - 60, 540, 22, '#f3e3bd', CONT, 4);
     linha(470, 80, 470, 600, 'rgba(90,60,30,0.35)', 4);
@@ -5135,6 +5243,36 @@
     botaoRedondo(1158, 46, 28, iconePausa, function () { ui.pausado = true; ui.selecao = null; });
   }
 
+  /* ---- cabeças por cima da barra: plantas e lendas altas do primeiro caminho passam da altura
+     da barra de sementes. A parte que fica embaixo dela é desenhada de novo por cima, meio
+     transparente (numa telinha reaproveitada), para a cabeça não "sumir" atrás do menu. ---- */
+  var telaTopo = null, ALTO_BARRA = 98;
+  function desenharTopos(e, t, itens) {
+    var lista = [];
+    for (var i = 0; i < itens.length; i++) {
+      var it = itens[i];
+      var cxT = it.p && it.p.linha === 0 ? Sprites.caixa('P_' + it.p.tipo) : null;
+      if (it.p && it.p.linha === 0 && (!cxT || -cxT[1] * ESC_G > pyPe(0) - ALTO_BARRA)) lista.push(it);
+      else if (it.e && it.e.linhaVisual < 0.8 && it.e.estado !== 'fugiu') lista.push(it);
+    }
+    if (!lista.length) return;
+    var k = escalaReal(), lw = Math.ceil(VW * k), lh = Math.ceil(ALTO_BARRA * k);
+    if (!telaTopo) telaTopo = document.createElement('canvas');
+    if (telaTopo.width !== lw || telaTopo.height !== lh) { telaTopo.width = lw; telaTopo.height = lh; }
+    var g = telaTopo.getContext('2d'), real = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lw, lh);
+    g.setTransform(k, 0, 0, k, -VX0 * k + (ui.trX || 0) * k, (ui.trY || 0) * k);
+    ctx = g;
+    try {
+      for (var j = 0; j < lista.length; j++) {
+        if (lista[j].p) desenharPlanta(e, lista[j].p, t); else desenharInimigoNoJogo(lista[j].e, t);
+      }
+    } finally { ctx = real; }
+    ctx.save(); ctx.globalAlpha = 0.55;
+    ctx.drawImage(telaTopo, VX0, 0, lw / k, ALTO_BARRA);
+    ctx.restore();
+  }
+
   function desenharPa() {
     linha(0, -26, 0, 8, CONT, 8);
     linha(0, -26, 0, 8, '#a0703f', 5);
@@ -5175,7 +5313,8 @@
     ctx.save();
     if (ui.trX || ui.trY) ctx.translate(ui.trX, ui.trY);
     if (ui.fundo && ui.estado && ui.fundo.kf !== escalaReal()) ui.fundo = montarFundo(ui.estado);
-    if (ui.fundo && !camadas.fundo) ctx.drawImage(ui.fundo, 0, 0, W, H);
+    if (ui.rua && ui.rua.kf !== escalaReal()) ui.rua = montarRua(tipoCenario(e));
+    if (ui.fundo && !camadas.fundo) { telaNoMundo(ui.fundo, 0); if (ui.rua && extD > 0) telaNoMundo(ui.rua, W); }
     var cen = tipoCenario(e);
     if (cen === 'arraial') { fogueira(1172, 672, 0.42, t); fogueira(1172, 400, 0.42, t + 2); }
     if (cen === 'rio') { desenharAguaRio(e, t); desenharCheia(e); }
@@ -5370,6 +5509,7 @@
 
     if (cen === 'noite') desenharVagalumes(t, W);
     desenharBarra(e, t);
+    desenharTopos(e, t, itens);
 
     if (ui.aviso > 0) {
       var ka = ui.aviso;
@@ -5603,6 +5743,8 @@
     // escondida no capim alto: não desenha (só o capim balança)
     if (e3 && e3.capim && L.escondida(e3, inim)) return;
     var x = px(inim.x), y = pyPe(inim.linhaVisual + (inim.duas ? 1 : (inim.tres ? 2 : 0)));
+    // tela larga: quem acabou de surgir entra correndo da rua (só no desenho), em vez de aparecer do nada
+    if (extD > 0 && inim.x >= 9 && inim.idade < 0.9 && inim.estado !== 'morrendo' && !RM) x += (1 - suave(inim.idade / 0.9)) * (extD + 90);
     var st = estadoDaLenda(inim);
     if (inim.duas || inim.tres) st.altLinha = CH / ESC_G;
     // grudada no látex da Seringueira: poça branca nos pés
@@ -5713,7 +5855,7 @@
       desenharAudio(fala, d.chars / fala.texto.length, t, acabou ? (ultima ? 'Toque para começar ▶' : 'Toque para continuar ▶') : 'Toque para pular ▶');
       return;
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(VX0, 0, VW, H);
     var falando = d.chars < fala.texto.length;
     ctx.save(); ctx.translate(170, H - 6); ctx.scale(1.55, 1.55); desenharSamuLouco(t, falando); ctx.restore();
     var bx = 330, by = H - 230, bw = W - bx - 30, bh = 200;
@@ -5752,7 +5894,7 @@
   }
 
   function desenharPausa() {
-    ctx.fillStyle = 'rgba(10,30,15,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(10,30,15,0.6)'; ctx.fillRect(VX0, 0, VW, H);
     caixa(W / 2 - 220, 110, 440, 500, 26, '#f6e7c1', CONT, 4);
     texto('Pausado', W / 2, 168, 56, '#1e9b4b', { contorno: CONT, lw: 6 });
     texto('Velocidade: ' + (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x'), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
@@ -5765,7 +5907,7 @@
   function desenharDerrota(t) {
     var e = ui.estado;
     var k = Math.min(1, ui.derrota * 1.5);
-    ctx.fillStyle = 'rgba(70,0,0,' + (0.65 * k) + ')'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(70,0,0,' + (0.65 * k) + ')'; ctx.fillRect(VX0, 0, VW, H);
     if (ui.derrota < 0.4) return;
     ctx.save(); ctx.translate(W / 2, 200);
     var s = RM ? 1 : 1 + Math.sin(t * 5) * 0.03;
@@ -5799,8 +5941,8 @@
   };
   function desenharPremio(t) {
     var pr = ui.premio;
-    ctx.fillStyle = gradR(W / 2, H / 2, 40, 700, ['#2fa84f', '#0f5a2a', '#072d14']);
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = gradR(W / 2, H / 2, 40, 760, ['#2fa84f', '#0f5a2a', '#072d14']);
+    ctx.fillRect(VX0, 0, VW, H);
     if (!RM) {
       ctx.save(); ctx.translate(W / 2, 300); ctx.rotate(t * 0.25);
       for (var r = 0; r < 16; r++) {
@@ -6011,7 +6153,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr * escala, 0, 0, dpr * escala, dpr * offX, dpr * offY);
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.beginPath(); ctx.rect(VX0, 0, VW, H); ctx.clip();
     var t = ui.tempo;
     if (ui.tela === 'titulo') desenharTitulo(t);
     else if (ui.tela === 'capitulos') desenharCapitulos(t);
