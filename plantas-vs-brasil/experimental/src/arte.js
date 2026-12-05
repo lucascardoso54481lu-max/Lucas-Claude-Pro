@@ -191,7 +191,11 @@
       }
       g.restore();
     }
-    if (o.linha !== 0) A.tinta(g, p, true, o.linha || 2.6, tr, s, o.corLinha);
+    if (o.linha === 0) return;
+    if (o.simples) { // contorno suave: um traço só, sem a linha de esboço
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = o.corLinha || A.TINTA; g.lineWidth = o.linha || 2.6;
+      caminho(g, p, true, tr, s); g.stroke();
+    } else A.tinta(g, p, true, o.linha || 2.6, tr, s, o.corLinha);
   };
 
   // contorno de nanquim: traço principal + um segundo traço mais fino e levemente deslocado

@@ -55,7 +55,7 @@
      Como no desenho animado feito à mão, cada personagem é redesenhado 12 vezes por
      segundo numa telinha própria; nos outros quadros só se move a imagem pronta.
      O deslocamento pelo gramado continua liso (60 quadros), e o custo cai muito. */
-  var CAIXA = { padrao: [-80, -175, 250, 190], boitata: [-75, -95, 255, 108], cuca: [-120, -190, 230, 205], abobora: [-70, -120, 140, 132] };
+  var CAIXA = { padrao: [-80, -175, 250, 190], boitata: [-100, -130, 340, 145], cuca: [-120, -190, 230, 205], abobora: [-70, -120, 140, 132] };
   function quadroCache(memo, w, h, k, q, desenho) {
     var cw = Math.ceil(w * k), ch = Math.ceil(h * k);
     if (!memo.cv || memo.cv.width !== cw || memo.cv.height !== ch) { memo.cv = A.tela(cw, ch); memo.q = null; }
@@ -585,8 +585,8 @@
       var dentro = A.reto([14, 14, fw - 14, 14, fw - 14, fh - 44, 14, fh - 44], 24);
       g0.save(); A.caminho(g0, dentro, true, 0, 3610 + i); g0.clip();
       var st = estadoGaleria(tipo);
-      var k = tipo === 'cuca' ? 0.95 : tipo === 'boitata' ? 1.05 : 1.25;
-      var ox = tipo === 'boitata' ? fw / 2 - 50 : tipo === 'cuca' ? fw / 2 + 30 : fw / 2;
+      var k = tipo === 'cuca' ? 0.95 : tipo === 'boitata' ? 0.92 : 1.25;
+      var ox = tipo === 'boitata' ? fw / 2 - 62 : tipo === 'cuca' ? fw / 2 + 30 : fw / 2;
       g0.translate(ox, fh - 54); g0.scale(k, k);
       if (tipo === 'acai' && acaoGal === 'ataque') { var tt = tAcao % 1.4; if (tt < 0.9) P.semente(g0, 60 + tt * 260, -67, tempo); }
       if (st.ta !== 9) st.ta = Math.round(st.ta * 12) / 12;

@@ -194,7 +194,7 @@
     var gomos = [[-31, 25, 27, 0], [31, 25, 27, 1], [-16, 26, 31, 2], [16, 26, 31, 3], [0, 25, 33, 4]];
     for (var i = 0; i < gomos.length; i++) {
       var q = gomos[i];
-      A.pintar(g, A.bolha(q[0], -33, q[1], q[2], 11, 0.04, 130 + i), { cor: i === 4 ? '#ee8a32' : '#e57c2c', sombra: '#b0501b', luz: '#ffc07a', s: 130 + i, linha: 2.6 });
+      A.pintar(g, A.bolha(q[0], -33, q[1], q[2], 14, 0.015, 130 + i), { cor: i === 4 ? '#ee8a32' : '#e57c2c', sombra: '#b8602a', luz: '#ffc07a', s: 130 + i, linha: 2, tr: 0.35, simples: true, corLinha: '#6b3418' });
     }
     // rachaduras conforme a vida
     if (vida < 0.67) A.risco(g, [-38, -46, -33, -40, -36, -35, -30, -29, -33, -24], 1.8, TINTA, 0.3, 140);
@@ -204,15 +204,18 @@
     if (dor > 0.3) { A.olhoFechado(g, -9, -38, 5.5, 'dor'); A.olhoFechado(g, 9, -38, 5.5, 'dor'); }
     else if (feliz) { A.olhoFechado(g, -9, -37, 5.5, 'feliz'); A.olhoFechado(g, 9, -37, 5.5, 'feliz'); }
     else {
-      var fecha = nervosa ? 0.05 : 0.5; // olho meio fechado de "nem ligo"
-      A.olho(g, -9, -38, 6, { olhar: nervosa ? [-0.5, -0.2] : [0, 0.25], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : 0.15, pele: '#ee8a32', s: 142, lado: 1, pupila: nervosa ? 0.4 : 0.6 });
-      A.olho(g, 9, -38, 6, { olhar: nervosa ? [-0.5, -0.2] : [0, 0.25], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : 0.15, pele: '#ee8a32', s: 143, lado: -1, pupila: nervosa ? 0.4 : 0.6 });
+      // olhinhos pequenos e caídos de vó: tranquila, meio sonolenta
+      var fecha = nervosa ? 0.3 : 0.55;
+      A.olho(g, -9, -37, 4.3, { olhar: nervosa ? [-0.5, 0] : [0, 0.35], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : -0.25, pele: '#ee8a32', s: 142, lado: 1, pupila: 0.78, ry: 0.85 });
+      A.olho(g, 9, -37, 4.3, { olhar: nervosa ? [-0.5, 0] : [0, 0.35], fecha: Math.max(pis, fecha), raiva: nervosa ? -0.6 : -0.25, pele: '#ee8a32', s: 143, lado: -1, pupila: 0.78, ry: 0.85 });
+      A.risco(g, [-12.5, -33.6, -9, -32.4, -5.5, -33.6], 1, 'rgba(107,52,24,0.55)', 0.1, 144);
+      A.risco(g, [5.5, -33.6, 9, -32.4, 12.5, -33.6], 1, 'rgba(107,52,24,0.55)', 0.1, 145);
     }
     // óculos de leitura (vó)
     g.strokeStyle = TINTA; g.lineWidth = 1.8;
     for (var k = -1; k <= 1; k += 2) {
       g.save(); g.globalAlpha = 0.18; g.fillStyle = '#e8f6ff'; g.beginPath(); g.arc(k * 9.5, -36, 8.6, 0, TAU); g.fill(); g.restore();
-      A.tinta(g, A.bolha(k * 9.5, -36, 8.6, 8.2, 9, 0.03, 150 + k), true, 1.8, 0.3, 150 + k);
+      g.strokeStyle = '#4a2a14'; g.lineWidth = 1.5; A.caminho(g, A.bolha(k * 9.5, -36, 8.6, 8.2, 9, 0.03, 150 + k), true, 0.25, 150 + k); g.stroke();
       g.save(); g.globalAlpha = 0.7; A.pincelada(g, k * 9.5 - 5, -38, k * 9.5 - 3, -42, k * 9.5 + 1, -43, 1.6, '#ffffff'); g.restore();
     }
     A.risco(g, [-1.5, -37, 0, -39, 1.5, -37], 1.6, TINTA, 0.2, 152);
@@ -463,6 +466,7 @@
       top.push([sp[i][0] + dy / d * w, sp[i][1] - dx / d * w]);
       bot.push([sp[i][0] - dy / d * w, sp[i][1] + dx / d * w]);
     }
+    g.save(); g.scale(1.35, 1.35); // cobra grande e imponente
     A.sombraChao(g, 58, 1, 74, 6, 0.18);
     // chamas das costas (atrás do corpo)
     var fl = 1 + dor * 0.6 + (feliz ? 0.3 : 0) - (triste ? 0.5 : 0);
@@ -523,6 +527,7 @@
       g.fillStyle = 'rgba(255,' + (140 + i * 15) + ',40,' + (1 - ff).toFixed(2) + ')';
       g.beginPath(); g.arc(ex, ey, 1.8 * (1 - ff) + 0.6, 0, TAU); g.fill();
     }
+    g.restore();
   }
 
   /* ======================= CUCA =======================
@@ -594,8 +599,8 @@
       { cor: '#5f9b40', sombra: '#3b6a27', luz: '#9cc96a', s: 464, linha: 2.8 });
     // dentes em zigue-zague
     g.fillStyle = '#fffbe9'; g.strokeStyle = TINTA; g.lineWidth = 1.2;
-    for (i = 0; i < 6; i++) {
-      var dx = hx - 56 + i * 7.5;
+    for (i = 0; i < 3; i++) {
+      var dx = hx - 54 + i * 15;
       g.beginPath(); g.moveTo(dx, hy + 2); g.lineTo(dx + 2.5, hy + 8 + abre * 0.3); g.lineTo(dx + 5, hy + 2); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(dx + 3, hy + 8 + abre); g.lineTo(dx + 5.5, hy + 3 + abre); g.lineTo(dx + 8, hy + 8 + abre); g.closePath(); g.fill(); g.stroke();
     }
