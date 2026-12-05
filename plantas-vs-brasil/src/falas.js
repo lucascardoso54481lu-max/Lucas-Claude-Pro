@@ -293,6 +293,90 @@
       boiuna: ['A Boiúna é tão grande que os pescadores acham que é um navio de luz. É não, é cobra!']
     }
   };
+  // Capítulo 4: Floresta Amazônica (falas novas; as de cima não mudam)
+  FALAS.floresta = {
+    inicio: [
+      { texto: 'Ô vizinho, você não vai acreditar! Quem tá por trás das lendas é o Coronel Asfalto! Estudou comigo na escola... colava de mim na prova de ciências e nunca aprendeu o que é fotossíntese!' }
+    ],
+    1: [
+      { texto: 'Tá vendo esse chão preto? É asfalto! Planta a Samaúma em cima que a raiz dela é mais forte que qualquer obra do Coronel!', mostrar: 'samauma' },
+      { texto: 'E repara nos olhos do Curupira: tão rodando igual pirulito! É o feitiço do Berrante do Coronel. No asfalto as lendas correm mais, então quebra esse chão preto!' }
+    ],
+    2: [
+      { texto: 'Lá vem a Caipora montada no porco-do-mato! Ela cuida dos bichos da floresta... mas hoje tá cuidando é de atrapalhar a gente!' },
+      { texto: 'Bate no porco primeiro que ele foge e ela fica a pé. A Seringueira solta um leite grudento que segura qualquer lenda!', mostrar: 'seringueira' }
+    ],
+    3: [
+      { texto: 'Tá vendo essas pegadas redondas no chão? É o Pé de Garrafa! Quando ele grita, as plantas da frente levam um susto e param!' },
+      { texto: 'Planta o Jatobá Blindado, vizinho. É madeira tão dura que nem cupim tem coragem de morder!', mostrar: 'jatoba' }
+    ],
+    4: [
+      { texto: 'Olha o passarinho! Não, peraí... é a Matinta Perera! Tiro reto não pega nela não, usa a Castanheira!', mostrar: 'castanheira' }
+    ],
+    5: [
+      { texto: 'O Anhangá é um veado branco de olhos de fogo que protege os bichos da mata. Ele some e aparece mais na frente!' },
+      { texto: 'Mas pular o Jatobá ele não consegue. E o Pau-Brasil chegou: a lasca dele atravessa duas lendas de uma vez!', mostrar: 'pauBrasil' }
+    ],
+    6: [
+      { texto: 'Choveu na Amazônia! Que novidade, né? Aproveita que a lenda escorrega na lama!' },
+      { texto: 'E cuidado com a Comadre Fulozinha: ela enrola a primeira planta que encontra no cipó. Lá no fundo tem um rolo de obra asfaltando tudo, fica de olho!' }
+    ],
+    7: [
+      { texto: 'Esse barbudão de fogo é o Curupira Ancião, o avô de todos os Curupiras! Os tiros no caminho dele ficam tortos e ele chama os netos pra ajudar.' }
+    ],
+    8: [
+      { texto: 'Esse é o Mapinguari Gigante, o guarda-costas do Coronel! Ele tem uma boca na barriga e nenhuma educação!' }
+    ],
+    9: [
+      { texto: 'Tempestade amazônica, vizinho! Vem todo mundo junto, chove três vezes e o rolo de obra não para!' },
+      { texto: 'Pelo menos depois dessa a gente pega o mapa do esconderijo do Coronel. Eu levo o cuscuz pra viagem.' }
+    ],
+    10: [
+      { texto: 'É agora, vizinho! O Coronel veio pessoalmente! Prometeu asfalto pra todo mundo... vamos dar pra ele um voto de PLANTA!' },
+      { texto: 'Quando ele subir no palanque pra discursar, a cabine fica aberta: é a hora de caprichar! Se quebrar o Berrante, as lendas acordam.' }
+    ],
+    chefe: [
+      { texto: 'OLHA O TAMANHO DESSE ROLO! E o Coronel lá em cima, sorrindo pra foto!' }
+    ],
+    mapinguari: [
+      { texto: 'O MAPINGUARI GIGANTE CHEGOU! Joga a Jaca-Bomba nele, vizinho!' }
+    ],
+    chuva: 'Lá vem chuva!',
+    vitoria: [
+      { texto: 'O BERRANTE QUEBROU! As lendas acordaram! A floresta tá salva, vizinho!' }
+    ],
+    // os "áudios" do Coronel antes das fases 1, 4, 7 e 10
+    audios: {
+      1: { texto: 'Bom dia, vizinho. Aqui é o Coronel Asfalto. Vi que você ganhou do rio. Parabéns. Agora a floresta vai virar meu shopping. Áudio grandinho, escuta tudo, viu?', duracao: '4:58' },
+      4: { texto: 'Vizinho, minhas lendas estão cansando. Mas meu Rolo-Compressor não cansa. Ele nem sabe o que é cansar. Igual minha campanha.', duracao: '7:32' },
+      7: { texto: 'Vizinho, é o Coronel de novo. Onde tem mato, eu vejo vaga de estacionamento! Inauguro amanhã, termino nunca! Encaminha pros seus grupos, tá?', duracao: '12:07' },
+      10: { texto: 'Vizinho, chegou o dia. Eu mesmo vou aí no meu Rolo-Compressor. Asfalto pra todos, até pra quem não quer! Sorria, que vai sair na foto da inauguração.', duracao: '23:45' }
+    },
+    coronel: {
+      slogan: 'Asfalto pra todos, até pra quem não quer!',
+      jingle: 'Coronel, Coronel, cimenta até o céu!',
+      discurso: 'Prometo asfalto pra todos!',
+      furioso: 'Ninguém atrapalha minha inauguração!',
+      frases: ['Onde tem mato, eu vejo vaga de estacionamento!', 'Inauguro amanhã, termino nunca!', 'Asfalto pra todos, até pra quem não quer!']
+    },
+    final: {
+      curupira: 'Obrigado, plantinhas. A gente protege a mata... e vocês protegeram a gente.',
+      samu: 'CHEGUEI! Trouxe cuscuz pra floresta inteira! Tem pra lenda, tem pra planta e tem pra mim, principalmente pra mim!',
+      audio: { texto: 'Vizinho... saiu o resultado da eleição. Tive 1 voto. Foi da minha mãe. Ela mandou eu ir plantar uma árvore.', duracao: '0:09' },
+      festa: 'FESTA NA FLORESTA!'
+    },
+    pitacos: {
+      curupira: ['O Curupira tá com os olhos rodando! Coitado, ele protege a mata e agora tá ajudando o asfalto.'],
+      caipora: ['A Caipora pede fumo de rolo pra deixar os caçadores em paz. Pra gente ela não pediu nada, só veio!'],
+      peDeGarrafa: ['O Pé de Garrafa tem um pé só, que deixa pegada de fundo de garrafa. Quem segue a pegada se perde na mata!'],
+      matinta: ['Ouviu esse assobio fininho? É a Matinta Perera! Promete café pra ela que ela vai embora.'],
+      anhanga: ['O Anhangá protege os bichos dos caçadores malvados. Enfeitiçado, ele protege o asfalto. Que desperdício!'],
+      fulozinha: ['A Comadre Fulozinha assobia, dá nó em crina de cavalo e enrola tudo no cipó. Esconde os cadarços!'],
+      curupiraAnciao: ['O Curupira Ancião tem barba de fogo! Melhor não chegar perto com fósforo.'],
+      mapinguari: ['O Mapinguari tem um olho só na testa e uma boca na barriga. Imagina o arroto!'],
+      coronel: ['O Coronel tá sorrindo pra foto de novo! Ele sorri mais que dentista em propaganda.']
+    }
+  };
   raiz.Falas = FALAS;
   if (typeof module !== 'undefined' && module.exports) module.exports = FALAS;
 })(typeof window !== 'undefined' ? window : this);

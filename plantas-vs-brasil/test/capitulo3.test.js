@@ -338,7 +338,7 @@ test('17. o Capítulo 3 só abre depois de vencer a fase 10 do Capítulo 2', () 
   const mem = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; } };
   L.salvarProgresso(mem, p);
   assert.equal(L.carregarProgresso(mem).capitulos[3].liberadas, 2);
-  assert.equal(L.CAPITULOS[3].bloqueado, true, 'o Capítulo 4 continua "Em breve"');
+  assert.equal(L.capituloLiberado(p, 4), false, 'o Capítulo 4 só abre depois do Capítulo 3');
   // prêmios e lendas por fase
   const premios = ['aguape', 'taboa', 'canaFacao', 'leque', 'mandioca', 'espaco3', 'bronzeRio', 'prataRio', 'placaBoiuna', 'trofeuRio'];
   const qtd = [10, 12, 16, 18, 20, 22, 24, 26, 30, 32];
@@ -355,7 +355,7 @@ test('17. o Capítulo 3 só abre depois de vencer a fase 10 do Capítulo 2', () 
 
 test('18. as falas antigas do SamuLouco continuam idênticas', () => {
   const antigas = Object.assign({}, FALAS);
-  for (const k of ['noite', 'pitacos', 'noite22', 'rio']) delete antigas[k];
+  for (const k of ['noite', 'pitacos', 'noite22', 'rio', 'floresta']) delete antigas[k];
   const hash = crypto.createHash('sha256').update(JSON.stringify(antigas)).digest('hex');
   assert.equal(hash, 'a49fc00ac300254a33d54c7ac1a608e7c7fd821b19a7c150daa2694062b75ea2');
   const r = FALAS.rio;

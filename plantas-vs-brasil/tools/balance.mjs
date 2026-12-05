@@ -1,5 +1,5 @@
-// Robô de teste de equilíbrio: joga cada fase dos Capítulos 1, 2 e 3 só com a lógica (sem desenho).
-// Uso: node tools/balance.mjs [partidas por fase] [fase] [capítulo: 1, 2 (com a rodada sem Siamesa), 3 (Beira do Rio), 23 (só o Cap. 2 sem Siamesa) ou 0 para todos]
+// Robô de teste de equilíbrio: joga cada fase dos Capítulos 1, 2, 3 e 4 só com a lógica (sem desenho).
+// Uso: node tools/balance.mjs [partidas por fase] [fase] [capítulo: 1, 2 (com a rodada sem Siamesa), 3 (Beira do Rio), 4 (Floresta Amazônica), 23 (só o Cap. 2 sem Siamesa) ou 0 para todos]
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const L = require('../src/logic.js');
@@ -17,6 +17,12 @@ const FAIXAS = { 1: [95, 100], 2: [95, 100], 3: [95, 100], 4: [75, 95], 5: [75, 
 // Capítulo 2 (noite): nada de planta do dia (elas dormem), menos a Jaca-Bomba.
 // semSiamesa: o mesmo time sem a Arruda Siamesa (Jaca e Jambu cuidam do Bicho-Papão).
 export function timeDoRobo(fase, cap = 1, semSiamesa = false) {
+  if (cap === 4) {
+    // Capítulo 4 (de dia, com asfalto): Samaúma sempre; Castanheira, Jatobá e Pau-Brasil assim que chegam
+    const disp = L.plantasNaFase(fase, 4);
+    const pref = ['ipe', 'samauma', 'acai', 'jaca', 'castanheira', 'pauBrasil', 'jatoba', 'caju', 'seringueira', 'abobora'];
+    return pref.filter((p) => disp.includes(p)).slice(0, fase >= 6 ? 10 : 9);
+  }
   if (cap === 3) {
     // Capítulo 3 (de dia): nada de planta da noite (dormem), menos o Jambu
     const disp = L.plantasNaFase(fase, 3);
@@ -51,13 +57,16 @@ function usarJaca(e, ativas) {
   const inim = vivos(e).filter((i) => i.x < L.COLUNAS && i.estado !== 'pousando');
   for (const alvo of inim) {
     const perto = inim.filter((o) => Math.abs(o.linha - alvo.linha) <= 1 && Math.abs(o.x - alvo.x) <= 1.5).length;
-    const grande = (alvo.tipo === 'quibungo' || L.LEGENDS[alvo.tipo].chefe) && alvo.x < 6;
+    // no Coronel (que fica parado), só depois de montar a economia
+    const grande = alvo.tipo === 'coronel' ? e.plantas.filter((p) => p.tipo === 'ipe').length >= 8 && e.sol >= 200
+      : (alvo.tipo === 'quibungo' || L.ehChefe(alvo.tipo)) && alvo.x < 6;
     if (perto < 3 && !grande) continue;
     const col = Math.max(0, Math.min(L.COLUNAS - 1, Math.floor(alvo.x)));
-    for (const dc of [0, -1, 1]) {
+    const linhaJ = alvo.tres ? alvo.linha + 1 : alvo.linha;
+    for (const dc of (alvo.tres ? [-1, -2] : [0, -1, 1])) {
       const c = col + dc;
-      if (c >= 0 && c < L.COLUNAS && ativas.includes(alvo.linha) && pode(e, 'jaca', alvo.linha, c)) {
-        L.plantar(e, 'jaca', alvo.linha, c);
+      if (c >= 0 && c < L.COLUNAS && ativas.includes(linhaJ) && pode(e, 'jaca', linhaJ, c)) {
+        L.plantar(e, 'jaca', linhaJ, c);
         return true;
       }
     }
@@ -208,6 +217,87 @@ function decidir3(e, ativas) {
   for (const l of ordem) if (plantarAtirador3(e, l)) return;
 }
 
+// Capítulo 4: quebra o asfalto com Samaúma nas colunas 0–5, Ipês extras (copa), um atirador por caminho,
+// Castanheira a partir da fase 2, Jatobá na coluna 5 (contra o Anhangá e nos caminhos apertados),
+// Pau-Brasil quando dá e Jaca-Bomba no Mapinguari Gigante e no Coronel.
+const ATIRADORES4 = ['pauBrasil', 'acai', 'caju'];
+function atiradoresNaLinha4(e, l) { return plantaNaLinha(e, l, ['acai', 'caju', 'pauBrasil', 'castanheira'], 0, 4); }
+function plantarAtirador4(e, l, lista = ATIRADORES4) {
+  for (let c = 2; c <= 4; c++) {
+    if (L.plantaEm(e, l, c) || L.asfaltoEm(e, l, c)) continue;
+    for (const t of lista) if (pode(e, t, l, c)) { L.plantar(e, t, l, c); return true; }
+    return false;
+  }
+  return false;
+}
+function decidir4(e, ativas) {
+  for (const s of e.sois.slice()) L.coletarSol(e, s.id);
+  if (usarJaca(e, ativas)) return;
+  const v = vivos(e);
+  const ameacadas = new Set(v.filter((i) => i.x < L.COLUNAS && !i.tres).map((i) => i.linha));
+  // lenda que passou dos atiradores (a Matinta pousa na coluna 0): Jaca-Bomba em cima
+  if (e.sementes.includes('jaca')) {
+    for (const i of v) {
+      if (i.voando || i.tres || i.x > 1.6 || i.x < -0.3) continue;
+      for (const c of [Math.max(0, Math.floor(i.x)) + 1, Math.max(0, Math.floor(i.x))]) if (pode(e, 'jaca', i.linha, c)) { L.plantar(e, 'jaca', i.linha, c); return; }
+    }
+  }
+  // Samaúma no asfalto que fica nas colunas que o robô usa
+  if (e.sementes.includes('samauma')) {
+    for (const l of ativas) for (let c = 0; c <= 5; c++) if (L.asfaltoEm(e, l, c) && !L.plantaEm(e, l, c) && pode(e, 'samauma', l, c)) { L.plantar(e, 'samauma', l, c); return; }
+  }
+  // caminho ameaçado sem atirador: atirador antes de tudo
+  for (const l of ativas) if (ameacadas.has(l) && atiradoresNaLinha4(e, l) === 0) {
+    if (plantarAtirador4(e, l, ['acai', 'caju'])) return;
+    if (e.sol < 100) return; // guarda o solzinho
+  }
+  // Matinta voando: Castanheira extra (na coluna 5 ou 6 se as da frente estão ocupadas)
+  if (e.sementes.includes('castanheira') && e.sol >= 300) {
+    for (const m of v.filter((i) => i.voando && i.x < L.COLUNAS + 0.5 && i.x > 3)) {
+      if (plantaNaLinha(e, m.linha, ['castanheira'], 0, 8) >= 2) continue;
+      for (const c of [2, 3, 4, 5, 6]) if (c < m.x - 0.5 && !L.plantaEm(e, m.linha, c) && pode(e, 'castanheira', m.linha, c)) { L.plantar(e, 'castanheira', m.linha, c); return; }
+    }
+  }
+  if (e.sementes.includes('ipe')) {
+    const meta = e.fase >= 3 ? 3 : 2;
+    const linha = [...ativas].sort((a, b) => plantaNaLinha(e, a, ['ipe'], 0, 1) - plantaNaLinha(e, b, ['ipe'], 0, 1))[0];
+    const tem = plantaNaLinha(e, linha, ['ipe'], 0, 1);
+    if (tem < 2 && !(ameacadas.size && tem >= 1 && atiradoresNaLinha4(e, linha) === 0)) {
+      const c = primeiraCasaLivre(e, linha, 0, 1);
+      if (c >= 0) { if (pode(e, 'ipe', linha, c)) L.plantar(e, 'ipe', linha, c); return; }
+    }
+    if (meta > 2 && e.plantas.filter((p) => p.tipo === 'ipe').length < ativas.length * 2 + 2 && !ameacadas.size) {
+      for (const l of ativas) if (!L.plantaEm(e, l, 2) && plantaNaLinha(e, l, ['ipe'], 2, 2) === 0 && atiradoresNaLinha4(e, l) >= 1 && e.plantas.filter((p) => p.tipo === 'ipe' && p.col === 2).length < 2) {
+        if (pode(e, 'ipe', l, 2)) { L.plantar(e, 'ipe', l, 2); return; }
+      }
+    }
+  }
+  const ordem = [...ativas].sort((a, b) => atiradoresNaLinha4(e, a) - atiradoresNaLinha4(e, b) || (ameacadas.has(b) - ameacadas.has(a)));
+  if (atiradoresNaLinha4(e, ordem[0]) === 0 && plantarAtirador4(e, ordem[0], ['acai', 'caju'])) return;
+  // Castanheira: uma em cada caminho com Matinta (e algumas para reforço)
+  if (e.sementes.includes('castanheira')) {
+    const voando = v.filter((i) => i.voando && i.x < L.COLUNAS + 0.5);
+    for (const m of voando) if (plantaNaLinha(e, m.linha, ['castanheira'], 0, 8) === 0 && plantarAtirador4(e, m.linha, ['castanheira'])) return;
+    const n = e.plantas.filter((p) => p.tipo === 'castanheira').length;
+    if (n < Math.min(ativas.length, e.fase >= 4 ? 5 : 2)) {
+      const l = [...ativas].sort((a, b) => plantaNaLinha(e, a, ['castanheira'], 0, 8) - plantaNaLinha(e, b, ['castanheira'], 0, 8) || (ameacadas.has(b) - ameacadas.has(a)))[0];
+      if (plantaNaLinha(e, l, ['castanheira'], 0, 8) === 0 && plantarAtirador4(e, l, ['castanheira'])) return;
+    }
+  }
+  // Jatobá na coluna 5: na frente do Anhangá e dos caminhos ameaçados
+  const muro = e.sementes.includes('jatoba') ? 'jatoba' : e.sementes.includes('abobora') ? 'abobora' : null;
+  if (muro) {
+    const anh = new Set(v.filter((i) => i.tipo === 'anhanga' && i.x > 5).map((i) => i.linha));
+    for (const l of ativas) {
+      if ((anh.has(l) || ameacadas.has(l)) && atiradoresNaLinha4(e, l) > 0 && !L.plantaEm(e, l, 5) && pode(e, muro, l, 5)) { L.plantar(e, muro, l, 5); return; }
+    }
+  }
+  if (e.sementes.includes('seringueira')) {
+    for (const l of ativas) if (ameacadas.has(l) && atiradoresNaLinha4(e, l) >= 2 && plantaNaLinha(e, l, ['seringueira'], 0, 8) === 0 && !L.plantaEm(e, l, 4) && !L.asfaltoEm(e, l, 4) && pode(e, 'seringueira', l, 4)) { L.plantar(e, 'seringueira', l, 4); return; }
+  }
+  for (const l of ordem) if (plantarAtirador4(e, l)) return;
+}
+
 // A ordem é a da especificação: coleta o sol, Jaca quando vale a pena,
 // Ipês nas colunas 0–1 até ter 2 por caminho, Abóbora na coluna 5 e atiradores nas colunas 2–4.
 function decidir(e, ativas) {
@@ -233,7 +323,7 @@ function decidir(e, ativas) {
 export function jogar(fase, semente, opcoes = {}) {
   const cap = opcoes.cap || 1;
   const e = L.criarEstado(fase, { semente, sementes: timeDoRobo(fase, cap, !!opcoes.semSiamesa), capitulo: cap });
-  const pensa = cap === 3 ? decidir3 : cap === 2 ? decidir2 : decidir;
+  const pensa = cap === 4 ? decidir4 : cap === 3 ? decidir3 : cap === 2 ? decidir2 : decidir;
   const ativas = e.linhas.map((x, l) => l).filter((l) => e.linhas[l]);
   let pensar = 0;
   const limite = opcoes.limite || 900;
@@ -241,6 +331,7 @@ export function jogar(fase, semente, opcoes = {}) {
     pensar -= DT;
     if (pensar <= 0) { pensar = DECIDE; pensa(e, ativas); }
     L.atualizar(e, DT);
+    if (opcoes.log) opcoes.log(e);
     e.eventos.length = 0;
   }
   return {
@@ -276,6 +367,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const cap of [1, 2]) if (!SO_CAP || SO_CAP === cap) linhas.push(...rodar(PARTIDAS, cap));
   if (!SO_CAP || SO_CAP === 2 || SO_CAP === 23) linhas.push(...rodar(PARTIDAS, 2, true));
   if (!SO_CAP || SO_CAP === 3) linhas.push(...rodar(PARTIDAS, 3));
+  if (!SO_CAP || SO_CAP === 4) linhas.push(...rodar(PARTIDAS, 4));
   console.log('| Cap. | Fase | Vitórias | Carrinhos (média) | Solzinho sobrando | Tempo médio | Faixa | OK |');
   console.log('|---|---|---|---|---|---|---|---|');
   for (const l of linhas) console.log(`| ${l.cap} | ${l.fase} | ${l.vitorias}% | ${l.carrinhos} | ${l.sol} | ${l.tempo} s | ${l.faixa} | ${l.ok ? 'sim' : 'NÃO'} |`);

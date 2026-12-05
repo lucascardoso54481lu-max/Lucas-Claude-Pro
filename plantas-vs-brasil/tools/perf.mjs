@@ -1,7 +1,8 @@
 // Teste de desempenho no navegador (Playwright + Chromium).
 // Abre e fecha o menu de sementes 20 vezes, escolhe e devolve 30 sementes, roda a abertura
 // com câmera e 60 s da fase 10 do Capítulo 2 (com plantas atirando); depois o menu do Capítulo 3
-// e 60 s da fase 9 do Capítulo 3 com as duas cheias do rio.
+// e 60 s da fase 9 do Capítulo 3 com as duas cheias do rio; por fim o menu do Capítulo 4 (30 plantas)
+// e 45 s das fases 9 (chuva e Rolo de obra) e 10 (Coronel Asfalto) do Capítulo 4.
 // Falha se um quadro do menu passar de 20 ms ou se a média da partida passar de 16,7 ms.
 // O custo de cada quadro é medido dentro do jogo (modo #perf): lógica + desenho + rasterização.
 // Uso: node tools/perf.mjs [lentidão da CPU, padrão 1 (2 = teste de estresse)] [escala de pixels, padrão 1.5]
@@ -141,6 +142,69 @@ const jogo3 = await pagina.evaluate(() => {
   const e = PVB.ui.estado;
   return { quadros: PVB.debug.registro.filter((r) => r.tela === 'jogo'), lendas: e ? e.inimigos.length : 0, cheias: e && e.cheia ? e.cheia.idx + (e.cheia.alagado ? 1 : 0) : 0 };
 });
+// 7) Capítulo 4: menu de sementes (30 plantas) e 45 s das fases 9 (chuva e Rolo de obra) e 10 (Coronel)
+await pagina.evaluate(() => {
+  const p = PVB.ui.progresso;
+  p.capitulos[3] = { liberadas: 10, completo: true }; p.capitulos[4] = { liberadas: 10, completo: false };
+  PVB.irPara('mapa'); PVB.ui.cap = 4; PVB.debug.registro.length = 0;
+});
+await espera(200);
+for (let i = 0; i < 10; i++) {
+  abrir.push(await pagina.evaluate((n) => { const t0 = performance.now(); PVB.abrirEscolha(n); return performance.now() - t0; }, 1 + i));
+  await espera(250);
+  await pagina.evaluate(() => PVB.irPara('mapa'));
+  await espera(80);
+}
+async function partida4(fase, segundos, chuva) {
+  await pagina.evaluate((f) => { PVB.abrirEscolha(f); }, fase);
+  await espera(400);
+  if (fase === 9) {
+    const disp4 = await pagina.evaluate(() => Logica.plantasDisponiveis(PVB.ui.progresso, 4));
+    for (let i = 0; i < 20; i++) {
+      const tipo = disp4[i % disp4.length];
+      toques.push(await pagina.evaluate((tp) => { const t0 = performance.now(); PVB.alternarSemente(tp); return performance.now() - t0; }, tipo));
+      await espera(130);
+    }
+  }
+  await pagina.evaluate(() => PVB.confirmarEscolha());
+  await espera(1800);
+  const menuF = await pagina.evaluate(() => PVB.debug.registro.filter((r) => r.tela === 'escolha'));
+  await pagina.evaluate((ch) => {
+    while (PVB.ui.dialogo) { PVB.ui.dialogo.chars = 1e9; PVB.avancarDialogo(); }
+    PVB.ui.prepara = 0;
+    const e = PVB.ui.estado;
+    e.sementes = ['ipe', 'pauBrasil', 'castanheira', 'seringueira', 'jatoba', 'samauma', 'acai', 'abobora', 'jaca', 'caju'];
+    if (e.base == null) e.base = e.tempo;
+    // chuva logo no começo e de novo aos 30 s; Rolo de obra a cada 12 s
+    if (ch && e.chuva) e.chuva.tempos = [e.tempo - e.base + 5, e.tempo - e.base + 30];
+    if (e.roloObra) { e.roloObra.intervalo = 12; e.roloObra.proximo = e.tempo - e.base + 6; }
+    PVB.debug.registro.length = 0;
+  }, chuva);
+  const fimF = Date.now() + segundos * 1000;
+  while (Date.now() < fimF) {
+    await pagina.evaluate(() => {
+      const e = PVB.ui.estado;
+      if (!e || e.status !== 'jogando') return;
+      while (PVB.ui.dialogo) { PVB.ui.dialogo.chars = 1e9; PVB.avancarDialogo(); }
+      e.sol = 9999;
+      for (const tp in e.recargas) e.recargas[tp] = 0;
+      for (let l = 0; l < 5; l++) for (let c = 0; c < 9; c++) {
+        if (Logica.asfaltoEm(e, l, c)) { if (Logica.podePlantar(e, 'samauma', l, c).ok) Logica.plantar(e, 'samauma', l, c); continue; }
+        if (c > 4) continue;
+        const tipo = c === 0 ? 'ipe' : (c === 1 ? 'castanheira' : (c === 2 ? 'seringueira' : (c === 4 ? 'jatoba' : 'pauBrasil')));
+        if (Logica.podePlantar(e, tipo, l, c).ok) Logica.plantar(e, tipo, l, c);
+      }
+    });
+    await espera(2000);
+  }
+  return pagina.evaluate((mf) => {
+    const e = PVB.ui.estado;
+    return { menu: mf, quadros: PVB.debug.registro.filter((r) => r.tela === 'jogo'), lendas: e ? e.inimigos.length : 0, choveu: e && e.chuva ? e.chuva.idx + (e.chuva.ativa ? 1 : 0) : 0, status: e ? e.status : '' };
+  }, menuF);
+}
+const jogo49 = await partida4(9, 45, true);
+await pagina.evaluate(() => PVB.irPara('mapa'));
+const jogo410 = await partida4(10, 45, true);
 await navegador.close();
 
 const soMenu = menu.filter((r) => r.etapa === 'menu' || r.etapa === 'saindo');
@@ -153,6 +217,7 @@ function resumo(lista) {
 }
 const rMenu = resumo(soMenu), rCam = resumo(soCamera), rJogo = resumo(jogo.quadros);
 const rMenu3 = resumo(menu3.filter((r) => r.etapa === 'menu' || r.etapa === 'saindo')), rJogo3 = resumo(jogo3.quadros);
+const rMenu4 = resumo(jogo49.menu.filter((r) => r.etapa === 'menu' || r.etapa === 'saindo')), rJogo49 = resumo(jogo49.quadros), rJogo410 = resumo(jogo410.quadros);
 const piorAbrir = Math.max(...abrir), piorToque = Math.max(...toques);
 console.log('CPU ' + LENTIDAO + 'x mais lenta, escala de pixels ' + DPR);
 console.log('abrir o menu:      pior ' + piorAbrir.toFixed(1) + ' ms (meta < 100 ms)');
@@ -162,10 +227,13 @@ console.log('abertura/câmera:   ' + JSON.stringify(rCam));
 console.log('partida (60 s):    ' + JSON.stringify(rJogo) + ' (meta: média ≤ 16,7 ms) · lendas no fim ' + jogo.lendas + ' · sprites ' + jogo.sprites);
 console.log('Cap. 3 · menu:      ' + JSON.stringify(rMenu3) + ' (meta: nenhum > 20 ms)');
 console.log('Cap. 3 · fase 9 (60 s, ' + jogo3.cheias + ' cheias): ' + JSON.stringify(rJogo3) + ' (meta: média < 16,7 ms) · lendas no fim ' + jogo3.lendas);
+console.log('Cap. 4 · menu:      ' + JSON.stringify(rMenu4) + ' (meta: nenhum > 20 ms)');
+console.log('Cap. 4 · fase 9 (45 s, ' + jogo49.choveu + ' chuvas): ' + JSON.stringify(rJogo49) + ' (meta: média < 16,7 ms) · lendas no fim ' + jogo49.lendas);
+console.log('Cap. 4 · fase 10 (45 s, Coronel): ' + JSON.stringify(rJogo410) + ' (meta: média < 16,7 ms) · lendas no fim ' + jogo410.lendas + ' · ' + jogo410.status);
 console.log('cada abertura (ms): ' + abrir.map((x) => x.toFixed(0)).join(' '));
 const lentos = soMenu.map((r, i) => [i, r.ms]).filter((x) => x[1] > 20);
 if (lentos.length) console.log('quadros do menu acima de 20 ms (posição: ms): ' + lentos.map((x) => x[0] + ' ' + soMenu[x[0]].etapa + ': ' + x[1].toFixed(1) + ' [lógica ' + soMenu[x[0]].logica + ', desenho ' + soMenu[x[0]].desenho + ', sprites novos ' + soMenu[x[0]].novos + ', camadas ' + (soMenu[x[0]].enche - (soMenu[x[0] - 2] || soMenu[x[0]]).enche) + ', heap ' + (((soMenu[x[0]].heap - (soMenu[x[0] - 1] || soMenu[x[0]]).heap) / 1e6).toFixed(2)) + ' MB]').join(', '));
 if (erros.length) console.log('erros no console:', erros.slice(0, 5));
-const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || rMenu3.pior > 20 || rJogo3.media >= 16.7 || piorAbrir >= 100 || erros.length > 0;
+const falhou = rMenu.pior > 20 || rJogo.media > 16.7 || rMenu3.pior > 20 || rJogo3.media >= 16.7 || rMenu4.pior > 20 || rJogo49.media >= 16.7 || rJogo410.media >= 16.7 || piorAbrir >= 100 || erros.length > 0;
 console.log(falhou ? 'FALHOU' : 'PASSOU');
 process.exit(falhou ? 1 : 0);

@@ -272,7 +272,7 @@ test('9. na tela de sementes, nenhuma lenda da rua encosta em outra', () => {
 
 test('10. as falas antigas do SamuLouco continuam idênticas', () => {
   const antigas = Object.assign({}, FALAS);
-  for (const k of ['noite', 'pitacos', 'noite22', 'rio']) delete antigas[k];
+  for (const k of ['noite', 'pitacos', 'noite22', 'rio', 'floresta']) delete antigas[k];
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(antigas)).digest('hex'), 'a49fc00ac300254a33d54c7ac1a608e7c7fd821b19a7c150daa2694062b75ea2');
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(FALAS.noite)).digest('hex'), 'b39d34134f6be886bcc7d84d53130958a4f2b9039e59f2d5d7e40f0e98452826');
   const novas = JSON.stringify(FALAS.noite22);
