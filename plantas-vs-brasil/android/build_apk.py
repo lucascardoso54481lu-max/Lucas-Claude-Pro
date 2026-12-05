@@ -6,6 +6,10 @@ Uso:
 
 Antes de cada atualização, aumente versionCode (e versionName) em android/versao.json.
 O APK sai em releases/PlantasVsBrasil_<versão>.apk.
+
+Com --experimental gera um APK SEPARADO da amostra da arte nova (experimental/arte-nova.html):
+outro aplicativo (com.lucas.plantasvsbrasil.artenova, nome "Arte Nova (teste)"), que instala
+ao lado do jogo sem tocar nele nem no progresso salvo. Sai em experimental/.
 """
 import argparse
 import json
@@ -81,11 +85,29 @@ def preparar_www(destino):
         shutil.copy(os.path.join(AQUI, 'fontes', nome), os.path.join(destino, 'fontes', nome))
 
 
+def preparar_www_experimental(destino):
+    """A amostra da arte nova já é um arquivo só, com as fontes dentro."""
+    rodar('node', os.path.join(PROJETO, 'experimental', 'build.js'))
+    os.makedirs(destino, exist_ok=True)
+    shutil.copy(os.path.join(PROJETO, 'experimental', 'arte-nova.html'), os.path.join(destino, 'index.html'))
+
+
+def res_experimental():
+    """Cópia dos recursos com outro nome de aplicativo."""
+    res = os.path.join(BUILD, 'res_exp')
+    shutil.copytree(os.path.join(AQUI, 'res'), res)
+    arq = os.path.join(res, 'values', 'strings.xml')
+    texto = open(arq, encoding='utf-8').read().replace('>Plantas vs Brasil<', '>Arte Nova (teste)<')
+    open(arq, 'w', encoding='utf-8').write(texto)
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--chave', default=os.environ.get('PVB_CHAVE'), help='arquivo .md da chave de assinatura')
     ap.add_argument('--saida', default=os.path.join(PROJETO, 'releases'))
     ap.add_argument('--sobrescrever', action='store_true', help='permite refazer um APK de versão já gerada')
+    ap.add_argument('--experimental', action='store_true', help='APK separado da amostra da arte nova')
     args = ap.parse_args()
     if not args.chave or not os.path.isfile(args.chave):
         sys.exit('Informe o arquivo da chave: --chave PlantasVsBrasil_chave_assinatura.md')
@@ -93,6 +115,11 @@ def main():
     versao = json.load(open(os.path.join(AQUI, 'versao.json')))
     codigo, nome = int(versao['versionCode']), str(versao['versionName'])
     apk_final = os.path.join(args.saida, f'PlantasVsBrasil_{nome}.apk')
+    if args.experimental:
+        codigo, nome = 1, 'arte-nova-teste'
+        args.saida = os.path.join(PROJETO, 'experimental')
+        apk_final = os.path.join(args.saida, 'PlantasVsBrasil_ArteNova_teste.apk')
+        args.sobrescrever = True
     if os.path.exists(apk_final) and not args.sobrescrever:
         sys.exit(f'{os.path.basename(apk_final)} já existe. Aumente a versão em android/versao.json.')
 
@@ -114,10 +141,13 @@ def main():
 
         print(f'Plantas versus Brasil {nome} (versionCode {codigo})')
         assets = os.path.join(BUILD, 'assets', 'www')
-        preparar_www(assets)
+        if args.experimental:
+            preparar_www_experimental(assets)
+        else:
+            preparar_www(assets)
 
         res_zip = os.path.join(BUILD, 'res.zip')
-        rodar(os.path.join(bt, 'aapt2'), 'compile', '--dir', os.path.join(AQUI, 'res'), '-o', res_zip)
+        rodar(os.path.join(bt, 'aapt2'), 'compile', '--dir', res_experimental() if args.experimental else os.path.join(AQUI, 'res'), '-o', res_zip)
         gen = os.path.join(BUILD, 'gen')
         base = os.path.join(BUILD, 'base.apk')
         rodar(os.path.join(bt, 'aapt2'), 'link', '-o', base, '-I', android_jar,
@@ -125,7 +155,8 @@ def main():
               '-A', os.path.join(BUILD, 'assets'),
               '--min-sdk-version', str(MIN_SDK), '--target-sdk-version', str(ALVO_SDK),
               '--version-code', str(codigo), '--version-name', nome,
-              '--java', gen, res_zip)
+              '--java', gen, res_zip,
+              *(['--rename-manifest-package', 'com.lucas.plantasvsbrasil.artenova'] if args.experimental else []))
 
         classes = os.path.join(BUILD, 'classes')
         fontes = [os.path.join(r, f) for d in (os.path.join(AQUI, 'java'), gen)
