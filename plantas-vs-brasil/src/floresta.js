@@ -999,7 +999,7 @@
     if (f.etapa < 2 && (RM || Math.sin(t * 6) > -0.3)) texto('Toque para continuar ▶', W - 30, H - 30, 20, '#fff', { contorno: '#0d4a22', lw: 5, alinhar: 'right' });
   }
   // créditos subindo da parte de baixo da tela até sumir lá em cima
-  function desenharCreditos(dt, t) {
+  function desenharCreditos(dt, t, dica) {
     if (dt < CREDITOS_INICIO) return;
     var k = Math.min(1, (dt - CREDITOS_INICIO) / CREDITOS_DURA);
     var linhas = [
@@ -1026,7 +1026,7 @@
       if (L2[0]) texto(L2[0], W / 2, y - L2[1] * 0.85, L2[1], L2[2], { contorno: '#0d2a14', lw: Math.max(5, L2[1] / 6) });
     }
     ctx.restore();
-    if (k >= 1 && (RM || Math.sin(t * 6) > -0.3)) texto('Toque para voltar aos capítulos ▶', W / 2, H - 40, 24, '#fff', { contorno: '#0d4a22', lw: 6 });
+    if (k >= 1 && (RM || Math.sin(t * 6) > -0.3)) texto(dica || 'Toque para voltar aos capítulos ▶', W / 2, H - 40, 24, '#fff', { contorno: '#0d4a22', lw: 6 });
   }
   // prêmio da fase 9: mapa do esconderijo do Coronel (pergaminho com um X vermelho)
   function desenharMapaCoronel(t) {

@@ -10,6 +10,6 @@ const html = ler('pagina.html')
   .replace('<!--FALAS-->', () => '<script id="falas">\n' + ler('falas.js') + '</script>')
   // arte nova: ferramentas do desenho à mão e os personagens redesenhados
   .replace('<!--ARTE-->', () => '<script id="arte">\n' + ler('arte.js') + ler('personagens.js') + '</script>')
-  .replace('<!--JOGO-->', () => '<script id="jogo">\n' + ler('jogo.js').replace('__VERSAO__', versao).replace('  /*NOITE*/\n', () => ler('noite.js') + ler('rio.js') + ler('floresta.js')) + '</script>');
+  .replace('<!--JOGO-->', () => '<script id="jogo">\n' + ler('jogo.js').replace('__VERSAO__', versao).replace('  /*NOITE*/\n', () => ler('noite.js') + ler('rio.js') + ler('floresta.js') + ler('menu.js').replace('__VERSAO__', versao)) + '</script>');
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html gerado (' + Math.round(html.length / 1024) + ' KB)');

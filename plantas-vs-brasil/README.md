@@ -16,6 +16,9 @@ Jogo de defesa de jardim para navegador: plantas brasileiras contra as lendas do
 - **Arruda Siamesa** (150, 2 cabeças): a da frente sopra 2 baforadas para a direita e a de trás 3 para trás, a cada 1,8 s, 20 de dano cada, uma lenda por baforada. É ela (com explosões e o Jambu) que pega o **Bicho-Papão**, que sai de debaixo da cama com 3 s de aviso (sombra, som e o caminho piscando): vida 180, 0,8× de velocidade, mordida de 60/s; nunca na onda 1, no máximo 1 vivo (2 nas fases 9–10) e 2/3/4 por fase.
 - **Cabaça-Lamparina** (50, vida 4000, recarga 30 s): não ataca, só segura a lenda; a luz treme e o rosto muda nos 3 estágios de dano.
 - **Pitacos do SamuLouco**: durante a partida ele comenta cada lenda na primeira vez que ela aparece (o ET de Varginha tem vários) e solta uns causos de vez em quando, num balãozinho no canto, sem pausar o jogo (`FALAS.pitacos` em `src/falas.js`).
+- **Menu do quintal** (3.1): o título é um quintal desenhado à mão. A **porteira** com a placa JOGAR leva ao mapa de capítulos; o **carrinho do Seu Zé da Pamonha** leva aos minigames (Modo Arraial); as **placas de madeira** ligam o som e abrem os créditos; o **livro no banquinho** abre o Almanaque. Cada objeto reage ao passar o mouse e anima ao tocar (no celular, só o toque).
+- **Mapa de aventura** (3.1): os 4 capítulos são lugares ligados por uma trilha (portão do jardim, arco de cerca viva com lampião, ponte do rio e cipós da floresta), com o progresso numa placa em cada um. Capítulo bloqueado fica na névoa com corrente e cadeado, e diz o que falta para liberar. A placa "Quintal" volta ao menu.
+- **Fumaça branca**: toda troca de tela do menu passa por uma fumaça desenhada que cobre, troca a tela por trás e se abre de novo (`src/menu.js`).
 - **Galeria**: `index.html#galeria` mostra todos os personagens a 200 px e a 48 px, de dia e de noite.
 
 ## Como jogar
@@ -42,6 +45,7 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 | `src/noite.js` | Desenho das plantas e lendas do Capítulo 2. O `build.js` coloca dentro do `jogo.js`. |
 | `src/floresta.js` | Desenho das plantas e lendas do Capítulo 4 (com o feitiço do Berrante), do Coronel e do Rolo-Compressor, do cenário da floresta (asfalto redesenhado só quando muda, chuva em 2 camadas de gotas, Rolo de obra), do balão de áudio, da cena final e dos créditos. O `build.js` coloca dentro do `jogo.js`, junto com o `noite.js` e o `rio.js`. |
 | `src/rio.js` | Desenho das plantas e lendas do Capítulo 3 e do cenário do rio (água em 4 quadros guardados, tufos de capim em 3 quadros, cheia, canoa, casinha de palafita). O `build.js` coloca dentro do `jogo.js`, junto com o `noite.js`. |
+| `src/menu.js` | Menu do quintal, mapa de aventura dos capítulos, tela de créditos e a transição de fumaça. O `build.js` coloca dentro do `jogo.js`, depois do `floresta.js`. |
 | `src/pagina.html` | Esqueleto da página (CSS, canvas). |
 | `test/` | Os testes da especificação dos três capítulos (plantas, lendas, tocos, ondas, saves, falas, desempenho da lógica) e o teste de que o `index.html` está em dia. |
 | `tools/balance.mjs` | Robô de equilíbrio: joga cada fase dos três capítulos 20 vezes só com a lógica e confere a taxa de vitória. |

@@ -723,7 +723,113 @@
     g.restore();
   }
 
+  /* ======================= SEU ZÉ DA PAMONHA (menu) =======================
+     O dono do carrinho de pamonha do quintal. Pés em (0, 0), cabeça em y = -186.
+     st: { olhar:[dx,dy] (-1..1), acena: 0..1 (chama com a mão), mao:[x,y] (a mão de trás
+     vai até esse ponto: a tampa da panela), pamonha: 0..1 (levanta a pamonha), nao: 0..1
+     (balança a cabeça dizendo "ainda não"), quieto } */
+  var PELE_Z = '#c98b5a', PELE_ZS = '#9c6338', PELE_ZL = '#e8b48a';
+  function misturaPt(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+  function bracoAte(g, ombro, mao, lado, s) {
+    // cotovelo: no meio, empurrado para fora e para baixo
+    var mx = (ombro[0] + mao[0]) / 2, my = (ombro[1] + mao[1]) / 2;
+    var dx = mao[0] - ombro[0], dy = mao[1] - ombro[1], d = Math.hypot(dx, dy) || 1;
+    var dobra = Math.max(0, 62 - d) * 0.45 + 6;
+    var cx = mx + (-dy / d) * dobra * lado, cy = my + Math.abs(dx / d) * dobra * 0.6;
+    membro(g, ombro[0], ombro[1], cx, cy, mao[0], mao[1], 15, 12, { cor: '#d64933', sombra: '#a3301f', s: s, linha: 2.2, tr: 0.4 });
+    A.pintar(g, A.bolha(mao[0], mao[1], 8.5, 8, 8, 0.1, s + 1), { cor: PELE_Z, sombra: PELE_ZS, s: s + 1, linha: 2.2, tr: 0.3 });
+  }
+  function pamonhaNaMao(g, x, y, ang) {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    var p = A.bolha(0, -14, 13, 21, 10, 0.06, 760);
+    A.pintar(g, p, { cor: '#9cc95a', sombra: '#6f9a35', luz: '#d6ef9a', s: 760, linha: 2.4, tr: 0.4 });
+    A.risco(g, [-6, -30, -3, -14, -5, 2], 1.4, 'rgba(60,80,20,0.7)', 0.3, 761);
+    A.risco(g, [5, -31, 4, -14, 6, 1], 1.4, 'rgba(60,80,20,0.7)', 0.3, 762);
+    A.risco(g, [-12, -14, 0, -11, 12, -14], 2.6, '#f2e2b0', 0.2, 763); // amarrinho de palha
+    A.pincelada(g, 0, -34, 4, -42, 9, -46, 4, '#7fae40', true);
+    g.restore();
+  }
+  function pamonheiro(g, t, st) {
+    st = st || {};
+    var quieto = !!st.quieto, acena = st.acena || 0, pam = st.pamonha || 0, nao = st.nao || 0;
+    var resp = st.resp != null ? st.resp : quieto ? 0 : sin(t * 2.2) * 2;
+    A.sombraChao(g, 0, 1, 40, 8);
+    // pernas (calça marrom) e botinas
+    for (var k = -1; k <= 1; k += 2) {
+      membro(g, k * 13, -92, k * 14, -50, k * 14, -12, 18, 15, { cor: '#7a5233', sombra: '#53351f', s: 750 + k, linha: 2.4, tr: 0.4 });
+      A.pintar(g, A.bolha(k * 15 + 3 * k, -6, 17, 8, 9, 0.05, 752 + k), { cor: '#4a2c19', sombra: '#2e1a0e', luz: '#7a5233', s: 752 + k, linha: 2.2, tr: 0.3 });
+    }
+    g.save(); g.translate(0, resp);
+    // camisa xadrez vermelha
+    var tronco = [-31, -150, -36, -120, -34, -88, 34, -88, 36, -120, 31, -150, 14, -156, 0, -150, -14, -156];
+    A.pintar(g, tronco, { cor: '#d64933', sombra: '#a3301f', luz: '#f07a5c', s: 754, linha: 2.6 });
+    g.save(); A.caminho(g, tronco, true, 0, 754); g.clip();
+    g.globalAlpha = 0.35; g.fillStyle = '#7a1a10';
+    for (var xq = -36; xq < 36; xq += 12) g.fillRect(xq, -158, 4, 72);
+    for (var yq = -152; yq < -86; yq += 12) g.fillRect(-38, yq, 76, 4);
+    g.globalAlpha = 1; g.restore();
+    // avental branco com bolso e um milhinho bordado
+    A.pintar(g, [-22, -138, 22, -138, 26, -62, -26, -62], { cor: '#fbf6ea', sombra: '#ddd2bd', luz: '#ffffff', s: 755, linha: 2.4, tr: 0.5 });
+    A.risco(g, [-20, -138, -14, -156], 2.4, '#ddd2bd', 0.2, 756);
+    A.risco(g, [20, -138, 14, -156], 2.4, '#ddd2bd', 0.2, 757);
+    A.pintar(g, [-13, -104, 13, -104, 12, -82, -12, -82], { cor: '#f3ecdc', sombra: '#ddd2bd', s: 758, linha: 1.8, tr: 0.4, grao: 0 });
+    A.pintar(g, A.bolha(0, -122, 4, 7, 8, 0.05, 759), { cor: '#ffd23f', sombra: '#e09a16', s: 759, linha: 1.4, tr: 0.2, grao: 0 });
+    A.pincelada(g, 2, -118, 8, -124, 10, -132, 3, '#5aa832', true);
+    // braço de trás (lado do carrinho): colher de pau parada ou a mão na tampa da panela
+    var ombroT = [-29, -148];
+    var maoT = st.mao ? [st.mao[0], st.mao[1] - resp] : [-40, -100];
+    if (!st.mao) {
+      A.pintar(g, [-43, -100, -39, -96, -54, -52, -58, -55], { cor: '#c48a4a', sombra: '#94602f', s: 764, linha: 1.8, tr: 0.3 });
+      A.pintar(g, A.bolha(-58, -50, 6, 8, 8, 0.05, 765, 0.3), { cor: '#c48a4a', sombra: '#94602f', s: 765, linha: 1.8, tr: 0.3 });
+    }
+    bracoAte(g, ombroT, maoT, -1, 766);
+    // braço da frente: mão na cintura, chamando o jogador ou levantando a pamonha
+    var ombroF = [29, -148];
+    var repouso = [33, -100], chama = [56 + (quieto ? 0 : sin(t * 9) * 7), -196 + (quieto ? 0 : cos(t * 9) * 4)], alto = [40, -226];
+    var maoF = misturaPt(misturaPt(repouso, chama, acena * (1 - pam)), alto, A.suave(pam));
+    bracoAte(g, ombroF, maoF, 1, 768);
+    if (pam > 0.05) pamonhaNaMao(g, maoF[0], maoF[1] - 4, -0.25 + sin(t * 10) * 0.08 * pam);
+    // cabeça (balança dizendo "não" quando o Arraial ainda está fechado)
+    var hy = -186, gira = nao * sin(t * 18) * 0.12;
+    g.save(); g.translate(0, hy + 30); g.rotate(gira); g.translate(0, -hy - 30);
+    A.pintar(g, A.bolha(0, hy + 34, 11, 9, 8, 0.05, 770), { cor: PELE_Z, sombra: PELE_ZS, s: 770, linha: 2.2, tr: 0.3 }); // pescoço
+    A.pintar(g, A.bolha(-28, hy + 4, 6, 8.5, 7, 0.08, 771), { cor: PELE_Z, sombra: PELE_ZS, s: 771, linha: 2.2, tr: 0.3 });
+    A.pintar(g, A.bolha(28, hy + 4, 6, 8.5, 7, 0.08, 772), { cor: PELE_Z, sombra: PELE_ZS, s: 772, linha: 2.2, tr: 0.3 });
+    A.pintar(g, A.bolha(0, hy + 2, 29, 31, 12, 0.04, 773), { cor: PELE_Z, sombra: PELE_ZS, luz: PELE_ZL, s: 773, linha: 2.8 });
+    // bochechas coradas
+    g.fillStyle = 'rgba(230,90,70,0.28)';
+    g.beginPath(); g.ellipse(-17, hy + 12, 7, 5, 0, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(17, hy + 12, 7, 5, 0, 0, TAU); g.fill();
+    // olhos: seguem o jogador (st.olhar) e piscam
+    var ol = st.olhar || [sin(t * 0.6) * 0.4, 0.15], fecha = st.fecha != null ? st.fecha : quieto ? 0 : A.piscada(t, 7);
+    var feliz = pam > 0.4;
+    if (feliz) { A.olhoFechado(g, -11, hy - 2, 6.5, 'feliz', 2.6); A.olhoFechado(g, 11, hy - 2, 6.5, 'feliz', 2.6); }
+    else {
+      A.olho(g, -11, hy - 3, 7.5, { olhar: ol, pupila: 0.6, pele: PELE_Z, fecha: fecha, s: 774 });
+      A.olho(g, 11, hy - 3, 7.5, { olhar: ol, pupila: 0.6, pele: PELE_Z, fecha: fecha, s: 775 });
+    }
+    A.pincelada(g, -19, hy - 14, -11, hy - 18 - acena * 3, -3, hy - 14, 3.4, '#4a2c19');
+    A.pincelada(g, 3, hy - 14, 11, hy - 18 - acena * 3, 19, hy - 14, 3.4, '#4a2c19');
+    // nariz e bigodão
+    A.pintar(g, A.bolha(0, hy + 7, 6, 5, 8, 0.08, 776), { cor: '#c07a4c', sombra: '#9c6338', s: 776, linha: 2, tr: 0.3 });
+    var sorriso = Math.max(acena, pam, 0.25);
+    A.pintar(g, A.bolha(0, hy + 21, 9 + sorriso * 3, 2 + sorriso * 6, 9, 0.05, 777), { cor: '#6b1e14', linha: 2.2, grao: 0, tr: 0.3, s: 777 });
+    if (sorriso > 0.6) { g.fillStyle = '#fffbea'; g.fillRect(-7, hy + 17 - sorriso * 3, 14, 3); }
+    A.pincelada(g, -1, hy + 13, -12, hy + 12, -20, hy + 19, 6, '#3a2213', true);
+    A.pincelada(g, 1, hy + 13, 12, hy + 12, 20, hy + 19, 6, '#3a2213', true);
+    // chapéu de palha com fita vermelha
+    A.pintar(g, A.bolha(0, hy - 20, 48, 11, 14, 0.05, 778, -0.04), { cor: '#e8c46a', sombra: '#b8913a', luz: '#fff0b0', s: 778, linha: 2.6 });
+    var copa = [-26, -18, -24, -38, -12, -48, 12, -48, 24, -38, 26, -18];
+    for (var c = 0; c < copa.length; c += 2) copa[c + 1] += hy;
+    A.pintar(g, copa, { cor: '#e8c46a', sombra: '#b8913a', luz: '#fff0b0', s: 779, linha: 2.6 });
+    A.pintar(g, [-26, hy - 26, 26, hy - 26, 26, hy - 19, -26, hy - 19], { cor: '#c0392b', sombra: '#8e2418', s: 780, linha: 2, tr: 0.3, grao: 0 });
+    for (var p = -18; p <= 18; p += 9) A.risco(g, [p, hy - 46, p * 1.08, hy - 28], 1.2, 'rgba(140,100,30,0.55)', 0.3, 781 + p);
+    g.restore();
+    g.restore();
+  }
+
   window.Personagens = {
+    pamonheiro: { nome: 'Seu Zé da Pamonha', desenho: pamonheiro, papel: 'Vendedor · animado' },
     acai: { nome: 'Açaí Atirador', desenho: acai, planta: true, papel: 'Ofensivo · decidido' },
     ipe: { nome: 'Ipê-Amarelo', desenho: ipe, planta: true, papel: 'Suporte · acolhedor' },
     abobora: { nome: 'Abóbora Moranga', desenho: abobora, planta: true, papel: 'Defensiva · teimosa' },

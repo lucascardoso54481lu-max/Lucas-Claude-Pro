@@ -69,7 +69,7 @@
   }
   // conteúdo e visibilidade separados: esconder e mostrar de novo a mesma camada não a repinta
   var camadaAtual = { fundo: '', fundoCss: '', fundoVisivel: false, menu: '', menuCss: '', menuVisivel: false };
-  function posicionar(el, qual, chave, fontes, largura, dx, dy) {
+  function posicionar(el, qual, chave, fontes, largura, dx, dy, cam) {
     if (!chave) {
       // some com opacidade (não com display): a camada continua pronta na placa de vídeo
       if (camadaAtual[qual + 'Visivel']) { el.style.opacity = '0'; camadaAtual[qual + 'Visivel'] = false; }
@@ -77,7 +77,8 @@
     }
     if (camadaAtual[qual] !== chave) { encherCamada(el, fontes, largura); camadaAtual[qual] = chave; }
     if (!camadaAtual[qual + 'Visivel']) { el.style.display = 'block'; el.style.opacity = '1'; camadaAtual[qual + 'Visivel'] = true; }
-    var css = 'translate(' + (offX + dx * escala).toFixed(2) + 'px,' + (offY + dy * escala).toFixed(2) + 'px) scale(' + escala.toFixed(5) + ')';
+    var z = cam ? cam.z : 1, fx = cam ? cam.x * (1 - z) : 0, fy = cam ? cam.y * (1 - z) : 0;
+    var css = 'translate(' + (offX + (fx + dx * z) * escala).toFixed(2) + 'px,' + (offY + (fy + dy * z) * escala).toFixed(2) + 'px) scale(' + (escala * z).toFixed(5) + ')';
     if (camadaAtual[qual + 'Css'] !== css) { el.style.transform = css; camadaAtual[qual + 'Css'] = css; }
     return true;
   }
@@ -90,14 +91,18 @@
       fontes = ui.rua ? [ui.fundo, ui.rua] : [ui.fundo];
       dx = -(ui.cam || 0) + (ui.trX || 0); dy = ui.trY || 0;
     } else if (tela === 'mapa' && ui.fundoMapa && ui.fundoMapa.kf === escalaReal()) fontes = [ui.fundoMapa];
-    else if (tela === 'titulo' && ui.fundoTitulo && ui.fundoTitulo.kf === escalaReal()) fontes = [ui.fundoTitulo];
+    else if ((tela === 'titulo' || tela === 'creditos') && ui.fundoTitulo && ui.fundoTitulo.kf === escalaReal()) fontes = [ui.fundoTitulo];
+    else if (tela === 'capitulos' && ui.fundoAventura && ui.fundoAventura.kf === escalaReal()) fontes = [ui.fundoAventura];
+    // a câmera da fumaça também aproxima a camada de fundo (pelo CSS, sem redesenhar)
+    var camF = cameraFumaca();
+    if (camF && camF.z <= 1.001) camF = null;
     var chave = fontes ? fontes.map(function (f) { return f._id; }).join(',') : '';
     if (fontes) {
       largura = 0;
       for (var fi = 0; fi < fontes.length; fi++) largura += fontes[fi].larguraMundo || W;
       dx += fontes[0].xMundo || 0;
     }
-    camadas.fundo = posicionar(telaFundo, 'fundo', chave, fontes, largura, dx, dy);
+    camadas.fundo = posicionar(telaFundo, 'fundo', chave, fontes, largura, dx, dy, camF);
     if (GRAO_CSS) {
       var cssG = camadas.fundo ? largura + '|' + camadaAtual.fundoCss : '';
       if (cssG !== graoCss) {
@@ -4656,144 +4661,8 @@
 
   /* ================= DESENHO DAS TELAS ================= */
   // título: cenário parado numa camada, logotipo numa telinha, personagens do cache de sprites
+  // título e escolha de capítulo: agora no quintal e no mapa de aventuras (src/menu.js)
   var telaLogo = null, telaNuvem = null;
-  function fundoDoTitulo() {
-    ceu(H);
-    circ(1060, 110, 60, gradR(1060, 110, 10, 90, ['#fff7c2', '#ffd60a', 'rgba(255,214,10,0)']));
-    circ(1060, 110, 46, '#ffe14d');
-    muro(390, 160, '#f7a8b8');
-    varal(60, 420, 250, 0);
-    coqueiro(1040, 600, 1, 0);
-    grama(540);
-  }
-  var ELENCO_TITULO = [
-    { tipo: 'acai', planta: true, x: 230, y: 640, s: 1.3 }, { tipo: 'ipe', planta: true, x: 360, y: 650, s: 1.2 },
-    { tipo: 'abobora', planta: true, x: 470, y: 655, s: 1.1 }, { tipo: 'papangu', x: 640, y: 660, s: 1.05 },
-    { tipo: 'curupira', x: 760, y: 650, s: 1.25 }, { tipo: 'saci', x: 880, y: 655, s: 1.2 }
-  ];
-  function desenharTitulo(t) {
-    var k = escalaReal();
-    if (!ui.fundoTitulo || ui.fundoTitulo.kf !== k) ui.fundoTitulo = alargar(telaFora(W, H, k, fundoDoTitulo), true, true, function () {
-      // um sol só: o reflexo do espelho vira céu e ganha um coqueiro de verdade
-      ctx.beginPath(); ctx.arc(2 * W - 1060, 110, 96, 0, TAU); ctx.fillStyle = gradL(0, 0, 0, H, ['#1e88e5', '#4fb3ff', '#a8dcff']); ctx.fill();
-      coqueiro(2 * W - 1040, 600, 1, 0);
-    });
-    if (!camadas.fundo) telaNoMundo(ui.fundoTitulo, 0);
-    if (!telaNuvem || telaNuvem.kf !== k) telaNuvem = telaFora(260, 120, k, function () { nuvem(110, 50, 1); });
-    var n1 = RM ? 150 : (t * 12) % (W + 300) - 200, n2 = RM ? 800 : (t * 8 + 600) % (W + 300) - 200;
-    ctx.drawImage(telaNuvem, n1 - 110, 40, 260, 120);
-    ctx.drawImage(telaNuvem, n2 - 77, 15, 182, 84);
-    for (var i = 0; i < ELENCO_TITULO.length; i++) {
-      var a = ELENCO_TITULO[i], id = a.planta ? 'P_' + a.tipo : a.tipo;
-      var resp = RM ? 1 : 1 + Math.sin(t * 2.4 + i) * 0.025;
-      ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.s / resp, a.s * resp);
-      (function (a) {
-        Sprites.desenhar(id, 'titulo|' + a.tipo, function (g) {
-          if (a.planta) DESENHO_PLANTA[a.tipo](g, 0, 0, 0.6, {});
-          else DESENHO_LENDA[a.tipo](g, 0, 0, 0.6, lendaParada(a.tipo, 0.6, { estado: 'parado' }));
-        });
-      })(a);
-      ctx.restore();
-    }
-    if (!telaLogo || telaLogo.kf !== k) telaLogo = telaFora(700, 300, k, function () {
-      ctx.translate(350, 150); ctx.rotate(-0.03);
-      // letreiro pintado à mão: cada letra com seu jeitinho, nanquim por fora e sombra de guache
-      letreiro('Plantas', 0, -40, 96, '#ffd84a', '#2b1a12', 1);
-      letreiro('versus', 0, 22, 44, '#fff6e0', '#2b1a12', 2);
-      letreiro('Brasil', 0, 92, 108, '#4cc96a', '#2b1a12', 3);
-    });
-    ctx.save();
-    ctx.translate(W / 2, 150);
-    var pulso = RM ? 1 : 1 + Math.sin(t * 2) * 0.02;
-    ctx.scale(pulso, pulso);
-    ctx.drawImage(telaLogo, -350, -150, 700, 300);
-    ctx.restore();
-    botao(W / 2 - 130, 318, 260, 74, 'Jogar', function () { irPara('capitulos'); }, { tam: 42 });
-    botao(W / 2 - 130, 404, 260, 58, 'Almanaque', function () { abrirAlmanaque('titulo'); }, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 28 });
-    botaoRedondo(W - 60, H - 60, 30, function () { iconeSom(ui.progresso.mudo); }, alternarMudo);
-    texto(ui.progresso.mudo ? 'Som desligado' : 'Som ligado', W - 110, H - 60, 18, '#fff', { fonte: FONTE, peso: '900', alinhar: 'right', contorno: 'rgba(0,0,0,0.5)', lw: 4 });
-    if (ui.progresso.recordeArraial > 0) texto('Recorde do Arraial: onda ' + ui.progresso.recordeArraial, W / 2, 492, 20, '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
-    texto('versão __VERSAO__', 14, H - 14, 14, 'rgba(255,255,255,0.85)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
-  }
-
-  /* ---- escolha de capítulo ---- */
-  function cenarioCapitulo(id, x, y, w, h, t) {
-    ctx.save(); ctx.beginPath(); rret(x, y, w, h, 12); ctx.clip();
-    var chao = y + h * 0.62;
-    if (id === 1) {
-      ctx.fillStyle = gradL(0, y, 0, chao, ['#6fd0ff', '#bfe9ff']); ctx.fillRect(x, y, w, h);
-      circ(x + w - 40, y + 36, 20, '#ffe14d', CONT, 2);
-      ctx.fillStyle = '#4fab33'; ctx.fillRect(x, chao, w, h);
-      for (var i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#5bb83d' : '#4fab33'; ctx.fillRect(x + i * w / 4, chao, w / 4, h); }
-      ctx.save(); ctx.translate(x + w * 0.3, chao + 34); ctx.scale(0.42, 0.42); desenharPlantaIcone('acai', RM ? 0 : t); ctx.restore();
-      ctx.save(); ctx.translate(x + w * 0.72, chao + 36); ctx.scale(0.36, 0.36); desenharLendaIcone('saci', RM ? 0 : t); ctx.restore();
-    } else if (id === 2) {
-      ctx.fillStyle = gradL(0, y, 0, chao, ['#0d1840', '#2b3a78']); ctx.fillRect(x, y, w, h);
-      circ(x + w - 44, y + 38, 20, '#fff6c8'); circ(x + w - 36, y + 32, 17, '#16224f');
-      for (var e2 = 0; e2 < 9; e2++) circ(x + pseudo(e2) * w, y + pseudo(e2 + 5) * (chao - y - 10), 1.8, '#fff');
-      ctx.fillStyle = '#1f4a2a'; ctx.fillRect(x, chao, w, h);
-    } else if (id === 3) {
-      ctx.fillStyle = gradL(0, y, 0, chao, ['#8fd8ff', '#d8f3ff']); ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#4fab33'; ctx.fillRect(x, chao, w, h);
-      ctx.fillStyle = gradL(0, chao + 10, 0, y + h, ['#3fa9e0', '#1f6fb5']); ctx.fillRect(x, chao + 18, w, h);
-      for (var o = 0; o < 4; o++) linha(x + 20 + o * 55, chao + 34 + (o % 2) * 14, x + 50 + o * 55, chao + 34 + (o % 2) * 14, 'rgba(255,255,255,0.6)', 3);
-    } else {
-      ctx.fillStyle = gradL(0, y, 0, chao, ['#a9d9b0', '#d8efd0']); ctx.fillRect(x, y, w, h);
-      for (var a = 0; a < 6; a++) circ(x + 10 + a * w / 5, chao - 6, 34, a % 2 ? '#1f6b2a' : '#2a8a37', CONT, 2);
-      ctx.fillStyle = '#2d5a1f'; ctx.fillRect(x, chao, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, chao - 20, w, 26);
-    }
-    ctx.restore();
-  }
-  var telaCapitulos = null;
-  function desenharCapitulos(t) {
-    // céu e grama prontos numa tela guardada (alargada para celular comprido)
-    if (!telaCapitulos || telaCapitulos.kf !== escalaReal()) telaCapitulos = alargar(telaFora(W, H, escalaReal(), function () { ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140); }), true, true);
-    telaNoMundo(telaCapitulos, 0);
-    texto('Escolha o capítulo', W / 2, 70, 50, '#ffe14d', { contorno: '#0f5a2a', lw: 11 });
-    var caps = L.CHAPTERS;
-    var cw = 250, ch = 330, gap = 30, x0 = (W - (cw * 4 + gap * 3)) / 2, y0 = 170;
-    for (var i = 0; i < caps.length; i++) {
-      var cap = caps[i], x = x0 + i * (cw + gap), y = y0;
-      var livre = L.capituloLiberado(ui.progresso, cap.id);
-      var hov = sobre(x, y, cw, ch);
-      ctx.save();
-      if (hov && livre) { ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(1.04, 1.04); ctx.translate(-(x + cw / 2), -(y + ch / 2)); }
-      caixa(x + 4, y + 8, cw, ch, 18, 'rgba(0,0,0,0.25)');
-      caixa(x, y, cw, ch, 18, livre ? '#f6e7c1' : '#cfc6b0', CONT, 4);
-      cenarioCapitulo(cap.id, x + 12, y + 12, cw - 24, 200, t);
-      caixa(x + 12, y + 12, cw - 24, 200, 12, null, CONT, 3);
-      if (!livre) {
-        caixa(x + 12, y + 12, cw - 24, 200, 12, 'rgba(40,40,40,0.5)');
-        cadeado(x + cw / 2, y + 112, 1);
-      }
-      texto('Capítulo ' + cap.id, x + cw / 2, y + 238, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
-      texto(cap.nome, x + cw / 2, y + 268, cap.nome.length > 16 ? 22 : 26, livre ? '#1e9b4b' : '#555', { contorno: '#fff', lw: 4 });
-      if (livre) {
-        var pcc = L.progCap(ui.progresso, cap.id);
-        var venc = pcc.completo ? L.TOTAL_FASES : pcc.liberadas - 1;
-        texto(venc + '/' + L.TOTAL_FASES + ' fases', x + cw / 2, y + 302, 18, '#3b2416', { fonte: FONTE, peso: '900' });
-        // capítulo vencido: estrela dourada no canto
-        if (pcc.completo) { var es = RM ? 1 : 1 + Math.sin(t * 3 + i) * 0.06; ctx.save(); ctx.translate(x + cw - 18, y + 16); ctx.scale(es, es); estrela(0, 0, 24, '#ffd23f'); ctx.restore(); }
-      } else if (!cap.bloqueado) {
-        caixa(x + cw / 2 - 92, y + 288, 184, 30, 10, '#7a4b22', CONT, 2.5);
-        texto('Vença o Capítulo ' + (cap.precisa || 1), x + cw / 2, y + 304, 16, '#fff', { fonte: FONTE, peso: '900' });
-      } else {
-        caixa(x + cw / 2 - 60, y + 288, 120, 30, 10, '#c0392b', CONT, 2.5);
-        texto('Em breve', x + cw / 2, y + 304, 18, '#fff', { fonte: FONTE, peso: '900' });
-      }
-      ctx.restore();
-      (function (c) {
-        registrar(x, y, cw, ch, function () {
-          if (L.capituloLiberado(ui.progresso, c.id)) { ui.cap = c.id; irPara('mapa'); return; }
-          Som.tocar('erro');
-          var f = FALAS['capitulo' + c.id];
-          if (f) abrirDialogo(f, function () {});
-        }, { semSom: true });
-      })(cap);
-    }
-    botao(30, 624, 200, 62, 'Voltar', function () { irPara('titulo'); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
-  }
 
   /* ---- mapa das 10 fases ---- */
   var NOS_MAPA = [
@@ -4911,7 +4780,7 @@
       cadeado(ax + 34, ay + ah / 2 + 2, 0.6);
       registrar(ax, ay, aw, ah, function () { Som.tocar('erro'); ui.avisoCadeado = { fase: 'arraial', t: 1.5 }; }, { semSom: true });
     }
-    botao(24, 620, 160, 58, 'Voltar', function () { irPara('capitulos'); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
+    botao(24, 620, 160, 58, 'Voltar', function () { transicao(104, 649, function () { irPara('capitulos'); }, { espera: 0.2, zoom: 1.15 }); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
     botao(W - 210, 620, 186, 58, 'Almanaque', function () { abrirAlmanaque('mapa'); }, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
     botaoRedondo(W - 50, 50, 28, function () { iconeSom(ui.progresso.mudo); }, alternarMudo);
   }
@@ -5532,7 +5401,7 @@
       texto('Ainda não encontrado', 830, 410, 30, '#8a6d3f', { contorno: '#f3e3bd', lw: 3 });
       texto(plantas ? 'Continue jogando para ganhar esta planta!' : 'Continue jogando para encontrar esta lenda!', 830, 452, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
     }
-    botao(40, 624, 200, 62, 'Voltar', function () { irPara(al.volta); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
+    botao(40, 624, 200, 62, 'Voltar', function () { var v = al.volta; transicao(140, 655, function () { irPara(v); }, { espera: 0.2, zoom: 1.15 }); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
   }
 
   /* ---- HUD do jogo ---- */
@@ -6405,6 +6274,13 @@
   }
 
   /* ================= ENTRADA (mouse e toque) ================= */
+  var cursorAtual = '';
+  function atualizarCursor() {
+    var mao = false;
+    if (ui.mouse.dentro && !ui.fumaca) for (var i = botoes.length - 1; i >= 0; i--) { var b = botoes[i]; if (ui.mouse.x >= b.x && ui.mouse.x <= b.x + b.w && ui.mouse.y >= b.y && ui.mouse.y <= b.y + b.h) { mao = true; break; } }
+    var c = mao && ui.tela !== 'jogo' && ui.tela !== 'final' && ui.tela !== 'creditos' ? 'pointer' : '';
+    if (c !== cursorAtual) { cursorAtual = c; canvas.style.cursor = c; }
+  }
   function coordenadas(ev) {
     var r = canvas.getBoundingClientRect();
     return { x: (ev.clientX - r.left - offX) / escala, y: (ev.clientY - r.top - offY) / escala };
@@ -6412,6 +6288,7 @@
 
   function clicar(x, y) {
     ui.mouse.x = x; ui.mouse.y = y;
+    if (ui.fumaca) return;
     if (ui.dialogo) { avancarDialogo(); return; }
     if (ui.tela === 'jogo' && ui.prepara > 0) { ui.prepara = 0; return; }
     for (var i = botoes.length - 1; i >= 0; i--) {
@@ -6499,7 +6376,7 @@
       var tipo = ui.estado.sementes[k === '0' ? 9 : Number(k) - 1];
       if (tipo) selecionar(tipo);
     } else if ((k === 'Enter' || k === ' ') && ui.tela === 'titulo') {
-      irPara('mapa');
+      entrarPelaPorteira();
     }
   });
   document.addEventListener('visibilitychange', function () {
@@ -6560,6 +6437,7 @@
     } else {
       atualizarVisual(dt);
     }
+    if (ui.fumaca) atualizarFumaca(dt);
 
     var msLogica = debug.perf ? performance.now() - inicioQuadro : 0, spr0 = debug.perf ? Sprites.contagem() : 0;
     botoes = [];
@@ -6573,7 +6451,15 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(VX0, 0, VW, H); ctx.clip();
     var t = ui.tempo;
-    if (ui.tela === 'titulo') desenharTitulo(t);
+    var camQ = cameraFumaca();
+    ctx.save();
+    if (camQ && camQ.z > 1.001) {
+      // a câmera chega perto do objeto tocado (sem sair da área visível)
+      ctx.translate(camQ.x, camQ.y); ctx.scale(camQ.z, camQ.z); ctx.translate(-camQ.x, -camQ.y);
+    }
+    if (fumacaCobriu()) { /* tudo branco: a tela de trás nem precisa ser desenhada */ }
+    else if (ui.tela === 'titulo') desenharTitulo(t);
+    else if (ui.tela === 'creditos') desenharTelaCreditos(t);
     else if (ui.tela === 'capitulos') desenharCapitulos(t);
     else if (ui.tela === 'mapa') desenharMapa(t);
     else if (ui.tela === 'escolha' && ui.escolha) desenharEscolha(t);
@@ -6586,6 +6472,9 @@
     } else if (ui.tela === 'premio' && ui.premio) desenharPremio(t);
     else if (ui.tela === 'final') desenharFinal(t);
     if (ui.dialogo && ui.tela !== 'jogo') { botoes = []; desenharDialogo(t); }
+    ctx.restore();
+    if (ui.fumaca) desenharFumaca();
+    atualizarCursor();
     if (debug.ligado) desenharDebug();
     ctx.restore();
     Sprites.fimDoQuadro();
@@ -6608,9 +6497,11 @@
 
   // botão "voltar" do Android: devolve 'sair' quando não há mais para onde voltar
   function voltar() {
+    if (ui.fumaca) return 'ok';
     if (ui.tela === 'titulo') return 'sair';
+    if (ui.tela === 'creditos') { voltarAoQuintal(W / 2, H / 2); return 'ok'; }
     if (ui.dialogo && ui.tela !== 'jogo') { ui.dialogo = null; return 'ok'; }
-    if (ui.tela === 'capitulos') { irPara('titulo'); return 'ok'; }
+    if (ui.tela === 'capitulos') { voltarAoQuintal(90, 620); return 'ok'; }
     if (ui.tela === 'mapa') { irPara('capitulos'); return 'ok'; }
     if (ui.tela === 'premio' || ui.tela === 'escolha') { irPara('mapa'); return 'ok'; }
     if (ui.tela === 'final') { avancarFinal(); return 'ok'; }
@@ -6657,7 +6548,7 @@
       document.fonts.load('40px Chewy');
       document.fonts.load('800 20px Nunito');
       // telas guardadas com texto são refeitas quando as fontes chegam
-      if (document.fonts.ready) document.fonts.ready.then(function () { ui.fundoTitulo = null; ui.baseBarra = null; titulosMenu = {}; telaLogo = null; });
+      if (document.fonts.ready) document.fonts.ready.then(function () { ui.fundoTitulo = null; ui.baseBarra = null; titulosMenu = {}; telaLogo = null; limparCacheMenu(); });
     }
   } catch (e) { /* sem API de fontes */ }
 
@@ -6723,13 +6614,15 @@
     cedo(passo);
   }
   setTimeout(prepararRetratos, 400);
+  // o mapa de aventuras é montado num tempo livre enquanto o jogador olha o quintal
+  setTimeout(function () { (window.requestIdleCallback || function (f) { return setTimeout(f, 30); })(function () { if (ui.tela === 'titulo') fundoAventuraPronto(); }); }, 1500);
 
   // gancho para o Android e para testes automáticos no navegador
   window.PVB = {
     voltar: voltar, desenharIcone: desenharIcone,
     ui: ui, iniciarFase: iniciarFase, clicar: clicar, avancarDialogo: avancarDialogo,
     abrirPacote: abrirPacote, abrirFinal: function () { abrirFinal(); }, abrirEscolha: abrirEscolha, confirmarEscolha: confirmarEscolha,
-    abrirAlmanaque: abrirAlmanaque, alternarVelocidade: alternarVelocidade, irPara: irPara, alternarSemente: alternarSemente,
+    abrirAlmanaque: abrirAlmanaque, abrirCreditos: abrirCreditos, transicao: transicao, alternarVelocidade: alternarVelocidade, irPara: irPara, alternarSemente: alternarSemente,
     DESENHO_LENDA: DESENHO_LENDA, DESENHO_PLANTA: DESENHO_PLANTA, lendaParada: lendaParada,
     debug: debug, Sprites: function () { return Sprites; }, explosaoDeParticulas: explosaoDeParticulas,
     coordenadas: function () { return { escala: escala, offX: offX, offY: offY }; },
