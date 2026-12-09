@@ -731,11 +731,13 @@
   var PELE_Z = '#c98b5a', PELE_ZS = '#9c6338', PELE_ZL = '#e8b48a';
   function misturaPt(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
   function bracoAte(g, ombro, mao, lado, s) {
-    // cotovelo: no meio, empurrado para fora e para baixo
+    // cotovelo: no meio, sempre empurrado para FORA do corpo (lado) e um pouco para baixo
     var mx = (ombro[0] + mao[0]) / 2, my = (ombro[1] + mao[1]) / 2;
     var dx = mao[0] - ombro[0], dy = mao[1] - ombro[1], d = Math.hypot(dx, dy) || 1;
-    var dobra = Math.max(0, 62 - d) * 0.45 + 6;
-    var cx = mx + (-dy / d) * dobra * lado, cy = my + Math.abs(dx / d) * dobra * 0.6;
+    var dobra = Math.max(0, 70 - d) * 0.5 + 7;
+    var px = -dy / d, py = dx / d;               // uma das perpendiculares
+    if (px * lado + py * 0.5 < 0) { px = -px; py = -py; } // escolhe a que aponta para fora/baixo
+    var cx = mx + px * dobra, cy = my + py * dobra;
     membro(g, ombro[0], ombro[1], cx, cy, mao[0], mao[1], 15, 12, { cor: '#d64933', sombra: '#a3301f', s: s, linha: 2.2, tr: 0.4 });
     A.pintar(g, A.bolha(mao[0], mao[1], 8.5, 8, 8, 0.1, s + 1), { cor: PELE_Z, sombra: PELE_ZS, s: s + 1, linha: 2.2, tr: 0.3 });
   }
@@ -776,16 +778,16 @@
     A.pintar(g, A.bolha(0, -122, 4, 7, 8, 0.05, 759), { cor: '#ffd23f', sombra: '#e09a16', s: 759, linha: 1.4, tr: 0.2, grao: 0 });
     A.pincelada(g, 2, -118, 8, -124, 10, -132, 3, '#5aa832', true);
     // braço de trás (lado do carrinho): colher de pau parada ou a mão na tampa da panela
-    var ombroT = [-29, -148];
-    var maoT = st.mao ? [st.mao[0], st.mao[1] - resp] : [-40, -100];
+    var ombroT = [-30, -146];
+    var maoT = st.mao ? [st.mao[0], st.mao[1] - resp] : [-48, -96];
     if (!st.mao) {
-      A.pintar(g, [-43, -100, -39, -96, -54, -52, -58, -55], { cor: '#c48a4a', sombra: '#94602f', s: 764, linha: 1.8, tr: 0.3 });
-      A.pintar(g, A.bolha(-58, -50, 6, 8, 8, 0.05, 765, 0.3), { cor: '#c48a4a', sombra: '#94602f', s: 765, linha: 1.8, tr: 0.3 });
+      A.pintar(g, [-51, -96, -47, -92, -60, -48, -64, -51], { cor: '#c48a4a', sombra: '#94602f', s: 764, linha: 1.8, tr: 0.3 });
+      A.pintar(g, A.bolha(-64, -46, 6, 8, 8, 0.05, 765, 0.3), { cor: '#c48a4a', sombra: '#94602f', s: 765, linha: 1.8, tr: 0.3 });
     }
     bracoAte(g, ombroT, maoT, -1, 766);
     // braço da frente: mão na cintura, chamando o jogador ou levantando a pamonha
-    var ombroF = [29, -148];
-    var repouso = [33, -100], chama = [56 + (quieto ? 0 : sin(t * 9) * 7), -196 + (quieto ? 0 : cos(t * 9) * 4)], alto = [40, -226];
+    var ombroF = [30, -146];
+    var repouso = [47, -96], chama = [56 + (quieto ? 0 : sin(t * 9) * 7), -196 + (quieto ? 0 : cos(t * 9) * 4)], alto = [40, -226];
     var maoF = misturaPt(misturaPt(repouso, chama, acena * (1 - pam)), alto, A.suave(pam));
     bracoAte(g, ombroF, maoF, 1, 768);
     if (pam > 0.05) pamonhaNaMao(g, maoF[0], maoF[1] - 4, -0.25 + sin(t * 10) * 0.08 * pam);
