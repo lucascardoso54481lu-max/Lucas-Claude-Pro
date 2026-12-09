@@ -121,3 +121,15 @@ Ele usa só as build-tools do Android SDK (aapt2, d8, zipalign, apksigner) e mai
 ### Ícone
 
 `node android/gerar_icones.js` desenha o ícone com a arte do jogo (`PVB.desenharIcone`) em `android/res/mipmap-*`.
+
+## Aplicativo para Windows
+
+`python3 windows/build_exe.py` gera, a partir de `android/versao.json`:
+
+- `releases/PlantasVsBrasil_Instalador_<versão>.exe`: o **instalador**. Instala só para o usuário (sem pedir administrador) em `%LOCALAPPDATA%\Programs\PlantasVsBrasil`, cria atalho no Menu Iniciar e na Área de Trabalho e aparece em "Aplicativos instalados", com desinstalador. Rodar o instalador de uma versão nova por cima **atualiza**: fecha o jogo, troca o programa e mantém o progresso. Na desinstalação, o progresso só é apagado se a pessoa escolher.
+- `releases/PlantasVsBrasil_<versão>.exe`: o mesmo jogo num .exe avulso, sem instalar.
+
+Precisa de Go, do NSIS (`makensis`) e de Pillow. O programa (`windows/main.go`) serve o jogo em `127.0.0.1:47173` e abre uma janela de aplicativo do Edge (ou Chrome) com perfil próprio em `%LOCALAPPDATA%\PlantasVsBrasil\perfil`, sem janela de console.
+
+- **Progresso que não se perde**: o programa põe um script antes do jogo (`windows/script_desktop.go`, sem mudar o jogo) que manda uma cópia de cada gravação para `%APPDATA%\PlantasVsBrasil\progresso.json` (a gravação de antes fica em `progresso.anterior.json`). Ao abrir, se a cópia do arquivo for mais nova que a da janela, ou a janela estiver sem save, ela volta antes de o jogo ler o progresso. O save de quem já jogava com o .exe avulso é copiado na primeira vez que abre. Só o próprio jogo mexe nesse arquivo: o servidor recusa pedidos de outros endereços.
+- **Atualização automática**: ao abrir, o programa lê `android/versao.json` no GitHub (branch `claude/vigilant-ride-3g451c`). Se o `versionCode` for maior que o dele, aparece no jogo um balão "Versão X disponível! Atualizar agora / Depois". Atualizar baixa `releases/PlantasVsBrasil_Instalador_X.exe` desse mesmo branch, confere que é um programa do Windows, fecha a janela e roda o instalador em silêncio (`/S /ABRIR`), que atualiza e abre o jogo de novo. Sem internet, nada acontece. **Por isso toda versão publicada precisa do instalador dela em `releases/`, no mesmo envio que muda `versao.json`.**
