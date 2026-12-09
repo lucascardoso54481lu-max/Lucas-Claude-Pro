@@ -331,11 +331,17 @@
       sombra(0, 0, 26, 6);
       ctx.globalAlpha *= 1 - m;
       ctx.translate(treme, 0);
+      // caule: sai do meio do tufo de folhas e entra por baixo da cabeça (mesmo verde e contorno das folhas)
+      var topoCaule = -44 - (1 - pav) * 4;
+      ctx.beginPath();
+      ctx.moveTo(-5, -6); ctx.quadraticCurveTo(-8, (topoCaule - 6) / 2, -5, topoCaule);
+      ctx.lineTo(5, topoCaule); ctx.quadraticCurveTo(2, (topoCaule - 6) / 2, 5, -6); ctx.closePath();
+      ctx.fillStyle = '#4fae48'; ctx.fill(); ctx.strokeStyle = contornoDe('#4fae48', CONT); ctx.lineWidth = 2.5; ctx.stroke();
+      linha(-2, -10, -3.5, topoCaule + 4, 'rgba(255,255,255,0.3)', 1.5);
       for (var i = 0; i < 4; i++) {
         var a = -Math.PI + 0.35 + i * 0.8;
         elip(Math.cos(a) * 22, -8 + Math.sin(a) * 8, 14, 9, a, i % 2 ? '#4fae48' : '#5cbc52', CONT, 2.5);
       }
-      caule(0, -4, 0, -28, '#4c8f3a', 5);
       ctx.save(); ctx.translate(0, -52 - (1 - pav) * 4); ctx.scale(1 + m * 0.6, 1 + m * 0.6);
       // botão: cone arredondado amarelo com pontinha vermelha
       ctx.beginPath();
@@ -531,39 +537,111 @@
       virarSePrecisa(st);
       ctx.translate(0, -pisa * 40);
       if (pisa) ctx.scale(1 - pisa * 0.1, 1 + pisa * 0.12);
-      var pele = '#d9b48a';
-      perna(-6, -40, -8 + anda * 7, -6, pele, 5);
-      perna(6, -40, 8 - anda * 7, -6, pele, 5);
-      elip(-12 + anda * 7, -3, 12, 5, 0, F(pele), CONT, 2.5);
-      elip(4 - anda * 7, -3, 12, 5, 0, F(pele), CONT, 2.5);
-      // camisola
-      ctx.beginPath(); ctx.moveTo(-10, -82); ctx.quadraticCurveTo(-26, -50, -22, -36); ctx.lineTo(22, -36); ctx.quadraticCurveTo(24, -50, 10, -82); ctx.closePath();
-      ctx.fillStyle = F('#c6d4f0'); ctx.fill(); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 3; ctx.stroke();
-      for (var b = 0; b < 4; b++) circ(-12 + b * 8, -42, 2.5, F('#e0e8ff'));
-      if (est >= 1) { ctx.beginPath(); ctx.moveTo(14, -40); ctx.lineTo(10, -50); ctx.lineTo(16, -56); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 2; ctx.stroke(); }
-      // braços magrelos com unhonas
-      var come = inclinarAtaque(st, 6);
-      perna(-8, -76, -28 - Math.abs(come) * 6, -62, pele, 4);
-      perna(8, -76, 20, -58 + anda * 3, pele, 4);
-      for (var u = 0; u < 3; u++) linha(-28 - Math.abs(come) * 6, -62, -36 - Math.abs(come) * 6 - u, -58 + u * 4, F('#f0e8d8'), 2.5);
-      // cabeça grande com cabelão desgrenhado
-      var hy = -104;
-      for (var h = 0; h < 9; h++) {
-        var ha = Math.PI + h * Math.PI / 8;
-        elip(Math.cos(ha) * 22, hy - 4 + Math.sin(ha) * 18, 12, 9, ha, F(est >= 2 ? '#d0d0d0' : '#e6e6ea'), CONT, 2);
+      var pele = '#d9b48a', peleEsc = '#b8916a', unha = '#efe6c8';
+      var come = inclinarAtaque(st, 6), garra = Math.abs(come);
+      // cabelão branco: uma massa só, volumosa, que desce pelas costas (desenhada antes de tudo)
+      var hy = -116, cab = est >= 2 ? '#cfcfd4' : '#ececf0', ond = RM ? 0 : Math.sin(t * 2) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-16, hy + 2);
+      ctx.quadraticCurveTo(-24, hy - 8, -20, hy - 20);
+      ctx.quadraticCurveTo(-22, hy - 30, -10, hy - 32);
+      ctx.quadraticCurveTo(-4, hy - 42, 8, hy - 36);
+      ctx.quadraticCurveTo(20, hy - 40, 24, hy - 28);
+      ctx.quadraticCurveTo(36, hy - 24, 32, hy - 10);
+      ctx.quadraticCurveTo(42, hy, 34, hy + 12 + ond);
+      ctx.quadraticCurveTo(40, hy + 26, 30, hy + 34 + ond);
+      ctx.quadraticCurveTo(32, hy + 46, 20, hy + 50);
+      ctx.lineTo(18, hy + 40); ctx.lineTo(12, hy + 48); ctx.lineTo(10, hy + 30);
+      ctx.quadraticCurveTo(4, hy + 18, 6, hy + 8);
+      ctx.closePath();
+      ctx.fillStyle = F(cab); ctx.fill(); ctx.strokeStyle = escurecer(cab); ctx.lineWidth = 3; ctx.stroke();
+      // mechas por dentro (mesma massa, só riscos)
+      var mecha = 'rgba(120,120,140,0.45)';
+      ctx.lineWidth = 1.6; ctx.strokeStyle = mecha; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(14, hy - 30); ctx.quadraticCurveTo(28, hy - 14, 24, hy + 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22, hy - 4); ctx.quadraticCurveTo(32, hy + 14, 24, hy + 38); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-6, hy - 34); ctx.quadraticCurveTo(4, hy - 30, 10, hy - 22); ctx.stroke();
+      // pernas finas e compridas com joelho ossudo, tornozelo marcado e pé magro de dedos compridos
+      for (var lp = 0; lp < 2; lp++) {
+        var sx = lp ? 5 : -5, sw = (lp ? -1 : 1) * anda * 7, cor = lp ? peleEsc : pele;
+        var jx = sx - 3 + sw * 0.5, jy = -26, tx = sx + sw, ty = -9;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, -50); ctx.lineTo(jx, jy); ctx.lineTo(tx, ty);
+        ctx.strokeStyle = escurecer(F(cor)); ctx.lineWidth = 9; ctx.stroke();
+        ctx.strokeStyle = F(cor); ctx.lineWidth = 5; ctx.stroke();
+        circ(jx, jy, 3.6, F(cor), CONT, 1.8);
+        // pé: calcanhar, peito do pé e três dedos com unha
+        ctx.beginPath(); ctx.moveTo(tx + 4, ty - 2); ctx.quadraticCurveTo(tx + 6, ty + 6, tx + 2, ty + 7);
+        ctx.lineTo(tx - 13, ty + 7); ctx.quadraticCurveTo(tx - 16, ty + 3, tx - 8, ty + 1); ctx.quadraticCurveTo(tx - 3, ty - 4, tx + 4, ty - 2); ctx.closePath();
+        ctx.fillStyle = F(cor); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
+        circ(tx + 2, ty - 1, 3, F(cor), CONT, 1.5);
+        for (var dd = 0; dd < 3; dd++) {
+          var dx0 = tx - 9 - dd * 2.5;
+          linha(dx0 + 4, ty + 3 + dd * 0.4, dx0, ty + 5 + dd * 0.6, escurecer(F(cor)), 1.2);
+          ctx.beginPath(); ctx.moveTo(dx0 - 3, ty + 4 + dd * 0.6); ctx.quadraticCurveTo(dx0 - 7, ty + 5, dx0 - 7.5, ty + 8); ctx.lineTo(dx0 - 3, ty + 7 + dd * 0.4); ctx.closePath();
+          if (dd === 2) { ctx.fillStyle = F(unha); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1; ctx.stroke(); }
+        }
       }
-      elip(0, hy, 20, 22, 0, F(pele), CONT, 3);
-      elip(12, hy + 22, 10, 5, 0, F('#e6e6ea'));
-      elip(-22, hy + 10, 8, 14, 0.3, F('#e6e6ea'), CONT, 2);
-      elip(-2, hy + 4, 4, 6, 0, F('#c99a70'), CONT, 2);
-      olho.iris = '#d8342c';
-      olho(-10, hy - 5, 7.5, -1, 0, !!m || pisa > 0.6); olho(6, hy - 5, 7, -1, 0, !!m || pisa > 0.6);
-      olho.iris = null;
-      sobrancelha(-16, hy - 15, -4, hy - 12); sobrancelha(12, hy - 15, 1, hy - 12);
-      ctx.beginPath(); ctx.moveTo(-10, hy + 13); ctx.quadraticCurveTo(-3, hy + 17, 4, hy + 13);
-      ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.5; ctx.stroke();
-      circ(-3, hy + 15, 1.5, '#fff');
-      estrelinhasParalisado(st, hy - 24, t);
+      // camisola comprida, larga embaixo e com a barra esfarrapada
+      ctx.beginPath(); ctx.moveTo(-9, -98); ctx.quadraticCurveTo(-20, -70, -20, -46);
+      ctx.lineTo(-15, -41); ctx.lineTo(-10, -46); ctx.lineTo(-4, -40); ctx.lineTo(2, -46); ctx.lineTo(8, -40); ctx.lineTo(14, -46); ctx.lineTo(20, -42);
+      ctx.quadraticCurveTo(22, -70, 10, -98); ctx.closePath();
+      ctx.fillStyle = F('#c6d4f0'); ctx.fill(); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 3; ctx.stroke();
+      linha(-4, -92, -8, -50, 'rgba(90,110,160,0.35)', 1.6); linha(6, -92, 10, -52, 'rgba(90,110,160,0.35)', 1.6);
+      if (est >= 1) { ctx.beginPath(); ctx.moveTo(14, -52); ctx.lineTo(10, -62); ctx.lineTo(16, -68); ctx.strokeStyle = escurecer('#c6d4f0'); ctx.lineWidth = 2; ctx.stroke(); }
+      // braços magros esticados para a frente, mãos ossudas com unhas compridas, pontudas e curvas
+      function maoUnhas(sx, sy, ex, ey, wx, wy, cor, k) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy);
+        ctx.strokeStyle = escurecer(F(cor)); ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = F(cor); ctx.lineWidth = 4.5; ctx.stroke();
+        var ang = Math.atan2(wy - ey, wx - ex);
+        ctx.save(); ctx.translate(wx, wy); ctx.rotate(ang);
+        // dedos finos e, na ponta de cada um, a unha que nasce do dedo e se curva para baixo
+        for (var f = 0; f < 4; f++) {
+          var fy = -4.5 + f * 3, fl = [9, 11, 10, 7][f];
+          linha(1, fy * 0.6, fl, fy, escurecer(F(cor)), 4.4);
+          linha(1, fy * 0.6, fl, fy, F(cor), 2.4);
+          ctx.beginPath();
+          ctx.moveTo(fl - 1, fy - 1.6);
+          ctx.quadraticCurveTo(fl + 11 * k, fy - 1.5, fl + 16 * k, fy + 5 * k);
+          ctx.quadraticCurveTo(fl + 8 * k, fy + 1.4, fl - 1, fy + 1.4);
+          ctx.closePath();
+          ctx.fillStyle = F(unha); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1.3; ctx.stroke();
+        }
+        elip(0, 0, 5, 4.5, 0, F(cor), CONT, 1.8);
+        ctx.restore();
+      }
+      maoUnhas(8, -92, 2 - garra * 4, -74, -16 - garra * 6, -76 - garra * 2, peleEsc, 0.9);
+      ctx.save(); ctx.rotate(-0.02);
+      linha(-2, -100, -3, -108, escurecer(pele), 9); linha(-2, -100, -3, -108, F(pele), 5);
+      ctx.restore();
+      maoUnhas(-7, -94, -18 - garra * 6, -78, -30 - garra * 12, -66 - garra * 4, pele, 1.1);
+      // cabeça magra, queixo comprido e nariz adunco
+      ctx.beginPath();
+      ctx.moveTo(-14, hy - 10); ctx.quadraticCurveTo(-12, hy - 22, 2, hy - 22); ctx.quadraticCurveTo(14, hy - 20, 14, hy - 6);
+      ctx.quadraticCurveTo(14, hy + 8, 4, hy + 16); ctx.quadraticCurveTo(-4, hy + 21, -10, hy + 17);
+      ctx.quadraticCurveTo(-16, hy + 6, -14, hy - 10); ctx.closePath();
+      ctx.fillStyle = F(pele); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-12, hy - 2); ctx.quadraticCurveTo(-23, hy + 3, -19, hy + 8); ctx.quadraticCurveTo(-15, hy + 7, -12, hy + 6); ctx.closePath();
+      ctx.fillStyle = F(pele); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
+      // franja: a frente da mesma massa de cabelo, caindo na testa
+      ctx.beginPath(); ctx.moveTo(-17, hy - 6); ctx.quadraticCurveTo(-18, hy - 24, -2, hy - 25); ctx.quadraticCurveTo(14, hy - 25, 18, hy - 8);
+      ctx.lineTo(12, hy - 13); ctx.lineTo(8, hy - 9); ctx.lineTo(3, hy - 15); ctx.lineTo(-3, hy - 11); ctx.lineTo(-8, hy - 16); ctx.lineTo(-12, hy - 10); ctx.closePath();
+      ctx.fillStyle = F(cab); ctx.fill(); ctx.strokeStyle = escurecer(cab); ctx.lineWidth = 2.5; ctx.stroke();
+      // olhos fundos com olheiras roxas, um maior que o outro, íris vermelha acesa e pupila miudinha
+      var fecha = !!m || pisa > 0.6;
+      elip(-7, hy - 2, 7, 6.2, 0, 'rgba(70,30,70,0.45)'); elip(6, hy - 2.5, 5.8, 5.2, 0, 'rgba(70,30,70,0.45)');
+      olho.iris = '#e8392f'; olho.medo = true;
+      olho(-7, hy - 2, 5.6, -0.6, 0, fecha); olho(6, hy - 2.5, 4.4, -0.6, 0, fecha);
+      olho.iris = null; olho.medo = false;
+      sobrancelha(-14, hy - 9, -3, hy - 6); sobrancelha(10, hy - 9, 2, hy - 6);
+      // risinho torto com um dente
+      ctx.beginPath(); ctx.moveTo(-11, hy + 10); ctx.quadraticCurveTo(-4, hy + 14, 3, hy + 8);
+      ctx.strokeStyle = '#4a2f22'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-5, hy + 11.5); ctx.lineTo(-3.5, hy + 15); ctx.lineTo(-2, hy + 11); ctx.closePath(); ctx.fillStyle = '#f3ecd0'; ctx.fill();
+      linha(-1, hy + 3, 1, hy + 5, 'rgba(120,70,40,0.4)', 1.2);
+      estrelinhasParalisado(st, hy - 34, t);
     });
   }
 
