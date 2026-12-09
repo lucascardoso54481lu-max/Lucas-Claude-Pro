@@ -3224,7 +3224,7 @@
   function progressoPadrao() {
     return {
       v: VERSAO_PROGRESSO, capitulos: { 1: { liberadas: 1, completo: false } },
-      liberadas: 1, completo: false, mudo: false, velocidade: 1, recordeArraial: 0, vistos: []
+      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: []
     };
   }
 
@@ -3237,6 +3237,8 @@
       var d = JSON.parse(bruto);
       if (d && typeof d === 'object') {
         p.mudo = d.mudo === true;
+        p.semMusica = d.semMusica === true;
+        p.semEfeitos = d.semEfeitos === true;
         var cap1 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[1] ? d.capitulos[1] : d;
         var n = Math.floor(Number(cap1.liberadas));
         if (d.v === VERSAO_PROGRESSO || d.v === 2) {
@@ -3293,7 +3295,7 @@
     return {
       v: VERSAO_PROGRESSO,
       capitulos: caps,
-      liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo,
+      liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
     };
   }
@@ -5160,128 +5162,7 @@
 
   function salvar() { L.salvarProgresso(armazenamento, ui.progresso); }
 
-  /* ---------------- som (Web Audio) ---------------- */
-  var Som = {
-    ac: null, saida: null,
-    iniciar: function () {
-      if (this.ac) {
-        if (this.ac.state === 'suspended') { try { this.ac.resume(); } catch (e) { /* ignore */ } }
-        return;
-      }
-      try {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        this.ac = new AC();
-        this.saida = this.ac.createGain();
-        this.saida.gain.value = 0.45;
-        this.saida.connect(this.ac.destination);
-      } catch (e) { this.ac = null; }
-    },
-    pronto: function () { return this.ac && !ui.progresso.mudo && this.ac.state === 'running'; },
-    tom: function (freq, dur, tipo, vol, freqFim, atraso) {
-      if (!this.pronto()) return;
-      try {
-        var t0 = this.ac.currentTime + (atraso || 0);
-        var o = this.ac.createOscillator(), g = this.ac.createGain();
-        o.type = tipo || 'sine';
-        o.frequency.setValueAtTime(freq, t0);
-        if (freqFim) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqFim), t0 + dur);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-        o.connect(g); g.connect(this.saida);
-        o.start(t0); o.stop(t0 + dur + 0.05);
-      } catch (e) { /* ignore */ }
-    },
-    ruido: function (dur, vol, filtro, atraso) {
-      if (!this.pronto()) return;
-      try {
-        var t0 = this.ac.currentTime + (atraso || 0);
-        // um único buffer de ruído (1 s), reaproveitado em todos os sons
-        if (!this.bufRuido) {
-          var n = this.ac.sampleRate;
-          this.bufRuido = this.ac.createBuffer(1, n, n);
-          var d = this.bufRuido.getChannelData(0);
-          for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-        }
-        var src = this.ac.createBufferSource(); src.buffer = this.bufRuido;
-        var f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro || 1200;
-        var g = this.ac.createGain();
-        g.gain.setValueAtTime(vol || 0.3, t0);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(1, dur));
-        src.connect(f); f.connect(g); g.connect(this.saida);
-        src.start(t0, Math.random() * 0.3, Math.min(1, dur));
-      } catch (e) { /* ignore */ }
-    },
-    tocar: function (nome) {
-      var s = this;
-      switch (nome) {
-        case 'tiro': s.tom(520, 0.08, 'triangle', 0.12, 260); break;
-        case 'acerto': s.tom(180, 0.07, 'square', 0.05, 90); break;
-        case 'plantar': s.ruido(0.12, 0.25, 700); s.tom(300, 0.1, 'sine', 0.15, 450); break;
-        case 'pa': s.ruido(0.18, 0.25, 1600); s.tom(200, 0.12, 'triangle', 0.1, 120); break;
-        case 'sol': s.tom(880, 0.09, 'sine', 0.18); s.tom(1320, 0.14, 'sine', 0.15, null, 0.07); break;
-        case 'clique': s.tom(660, 0.05, 'triangle', 0.12); break;
-        case 'erro': s.tom(160, 0.15, 'square', 0.08, 120); break;
-        case 'explosao': s.ruido(0.7, 0.6, 500); s.tom(90, 0.6, 'sine', 0.4, 35); break;
-        case 'morreu': s.tom(400, 0.25, 'triangle', 0.1, 120); break;
-        case 'mordida': s.ruido(0.06, 0.12, 2500); break;
-        case 'engoliu': s.tom(220, 0.18, 'sine', 0.15, 80); break;
-        case 'cura': s.tom(523, 0.12, 'sine', 0.08); s.tom(784, 0.18, 'sine', 0.07, null, 0.1); break;
-        case 'redemoinho': s.ruido(0.5, 0.2, 3000); s.tom(300, 0.5, 'sawtooth', 0.04, 900); break;
-        case 'sobrio': s.tom(392, 0.12, 'triangle', 0.1); s.tom(523, 0.18, 'triangle', 0.1, null, 0.12); break;
-        case 'hic': s.tom(700, 0.08, 'square', 0.04, 1200); break;
-        case 'blaCoronel': s.tom(90 + Math.random() * 60, 0.09, 'sawtooth', 0.04, 70 + Math.random() * 120); break;
-        case 'grito': s.tom(900, 0.4, 'sawtooth', 0.06, 400); s.ruido(0.3, 0.2, 2500); break;
-        case 'chuva': s.ruido(1, 0.18, 3500); s.ruido(1, 0.12, 2500, 0.8); break;
-        case 'maquina': for (var mq = 0; mq < 5; mq++) s.tom(55 + (mq % 2) * 8, 0.16, 'sawtooth', 0.08, 50, mq * 0.14); s.ruido(0.7, 0.2, 300); break;
-        case 'buzina': s.tom(330, 0.16, 'square', 0.05); s.tom(330, 0.22, 'square', 0.05, null, 0.22); break;
-        case 'jingle': [523, 523, 659, 523, 784, 659].forEach(function (f, i) { s.tom(f, 0.15, 'square', 0.05, null, i * 0.17); }); break;
-        case 'berrante': s.tom(196, 0.5, 'sawtooth', 0.09, 180); s.tom(147, 0.6, 'sawtooth', 0.07, 100, 0.45); s.ruido(0.3, 0.4, 4000, 0.9); break;
-        case 'festa': [523, 659, 784, 659, 784, 1047, 784, 1047].forEach(function (f, i) { s.tom(f, 0.18, 'triangle', 0.12, null, i * 0.14); }); break;
-        case 'bla': s.tom(150 + Math.random() * 160, 0.07, 'square', 0.045, 100 + Math.random() * 300); break;
-        case 'turma':
-          for (var i = 0; i < 3; i++) { s.tom(440, 0.22, 'sawtooth', 0.09, 660, i * 0.3); }
-          break;
-        case 'vitoria':
-          [523, 659, 784, 1047].forEach(function (f, i) { s.tom(f, 0.25, 'triangle', 0.16, null, i * 0.13); });
-          break;
-        case 'derrota':
-          [392, 330, 262, 196].forEach(function (f, i) { s.tom(f, 0.4, 'sawtooth', 0.08, f * 0.97, i * 0.28); });
-          break;
-        case 'pacote': s.tom(660, 0.1, 'sine', 0.12); s.tom(990, 0.25, 'sine', 0.12, null, 0.1); break;
-        case 'pamonha':
-          [392, 392, 523, 392, 392, 523, 392, 392, 587].forEach(function (f, i) {
-            s.tom(f, 0.16, 'square', 0.06, null, i * 0.18);
-          });
-          falar('Pamonha, pamonha, pamonha!');
-          break;
-        case 'comecar': s.tom(392, 0.12, 'triangle', 0.12); s.tom(587, 0.2, 'triangle', 0.12, null, 0.12); break;
-        case 'tiroCalmo': s.tom(660, 0.1, 'sine', 0.1, 440); break;
-        case 'armou': s.tom(520, 0.06, 'square', 0.06); s.tom(880, 0.08, 'square', 0.05, null, 0.07); break;
-        case 'pimenta': s.ruido(0.9, 0.5, 1800); s.tom(120, 0.8, 'sawtooth', 0.12, 60); break;
-        case 'rachou': s.ruido(0.12, 0.3, 4000); s.tom(240, 0.1, 'square', 0.05, 140); break;
-        case 'canto': [784, 988, 1175, 988].forEach(function (f, i) { s.tom(f, 0.3, 'sine', 0.05, null, i * 0.22); }); break;
-        case 'uivo': s.tom(300, 0.5, 'sawtooth', 0.06, 700); s.tom(700, 0.9, 'sawtooth', 0.06, 380, 0.5); break;
-        case 'saco': s.ruido(0.25, 0.3, 900); s.tom(330, 0.15, 'triangle', 0.08, 500); break;
-        case 'golpe': s.ruido(0.3, 0.5, 300); s.tom(70, 0.35, 'sine', 0.35, 40); break;
-        case 'caldeirao': s.tom(200, 0.15, 'sine', 0.08, 500); s.tom(260, 0.15, 'sine', 0.08, 620, 0.12); s.tom(320, 0.2, 'sine', 0.08, 760, 0.24); break;
-        case 'dormiu': [660, 523, 392].forEach(function (f, i) { s.tom(f, 0.25, 'sine', 0.07, null, i * 0.18); }); break;
-        case 'chamado': s.tom(440, 0.2, 'square', 0.05, 660); s.tom(440, 0.2, 'square', 0.05, 660, 0.25); break;
-        case 'furiosa': s.tom(110, 0.8, 'sawtooth', 0.12, 70); s.ruido(0.6, 0.3, 600); break;
-        case 'chefe':
-          [220, 262, 247, 208, 196, 147].forEach(function (f, i) { s.tom(f, 0.45, 'sawtooth', 0.08, null, i * 0.32); });
-          s.tom(55, 2.2, 'sine', 0.3, 45);
-          break;
-        case 'tambor': [0, 0.18, 0.36, 0.5].forEach(function (a, i) { s.tom(i === 3 ? 110 : 80, 0.18, 'sine', 0.35, 45, a); s.ruido(0.08, 0.2, 400, a); }); break;
-        case 'disco': s.tom(300, 1.6, 'sine', 0.06, 1400); s.tom(900, 1.6, 'triangle', 0.03, 200); break;
-        case 'pedra': s.tom(500, 0.15, 'triangle', 0.06, 900); break;
-        case 'chefeLoop': [110, 131, 123, 104].forEach(function (f, i) { s.tom(f, 0.6, 'triangle', 0.09, null, i * 0.8); }); break;
-        case 'chefeBrava': [110, 131, 123, 104, 98, 92, 87, 82].forEach(function (f, i) { s.tom(f, 0.35, 'sawtooth', 0.07, null, i * 0.4); }); break;
-      }
-    }
-  };
-
+  /* ---------------- som: trilha e efeitos ficam em src/som.js (entra no lugar de NOITE) ---------------- */
   function falar(texto) {
     if (ui.progresso.mudo) return;
     try {
@@ -7631,6 +7512,535 @@
   }
 
   /* ---------------- tabelas de personagens ---------------- */
+  /* ======================= SOM 3.2: trilha sonora e efeitos =======================
+     Tudo é sintetizado na hora com Web Audio (nenhum arquivo de áudio): o jogo continua
+     pequeno e funciona sem internet.
+
+     Mixagem: saida (volume geral) ← musica (trilha) + efeitos. A trilha e os efeitos podem
+     ser desligados separadamente no menu de pausa; o "som" geral continua sendo o mesmo de
+     antes (placa SOM do quintal, botão do mapa, tecla M).
+
+     Trilha: composições originais, uma por lugar (quintal/menus, escolha do time, cada um dos
+     4 capítulos, chefão e Arraial). Cada tema é uma grade de compassos com melodia, baixo,
+     acordes, arpejos e percussão leve, tocada por um agendador que olha 0,35 s à frente
+     (setInterval), então o laço do jogo não faz nada pela música. A troca de tema espera
+     o fim do compasso e cruza os volumes.
+
+     Efeitos: cada nome tem seu desenho sonoro. Para não embolar quando muita coisa acontece
+     junto: cada som tem um intervalo mínimo entre repetições e um teto de vozes; os sons
+     muito repetidos (tiro, acerto) variam um pouco de altura a cada vez. */
+  var NOTA = (function () {
+    var nomes = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, memo = {};
+    return function (n) {
+      if (memo[n] != null) return memo[n];
+      var m = /^([A-G])(#|b)?(-?\d)$/.exec(n);
+      if (!m) return 0;
+      var semi = nomes[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (Number(m[3]) + 1) * 12;
+      return (memo[n] = 440 * Math.pow(2, (semi - 69) / 12));
+    };
+  })();
+  // acordes: tônica + intervalos (o nome segue a cifra de sempre)
+  var ACORDE = {
+    '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6], m6: [0, 3, 7, 9], sus: [0, 5, 7], maj7: [0, 4, 7, 11]
+  };
+  function notasDoAcorde(cifra, oitava) {
+    var m = /^([A-G](?:#|b)?)(.*)$/.exec(cifra);
+    var base = NOTA(m[1] + (oitava || 4)), tipo = ACORDE[m[2]] || ACORDE[''];
+    return tipo.map(function (i) { return base * Math.pow(2, i / 12); });
+  }
+  function raizDoAcorde(cifra, oitava) { return NOTA(/^([A-G](?:#|b)?)/.exec(cifra)[1] + oitava); }
+  // "D4 . F4 -" → passos: nota, pausa (.) ou ligadura (-); compassos separados por |
+  function grade(txt) { return txt.replace(/\|/g, ' ').trim().split(/\s+/); }
+
+  /* ---- os temas ----
+     passo: passos por tempo (2 = colcheias). acordes: um por compasso (ou dois, separados por
+     espaço dentro do compasso). Instrumentos: marimba, celesta, flauta, kalimba, cravo
+     (acordes picados), pad (acordes longos), baixo, harpa (arpejo), e a percussão. */
+  var TEMAS = {
+    // quintal e menus: curioso, saltitante e um pouco misterioso (ré dórico, balanço)
+    quintal: {
+      bpm: 104, balanco: 0.16, passo: 2, compasso: 8,
+      acordes: 'Dm | F | C | Gm C | Dm | Bb | Gm A7 | Dm | Bb | F | Gm | A7 | Bb | C | Gm A7 | A7',
+      melodia: { inst: 'marimba', vol: 0.5, notas:
+        'A4 . . G#4 A4 . D5 . | C5 . A4 . F4 G4 A4 . | G4 . . F#4 G4 . C5 . | Bb4 . G4 . E4 F4 G4 . |' +
+        'F4 . A4 . D5 . C#5 . | D5 . E5 F5 E5 D5 C5 A4 | Bb4 . G4 . E4 . C#4 . | D4 . . . A3 . C#4 . |' +
+        'D5 . C5 . Bb4 . F4 . | A4 . . . C5 . A4 . | G4 . Bb4 . D5 . C5 Bb4 | A4 . . . C#5 . E5 . |' +
+        'F5 . D5 . Bb4 . D5 . | E5 . C5 . G4 . C5 . | Bb4 . A4 . G4 . E4 . | A4 . . . . . . .' },
+      contra: { inst: 'celesta', vol: 0.22, notas:
+        '. . . . . . . . | . . . . . . F5 . | . . . . . . . . | . . . . . . E5 F5 |' +
+        '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . F5 E5 D5 C#5 |' +
+        '. . F5 . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |' +
+        '. . . . . . . . | . . . . . . G5 . | . . . . . . . . | C#5 . E5 . G5 . A5 .' },
+      baixo: { inst: 'baixo', vol: 0.55, padrao: [0, null, 7, null, 12, null, 7, null] },
+      cravo: { vol: 0.13, ritmo: [null, null, 1, null, null, null, 1, null] },
+      perc: { chocalho: [0.25, 0.6, 0.25, 0.6, 0.25, 0.6, 0.25, 0.6], bloco: [0, 0, 1, 0, 0, 0, 1, 0] }
+    },
+    // escolha do time: só a base, quietinha, com um relógio de madeira (expectativa)
+    escolha: {
+      bpm: 96, balanco: 0.1, passo: 2, compasso: 8,
+      acordes: 'Am | F | Dm | E7 | Am | F | Dm | E7',
+      contra: { inst: 'celesta', vol: 0.18, notas:
+        'E5 . . . . . . . | . . . . . . . . | F5 . . . . . . . | G#5 . . . . . . . |' +
+        'A5 . . . . . . . | . . . . C6 . . . | B5 . . . A5 . . . | G#5 . . . E5 . . .' },
+      baixo: { inst: 'baixo', vol: 0.5, padrao: [0, null, null, 7, null, null, 12, null] },
+      pad: { vol: 0.1 },
+      perc: { bloco: [1, 0, 0.5, 0, 1, 0, 0.5, 0] }
+    },
+    // Capítulo 1, Jardim de Dia: bem-humorado, de marcha torta (lá menor ↔ dó)
+    dia: {
+      bpm: 116, balanco: 0.08, passo: 2, compasso: 8,
+      acordes: 'Am | Am | Dm | E7 | Am | F | Dm E7 | Am | C | G | Am | E7 | F | C | Dm E7 | Am',
+      melodia: { inst: 'marimba', vol: 0.5, notas:
+        'E5 . . C5 . A4 B4 C5 | D5 . C5 B4 . A4 . . | F5 . . D5 . A4 B4 C5 | B4 . G#4 . E4 . . . |' +
+        'E5 . . A5 . G5 F5 E5 | F5 . . C5 . A4 . . | D5 . F5 . E5 . G#4 . | A4 . . . E4 . A4 . |' +
+        'G5 . E5 . C5 . E5 . | D5 . B4 . G4 . B4 . | C5 . A4 . E4 . A4 . | G#4 . B4 . E5 . D5 . |' +
+        'C5 . A4 . F4 . A4 . | G4 . C5 . E5 . G5 . | F5 . D5 . E5 . G#4 . | A4 . . . . . . .' },
+      contra: { inst: 'celesta', vol: 0.16, notas:
+        '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |' +
+        '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . |' +
+        'C6 . . . . . . . | B5 . . . . . . . | A5 . . . . . . . | B5 . . . . . . . |' +
+        'A5 . . . . . . . | G5 . . . . . . . | A5 . . . G#5 . . . | A5 . . . . . . .' },
+      baixo: { inst: 'baixo', vol: 0.6, padrao: [0, null, 7, null, 0, null, 7, 5] },
+      cravo: { vol: 0.12, ritmo: [null, 1, null, 1, null, 1, null, 1] },
+      perc: { bumbo: [1, 0, 0, 0, 1, 0, 0, 0], chocalho: [0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5], bloco: [0, 0, 1, 0, 0, 0, 1, 0.4] }
+    },
+    // Capítulo 2, Jardim de Noite: lento, de caixinha de música assombrada (mi menor, cromático)
+    noite: {
+      bpm: 88, balanco: 0.12, passo: 2, compasso: 8,
+      acordes: 'Em | C | Am | B7 | Em | G | C | B7 | Am | Em | F | B7 | Am | Em | C B7 | Em',
+      melodia: { inst: 'celesta', vol: 0.42, notas:
+        'B4 . . . G4 . E4 . | E5 . . D#5 E5 . G4 . | A4 . C5 . E5 . D5 C5 | B4 . . . D#4 . F#4 . |' +
+        'B4 . . . G4 . B4 . | D5 . . C#5 D5 . B4 . | C5 . E5 . G5 . F#5 E5 | D#5 . . . . . B4 . |' +
+        'C5 . . . A4 . E4 . | G4 . . F#4 G4 . B4 . | A4 . C5 . F5 . E5 . | D#5 . . . B4 . A4 . |' +
+        'C5 . E5 . A5 . G5 . | G5 . F#5 . E5 . B4 . | C5 . . . B4 . A4 . | G4 . F#4 . E4 . . .' },
+      baixo: { inst: 'baixo', vol: 0.5, padrao: [0, null, null, null, 7, null, null, null] },
+      pad: { vol: 0.12 },
+      perc: { bloco: [0.6, 0, 0.3, 0, 0.6, 0, 0.3, 0] }
+    },
+    // Capítulo 3, Beira do Rio: correnteza de arpejos com flauta por cima (sol dórico)
+    rio: {
+      bpm: 100, balanco: 0, passo: 2, compasso: 8,
+      acordes: 'Gm | C | Gm | F | Eb | Bb | Cm | D7 | Eb | F | Dm | Gm | Cm | F | Eb D7 | Gm',
+      melodia: { inst: 'flauta', vol: 0.34, notas:
+        'D5 - - . Bb4 . G4 . | E5 - - . C5 . G4 . | F5 . E5 . D5 . Bb4 . | C5 - - . A4 . F4 . |' +
+        'G4 . Bb4 . Eb5 . D5 . | D5 - - . F5 . D5 . | C5 . Eb5 . G5 . F5 Eb5 | D5 - - . F#4 . A4 . |' +
+        'G5 - - . Eb5 . Bb4 . | A4 . C5 . F5 - - . | F5 - - . D5 . A4 . | Bb4 . D5 . G5 - - . |' +
+        'G5 . F5 . Eb5 . C5 . | A4 - - . C5 . F5 . | Eb5 . D5 . C5 . A4 . | G4 - - - - . . .' },
+      harpa: { vol: 0.16, desenho: [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 1] },
+      baixo: { inst: 'baixo', vol: 0.5, padrao: [0, null, null, 7, null, null, 0, null] },
+      perc: { chocalho: [0.3, 0.15, 0.3, 0.15, 0.3, 0.15, 0.3, 0.15] }
+    },
+    // Capítulo 4, Floresta Amazônica: escura e curiosa, kalimba e tambores graves (ré frígio)
+    floresta: {
+      bpm: 96, balanco: 0.06, passo: 2, compasso: 8,
+      acordes: 'Dm | Eb | Dm | C | Bb | C | Eb | D | Gm | Eb | F | Dm | Gm | Bb | A7 | A7',
+      melodia: { inst: 'kalimba', vol: 0.5, notas:
+        'D5 . . F5 . E5 . D5 | Eb5 . . . Bb4 . G4 . | A4 . . D5 . C5 . A4 | G4 . . . E4 . C4 . |' +
+        'D4 . F4 . Bb4 . A4 . | G4 . . . E5 . C5 . | Eb5 . D5 . C5 . Bb4 . | A4 . . . F#4 . A4 . |' +
+        'G4 . Bb4 . D5 . G5 . | F5 . Eb5 . . . Bb4 . | C5 . . . A4 . F4 . | D5 . . . . . A4 . |' +
+        'Bb4 . D5 . G5 . F5 . | F5 . D5 . Bb4 . D5 . | C#5 . E5 . A5 . G5 . | E5 . C#5 . A4 . . .' },
+      baixo: { inst: 'baixo', vol: 0.55, padrao: [0, null, null, 0, null, null, 7, null] },
+      pad: { vol: 0.1 },
+      perc: { tambor: [1, 0, 0, 0.5, 0, 0, 0.8, 0], chocalho: [0, 0.3, 0, 0.3, 0, 0.3, 0, 0.3] }
+    },
+    // chefão: rápido e tenso, ostinato no grave (dó menor)
+    chefe: {
+      bpm: 132, balanco: 0, passo: 2, compasso: 8,
+      acordes: 'Cm | Cm | Ab | G | Cm | Bb | Ab | G7',
+      melodia: { inst: 'marimba', vol: 0.5, notas:
+        'C5 . . G4 . C5 . D5 | Eb5 . D5 . C5 . G4 . | Ab4 . C5 . Eb5 . F5 . | G5 . . . F5 . D5 . |' +
+        'Eb5 . . C5 . G4 . C5 | D5 . Bb4 . F4 . Bb4 . | C5 . Eb5 . Ab5 . G5 . | F5 . Eb5 . D5 . B4 .' },
+      baixo: { inst: 'baixo', vol: 0.6, padrao: [0, 12, 0, 7, 0, 12, 10, 7] },
+      cravo: { vol: 0.12, ritmo: [1, null, null, 1, null, null, 1, null] },
+      perc: { bumbo: [1, 0, 0, 0, 1, 0, 0, 0], tambor: [0, 0, 0.7, 0, 0, 0.7, 0, 0.5], chocalho: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4] }
+    }
+  };
+  // o Arraial usa o tema do dia, mais ligeiro
+  TEMAS.arraial = Object.create(TEMAS.dia); TEMAS.arraial.bpm = 126;
+  (function () {
+    for (var k in TEMAS) {
+      var tm = TEMAS[k];
+      if (!tm.hasOwnProperty('acordes')) continue;
+      tm.cifras = tm.acordes.split('|').map(function (c) { return c.trim().split(/\s+/); });
+      ['melodia', 'contra'].forEach(function (f) { if (tm[f]) tm[f].passos = grade(tm[f].notas); });
+    }
+  })();
+
+  var Som = {
+    ac: null, saida: null, musica: null, efeitos: null,
+    ultimo: {}, vozes: [], bufRuido: null,
+    iniciar: function () {
+      if (this.ac) {
+        if (this.ac.state === 'suspended' && !document.hidden) { try { this.ac.resume(); } catch (e) { /* ignore */ } }
+        return;
+      }
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ac = new AC();
+        this.saida = this.ac.createGain(); this.saida.gain.value = 0.45;
+        // compressor leve: segura os picos quando muita coisa toca junto
+        var comp = this.ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+        this.saida.connect(comp); comp.connect(this.ac.destination);
+        this.musica = this.ac.createGain(); this.musica.gain.value = 0; this.musica.connect(this.saida);
+        this.efeitos = this.ac.createGain(); this.efeitos.gain.value = 1; this.efeitos.connect(this.saida);
+        Musica.ligar();
+      } catch (e) { this.ac = null; }
+    },
+    pronto: function () { return this.ac && !ui.progresso.mudo && this.ac.state === 'running'; },
+    efeitosLigados: function () { return this.pronto() && !ui.progresso.semEfeitos; },
+    // ---- blocos de construção ----
+    tom: function (freq, dur, tipo, vol, freqFim, atraso, destino) {
+      if (!this.ac) return;
+      try {
+        var t0 = this.ac.currentTime + (atraso || 0);
+        var o = this.ac.createOscillator(), g = this.ac.createGain();
+        o.type = tipo || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        if (freqFim) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqFim), t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(destino || this.efeitos);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      } catch (e) { /* ignore */ }
+    },
+    // ruído filtrado: tipo do filtro ('lowpass', 'highpass', 'bandpass'), frequência e, se quiser, varredura
+    ruido: function (dur, vol, filtro, atraso, tipoFiltro, filtroFim, destino) {
+      if (!this.ac) return;
+      try {
+        var t0 = this.ac.currentTime + (atraso || 0);
+        if (!this.bufRuido) {
+          var n = this.ac.sampleRate;
+          this.bufRuido = this.ac.createBuffer(1, n, n);
+          var d = this.bufRuido.getChannelData(0);
+          for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        }
+        var src = this.ac.createBufferSource(); src.buffer = this.bufRuido;
+        var f = this.ac.createBiquadFilter(); f.type = tipoFiltro || 'lowpass'; f.frequency.setValueAtTime(filtro || 1200, t0);
+        if (filtroFim) f.frequency.exponentialRampToValueAtTime(Math.max(30, filtroFim), t0 + Math.min(1, dur));
+        var g = this.ac.createGain();
+        g.gain.setValueAtTime(vol || 0.3, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(1, dur));
+        src.connect(f); f.connect(g); g.connect(destino || this.efeitos);
+        src.start(t0, Math.random() * 0.3, Math.min(1, dur));
+      } catch (e) { /* ignore */ }
+    },
+    // nota de instrumento (usada pela trilha e por alguns efeitos)
+    nota: function (inst, f, t0, dur, vol, destino) {
+      var ac = this.ac, g, o, o2, g2, fl;
+      destino = destino || this.musica;
+      try {
+        if (inst === 'marimba' || inst === 'kalimba') {
+          // madeira/metal percutido: fundamental + parcial agudo que some rápido
+          o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+          o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * (inst === 'kalimba' ? 5.4 : 4);
+          g = ac.createGain(); g2 = ac.createGain();
+          var dec = inst === 'kalimba' ? 0.9 : 0.55;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
+          g2.gain.setValueAtTime(vol * (inst === 'kalimba' ? 0.35 : 0.5), t0); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+          o.connect(g); o2.connect(g2); g.connect(destino); g2.connect(destino);
+          o.start(t0); o2.start(t0); o.stop(t0 + dec + 0.05); o2.stop(t0 + 0.1);
+        } else if (inst === 'celesta') {
+          // sino: parcial inarmônico (2,76×) dá o ar de caixinha de música
+          o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+          o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.76;
+          g = ac.createGain(); g2 = ac.createGain();
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+          g2.gain.setValueAtTime(vol * 0.4, t0); g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+          o.connect(g); o2.connect(g2); g.connect(destino); g2.connect(destino);
+          o.start(t0); o2.start(t0); o.stop(t0 + 1.45); o2.stop(t0 + 0.4);
+        } else if (inst === 'flauta') {
+          // sopro: senoide com vibrato atrasado e um fiozinho de ar
+          o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+          var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(f * 0.012, t0 + Math.min(0.4, dur));
+          lfo.connect(lg); lg.connect(o.frequency);
+          g = ac.createGain(); var fim = t0 + Math.max(0.15, dur);
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.06); g.gain.setValueAtTime(vol * 0.85, fim - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, fim + 0.12);
+          o.connect(g); g.connect(destino);
+          o.start(t0); lfo.start(t0); o.stop(fim + 0.15); lfo.stop(fim + 0.15);
+        } else if (inst === 'baixo') {
+          o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+          g = ac.createGain();
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(vol * 0.4, t0 + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(0.6, dur + 0.1));
+          o.connect(g); g.connect(destino);
+          o.start(t0); o.stop(t0 + 0.7);
+        } else if (inst === 'cravo' || inst === 'harpa') {
+          // corda beliscada: dente de serra num filtro que fecha
+          o = ac.createOscillator(); o.type = inst === 'cravo' ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+          fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(inst === 'cravo' ? 3200 : 2400, t0); fl.frequency.exponentialRampToValueAtTime(500, t0 + 0.25);
+          g = ac.createGain(); var dh = inst === 'cravo' ? 0.28 : 0.6;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dh);
+          o.connect(fl); fl.connect(g); g.connect(destino);
+          o.start(t0); o.stop(t0 + dh + 0.05);
+        } else if (inst === 'pad') {
+          o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = -7;
+          o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 7;
+          fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 800;
+          g = ac.createGain();
+          g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t0 + dur + 0.25);
+          o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(destino);
+          o.start(t0); o2.start(t0); o.stop(t0 + dur + 0.3); o2.stop(t0 + dur + 0.3);
+        }
+      } catch (e) { /* ignore */ }
+    },
+    perc: function (tipo, t0, vol, destino) {
+      var ac = this.ac, at = t0 - ac.currentTime;
+      destino = destino || this.musica;
+      if (tipo === 'chocalho') this.ruido(0.05, 0.16 * vol, 7000, at, 'highpass', null, destino);
+      else if (tipo === 'bloco') this.tom(880, 0.05, 'sine', 0.22 * vol, 620, at, destino);
+      else if (tipo === 'bumbo') this.tom(120, 0.18, 'sine', 0.55 * vol, 42, at, destino);
+      else if (tipo === 'tambor') { this.tom(170, 0.26, 'sine', 0.42 * vol, 85, at, destino); this.ruido(0.06, 0.08 * vol, 900, at, 'lowpass', null, destino); }
+    },
+    // ---- efeitos ----
+    // intervalo mínimo entre repetições (s) e se pode variar a altura
+    REGRA: {
+      tiro: [0.045, 1], tiroCaju: [0.05, 1], tiroCalmo: [0.06, 1], tiroJabuticaba: [0.05, 1], tiroDormideira: [0.05, 1], tiroTaboa: [0.06, 1],
+      tiroCastanha: [0.07, 1], tiroPauBrasil: [0.06, 1], baforada: [0.08, 1],
+      acerto: [0.035, 1], acertoCaju: [0.04, 1], acertoGelo: [0.05, 1], acertoJabuticaba: [0.04, 1], acertoEspinho: [0.04, 1], acertoCastanha: [0.06, 1], acertoPauBrasil: [0.05, 1], acertoArruda: [0.05, 1],
+      mordida: [0.22, 1], morreu: [0.07, 1], plantar: [0.05, 0], sol: [0.06, 1], clique: [0.04, 0], hover: [0.08, 0],
+      bla: [0.03, 0], blaCoronel: [0.03, 0], rachou: [0.08, 1], golpe: [0.1, 1], chuva: [1, 0]
+    },
+    MAX_VOZES: 28,
+    tocar: function (nome) {
+      if (!this.efeitosLigados()) {
+        // a voz do carrinho é fala, não efeito: respeita só o som geral
+        if (nome === 'pamonha' && this.pronto()) falar('Pamonha, pamonha, pamonha!');
+        return;
+      }
+      var agora = this.ac.currentTime, r = this.REGRA[nome];
+      if (r && this.ultimo[nome] != null && agora - this.ultimo[nome] < r[0]) return;
+      // teto de vozes: os sons miúdos e repetidos são os primeiros a ficar de fora
+      while (this.vozes.length && this.vozes[0] < agora) this.vozes.shift();
+      if (this.vozes.length >= this.MAX_VOZES && r) return;
+      this.ultimo[nome] = agora;
+      var ins = this.vozes, pos = ins.length; ins.push(agora + 0.25);
+      var v = r && r[1] ? 0.94 + Math.random() * 0.12 : 1; // variação de altura
+      var s = this;
+      switch (nome) {
+        /* -- interface -- */
+        case 'clique': s.tom(760, 0.045, 'triangle', 0.11); s.tom(1140, 0.03, 'sine', 0.05, null, 0.02); break;
+        case 'hover': s.tom(1320, 0.03, 'sine', 0.025); break;
+        case 'carta': s.ruido(0.05, 0.12, 3500, 0, 'bandpass'); s.tom(990, 0.06, 'triangle', 0.08, 1320); break;
+        case 'cartaVolta': s.ruido(0.05, 0.1, 2500, 0, 'bandpass'); s.tom(880, 0.06, 'triangle', 0.07, 620); break;
+        case 'confirma': [523, 659, 784].forEach(function (f, i) { s.tom(f, 0.12, 'triangle', 0.1, null, i * 0.06); }); break;
+        case 'pagina': s.ruido(0.18, 0.18, 2600, 0, 'bandpass', 900); s.tom(300, 0.08, 'sine', 0.04, 220, 0.05); break;
+        case 'ficha': s.nota('kalimba', 1047, s.ac.currentTime, 0.4, 0.1, s.efeitos); s.nota('kalimba', 1568, s.ac.currentTime + 0.06, 0.4, 0.07, s.efeitos); break;
+        case 'abrir': s.ruido(0.25, 0.14, 1800, 0, 'bandpass', 600); [392, 523, 659].forEach(function (f, i) { s.nota('celesta', f * 2, s.ac.currentTime + i * 0.07, 0.6, 0.06, s.efeitos); }); break;
+        case 'fumaca': s.ruido(0.9, 0.22, 400, 0, 'bandpass', 2400); s.ruido(0.6, 0.1, 5000, 0.25, 'highpass'); break;
+        case 'desbloqueou': [523, 659, 784, 1047, 1319].forEach(function (f, i) { s.nota('celesta', f, s.ac.currentTime + i * 0.08, 1, 0.08, s.efeitos); }); s.ruido(0.5, 0.06, 6000, 0.3, 'highpass'); break;
+        case 'erro': s.tom(196, 0.09, 'square', 0.06, 180); s.tom(147, 0.14, 'square', 0.06, 140, 0.09); break;
+        case 'comecar': s.tom(392, 0.1, 'triangle', 0.12); s.tom(587, 0.1, 'triangle', 0.12, null, 0.1); s.tom(784, 0.22, 'triangle', 0.12, null, 0.2); break;
+        case 'pacote': s.tom(660, 0.1, 'sine', 0.12); s.tom(990, 0.25, 'sine', 0.12, null, 0.1); s.ruido(0.4, 0.05, 7000, 0.1, 'highpass'); break;
+        case 'preparaPlanta': s.tom(330, 0.14, 'triangle', 0.13, 340); break;
+        case 'apontaPlanta': s.tom(392, 0.14, 'triangle', 0.13, 400); break;
+        case 'plantaGrito': s.tom(523, 0.08, 'square', 0.08); s.tom(784, 0.3, 'triangle', 0.14, 820, 0.06); s.ruido(0.25, 0.1, 3000, 0.06, 'highpass'); break;
+        /* -- plantas: cada atiradora tem o seu tiro -- */
+        case 'tiro': s.tom(430 * v, 0.06, 'triangle', 0.12, 230 * v); s.ruido(0.04, 0.06, 1800 * v, 0, 'bandpass'); break; // Açaí: "pop" de caroço
+        case 'tiroCaju': s.tom(360 * v, 0.05, 'square', 0.06, 200 * v); s.ruido(0.03, 0.07, 1400, 0, 'bandpass'); break; // castanha seca, rajada
+        case 'tiroCalmo': s.tom(700 * v, 0.1, 'sine', 0.09, 470 * v); s.tom(1050 * v, 0.08, 'sine', 0.03, 700, 0.02); break; // Maracujá: bolha mansa
+        case 'tiroJabuticaba': s.tom(520 * v, 0.045, 'sine', 0.12, 300 * v); break; // estalinho de jabuticaba
+        case 'tiroDormideira': s.ruido(0.07, 0.08, 4500 * v, 0, 'highpass'); s.tom(900 * v, 0.04, 'sine', 0.04, 700); break; // folhinha assobiando
+        case 'tiroTaboa': s.ruido(0.12, 0.1, 2200 * v, 0, 'bandpass', 5000); s.tom(600 * v, 0.1, 'triangle', 0.05, 1100); break; // espinho que sai zunindo
+        case 'tiroCastanha': s.tom(160 * v, 0.12, 'triangle', 0.14, 90); s.ruido(0.08, 0.12, 900, 0, 'lowpass'); s.tom(520, 0.25, 'sine', 0.03, 300, 0.05); break; // catapulta: "tchunc" + assobio
+        case 'tiroPauBrasil': s.tom(300 * v, 0.07, 'sawtooth', 0.07, 160); s.ruido(0.06, 0.1, 1200, 0, 'bandpass'); break; // lasca vermelha, mais encorpada
+        case 'baforada': s.ruido(0.18, 0.1, 1400 * v, 0, 'bandpass', 500); break; // sopro da Arruda
+        case 'acerto': s.ruido(0.04, 0.12, 1300 * v, 0, 'bandpass'); s.tom(210 * v, 0.05, 'square', 0.035, 110); break; // "splat" de açaí
+        case 'acertoCaju': s.ruido(0.035, 0.1, 2200 * v, 0, 'bandpass'); s.tom(300 * v, 0.03, 'square', 0.03, 180); break;
+        case 'acertoGelo': s.tom(1400 * v, 0.12, 'sine', 0.05, 900); s.ruido(0.05, 0.06, 5000, 0, 'highpass'); break; // maracujá: tilintar calmante
+        case 'acertoJabuticaba': s.ruido(0.035, 0.11, 1000 * v, 0, 'bandpass'); break;
+        case 'acertoEspinho': s.tom(1800 * v, 0.03, 'triangle', 0.05, 1200); s.ruido(0.03, 0.06, 4000, 0, 'highpass'); break;
+        case 'acertoCastanha': s.tom(140 * v, 0.12, 'sine', 0.22, 70); s.ruido(0.1, 0.18, 700, 0, 'lowpass'); break; // pancada pesada
+        case 'acertoPauBrasil': s.ruido(0.06, 0.14, 1600 * v, 0, 'bandpass'); s.tom(180 * v, 0.07, 'square', 0.04, 90); break;
+        case 'acertoArruda': s.ruido(0.08, 0.07, 3000 * v, 0, 'bandpass', 1200); break;
+        case 'plantar': s.ruido(0.1, 0.22, 650, 0, 'lowpass'); s.tom(280, 0.09, 'sine', 0.14, 460, 0.02); s.nota('marimba', 784, s.ac.currentTime + 0.07, 0.3, 0.06, s.efeitos); break;
+        case 'pa': s.ruido(0.16, 0.22, 1700, 0, 'bandpass', 700); s.tom(210, 0.1, 'triangle', 0.09, 120); break;
+        case 'sol': s.nota('celesta', 1319 * v, s.ac.currentTime, 0.5, 0.11, s.efeitos); s.nota('celesta', 1976 * v, s.ac.currentTime + 0.06, 0.5, 0.08, s.efeitos); break;
+        case 'solNasceu': s.tom(1568, 0.25, 'sine', 0.03, 2093); break;
+        case 'semSol': s.tom(220, 0.08, 'square', 0.05, 200); s.tom(220, 0.08, 'square', 0.05, 200, 0.11); break;
+        case 'plantaMorreu': s.tom(330, 0.22, 'triangle', 0.1, 110); s.ruido(0.15, 0.12, 900, 0.05, 'lowpass'); break;
+        case 'mordida': s.ruido(0.05, 0.12, 2600 * v, 0, 'bandpass'); s.tom(140 * v, 0.04, 'square', 0.025, 100); break;
+        case 'armou': s.tom(220, 0.05, 'square', 0.05); s.tom(330, 0.05, 'square', 0.05, null, 0.06); s.tom(880, 0.12, 'triangle', 0.07, null, 0.12); break;
+        case 'cura': s.nota('celesta', 784, s.ac.currentTime, 0.8, 0.07, s.efeitos); s.nota('celesta', 1175, s.ac.currentTime + 0.1, 0.8, 0.06, s.efeitos); break;
+        /* -- explosões e especiais: cada uma com a sua cara -- */
+        case 'jacaArmando': s.tom(120, 0.6, 'sawtooth', 0.05, 300); s.ruido(0.5, 0.06, 800, 0, 'bandpass', 3000); break;
+        case 'explosao': // Jaca-Bomba: estalo seco, estrondo grave e respingo de fruta
+          s.ruido(0.06, 0.6, 6000, 0, 'highpass'); s.tom(110, 0.7, 'sine', 0.55, 32); s.ruido(0.8, 0.55, 900, 0.02, 'lowpass', 120);
+          s.ruido(0.35, 0.18, 2500, 0.12, 'bandpass', 900); break;
+        case 'inhame': // Inhame: "TUM" de terra que sobe
+          s.tom(90, 0.4, 'sine', 0.5, 40); s.ruido(0.45, 0.4, 500, 0, 'lowpass', 150); s.ruido(0.3, 0.12, 1800, 0.08, 'bandpass', 700); break;
+        case 'pimenta': // Pimenta: chiado que acende e corre pela linha, com um "fuuum" de chama
+          s.ruido(0.12, 0.25, 3000, 0, 'highpass'); s.ruido(1, 0.45, 600, 0.05, 'bandpass', 2600); s.tom(80, 0.9, 'sawtooth', 0.09, 160, 0.05); s.ruido(0.6, 0.15, 5000, 0.4, 'highpass'); break;
+        case 'jambu': s.tom(1200, 0.5, 'square', 0.04, 300); s.ruido(0.5, 0.25, 4000, 0, 'bandpass', 800); s.tom(70, 0.5, 'sine', 0.35, 40, 0.02); break; // choque elétrico do jambu
+        case 'aguape': s.ruido(0.5, 0.35, 900, 0, 'lowpass', 200); s.tom(300, 0.4, 'sine', 0.12, 80, 0.05); s.tom(600, 0.1, 'sine', 0.05, 900, 0.35); break; // puxão d'água e "glub"
+        case 'leque': s.ruido(0.9, 0.35, 700, 0, 'bandpass', 2200); s.ruido(0.7, 0.12, 5000, 0.15, 'highpass'); break; // ventania
+        case 'asfaltoQuebrou': s.ruido(0.15, 0.35, 3500, 0, 'highpass'); s.tom(140, 0.2, 'square', 0.08, 70); s.ruido(0.3, 0.15, 900, 0.05, 'lowpass'); break;
+        case 'grudou': s.ruido(0.2, 0.15, 500, 0, 'lowpass'); s.tom(180, 0.25, 'sine', 0.08, 120); break; // "plóft" de látex
+        case 'desabrochou': [784, 988, 1175, 1568].forEach(function (f, i) { s.nota('celesta', f, s.ac.currentTime + i * 0.05, 0.7, 0.05, s.efeitos); }); break;
+        case 'abraco': s.ruido(0.6, 0.2, 400, 0, 'lowpass', 200); s.tom(110, 0.5, 'sine', 0.12, 70); break; // raízes
+        /* -- Guaraná: o feitiço, a volta de costas e o fim -- */
+        case 'guarana': // "uóóóim" que gira e sobe
+          s.tom(300, 0.55, 'triangle', 0.1, 900); s.tom(450, 0.55, 'sine', 0.06, 1350, 0.06);
+          s.nota('celesta', 1568, s.ac.currentTime + 0.4, 0.6, 0.07, s.efeitos); s.nota('celesta', 1976, s.ac.currentTime + 0.5, 0.6, 0.06, s.efeitos); break;
+        case 'guaranaFim': s.tom(900, 0.3, 'sine', 0.06, 300); s.ruido(0.25, 0.08, 3000, 0.05, 'highpass'); break;
+        /* -- lendas -- */
+        case 'morreu': s.tom(420 * v, 0.2, 'triangle', 0.1, 140); s.ruido(0.25, 0.1, 1500, 0.05, 'bandpass', 500); s.tom(880 * v, 0.12, 'sine', 0.03, 1300, 0.12); break; // "puff" e some
+        case 'morreuChefe': s.tom(220, 1.2, 'sawtooth', 0.08, 55); s.ruido(1, 0.3, 800, 0.1, 'lowpass', 100); [523, 659, 784].forEach(function (f, i) { s.tom(f, 0.3, 'triangle', 0.08, null, 0.6 + i * 0.12); }); break;
+        case 'engoliu': s.tom(220, 0.18, 'sine', 0.15, 80); s.ruido(0.12, 0.1, 600, 0.05, 'lowpass'); break;
+        case 'redemoinho': s.ruido(0.5, 0.2, 800, 0, 'bandpass', 4000); s.tom(300, 0.5, 'sawtooth', 0.04, 900); break;
+        case 'sobrio': s.tom(392, 0.12, 'triangle', 0.1); s.tom(523, 0.18, 'triangle', 0.1, null, 0.12); break;
+        case 'hic': s.tom(700, 0.08, 'square', 0.04, 1200); break;
+        case 'blaCoronel': s.tom(90 + Math.random() * 60, 0.09, 'sawtooth', 0.04, 70 + Math.random() * 120); break;
+        case 'bla': s.tom(150 + Math.random() * 160, 0.07, 'square', 0.045, 100 + Math.random() * 300); break;
+        case 'grito': s.tom(900, 0.4, 'sawtooth', 0.06, 400); s.ruido(0.3, 0.2, 2500, 0, 'bandpass'); break;
+        case 'chuva': s.ruido(1, 0.16, 3500, 0, 'highpass'); s.ruido(1, 0.1, 2000, 0.8, 'bandpass'); break;
+        case 'maquina': for (var mq = 0; mq < 5; mq++) s.tom(55 + (mq % 2) * 8, 0.16, 'sawtooth', 0.08, 50, mq * 0.14); s.ruido(0.7, 0.2, 300); break;
+        case 'buzina': s.tom(330, 0.16, 'square', 0.05); s.tom(330, 0.22, 'square', 0.05, null, 0.22); break;
+        case 'jingle': [523, 523, 659, 523, 784, 659].forEach(function (f, i) { s.tom(f, 0.15, 'square', 0.05, null, i * 0.17); }); break;
+        case 'berrante': s.tom(196, 0.5, 'sawtooth', 0.09, 180); s.tom(147, 0.6, 'sawtooth', 0.07, 100, 0.45); s.ruido(0.3, 0.4, 4000, 0.9); break;
+        case 'festa': [523, 659, 784, 659, 784, 1047, 784, 1047].forEach(function (f, i) { s.nota('marimba', f, s.ac.currentTime + i * 0.14, 0.4, 0.16, s.efeitos); }); break;
+        case 'canto': [784, 988, 1175, 988].forEach(function (f, i) { s.tom(f, 0.3, 'sine', 0.05, null, i * 0.22); }); break;
+        // Lobisomem: o rosnado cresce, o corpo estala e vem o uivo (sincronizado com a transformação)
+        case 'lobisomemVira': s.tom(70, 0.9, 'sawtooth', 0.07, 110); s.ruido(0.9, 0.14, 300, 0, 'lowpass', 900);
+          [0.25, 0.45, 0.6].forEach(function (a) { s.ruido(0.04, 0.22, 3000, a, 'bandpass'); }); break;
+        case 'uivo': s.tom(330, 0.45, 'sawtooth', 0.06, 720); s.tom(720, 1, 'sawtooth', 0.06, 400, 0.45); s.tom(360, 1.3, 'sine', 0.05, 760, 0.02); break;
+        case 'saco': s.ruido(0.25, 0.3, 900); s.tom(330, 0.15, 'triangle', 0.08, 500); break;
+        case 'golpe': s.ruido(0.3, 0.45 * v, 300, 0, 'lowpass'); s.tom(70 * v, 0.35, 'sine', 0.35, 40); break;
+        case 'caldeirao': s.tom(200, 0.15, 'sine', 0.08, 500); s.tom(260, 0.15, 'sine', 0.08, 620, 0.12); s.tom(320, 0.2, 'sine', 0.08, 760, 0.24); break;
+        case 'dormiu': [660, 523, 392].forEach(function (f, i) { s.nota('celesta', f, s.ac.currentTime + i * 0.18, 0.6, 0.06, s.efeitos); }); break;
+        case 'chamado': s.tom(440, 0.2, 'square', 0.05, 660); s.tom(440, 0.2, 'square', 0.05, 660, 0.25); break;
+        case 'furiosa': s.tom(110, 0.8, 'sawtooth', 0.12, 70); s.ruido(0.6, 0.3, 600); break;
+        case 'tambor': [0, 0.18, 0.36, 0.5].forEach(function (a, i) { s.tom(i === 3 ? 110 : 80, 0.18, 'sine', 0.35, 45, a); s.ruido(0.08, 0.2, 400, a); }); break;
+        case 'disco': s.tom(300, 1.6, 'sine', 0.06, 1400); s.tom(900, 1.6, 'triangle', 0.03, 200); break;
+        case 'pedra': s.tom(500, 0.15, 'triangle', 0.06, 900); break;
+        case 'pedrada': s.ruido(0.08, 0.25, 2000, 0, 'bandpass'); s.tom(260, 0.08, 'square', 0.05, 140); break;
+        case 'pesada': s.tom(60, 0.3, 'sine', 0.4, 35); s.ruido(0.2, 0.2, 300, 0, 'lowpass'); break;
+        case 'rachou': s.ruido(0.12, 0.3, 4000 * v, 0, 'highpass'); s.tom(240, 0.1, 'square', 0.05, 140); break;
+        case 'pamonha':
+          [392, 392, 523, 392, 392, 523, 392, 392, 587].forEach(function (f, i) { s.tom(f, 0.16, 'square', 0.06, null, i * 0.18); });
+          s.ruido(0.3, 0.12, 300, 0, 'lowpass'); // o carrinho arranca
+          falar('Pamonha, pamonha, pamonha!');
+          break;
+        /* -- ondas, vitória e derrota -- */
+        case 'onda': s.tom(196, 0.35, 'triangle', 0.08, 200); s.tom(262, 0.45, 'triangle', 0.08, null, 0.18); break;
+        case 'turma': for (var i = 0; i < 3; i++) { s.tom(440, 0.22, 'sawtooth', 0.08, 660, i * 0.3); s.perc('tambor', s.ac.currentTime + i * 0.3, 0.8, s.efeitos); } break;
+        case 'chefe':
+          [220, 262, 247, 208, 196, 147].forEach(function (f, i) { s.tom(f, 0.45, 'sawtooth', 0.08, null, i * 0.32); });
+          s.tom(55, 2.2, 'sine', 0.3, 45);
+          break;
+        case 'vitoria':
+          [523, 659, 784, 1047].forEach(function (f, i) { s.nota('marimba', f, s.ac.currentTime + i * 0.12, 0.5, 0.2, s.efeitos); });
+          [784, 988, 1175, 1568].forEach(function (f, i) { s.nota('celesta', f, s.ac.currentTime + 0.5 + i * 0.09, 1, 0.08, s.efeitos); });
+          s.tom(262, 1.2, 'triangle', 0.08, null, 0.5);
+          break;
+        case 'derrota':
+          [392, 370, 349, 330].forEach(function (f, i) { s.nota('marimba', f, s.ac.currentTime + i * 0.3, 0.5, 0.18, s.efeitos); });
+          s.tom(165, 1.6, 'sawtooth', 0.05, 82, 1.2);
+          break;
+      }
+      ins[pos] = agora + 0.6;
+    }
+  };
+
+  /* ---- agendador da trilha ---- */
+  var Musica = {
+    tema: null, proximo: null, passo: 0, hora: 0, relogio: null, mudandoAte: 0,
+    ligar: function () {
+      if (this.relogio) return;
+      var m = this;
+      this.relogio = setInterval(function () { m.agendar(); }, 110);
+    },
+    volumeAlvo: function () {
+      if (!Som.ac || ui.progresso.mudo || ui.progresso.semMusica) return 0;
+      var v = 0.5;
+      if (ui.pausado) v *= 0.35;
+      if (ui.dialogo) v *= 0.7;
+      return v;
+    },
+    agendar: function () {
+      var ac = Som.ac;
+      if (!ac || ac.state !== 'running') return;
+      var alvo = this.volumeAlvo();
+      var g = Som.musica.gain;
+      if (Math.abs(g.value - alvo) > 0.01) { g.cancelScheduledValues(ac.currentTime); g.setTargetAtTime(alvo, ac.currentTime, 0.25); }
+      var quer = alvo > 0 ? temaDesejado() : null;
+      if (quer !== this.tema && quer !== this.proximo) this.proximo = quer;
+      if (!this.tema && !this.proximo) return;
+      if (!this.tema) { this.tema = this.proximo; this.proximo = null; this.passo = 0; this.hora = ac.currentTime + 0.08; }
+      var fim = ac.currentTime + 0.35;
+      while (this.hora < fim) {
+        var tm = TEMAS[this.tema];
+        var porCompasso = tm.compasso, idx = this.passo % porCompasso;
+        // troca de tema só no começo do compasso (ou já, se a música nova for de chefão)
+        if (this.proximo !== null && (idx === 0 || this.proximo === 'chefe' || this.tema === 'chefe')) {
+          this.tema = this.proximo; this.proximo = null; this.passo = 0; idx = 0;
+          if (!this.tema) return;
+          tm = TEMAS[this.tema];
+        }
+        var dur = 60 / tm.bpm / tm.passo;
+        var t0 = this.hora + (this.passo % 2 ? dur * tm.balanco : 0);
+        tocarPasso(tm, this.passo, t0, dur);
+        this.hora += dur;
+        this.passo++;
+      }
+    },
+    // parar já (troca de tela com silêncio, como a vitória)
+    calar: function () { this.tema = null; this.proximo = null; }
+  };
+  function tocarPasso(tm, passo, t0, dur) {
+    var nc = tm.cifras.length, comp = Math.floor(passo / tm.compasso) % nc, idx = passo % tm.compasso;
+    var cifrasComp = tm.cifras[comp], cifra = cifrasComp[cifrasComp.length > 1 && idx >= tm.compasso / 2 ? 1 : 0];
+    var total = nc * tm.compasso, p = passo % total;
+    // melodia e contracanto (a ligadura "-" estica a nota anterior)
+    ['melodia', 'contra'].forEach(function (f) {
+      var tr = tm[f];
+      if (!tr || !tr.passos) return;
+      var n = tr.passos[p % tr.passos.length];
+      if (n === '.' || n === '-' || !n) return;
+      var len = 1;
+      while (tr.passos[(p + len) % tr.passos.length] === '-') len++;
+      Som.nota(tr.inst, NOTA(n), t0, dur * len * 0.9, tr.vol * 0.32);
+    });
+    if (tm.baixo) {
+      var iv = tm.baixo.padrao[idx % tm.baixo.padrao.length];
+      if (iv != null) Som.nota('baixo', raizDoAcorde(cifra, 2) * Math.pow(2, iv / 12), t0, dur * 1.6, tm.baixo.vol * 0.32);
+    }
+    if (tm.cravo && tm.cravo.ritmo[idx]) notasDoAcorde(cifra, 4).slice(0, 3).forEach(function (f, i) { Som.nota('cravo', f, t0 + i * 0.008, dur, tm.cravo.vol * 0.3); });
+    if (tm.pad && idx === 0) notasDoAcorde(cifra, 3).slice(0, 3).forEach(function (f) { Som.nota('pad', f, t0, dur * tm.compasso * 0.95, tm.pad.vol * 0.3); });
+    if (tm.harpa) {
+      // arpejo em semicolcheias: dois por passo
+      var ac2 = notasDoAcorde(cifra, 4), d = tm.harpa.desenho;
+      for (var h = 0; h < 2; h++) {
+        var k = d[(idx * 2 + h) % d.length];
+        var f2 = ac2[k % ac2.length] * (k >= ac2.length ? 2 : 1) / (h ? 1 : 2);
+        Som.nota('harpa', f2, t0 + h * dur / 2, dur, tm.harpa.vol * 0.3);
+      }
+    }
+    if (tm.perc) for (var tipo in tm.perc) {
+      var vp = tm.perc[tipo][idx % tm.perc[tipo].length];
+      if (vp) Som.perc(tipo, t0, vp * 0.6);
+    }
+  }
+  // qual música combina com o que está na tela
+  function temaDesejado() {
+    var tela = ui.tela, e = ui.estado;
+    if (tela === 'jogo' && e) {
+      if (e.status && e.status !== 'jogando') return null; // vitória/derrota: só o efeito
+      if (e.chefe && e.chefe.vida > 0 && e.chefe.estado !== 'morrendo') return 'chefe';
+      if (e.modo === 'arraial') return 'arraial';
+      return ['dia', 'noite', 'rio', 'floresta'][(e.capitulo || 1) - 1] || 'dia';
+    }
+    if (tela === 'escolha') return ui.escolha && ui.escolha.comMenu ? 'escolha' : (['dia', 'noite', 'rio', 'floresta'][(ui.cap || 1) - 1] || 'dia');
+    if (tela === 'premio') return null;
+    if (tela === 'final') return null;
+    return 'quintal';
+  }
+  // sai do jogo (aba escondida, app em segundo plano): a música para junto
+  document.addEventListener('visibilitychange', function () {
+    if (!Som.ac) return;
+    try { if (document.hidden) Som.ac.suspend(); else Som.ac.resume(); } catch (e) { /* ignore */ }
+  });
   /* ================= PERSONAGENS DO CAPÍTULO 2 (Jardim de Noite) =================
      Mesmo estilo limpo dos outros: cores chapadas, um tom de sombra, contorno na cor escura
      da própria parte, olhos grandes com íris e brilho. Atiradoras: o cano é a boca. */
@@ -10257,6 +10667,7 @@
       f.pufes.push({ x: fx + Math.cos(a) * 40, y: fy + Math.sin(a) * 30, r: 0.55 + semente(i, 8) * 0.3, v: i % 3, d: 0, atraso: i * 0.02, rot: a, dc: Math.hypot(fx - W / 2, fy - H / 2), voa: a });
     }
     ui.fumaca = f;
+    Som.tocar('fumaca');
   }
   function atualizarFumaca(dt) {
     var f = ui.fumaca;
@@ -10861,7 +11272,7 @@
     desenharCarrinhoMenu(t, dtm);
     desenharLivro(t, dtm);
     gramaDaFrente(t);
-    texto('versão 3.1.1', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
+    texto('versão 3.2', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
   }
 
   /* ================= CRÉDITOS (pela placa do quintal) ================= */
@@ -11358,6 +11769,144 @@
   }
 
   var MAX_PARTICULAS = 150, POOL_PARTICULAS = [];
+  // aparelho fraco (média de quadro alta): efeitos especiais com menos peças
+  var FX_LEVE = false, mediaQuadro = 1 / 60;
+
+  /* ---- efeitos das habilidades (só desenho; nada aqui mexe em dano, alcance ou tempo) ---- */
+  function marcarLendas(tipo, l0, l1, x0, x1, atrasoPorCol) {
+    var ins = ui.estado ? ui.estado.inimigos : [];
+    for (var i = 0; i < ins.length; i++) {
+      var q = ins[i];
+      var lq = q.linha, lf = q.linha + (q.tres ? 2 : (q.duas ? 1 : 0));
+      if (lf < l0 || lq > l1 || q.x < x0 || q.x > x1) continue;
+      if (tipo === 'fogo') q.queimadoT = ui.tempo + (atrasoPorCol ? Math.max(0, q.x) * atrasoPorCol : 0);
+      else if (tipo === 'explosao') q.explodidoT = ui.tempo;
+      else if (tipo === 'choque') q.choqueT = ui.tempo;
+    }
+  }
+  function fumacaFx(x, y, r, cor) { circ(x, y, r, cor); circ(x - r * 0.7, y + r * 0.2, r * 0.7, cor); circ(x + r * 0.7, y + r * 0.25, r * 0.65, cor); }
+  function desenharFx(fx, t) {
+    var k = Math.min(1, fx.t / fx.dur), i, n, a, d;
+    var leve = FX_LEVE;
+    ctx.save();
+    if (fx.tipo === 'jaca') {
+      // 1) clarão  2) bola de fogo que incha  3) onda de choque  4) gomos de jaca voando  5) fumaça subindo e sumindo
+      var kc = Math.min(1, k / 0.22);
+      if (k < 0.1) { ctx.globalAlpha = 1 - k / 0.1; circ(fx.x, fx.y, CW * (0.9 + k * 8), 'rgba(255,250,220,0.85)'); }
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.2) / 0.4);
+      var rb = CW * 1.35 * suave(kc);
+      circ(fx.x, fx.y, rb, '#ff9a2a'); circ(fx.x, fx.y - rb * 0.08, rb * 0.72, '#ffd23f'); circ(fx.x, fx.y - rb * 0.14, rb * 0.4, '#fff8d8');
+      ctx.globalAlpha = Math.max(0, 1 - k * 1.6);
+      ctx.strokeStyle = 'rgba(255,250,225,0.95)'; ctx.lineWidth = 12 * (1 - k) + 2;
+      ctx.beginPath(); ctx.ellipse(fx.x, fx.y + 10, CW * 2.3 * suave(k * 1.3), CH * 1.2 * suave(k * 1.3), 0, 0, TAU); ctx.stroke();
+      n = leve ? 4 : 9;
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.55) / 0.45);
+      for (i = 0; i < n; i++) {
+        a = (i / n) * TAU + semente(fx.s, i) * 0.6; d = (180 + semente(fx.s, i, 2) * 160) * suave(k);
+        var gx = fx.x + Math.cos(a) * d, gy = fx.y + Math.sin(a) * d * 0.6 - 120 * Math.sin(Math.min(1, k * 1.4) * Math.PI) + 260 * k * k;
+        var gr = 12 * (1 - k * 0.4);
+        elip(gx, gy, gr * 1.25, gr, a, i % 3 ? '#f5d14a' : '#7a9a26', CONT, 2.5);
+        if (i % 3) circ(gx - gr * 0.3, gy - gr * 0.3, gr * 0.3, '#fff2a8');
+      }
+      n = leve ? 3 : 6;
+      for (i = 0; i < n; i++) {
+        var ks = Math.max(0, (k - 0.18) / 0.82); if (ks <= 0) break;
+        a = (i / n) * TAU + fx.s;
+        ctx.globalAlpha = 0.75 * (1 - ks);
+        fumacaFx(fx.x + Math.cos(a) * CW * (0.5 + ks * 0.7), fx.y - 20 + Math.sin(a) * CH * 0.35 - ks * 90, 22 + ks * 26, i % 2 ? '#6d6058' : '#8c7f74');
+      }
+    } else if (fx.tipo === 'terra') {
+      // inhame: o chão estufa, racha e cospe torrões; sobe uma poeira
+      var yc = fx.y + 32, km = k < 0.3 ? suave(k / 0.3) : 1 - suave((k - 0.3) / 0.5);
+      if (km > 0) { elip(fx.x, yc, CW * 0.55, 34 * km, 0, '#6a4325', CONT, 3); elip(fx.x, yc - 26 * km, CW * 0.3, 12 * km, 0, '#8a5a32'); }
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (i = 0; i < 5; i++) {
+        a = Math.PI + (i / 4) * Math.PI; d = CW * 0.8 * suave(k * 3);
+        ctx.beginPath(); ctx.moveTo(fx.x, yc); ctx.lineTo(fx.x + Math.cos(a) * d * 0.5 + 8, yc + 6 + Math.sin(a) * -6); ctx.lineTo(fx.x + Math.cos(a) * d, yc + 10); ctx.stroke();
+      }
+      n = leve ? 4 : 8;
+      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.6) / 0.4);
+      for (i = 0; i < n; i++) {
+        var vx = (semente(fx.s, i) - 0.5) * 340, vy = -(300 + semente(fx.s, i, 3) * 260), tk = k * fx.dur;
+        var cx2 = fx.x + vx * tk, cy2 = yc + vy * tk + 900 * tk * tk;
+        if (cy2 > yc + 20) continue;
+        elip(cx2, cy2, 9, 7, i, i % 2 ? '#7a4b22' : '#5a3415', CONT, 2);
+      }
+      ctx.globalAlpha = 0.55 * (1 - k);
+      fumacaFx(fx.x, yc - 10 - k * 40, 26 + k * 40, '#c9a57a');
+    } else if (fx.tipo === 'raios') {
+      // jambu: raiozinhos que piscam em zigue-zague
+      var sem = Math.floor(fx.t * 22);
+      ctx.globalAlpha = 1 - k * k; ctx.lineJoin = 'round';
+      n = leve ? 4 : 7;
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? '#fffbe0' : '#f2c200'; ctx.lineWidth = pass ? 2.5 : 7;
+        for (i = 0; i < n; i++) {
+          a = (i / n) * TAU + semente(sem, i) * 0.5; ctx.beginPath(); ctx.moveTo(fx.x, fx.y);
+          for (var sg = 1; sg <= 4; sg++) {
+            var rr = CW * 1.45 * (sg / 4) * (0.5 + k * 0.6), off = (semente(sem, i, sg) - 0.5) * 34;
+            ctx.lineTo(fx.x + Math.cos(a) * rr - Math.sin(a) * off, fx.y + Math.sin(a) * rr * 0.75 + Math.cos(a) * off);
+          }
+          ctx.stroke();
+        }
+      }
+      circ(fx.x, fx.y, 26 * (1 - k), 'rgba(255,250,200,0.9)');
+    } else if (fx.tipo === 'agua') {
+      // aguapé: um redemoinho e uma coluna d'água que puxa a lenda pro fundo
+      var yc2 = fx.y + 30, kh = Math.sin(Math.min(1, k / 0.7) * Math.PI);
+      ctx.globalAlpha = 0.85 * (1 - k * 0.6);
+      ctx.strokeStyle = '#e9f8ff'; ctx.lineWidth = 3;
+      for (i = 0; i < 2; i++) { var ra = (k + i * 0.3) % 1; ctx.globalAlpha = 0.8 * (1 - ra); ctx.beginPath(); ctx.ellipse(fx.x, yc2, CW * 0.7 * ra + 8, 16 * ra + 3, 0, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = 0.9;
+      if (kh > 0.01) {
+        ctx.fillStyle = '#9fdcff'; ctx.beginPath();
+        ctx.moveTo(fx.x - 30, yc2); ctx.quadraticCurveTo(fx.x - 16, yc2 - 120 * kh, fx.x, yc2 - 150 * kh); ctx.quadraticCurveTo(fx.x + 16, yc2 - 120 * kh, fx.x + 30, yc2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.stroke();
+        circ(fx.x - 6, yc2 - 90 * kh, 6, '#ffffff');
+      }
+      n = leve ? 3 : 6;
+      for (i = 0; i < n; i++) {
+        var tk2 = k * fx.dur, vx2 = (i - (n - 1) / 2) * 70;
+        var dy2 = yc2 - 120 * kh - (220 * tk2 - 500 * tk2 * tk2);
+        if (k < 0.25) continue;
+        circ(fx.x + vx2 * tk2, Math.min(yc2, dy2), 5, '#cdeeff', CONT, 1.5);
+      }
+    } else if (fx.tipo === 'vento') {
+      // leque: rajadas varrendo o gramado da esquerda para a direita
+      n = leve ? 5 : 10;
+      ctx.lineCap = 'round';
+      for (i = 0; i < n; i++) {
+        var lin = i % NLIN, x0 = GX - 200 + (k * 1.5 - semente(fx.s, i) * 0.5) * (CW * 9 + 260);
+        var y0 = GY + (lin + 0.25 + semente(fx.s, i, 2) * 0.5) * CH;
+        ctx.globalAlpha = 0.7 * Math.sin(Math.min(1, k * 1.1) * Math.PI);
+        ctx.strokeStyle = i % 2 ? '#ffffff' : '#dff3c8'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(x0 - 160, y0); ctx.quadraticCurveTo(x0 - 60, y0 - 14, x0, y0); ctx.arc(x0 - 10, y0 - 12, 12, Math.PI / 2, -Math.PI * 0.9, true); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  // pimenta: a frente de fogo corre pela linha, as chamas ficam acesas e baixam no fim
+  function desenharFogoDaLinha(fg, t) {
+    var kf = fg.t / fg.dur, largura = CW * 9 + 60, frente = GX + largura * suave(Math.min(1, kf / 0.35));
+    var baixa = 1 - Math.max(0, (kf - 0.55) / 0.45), yf = pyPe(fg.linha);
+    ctx.save();
+    ctx.globalAlpha = 0.3 * baixa; ctx.fillStyle = '#ff5a14'; ctx.fillRect(GX, GY + fg.linha * CH, frente - GX, CH);
+    ctx.globalAlpha = Math.max(0, baixa);
+    var n = FX_LEVE ? 10 : 18, passo = largura / n;
+    for (var i = 0; i < n; i++) {
+      var xf = GX + 20 + i * passo + (i % 2) * 10;
+      if (xf > frente) break;
+      var novo = Math.max(0, 1 - (frente - xf) / 160);
+      chama(xf, yf - 2, (55 + (i % 3) * 18) * (0.4 + 0.6 * baixa) * (1 + novo * 0.5), 40 + novo * 12, t + i, false);
+    }
+    if (kf < 0.38) chama(frente, yf, 120, 70, t * 1.3, false);
+    if (!FX_LEVE) for (i = 0; i < 8; i++) {
+      var ke = (kf * 2.4 + semente(fg.linha, i)) % 1, xe = GX + semente(i, fg.linha, 2) * (frente - GX);
+      ctx.globalAlpha = baixa * (1 - ke); circ(xe + Math.sin(ke * 9 + i) * 8, yf - 30 - ke * 110, 3.5, i % 2 ? '#ffd23f' : '#ff7a1a');
+    }
+    ctx.restore();
+  }
   /* ---- cache de sprites ----
      Desenhar cada lenda com centenas de curvas a cada quadro era o que pesava: com 40 lendas
      na tela o navegador gastava a maior parte do tempo rasterizando vetores. Agora cada pose
@@ -11432,7 +11981,8 @@
       },
       tempoDe: function (q) { return q / QPS; },
       // desenha a pose guardada (ou cria) no ponto (0,0) do contexto atual
-      desenhar: function (id, chave, fn) {
+      // tinta (opcional): versão pintada por cima (ex.: fuligem), feita uma vez a partir da pose já guardada
+      desenhar: function (id, chave, fn, tinta) {
         var cx = CAIXAS[id];
         var mt = ctx.getTransform();
         var esc = Math.min(1.5, Math.max(0.5, Math.round(Math.hypot(mt.a, mt.b) * 4) / 4));
@@ -11453,6 +12003,20 @@
           n++; bytes += tam;
         } else api.acertos++;
         ent.uso = quadro;
+        if (tinta) {
+          var kt = k + '#' + tinta, et = mapa[kt];
+          if (!et && (bytes + ent.tam <= TETO || liberar(ent.tam))) {
+            var tt = livres.pop() || document.createElement('canvas');
+            tt.width = ent.tela.width; tt.height = ent.tela.height;
+            var gt = tt.getContext('2d');
+            gt.drawImage(ent.tela, 0, 0);
+            gt.globalCompositeOperation = 'source-atop'; gt.fillStyle = tinta; gt.fillRect(0, 0, tt.width, tt.height);
+            gt.globalCompositeOperation = 'source-over';
+            et = mapa[kt] = { tela: tt, tam: ent.tam, uso: quadro };
+            n++; bytes += ent.tam;
+          }
+          if (et) { et.uso = quadro; ent = et; }
+        }
         ctx.drawImage(ent.tela, x0, y0, w, h);
       },
       contagem: function () { return n; },
@@ -12429,7 +12993,7 @@
 
   function limparEfeitos() {
     ui.particulas = []; ui.baloes = []; ui.pegadas = []; ui.aneis = []; ui.voos = [];
-    ui.fantasmas = []; ui.fogos = []; ui.textos = []; ui.itens = [];
+    ui.fantasmas = []; ui.fogos = []; ui.fx = []; ui.textos = []; ui.itens = [];
     ui.pacote = null; ui.premio = null; ui.derrota = 0; ui.aviso = 0; ui.tremor = 0; ui.textoInicio = 0;
     ui.avisoOnda = null; ui.musicaT = 0; ui.chefeFalou = false; ui.vento = 0;
     ui.pitaco = null; ui.pitacoVistos = {}; ui.pitacoT = 35 + Math.random() * 20;
@@ -12522,7 +13086,7 @@
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
     limparEfeitos();
-    abrirDialogo(falasDaFase(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('comecar'); });
+    abrirDialogo(falasDaFase(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
   /* ---- capítulo atual ---- */
@@ -12671,14 +13235,14 @@
       es.voos = es.voos.filter(function (v) { return v.tipo !== tipo; });
       es.voos.push({ tipo: tipo, de: posBarraEscolha(i, lim), para: posGradeEscolha(k), t: 0, volta: true });
       es.lista.splice(i, 1);
-      Som.tocar('pa');
+      Som.tocar('cartaVolta');
       return;
     }
     if (es.lista.length >= lim) { Som.tocar('erro'); es.msg = { texto: 'Só cabem ' + lim + ' plantas no time! Tire uma primeiro.', t: 2 }; return; }
     es.voos = es.voos.filter(function (v) { return v.tipo !== tipo; });
     es.voos.push({ tipo: tipo, de: posGradeEscolha(k), para: posBarraEscolha(es.lista.length, lim), t: 0, volta: false });
     es.lista.push(tipo);
-    Som.tocar('plantar');
+    Som.tocar('carta');
     if (dormeNoMenu(es, tipo)) es.msg = { texto: 'Essa daí vai dormir, hein!', t: 2, suave: true };
   }
   function confirmarEscolha() {
@@ -12689,7 +13253,7 @@
     if (!v.ok) { Som.tocar('erro'); es.msg = { texto: v.motivo === 'escolha pelo menos uma planta' ? 'Escolha pelo menos uma planta!' : 'Escolha inválida: ' + v.motivo, t: 2 }; return false; }
     ui.ultimaEscolha = es.lista.slice();
     es.etapa = 'saindo'; es.et = 0; // o menu desce, depois a câmera vai para o jardim
-    Som.tocar('comecar');
+    Som.tocar('confirma');
     return true;
   }
   // as sementes escolhidas entram no estado já criado (com os mesmos tocos e linhas)
@@ -12729,7 +13293,7 @@
     es.etapa = 'fim';
     irPara('jogo');
     ui.escolha = null;
-    abrirDialogo(falasDaFase(es.fase, es.cap), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('comecar'); });
+    abrirDialogo(falasDaFase(es.fase, es.cap), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
   function abrirPacote() {
@@ -12806,6 +13370,19 @@
     }
   }
 
+  // som de tiro de cada planta atiradora e o impacto de cada projétil (som, respingo e anel)
+  var SOM_TIRO = { acai: 'tiro', caju: 'tiroCaju', maracuja: 'tiroCalmo', jabuticaba: 'tiroJabuticaba', dormideira: 'tiroDormideira', taboa: 'tiroTaboa', castanheira: 'tiroCastanha', pauBrasil: 'tiroPauBrasil' };
+  var ACERTO = {
+    acai: { som: 'acerto', cores: ['#6a1b80', '#9b4dca', '#3b0d4a'] },
+    caju: { som: 'acertoCaju', cores: ['#8d6e4f', '#b08a5a', '#5a3f22'] },
+    maracuja: { som: 'acertoGelo', cores: ['#f4d03f', '#9ad1ff', '#ffffff'], anel: 34, corAnel: '160,210,255' },
+    jabuticaba: { som: 'acertoJabuticaba', cores: ['#2a1035', '#5b2a6e', '#e8e0f0'] },
+    dormideira: { som: 'acertoJabuticaba', cores: ['#5aa832', '#9ad45a', '#2f6e1a'] },
+    taboa: { som: 'acertoEspinho', cores: ['#7a4b22', '#c49a6a', '#fff3c4'], n: 4, vel: 180, tam: 3 },
+    castanheira: { som: 'acertoCastanha', cores: ['#7a4b22', '#a0704a', '#d6c3a0', '#5a3415'], n: 10, vel: 220, tam: 6, anel: 50, corAnel: '160,110,60' },
+    pauBrasil: { som: 'acertoPauBrasil', cores: ['#c0392b', '#e8705a', '#7a1a10'], n: 7, vel: 170 },
+    arrudaSiamesa: { som: 'acertoArruda', cores: ['#c8ebdc', '#9fd6c0', '#ffffff'], n: 6, vel: 110, tam: 5 }
+  };
   function processarEventos() {
     var e = ui.estado;
     if (!e) return;
@@ -12814,15 +13391,19 @@
     for (var i = 0; i < evs.length; i++) {
       var ev = evs[i], cc, inim = ev.inimigo;
       switch (ev.tipo) {
-        case 'tiro': Som.tocar(ev.planta && ev.planta.tipo === 'maracuja' ? 'tiroCalmo' : 'tiro'); break;
+        case 'tiro': Som.tocar(SOM_TIRO[ev.planta && ev.planta.tipo] || 'tiro'); break;
         case 'acerto': {
-          Som.tocar('acerto');
-          var cores = ev.projetil === 'caju' ? ['#8d6e4f', '#b08a5a', '#5a3f22'] : (ev.projetil === 'maracuja' ? ['#f4d03f', '#9ad1ff', '#1a1a1a'] : ['#6a1b80', '#9b4dca', '#3b0d4a']);
-          explosaoDeParticulas(px(ev.x), pyPe(inim.linhaVisual) - 55, 5, cores, 140, 4);
+          // cada projétil tem o seu som de impacto e a sua cor de respingo
+          var ac = ACERTO[ev.projetil] || ACERTO.acai;
+          Som.tocar(ac.som);
+          explosaoDeParticulas(px(ev.x), pyPe(inim.linhaVisual) - 55, ac.n || 5, ac.cores, ac.vel || 140, ac.tam || 4);
+          if (ac.anel && !RM) ui.aneis.push({ x: px(ev.x), y: pyPe(inim.linhaVisual) - 55, r: 0, max: ac.anel, cor: ac.corAnel, vida: 0.25 });
+          inim.trancoT = ui.tempo; // o corpo dá um tranquinho para trás
           break;
         }
         case 'plantou':
           Som.tocar('plantar');
+          if (ev.planta.tipo === 'jaca') setTimeout(function () { Som.tocar('jacaArmando'); }, 120);
           explosaoDeParticulas(px(ev.planta.col + 0.5), pyPe(ev.planta.linha), 8, ['#7a4b22', '#5a3415', '#9c6a3a'], 160, 4);
           break;
         case 'removeu': Som.tocar('pa'); break;
@@ -12830,23 +13411,27 @@
           Som.tocar('explosao');
           ui.tremor = RM ? 0 : 0.45;
           cc = centroCasa(ev.linha, ev.col);
-          ui.aneis.push({ x: cc.x, y: cc.y, r: 0, max: CW * 1.7, cor: '255,200,60', vida: 0.5 });
-          explosaoDeParticulas(cc.x, cc.y, 34, ['#ffe066', '#ffd23f', '#8fb431', '#fff3b0', '#5d8519'], 520, 9);
+          ui.fx.push({ tipo: 'jaca', x: cc.x, y: cc.y, t: 0, dur: 0.95, s: Math.random() * 50 });
+          explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 8 : 16, ['#ffe066', '#ffd23f', '#8fb431', '#fff3b0', '#5d8519'], 480, 7);
+          marcarLendas('explosao', ev.linha - 1, ev.linha + 1, ev.col - 1.2, ev.col + 2.4);
           break;
         case 'inhame':
-          Som.tocar('explosao');
+          Som.tocar('inhame');
           ui.tremor = RM ? 0 : 0.35;
           cc = centroCasa(ev.linha, ev.col);
           ui.aneis.push({ x: cc.x, y: cc.y + 20, r: 0, max: CW * 0.8, cor: '200,140,80', vida: 0.45 });
-          explosaoDeParticulas(cc.x, cc.y + 30, 26, ['#7a4b22', '#a0704a', '#d6a678', '#5a3415'], 420, 7);
+          ui.fx.push({ tipo: 'terra', x: cc.x, y: cc.y, t: 0, dur: 0.85, s: Math.random() * 50 });
+          explosaoDeParticulas(cc.x, cc.y + 30, FX_LEVE ? 6 : 12, ['#7a4b22', '#a0704a', '#d6a678', '#5a3415'], 380, 6);
+          marcarLendas('explosao', ev.linha, ev.linha, ev.col - 0.6, ev.col + 1.6);
           textoVoando(cc.x, cc.y - 30, 'BUM!', '#ffd23f', 40);
           break;
         case 'pimenta':
           Som.tocar('pimenta');
           ui.tremor = RM ? 0 : 0.3;
-          ui.fogos.push({ linha: ev.linha, t: 0, dur: 1 });
+          ui.fogos.push({ linha: ev.linha, t: 0, dur: 1.1 });
+          marcarLendas('fogo', ev.linha, ev.linha, -1, 99, 0.35 / 9);
           break;
-        case 'armou': Som.tocar('armou'); break;
+        case 'armou': Som.tocar('armou'); if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x, cc.y + 30, 8, ['#a0704a', '#d6a678', '#7a4b22'], 120, 4); } break;
         case 'cura': {
           Som.tocar('cura');
           cc = centroCasa(ev.linha, ev.col);
@@ -12920,7 +13505,7 @@
         case 'chefePulou': ui.tremor = RM ? 0 : 0.4; Som.tocar('golpe'); break;
         case 'pesada': ui.baloes.push({ alvo: inim, texto: ev.fala, t: 2 }); break;
         case 'morreu':
-          Som.tocar('morreu');
+          Som.tocar(L.INIMIGOS[inim.tipo].chefe ? 'morreuChefe' : 'morreu');
           if (inim.tipo === 'quibungo' || L.INIMIGOS[inim.tipo].chefe) { ui.tremor = RM ? 0 : 0.7; Som.tocar('golpe'); }
           explosaoDeParticulas(px(inim.x), pyPe(inim.linhaVisual) - 40, 10, ['#ffffff', '#dddddd', '#bbbbbb'], 180, 8);
           break;
@@ -12928,7 +13513,7 @@
           if (ui.tempo - ultimaMordida > 0.25) { Som.tocar('mordida'); ultimaMordida = ui.tempo; }
           break;
         case 'plantaMorreu':
-          Som.tocar('engoliu');
+          Som.tocar('plantaMorreu');
           ui.fantasmas.push({ p: ev.planta, t: 0, dur: 0.7 });
           break;
         case 'rachou':
@@ -12945,15 +13530,23 @@
         case 'cambaleou': Som.tocar('hic'); break;
         case 'canto': Som.tocar('canto'); break;
         case 'uivo':
-          Som.tocar('uivo');
-          ui.baloes.push({ alvo: inim, texto: 'AUUUUUU!', t: 1.8 });
-          ui.tremor = RM ? 0 : 0.2;
+          // transformação do Lobisomem: rosnado e estalos durante a mudança, uivo no fim
+          Som.tocar('lobisomemVira');
+          inim.viraLoboT = ui.tempo;
+          setTimeout(function () { Som.tocar('uivo'); }, RM ? 0 : 650);
+          ui.baloes.push({ alvo: inim, texto: 'AUUUUUU!', t: 2.2, atraso: RM ? 0 : 0.65 });
+          explosaoDeParticulas(px(inim.x), pyPe(inim.linhaVisual) - 70, RM ? 4 : 12, ['#6b4a2b', '#8a6a4a', '#c9b79c', '#3a2a1a'], 170, 6);
+          ui.tremor = RM ? 0 : 0.25;
           break;
         case 'ensacou':
           Som.tocar('saco');
           ui.baloes.push({ alvo: inim, texto: 'Essa é minha!', t: 1.6 });
           break;
         case 'fugiu':
+          if (inim.hipnotizado) {
+            Som.tocar('guaranaFim');
+            explosaoDeParticulas(W - 60, pyPe(inim.linha) - 70, 12, ['#e8392f', '#fffaf0', '#2a1a12', '#ff5db1'], 200, 6);
+          }
           ui.baloes.push({ x: W - 170, y: pyPe(inim.linha) - 100, texto: inim.hipnotizado ? 'Foi embora tonto!' : 'Levou a planta embora!', t: 2, fixo: true });
           break;
         /* ---- Capítulo 2 ---- */
@@ -12970,7 +13563,8 @@
           ui.baloes.push({ alvo: inim, texto: 'Dorme, neném...', t: 2.4 });
           break;
         case 'hipnotizou':
-          Som.tocar('tiroCalmo');
+          Som.tocar('guarana');
+          inim.guaranaT = ui.tempo; // animação de virada (ver desenharInimigoNoJogo)
           ui.baloes.push({ alvo: inim, texto: 'Ôxe... pra onde eu ia?', t: 2 });
           explosaoDeParticulas(px(inim.x), pyPe(inim.linhaVisual) - 90, 8, ['#ff5db1', '#fffaf0', '#e8392f'], 140, 4);
           break;
@@ -12989,19 +13583,22 @@
           explosaoDeParticulas(cc.x, cc.y, 10, ['#9a7048', '#d7b382', '#c9a24a'], 200, 5);
           break;
         case 'baforada':
+          Som.tocar('baforada');
           if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x + ev.lado * 44, cc.y - 30, 4, ['#c8ebdc', '#9fd6c0', '#ffffff'], 90, 5); }
           break;
         case 'jambu':
-          Som.tocar('explosao'); ui.tremor = RM ? 0 : 0.5;
+          Som.tocar('jambu'); ui.tremor = RM ? 0 : 0.5;
           cc = centroCasa(ev.linha, ev.col);
           ui.aneis.push({ x: cc.x, y: cc.y, r: 0, max: CW * 1.6, vida: 0.5, cor: '255,243,107' });
-          explosaoDeParticulas(cc.x, cc.y, 16, ['#ffd23f', '#fff36b', '#e8392f'], 260, 5);
+          ui.fx.push({ tipo: 'raios', x: cc.x, y: cc.y, t: 0, dur: 0.5, s: Math.random() * 50 });
+          explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 6 : 12, ['#ffd23f', '#fff36b', '#e8392f'], 260, 5);
+          marcarLendas('choque', ev.linha - 1, ev.linha + 1, ev.col - 1.2, ev.col + 2.4);
           break;
         case 'espinho':
           if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); textoVoando(cc.x + 20, cc.y - 40, 'Ai!', '#ffcf33', 24); }
           break;
         case 'desabrochou':
-          Som.tocar('cura');
+          Som.tocar('desabrochou');
           if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); explosaoDeParticulas(cc.x, cc.y - 30, 10, ['#fffdf0', '#ffe066', '#ffffff'], 120, 4); }
           break;
         case 'devolveu':
@@ -13032,18 +13629,21 @@
           Som.tocar('pamonha');
           ui.baloes.push({ carrinho: ev.linha, texto: ev.fala, t: 2.8 });
           break;
+        case 'onda': if (!ev.grande && !ev.final && !ev.chefe) Som.tocar('onda'); break;
         case 'turma': Som.tocar('turma'); ui.aviso = 3.6; ui.avisoFinal = !!ev.final; ui.avisoTexto = null; break;
         // Capítulo 3
         case 'avisoCheia': Som.tocar('turma'); ui.aviso = 3.6; ui.avisoFinal = false; ui.avisoTexto = FALAS.rio.cheia; break;
         case 'cheia': case 'vazante': Som.tocar('pa'); break;
         case 'aguape':
-          Som.tocar('golpe');
+          Som.tocar('aguape');
           cc = centroCasa(ev.linha, ev.col);
-          explosaoDeParticulas(cc.x, cc.y + 20, 16, ['#bfe9ff', '#ffffff', '#7ccf5a'], 220, 6);
+          ui.fx.push({ tipo: 'agua', x: cc.x, y: cc.y, t: 0, dur: 0.85, s: Math.random() * 50 });
+          explosaoDeParticulas(cc.x, cc.y + 20, FX_LEVE ? 6 : 12, ['#bfe9ff', '#ffffff', '#7ccf5a'], 220, 6);
           break;
         case 'leque':
-          Som.tocar('cura');
-          for (var lq = 0; lq < 8; lq++) explosaoDeParticulas(GX + lq * CW * 1.2, GY + CH * (lq % NLIN + 0.5), 4, ['#7fa83a', '#b0c860'], 260, 5);
+          Som.tocar('leque');
+          ui.fx.push({ tipo: 'vento', x: 0, y: 0, t: 0, dur: 0.9, s: Math.random() * 50 });
+          for (var lq = 0; lq < 8; lq++) explosaoDeParticulas(GX + lq * CW * 1.2, GY + CH * (lq % NLIN + 0.5), FX_LEVE ? 2 : 4, ['#7fa83a', '#b0c860'], 260, 5);
           break;
         case 'tremor': case 'puxouMinhocao':
           Som.tocar('golpe'); ui.tremor = RM ? 0 : 0.3;
@@ -13060,7 +13660,7 @@
           break;
         // Capítulo 4
         case 'asfaltoQuebrou':
-          Som.tocar('rachou');
+          Som.tocar('asfaltoQuebrou');
           cc = centroCasa(ev.linha, ev.col);
           explosaoDeParticulas(cc.x, cc.y + 20, 14, ['#3c3f46', '#5a5e66', '#4f8f3c', '#a0703f'], 240, 6);
           textoVoando(cc.x, cc.y - 30, 'CRAC!', '#ffe14d', 30);
@@ -13069,7 +13669,7 @@
           cc = centroCasa(ev.linha, ev.col);
           explosaoDeParticulas(cc.x, cc.y + 30, 5, ['#ffffff', '#f7f4e6'], 90, 4);
           break;
-        case 'grudou': Som.tocar('pa'); ui.baloes.push({ alvo: inim, texto: 'Grudei!', t: 1.2 }); break;
+        case 'grudou': Som.tocar('grudou'); ui.baloes.push({ alvo: inim, texto: 'Grudei!', t: 1.2 }); break;
         case 'grito':
           Som.tocar('grito'); ui.tremor = RM ? 0 : 0.2;
           ui.baloes.push({ alvo: inim, texto: 'UAAAAAH!', t: 1.4 });
@@ -13126,7 +13726,7 @@
           salvar();
           break;
         case 'vitoria': {
-          Som.tocar('vitoria');
+          Som.tocar('vitoria'); Musica.calar();
           ui.progresso = L.registrarVitoria(ui.progresso, e.fase, e.capitulo);
           salvar();
           var onde = ev.onde || { linha: 2, x: 5 };
@@ -13137,7 +13737,7 @@
           break;
         }
         case 'derrota':
-          Som.tocar('derrota'); ui.derrota = 0.001; ui.selecao = null; ui.aviso = 0;
+          Musica.calar(); Som.tocar('derrota'); ui.derrota = 0.001; ui.selecao = null; ui.aviso = 0;
           if (e.modo === 'arraial') { ui.progresso = L.registrarRecorde(ui.progresso, e.arraial.onda); salvar(); }
           break;
       }
@@ -13161,7 +13761,7 @@
       a.vida -= dt; a.r += (a.max - a.r) * Math.min(1, dt * 9);
       if (a.vida <= 0) ui.aneis.splice(i, 1);
     }
-    for (i = ui.baloes.length - 1; i >= 0; i--) { ui.baloes[i].t -= dt; if (ui.baloes[i].t <= 0) ui.baloes.splice(i, 1); }
+    for (i = ui.baloes.length - 1; i >= 0; i--) { if (ui.baloes[i].atraso > 0) { ui.baloes[i].atraso -= dt; continue; } ui.baloes[i].t -= dt; if (ui.baloes[i].t <= 0) ui.baloes.splice(i, 1); }
     for (i = ui.voos.length - 1; i >= 0; i--) {
       var v = ui.voos[i];
       v.t += dt * 1.8;
@@ -13170,6 +13770,7 @@
     for (i = ui.pegadas.length - 1; i >= 0; i--) { ui.pegadas[i].t -= dt; if (ui.pegadas[i].t <= 0) ui.pegadas.splice(i, 1); }
     for (i = ui.fantasmas.length - 1; i >= 0; i--) { ui.fantasmas[i].t += dt; if (ui.fantasmas[i].t >= ui.fantasmas[i].dur) ui.fantasmas.splice(i, 1); }
     for (i = ui.fogos.length - 1; i >= 0; i--) { ui.fogos[i].t += dt; if (ui.fogos[i].t >= ui.fogos[i].dur) ui.fogos.splice(i, 1); }
+    if (ui.fx) for (i = ui.fx.length - 1; i >= 0; i--) { ui.fx[i].t += dt; if (ui.fx[i].t >= ui.fx[i].dur) ui.fx.splice(i, 1); }
     for (i = ui.textos.length - 1; i >= 0; i--) { ui.textos[i].t += dt; if (ui.textos[i].t >= ui.textos[i].dur) ui.textos.splice(i, 1); }
     for (i = ui.itens.length - 1; i >= 0; i--) {
       var it = ui.itens[i];
@@ -13206,9 +13807,10 @@
     if (ui.escolha && ui.escolha.msg) { ui.escolha.msg.t -= dt; if (ui.escolha.msg.t <= 0) ui.escolha.msg = null; }
     if (ui.escolha && ui.tela === 'escolha') avancarAbertura(dt);
     if (ui.prepara > 0 && ui.tela === 'jogo' && !ui.dialogo) {
-      var antesP = ui.prepara;
+      var antesP = ui.prepara, durP = RM ? 0.9 : 1.5;
       ui.prepara = Math.max(0, ui.prepara - dt);
-      if (Math.floor(antesP * 2) !== Math.floor(ui.prepara * 2) && ui.prepara > 0) Som.tocar('clique');
+      var faseA = Math.min(2, Math.floor((durP - antesP) / (durP / 3))), faseD = Math.min(2, Math.floor((durP - ui.prepara) / (durP / 3)));
+      if (faseD !== faseA) Som.tocar(faseD === 1 ? 'apontaPlanta' : 'plantaGrito');
     }
     var e = ui.estado;
     if (!e || ui.tela !== 'jogo') return;
@@ -13274,13 +13876,15 @@
     ctx.beginPath(); ctx.arc(0, 4, 7, 0.2, Math.PI - 0.2); ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.stroke();
   }
   function faseVencida(n) { var pc = pcAtual(); return n < pc.liberadas || (n === L.TOTAL_FASES && pc.completo); }
+  // o mapa ilustrado (céu, grama e caminho) é desenhado uma vez numa tela guardada
+  function fundoMapaPronto(cap) {
+    if (ui.fundoMapa && ui.fundoMapa.cap === cap && ui.fundoMapa.kf === escalaReal()) return;
+    ui.fundoMapa = alargar(telaFora(W, H, escalaReal(), function () { fundoDoMapa(cap === 2, cap === 3, cap === 4); }), true, true);
+    ui.fundoMapa.cap = cap; ui.fundoMapa.kf = escalaReal();
+  }
   function desenharMapa(t) {
     var noite = capAtual() === 2, pc = pcAtual();
-    if (!ui.fundoMapa || ui.fundoMapa.cap !== capAtual() || ui.fundoMapa.kf !== escalaReal()) {
-      // o mapa ilustrado (céu, grama e caminho) é desenhado uma vez numa tela guardada
-      ui.fundoMapa = alargar(telaFora(W, H, escalaReal(), function () { fundoDoMapa(noite, capAtual() === 3, capAtual() === 4); }), true, true);
-      ui.fundoMapa.cap = capAtual(); ui.fundoMapa.kf = escalaReal();
-    }
+    fundoMapaPronto(capAtual());
     if (!camadas.fundo) telaNoMundo(ui.fundoMapa, 0);
     if (noite) desenharVagalumes(t, W);
     var rio = capAtual() === 3, mata = capAtual() === 4;
@@ -13887,6 +14491,7 @@
     return r;
   }
   function abrirAlmanaque(volta) {
+    Som.tocar('abrir');
     irPara('almanaque');
     ui.almanaque = { aba: 'plantas', sel: 'acai', volta: volta || 'titulo', t: 0 };
   }
@@ -13896,96 +14501,153 @@
     if (r <= 1.1) return 'normal';
     return 'rápida';
   }
-  function desenharAlmanaque(t) {
-    var al = ui.almanaque;
-    ctx.fillStyle = gradL(0, 0, 0, H, ['#7a4b22', '#5a3415']);
-    ctx.fillRect(VX0, 0, VW, H);
-    for (var v = 0; v < 12; v++) linha(VX0, 40 + v * 60, VX0 + VW, 40 + v * 60, 'rgba(0,0,0,0.12)', 3);
+  /* Almanaque: a página (livro, abas, grade de fichas, textos) fica numa tela guardada que só é
+     refeita quando muda a aba, a ficha escolhida ou o que já foi encontrado; o personagem grande
+     da ficha é redesenhado 12 vezes por segundo numa tela própria. Antes tudo era vetor a cada
+     quadro (60 bonecos com recorte) e passava de 80 ms por quadro. */
+  function listaAlmanaque(plantas) {
+    return plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE, L.ORDEM_RIO, L.ORDEM_FLORESTA) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2, L.ORDEM_LENDAS3, L.ORDEM_LENDAS4).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
+  }
+  function achadosAlmanaque(plantas) {
+    return plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2), L.capituloLiberado(ui.progresso, 3) ? L.plantasDisponiveis(ui.progresso, 3) : [], L.capituloLiberado(ui.progresso, 4) ? L.plantasDisponiveis(ui.progresso, 4) : []) : lendasEncontradas();
+  }
+  function gradeAlmanaque(n) {
+    var muitas = n > 24;
+    return { cols: muitas ? 8 : 6, passoX: muitas ? 52 : 68, passoY: muitas ? 72 : 90, cw: muitas ? 48 : 62, ch: muitas ? 66 : 82, k: muitas ? 0.68 : 0.86 };
+  }
+  function paginaAlmanaque(al, plantas, lista, achados, gr) {
     // livro aberto
     caixa(30, 70, W - 60, 540, 22, '#f3e3bd', CONT, 4);
     linha(470, 80, 470, 600, 'rgba(90,60,30,0.35)', 4);
     texto('Almanaque do Folclore', W / 2, 38, 44, '#ffe14d', { contorno: '#3b2416', lw: 9 });
-    // abas
     var abas = [['plantas', 'Plantas'], ['lendas', 'Lendas']];
     for (var a = 0; a < abas.length; a++) {
       var ax = 60 + a * 200, ativa = al.aba === abas[a][0];
       caixa(ax, 84, 180, 46, 12, ativa ? '#1e9b4b' : '#c8b48a', CONT, 3);
       texto(abas[a][1], ax + 90, 107, 24, ativa ? '#fff' : '#3b2416', { fonte: FONTE, peso: '900' });
-      (function (id) { registrar(ax, 84, 180, 46, function () { al.aba = id; al.sel = id === 'plantas' ? 'acai' : 'curupira'; }); })(abas[a][0]);
     }
-    var plantas = al.aba === 'plantas';
-    // dia e noite juntos: as plantas e as lendas do Capítulo 2 entram depois das do Capítulo 1
-    var lista = plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE, L.ORDEM_RIO, L.ORDEM_FLORESTA) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2, L.ORDEM_LENDAS3, L.ORDEM_LENDAS4).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
-    var achados = plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2), L.capituloLiberado(ui.progresso, 3) ? L.plantasDisponiveis(ui.progresso, 3) : [], L.capituloLiberado(ui.progresso, 4) ? L.plantasDisponiveis(ui.progresso, 4) : []) : lendasEncontradas();
-    // com mais de 24 fichas, a grade fica com 8 colunas menores (cabe tudo na página da esquerda)
-    var muitas = lista.length > 24;
-    var colsA = muitas ? 8 : 6, passoX = muitas ? 52 : 68, passoY = muitas ? 72 : 90, cwA = muitas ? 48 : 62, chA = muitas ? 66 : 82, kA = muitas ? 0.68 : 0.86;
     for (var i = 0; i < lista.length; i++) {
       var tp = lista[i];
-      var gx = 50 + (i % colsA) * passoX, gy = 146 + Math.floor(i / colsA) * passoY;
+      var gx = 50 + (i % gr.cols) * gr.passoX, gy = 146 + Math.floor(i / gr.cols) * gr.passoY;
       var achou = achados.indexOf(tp) >= 0, sel = al.sel === tp;
-      caixa(gx, gy, cwA, chA, 10, sel ? '#fff7cf' : (L.PLANTAS[tp] && L.PLANTAS[tp].noite) || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 2) ? '#d9cfe8' : ((L.ORDEM_RIO.indexOf(tp) >= 0 || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 3)) ? '#cfe8e2' : ((L.ORDEM_FLORESTA.indexOf(tp) >= 0 || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 4)) ? '#d2e6c0' : '#e9d6a8')), sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
-      ctx.save(); ctx.beginPath(); rret(gx + 4, gy + 4, cwA - 8, chA - 8, 8); ctx.clip();
+      caixa(gx, gy, gr.cw, gr.ch, 10, sel ? '#fff7cf' : (L.PLANTAS[tp] && L.PLANTAS[tp].noite) || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 2) ? '#d9cfe8' : ((L.ORDEM_RIO.indexOf(tp) >= 0 || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 3)) ? '#cfe8e2' : ((L.ORDEM_FLORESTA.indexOf(tp) >= 0 || (L.INIMIGOS[tp] && L.INIMIGOS[tp].capitulo === 4)) ? '#d2e6c0' : '#e9d6a8')), sel ? '#e67e22' : CONT, sel ? 4 : 2.5);
       if (achou) {
-        ctx.translate(gx + cwA / 2 + (tp === 'boitata' ? -10 : 0), gy + chA - 8);
-        var es = (plantas ? ESCALA_ICONE[tp] * 0.85 : ESCALA_LENDA[tp] * 0.55) * kA;
-        ctx.scale(es, es);
-        if (plantas) desenharPlantaIcone(tp, RM ? 0 : t * 0.4); else desenharLendaIcone(tp, RM ? 0 : t * 0.4);
+        // a figurinha vem da tela guardada; a que ainda não existe é feita nos próximos quadros
+        var ic = iconesAlmanaque[chaveIconeAlm(tp, gr)];
+        if (ic) ctx.drawImage(ic, gx + 4, gy + 4, gr.cw - 8, gr.ch - 8);
+        else (al.pendentes || (al.pendentes = [])).push([tp, gx, gy]);
       } else {
-        texto('?', gx + cwA / 2, gy + chA / 2 + 2, 40, '#a08a60', { contorno: '#6e5a3a', lw: 3 });
+        texto('?', gx + gr.cw / 2, gy + gr.ch / 2 + 2, 40, '#a08a60', { contorno: '#6e5a3a', lw: 3 });
       }
-      ctx.restore();
-      (function (id) { registrar(gx, gy, cwA, chA, function () { al.sel = id; }); })(tp);
     }
     texto((plantas ? 'Plantas' : 'Lendas') + ' encontradas: ' + lista.filter(function (x) { return achados.indexOf(x) >= 0; }).length + '/' + lista.length,
       260, 560, 18, '#5a3415', { fonte: FONTE, peso: '900' });
-    // ficha
+    // moldura da ficha (o céu e o chão; o personagem vem por cima, na tela animada)
     var tipo = al.sel, achouSel = achados.indexOf(tipo) >= 0;
     var def = plantas ? L.PLANTAS[tipo] : L.INIMIGOS[tipo];
     caixa(500, 96, 660, 270, 16, gradL(0, 96, 0, 366, al.aba === 'lendas' ? ['#3b3f80', '#1b2a5a'] : ['#a8dcff', '#6fd0ff']), CONT, 3);
-    if (al.aba === 'plantas') { ctx.fillStyle = '#4fab33'; ctx.fillRect(503, 300, 654, 63); }
-    else { ctx.fillStyle = '#3f6b2a'; ctx.fillRect(503, 300, 654, 63); }
-    ctx.save(); ctx.beginPath(); rret(500, 96, 660, 270, 16); ctx.clip();
-    if (achouSel) {
-      var bx = tipo === 'boitata' ? 780 : (tipo === 'boiuna' ? 760 : (tipo === 'coronel' ? 760 : 830));
-      ctx.translate(bx, 330);
-      if (plantas) { ctx.scale(1.9, 1.9); desenharPlantaIcone(tipo, t, tipo === 'inhame' ? { armado: (t % 6) > 3, progresso: (t % 3) / 3 } : (tipo === 'abobora' ? { estagio: Math.floor(t / 2) % 3 } : {})); }
-      else {
-        var esF = { mapinguari: 0.85, cuca: 0.78, boitata: 1.2, boiuna: 0.62, coronel: 0.95 }[tipo] || Math.min(1.5, ESCALA_LENDA[tipo] * 1.75);
-        ctx.scale(esF, esF);
-        var extra = { estado: 'andando' };
-        if (tipo === 'lobisomem') extra.lobo = (t % 6) > 3;
-        if (tipo === 'iara') extra.cantando = (t % 7) < 3;
-        if (tipo === 'cuca' || tipo === 'saciRedemoinho') extra.furiosa = (t % 8) > 4;
-        if (tipo === 'chibamba') { extra.folhasMax = def.folhas; extra.folhas = def.folhas * (1 - (Math.floor(t / 2.5) % 3) / 2); }
-        if (tipo === 'papangu') extra.mascara = (t % 6) < 4;
-        if (tipo === 'barbaRuiva') { extra.etapa = Math.floor(t / 3) % 3; extra.fase = 6; }
-        if (tipo === 'boto') { extra.homem = (t % 8) > 4; extra.chapeu = 300; }
-        if (tipo === 'boiuna') { extra.furiosa = (t % 8) > 4; extra.altLinha = 60; }
-        if (tipo === 'cabecaCuia') extra.mergulhado = false;
-        if (tipo === 'coronel') { extra.altLinha = 80; extra.discursoT = (t % 8) > 4 ? 1 : 0; extra.falando = true; }
-        if (tipo === 'matinta') extra.voando = (t % 6) > 3;
-        if (tipo === 'caipora') extra.porco = (t % 6) < 3 ? 1 : 0;
-        // no almanaque as lendas da floresta aparecem acordadas, sem o feitiço
-        extra.estagio = Math.floor(t / 2.5) % 3;
-        desenharLendaIcone(tipo, t, extra);
-      }
-    } else {
-      texto('?', 830, 230, 140, 'rgba(255,255,255,0.4)', { contorno: 'rgba(0,0,0,0.3)', lw: 6 });
-    }
-    ctx.restore();
-    caixa(500, 96, 660, 270, 16, null, CONT, 3);
+    ctx.fillStyle = plantas ? '#4fab33' : '#3f6b2a'; ctx.fillRect(503, 300, 654, 63);
+    if (!achouSel) texto('?', 830, 230, 140, 'rgba(255,255,255,0.4)', { contorno: 'rgba(0,0,0,0.3)', lw: 6 });
     if (achouSel) {
       texto(def.nome, 830, 396, 34, '#1e9b4b', { contorno: CONT, lw: 3 });
       var dados = plantas ? 'Custo: ' + def.custo + ' de solzinho  ·  Vida: ' + (def.semVida ? '—' : def.vida)
         : 'Vida: ' + def.vida + '  ·  Velocidade: ' + velocidadeTexto(def) + (def.chefe ? '  ·  CHEFÃO' : '');
       texto(dados, 830, 432, 19, '#7a4b22', { fonte: FONTE, peso: '900' });
-      var fonte = '800 20px ' + FONTE;
-      var linhas = quebrarTexto(def.descricao, 620, fonte);
+      var linhas = quebrarTexto(def.descricao, 620, '800 20px ' + FONTE);
       for (var li = 0; li < linhas.length; li++) texto(linhas[li], 830, 468 + li * 27, 20, '#3b2416', { fonte: FONTE, peso: '800' });
     } else {
       texto('Ainda não encontrado', 830, 410, 30, '#8a6d3f', { contorno: '#f3e3bd', lw: 3 });
       texto(plantas ? 'Continue jogando para ganhar esta planta!' : 'Continue jogando para encontrar esta lenda!', 830, 452, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
+    }
+  }
+  // figurinhas da grade: uma tela pequena por tipo, tamanho e resolução (fica guardada)
+  var iconesAlmanaque = {};
+  function chaveIconeAlm(tp, gr) { return tp + '|' + gr.cw + '|' + escalaReal(); }
+  function fazerIconeAlm(tp, gr) {
+    var plantas = !!L.PLANTAS[tp] && !L.INIMIGOS[tp];
+    var c = telaFora(gr.cw - 8, gr.ch - 8, escalaReal(), function () {
+      ctx.beginPath(); rret(0, 0, gr.cw - 8, gr.ch - 8, 8); ctx.clip();
+      ctx.translate(gr.cw / 2 - 4 + (tp === 'boitata' ? -10 : 0), gr.ch - 12);
+      var es = (plantas ? ESCALA_ICONE[tp] * 0.85 : ESCALA_LENDA[tp] * 0.55) * gr.k;
+      ctx.scale(es, es);
+      if (plantas) desenharPlantaIcone(tp, 0); else desenharLendaIcone(tp, 0);
+    });
+    iconesAlmanaque[chaveIconeAlm(tp, gr)] = c;
+    return c;
+  }
+  // completa a página guardada com as figurinhas que faltam, sem passar de ~6 ms por quadro
+  function completarAlmanaque(al, gr) {
+    if (!al.pendentes || !al.pendentes.length || !al.pagina) return;
+    var t0 = performance.now(), g = al.pagina.getContext('2d'), k = al.pagina.kf;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    while (al.pendentes.length && performance.now() - t0 < 6) {
+      var p = al.pendentes.shift();
+      var ic = iconesAlmanaque[chaveIconeAlm(p[0], gr)] || fazerIconeAlm(p[0], gr);
+      g.drawImage(ic, p[1] + 4, p[2] + 4, gr.cw - 8, gr.ch - 8);
+    }
+  }
+  function personagemAlmanaque(tipo, plantas, t) {
+    var bx = tipo === 'boitata' ? 780 : (tipo === 'boiuna' ? 760 : (tipo === 'coronel' ? 760 : 830));
+    ctx.translate(bx, 330);
+    if (plantas) { ctx.scale(1.9, 1.9); desenharPlantaIcone(tipo, t, tipo === 'inhame' ? { armado: (t % 6) > 3, progresso: (t % 3) / 3 } : (tipo === 'abobora' ? { estagio: Math.floor(t / 2) % 3 } : {})); return; }
+    var def = L.INIMIGOS[tipo];
+    var esF = { mapinguari: 0.85, cuca: 0.78, boitata: 1.2, boiuna: 0.62, coronel: 0.95 }[tipo] || Math.min(1.5, ESCALA_LENDA[tipo] * 1.75);
+    ctx.scale(esF, esF);
+    var extra = { estado: 'andando' };
+    if (tipo === 'lobisomem') extra.lobo = (t % 6) > 3;
+    if (tipo === 'iara') extra.cantando = (t % 7) < 3;
+    if (tipo === 'cuca' || tipo === 'saciRedemoinho') extra.furiosa = (t % 8) > 4;
+    if (tipo === 'chibamba') { extra.folhasMax = def.folhas; extra.folhas = def.folhas * (1 - (Math.floor(t / 2.5) % 3) / 2); }
+    if (tipo === 'papangu') extra.mascara = (t % 6) < 4;
+    if (tipo === 'barbaRuiva') { extra.etapa = Math.floor(t / 3) % 3; extra.fase = 6; }
+    if (tipo === 'boto') { extra.homem = (t % 8) > 4; extra.chapeu = 300; }
+    if (tipo === 'boiuna') { extra.furiosa = (t % 8) > 4; extra.altLinha = 60; }
+    if (tipo === 'cabecaCuia') extra.mergulhado = false;
+    if (tipo === 'coronel') { extra.altLinha = 80; extra.discursoT = (t % 8) > 4 ? 1 : 0; extra.falando = true; }
+    if (tipo === 'matinta') extra.voando = (t % 6) > 3;
+    if (tipo === 'caipora') extra.porco = (t % 6) < 3 ? 1 : 0;
+    // no almanaque as lendas da floresta aparecem acordadas, sem o feitiço
+    extra.estagio = Math.floor(t / 2.5) % 3;
+    desenharLendaIcone(tipo, t, extra);
+  }
+  function desenharAlmanaque(t) {
+    var al = ui.almanaque, k = escalaReal();
+    var plantas = al.aba === 'plantas';
+    if (!al.lista || al.listaAba !== al.aba) { al.listaAba = al.aba; al.lista = listaAlmanaque(plantas); al.achados = achadosAlmanaque(plantas); }
+    var lista = al.lista, achados = al.achados, gr = gradeAlmanaque(lista.length);
+    ctx.fillStyle = gradL(0, 0, 0, H, ['#7a4b22', '#5a3415']);
+    ctx.fillRect(VX0, 0, VW, H);
+    for (var v = 0; v < 12; v++) linha(VX0, 40 + v * 60, VX0 + VW, 40 + v * 60, 'rgba(0,0,0,0.12)', 3);
+    var chave = al.aba + '|' + al.sel + '|' + achados.length + '|' + k;
+    if (!al.pagina || al.pagina.chave !== chave) {
+      al.pendentes = [];
+      al.pagina = telaFora(W, H, k, function () { paginaAlmanaque(al, plantas, lista, achados, gr); });
+      al.pagina.chave = chave;
+    }
+    completarAlmanaque(al, gr);
+    ctx.drawImage(al.pagina, 0, 0, W, H);
+    // personagem da ficha: a pose é guardada numa tela própria e só muda a cada 1,5 s (troca de
+    // forma: lobo, máscara, estágio...); no meio tempo ele respira e quica por transformação
+    var tipo = al.sel;
+    if (achados.indexOf(tipo) >= 0) {
+      var tq = RM ? 0 : Math.floor(t / 1.5) * 1.5 + 0.35;
+      var bxp = tipo === 'boitata' ? 780 : (tipo === 'boiuna' ? 760 : (tipo === 'coronel' ? 760 : 830));
+      var resp = RM ? 1 : 1 + Math.sin(t * 3.2) * 0.025, quica = RM ? 0 : Math.abs(Math.sin(t * 1.6)) * -4;
+      ctx.save(); ctx.translate(bxp, 330 + quica); ctx.scale(1 / resp, resp); ctx.translate(500 - bxp, 96 - 330);
+      emDois('almanaque', 660, 270, 0, 0, tipo + '|' + tq, function () {
+        ctx.beginPath(); rret(3, 3, 654, 264, 14); ctx.clip();
+        ctx.translate(-500, -96);
+        personagemAlmanaque(tipo, plantas, tq);
+      });
+      ctx.restore();
+      caixa(500, 96, 660, 270, 16, null, CONT, 3);
+    }
+    // toques: abas e fichas
+    for (var a = 0; a < 2; a++) {
+      (function (id, ax) { registrar(ax, 84, 180, 46, function () { if (al.aba === id) return; al.aba = id; al.sel = id === 'plantas' ? 'acai' : 'curupira'; Som.tocar('pagina'); }, { semSom: true }); })(a ? 'lendas' : 'plantas', 60 + a * 200);
+    }
+    for (var i = 0; i < lista.length; i++) {
+      (function (id, gx, gy) { registrar(gx, gy, gr.cw, gr.ch, function () { if (al.sel !== id) { al.sel = id; Som.tocar(achados.indexOf(id) >= 0 ? 'ficha' : 'clique'); } }, { semSom: true }); })(lista[i], 50 + (i % gr.cols) * gr.passoX, 146 + Math.floor(i / gr.cols) * gr.passoY);
     }
     botao(40, 624, 200, 62, 'Voltar', function () { var v = al.volta; transicao(140, 655, function () { irPara(v); }, { espera: 0.2, zoom: 1.15 }); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
   }
@@ -14158,12 +14820,12 @@
     var def = L.PLANTAS[tipo];
     if (e.sol < def.custo || (e.recargas[tipo] || 0) > 0) {
       Som.tocar('erro');
-      if (e.sol < def.custo) ui.semSol = 0.6;
+      if (e.sol < def.custo) { ui.semSol = 0.6; Som.tocar('semSol'); }
       ui.cartaTreme = { tipo: tipo, t: 0.5 };
       return;
     }
     ui.selecao = tipo;
-    Som.tocar('clique');
+    Som.tocar('carta');
   }
 
   function desenharCaldeirao(x, y, s, t) {
@@ -14305,14 +14967,8 @@
     }
 
     // pimenta: a linha inteira pegando fogo
-    for (i = 0; i < ui.fogos.length; i++) {
-      var fg = ui.fogos[i], kf = fg.t / fg.dur;
-      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, kf - 0.6) * 2.5);
-      var yf = pyPe(fg.linha);
-      ctx.fillStyle = 'rgba(255,90,20,0.28)'; ctx.fillRect(GX, GY + fg.linha * CH, CW * 9 + 60, CH);
-      for (var fx = 0; fx < 20; fx++) chama(GX + 20 + fx * 54 + (fx % 2) * 10, yf - 2, 60 + (fx % 3) * 20, 40, t + fx, false);
-      ctx.restore();
-    }
+    for (i = 0; i < ui.fogos.length; i++) desenharFogoDaLinha(ui.fogos[i], t);
+    if (ui.fx && !RM) for (i = 0; i < ui.fx.length; i++) desenharFx(ui.fx[i], t);
 
     for (i = 0; i < ui.aneis.length; i++) {
       var an = ui.aneis[i];
@@ -14615,6 +15271,32 @@
     if (extD > 0 && inim.x >= 9 && inim.idade < 0.9 && inim.estado !== 'morrendo' && !RM) x += (1 - suave(inim.idade / 0.9)) * (extD + 90);
     var st = estadoDaLenda(inim);
     if (inim.duas || inim.tres) st.altLinha = CH / ESC_G;
+    // reações de desenho: fogo, explosão, choque, tranco do tiro, guaraná e virada do lobisomem
+    var ag = ui.tempo, dxR = 0, dyR = 0, sxR = 1, syR = 1, fumacinha = 0;
+    var kq = inim.queimadoT != null ? ag - inim.queimadoT : -1;
+    var kx = inim.explodidoT != null ? ag - inim.explodidoT : -1;
+    var kc = inim.choqueT != null ? ag - inim.choqueT : -1;
+    var fuligem = 0;
+    if (kq >= 0 && kq < 2.4) { fuligem = Math.max(fuligem, kq < 1.2 ? 1 : 1 - (kq - 1.2) / 1.2); fumacinha = Math.max(fumacinha, 1 - kq / 2.4); if (kq < 0.4 && !RM) dyR -= Math.sin(kq / 0.4 * Math.PI) * 26; }
+    if (kx >= 0 && kx < 2) {
+      fuligem = Math.max(fuligem, kx < 1 ? 0.85 : 0.85 * (2 - kx)); fumacinha = Math.max(fumacinha, 1 - kx / 2);
+      if (kx < 0.5 && !RM) { var kk = kx / 0.5; sxR = 1 + 0.28 * (1 - kk) * Math.cos(kk * Math.PI * 3); syR = 1 / sxR; dxR += (1 - kk) * (1 - kk) * 30; }
+    }
+    if (inim.trancoT != null && !RM) { var ktr = ag - inim.trancoT; if (ktr >= 0 && ktr < 0.12) dxR += (1 - ktr / 0.12) * 5; }
+    var choque = kc >= 0 && kc < 0.6;
+    if (choque && !RM) dxR += Math.sin(kc * 80) * 4;
+    // guaraná: de frente para a casa, andando de ré (o ciclo da caminhada corre ao contrário)
+    var kg = inim.guaranaT != null ? ag - inim.guaranaT : 99;
+    if (inim.hipnotizado && !st.morte) {
+      if (inim.estado === 'andando') { st.dir = 0; st.idade = TAU - ((inim.idade || 0) % TAU); if (!RM) dyR -= Math.abs(Math.sin((inim.idade || 0) * 5)) * 3; }
+      if (kg < 0.6 && !RM) { var cg = Math.cos(kg / 0.6 * TAU); sxR *= Math.abs(cg) < 0.12 ? (cg < 0 ? -0.12 : 0.12) : cg; }
+    }
+    // lobisomem virando: treme e pisca entre homem e lobo cada vez mais rápido
+    var kv = inim.viraLoboT != null ? ag - inim.viraLoboT : 99;
+    if (kv >= 0 && kv < 0.65 && !st.morte && !RM) {
+      st.lobo = kv > 0.55 ? true : Math.floor(kv * (6 + kv * 40)) % 2 === 1;
+      dxR += Math.sin(kv * 95) * 3.5; syR *= 1 + Math.sin(kv / 0.65 * Math.PI) * 0.12; sxR *= 1 + Math.sin(kv / 0.65 * Math.PI) * 0.06;
+    }
     // grudada no látex da Seringueira: poça branca nos pés
     if (inim.grudadoT > 0 && !st.morte) { elip(x, y - 2, 30, 8, 0, 'rgba(250,248,236,0.92)', '#c9c3a8', 2); circ(x - 14, y - 8, 5, '#fbf9ef'); circ(x + 10, y - 10, 4, '#fbf9ef'); }
     // quem anda dentro d'água (rio ou margem alagada) fica com as pernas escondidas
@@ -14622,7 +15304,10 @@
     var tintas = [];
     if (inim.lento > 0 && !st.morte) tintas.push({ cor: 'rgba(70,140,255,0.38)' });
     if (inim.flash > 0 && !st.morte) tintas.push({ cor: 'rgba(255,255,255,0.85)', branco: true });
-    ctx.save(); ctx.translate(x, y); if (ESC_G !== 1) ctx.scale(ESC_G, ESC_G);
+    // fuligem em 4 tons: com a pose guardada, a versão suja também fica guardada (barato)
+    var corFuligem = fuligem > 0 && !FX_LEVE ? 'rgba(48,32,26,' + (0.62 * Math.ceil(fuligem * 4) / 4).toFixed(3) + ')' : null;
+    if (choque) tintas.push({ cor: Math.floor(kc * 24) % 2 ? 'rgba(255,240,90,0.55)' : 'rgba(255,255,255,0.5)' });
+    ctx.save(); ctx.translate(x + dxR, y + dyR); if (sxR !== 1 || syR !== 1) ctx.scale(sxR, syR); if (ESC_G !== 1) ctx.scale(ESC_G, ESC_G);
     // acordada do encanto: volta para casa, andando para a direita
     if (inim.acordada) ctx.scale(-1, 1);
     if (inim.voando && !st.morte) elip(0, -2, 22, 6, 0, 'rgba(20,40,10,0.18)');
@@ -14633,7 +15318,8 @@
     }
     var grande = inim.tipo === 'mapinguari' || inim.tipo === 'cuca' || inim.tipo === 'quibungo' || inim.tipo === 'saciRedemoinho' || inim.tipo === 'boiBumba' || inim.estado === 'pousando';
     var qL = Sprites.quadroDe(st.idade || 0);
-    var chL = chaveLenda(inim, st, qL);
+    var chL = chaveLenda(inim, st, qL), tintaPose = null;
+    if (corFuligem) { if (chL && !tintas.length) tintaPose = corFuligem; else tintas.push({ cor: corFuligem }); }
     if (chL) {
       // pose guardada: tempo e idade "presos" no quadro da animação
       var tq = Sprites.tempoDe(qL);
@@ -14641,7 +15327,7 @@
       var cxL = Sprites.caixa(inim.tipo);
       comTinta(tintas, cxL[0] - 16, cxL[1] - 16, cxL[2] + 32, cxL[3] + 32, function (c) {
         var real = ctx; ctx = c;
-        Sprites.desenhar(inim.tipo, chL, function (g) { DESENHO_LENDA[inim.tipo](g, 0, 0, tq, st); });
+        Sprites.desenhar(inim.tipo, chL, function (g) { DESENHO_LENDA[inim.tipo](g, 0, 0, tq, st); }, tintaPose);
         ctx = real;
       });
     } else {
@@ -14652,6 +15338,40 @@
       } finally { LEVE--; }
     }
     ctx.restore();
+    var altoR = ({ mapinguari: 220, cuca: 220, quibungo: 200, saciRedemoinho: 250, boiBumba: 150 }[inim.tipo] || 130) * ESC_G;
+    // fumacinha de quem levou fogo ou explosão (desenho de carvão, sem machucado)
+    if (fumacinha > 0 && !RM) {
+      ctx.save();
+      for (var fm = 0; fm < (FX_LEVE ? 1 : 3); fm++) {
+        var kfm = (t * 0.8 + fm / 3 + inim.id * 0.13) % 1;
+        ctx.globalAlpha = fumacinha * 0.55 * (1 - kfm);
+        circ(x + dxR - 14 + fm * 14 + Math.sin(kfm * 6 + fm) * 6, y + dyR - altoR * 0.55 - kfm * 60, 8 + kfm * 10, '#5e5450');
+      }
+      ctx.restore();
+    }
+    // choque do jambu: faísca pulando em volta
+    if (choque && !RM) {
+      ctx.save(); ctx.strokeStyle = '#fff36b'; ctx.lineWidth = 3; ctx.globalAlpha = 1 - kc / 0.6;
+      var sz = Math.floor(kc * 20);
+      for (var fz = 0; fz < 2; fz++) {
+        var zx = x + (semente(sz, fz, inim.id) - 0.5) * 70, zy = y - altoR * (0.3 + semente(fz, sz) * 0.5);
+        ctx.beginPath(); ctx.moveTo(zx, zy); ctx.lineTo(zx + 8, zy + 10); ctx.lineTo(zx - 2, zy + 14); ctx.lineTo(zx + 8, zy + 26); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // guaraná: o "olhinho" de guaraná flutuando em cima da cabeça (e estrelinhas na virada)
+    if (inim.hipnotizado && !st.morte) {
+      var gx = x + dxR, gy = y + dyR - altoR - 16 + (RM ? 0 : Math.sin(t * 3 + inim.id) * 3);
+      var pg = RM ? 1 : Math.min(1, kg / 0.35);
+      ctx.save(); ctx.translate(gx, gy); ctx.scale(pg, pg); ctx.globalAlpha = 0.95;
+      elip(0, 0, 11, 9, 0, '#d8322a', CONT, 2.5); elip(0, 1, 7, 6, 0, '#fdfbf2'); circ(0.5, 1.5, 3.4, '#1a1a1a'); circ(-0.6, 0.2, 1.1, '#ffffff');
+      ctx.restore();
+      if (kg < 0.9 && !RM) {
+        ctx.save(); ctx.globalAlpha = 1 - kg / 0.9;
+        for (var es = 0; es < 3; es++) { var ae = kg * 9 + es * TAU / 3; texto('★', gx + Math.cos(ae) * 30, gy + 14 + Math.sin(ae) * 9, 16, '#ffe14d', { contorno: CONT, lw: 3 }); }
+        ctx.restore();
+      }
+    }
     if (inim.lento > 0 && !st.morte) {
       var kz = RM ? 0.5 : (t * 0.9 + inim.id * 0.37) % 1;
       ctx.save(); ctx.globalAlpha = 1 - kz;
@@ -14666,6 +15386,7 @@
 
   function desenharBalao(e, b) {
     var x, y;
+    if (b.atraso > 0) return; // fala que espera a animação terminar
     if (b.alvo) {
       if (e.inimigos.indexOf(b.alvo) < 0) return;
       var alto = { mapinguari: 220, cuca: 220, quibungo: 200, saciRedemoinho: 250, boiBumba: 150 }[b.alvo.tipo] || 130;
@@ -14771,10 +15492,14 @@
     caixa(W / 2 - 220, 110, 440, 500, 26, '#f6e7c1', CONT, 4);
     texto('Pausado', W / 2, 168, 56, '#1e9b4b', { contorno: CONT, lw: 6 });
     texto('Velocidade: ' + (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x'), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
-    botao(W / 2 - 160, 240, 320, 66, 'Continuar', function () { ui.pausado = false; });
-    botao(W / 2 - 160, 322, 320, 66, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
-    botao(W / 2 - 160, 404, 320, 66, ui.progresso.mudo ? 'Ligar som' : 'Desligar som', alternarMudo, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
-    botao(W / 2 - 160, 486, 320, 66, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
+    botao(W / 2 - 160, 234, 320, 62, 'Continuar', function () { ui.pausado = false; });
+    botao(W / 2 - 160, 306, 320, 62, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
+    botao(W / 2 - 160, 378, 320, 62, ui.progresso.mudo ? 'Ligar som' : 'Desligar som', alternarMudo, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
+    // música e efeitos separados (só valem com o som ligado)
+    var apagado = ui.progresso.mudo;
+    botao(W / 2 - 160, 450, 154, 56, 'Música: ' + (ui.progresso.semMusica ? 'não' : 'sim'), function () { ui.progresso.semMusica = !ui.progresso.semMusica; salvar(); }, { cor: apagado ? '#8a8f96' : '#7a4fc2', escura: apagado ? '#5a5f66' : '#4a2d82', tam: 19 });
+    botao(W / 2 + 6, 450, 154, 56, 'Efeitos: ' + (ui.progresso.semEfeitos ? 'não' : 'sim'), function () { ui.progresso.semEfeitos = !ui.progresso.semEfeitos; salvar(); }, { cor: apagado ? '#8a8f96' : '#2a9a8e', escura: apagado ? '#5a5f66' : '#16665c', tam: 19 });
+    botao(W / 2 - 160, 520, 320, 62, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
   }
 
   function desenharDerrota(t) {
@@ -14814,6 +15539,7 @@
   };
   function desenharPremio(t) {
     var pr = ui.premio;
+    if (pr && !pr.tocou) { pr.tocou = true; Som.tocar('desbloqueou'); }
     ctx.fillStyle = gradR(W / 2, H / 2, 40, 760, ['#2fa84f', '#0f5a2a', '#072d14']);
     ctx.fillRect(VX0, 0, VW, H);
     if (!RM) {
@@ -14994,6 +15720,7 @@
     var inicioQuadro = performance.now();
     var dt = ultimo ? Math.min(0.1, (agora - ultimo) / 1000) : 0;
     ultimo = agora;
+    if (dt > 0) { mediaQuadro += (dt - mediaQuadro) * 0.03; if (mediaQuadro > 0.03) FX_LEVE = true; else if (mediaQuadro < 0.02) FX_LEVE = false; }
     var e = ui.estado;
     var emJogo = ui.tela === 'jogo' && e && !ui.dialogo && !(ui.prepara > 0);
     // botão 1.5x: tudo do jogo acelera junto (o dt do laço é multiplicado);
@@ -15202,10 +15929,35 @@
   setTimeout(prepararRetratos, 400);
   // o mapa de aventuras é montado num tempo livre enquanto o jogador olha o quintal
   setTimeout(function () { (window.requestIdleCallback || function (f) { return setTimeout(f, 30); })(function () { if (ui.tela === 'titulo') fundoAventuraPronto(); }); }, 1500);
+  // no quintal, aproveita o tempo livre para deixar prontas as figurinhas do Almanaque (uma ou
+  // duas por vez), assim abrir o livro e trocar de aba não engasga. O mapa de fases é montado
+  // por trás da fumaça branca, quando ela cobre a tela.
+  (function () {
+    var cedo = window.requestIdleCallback ? function (f) { return window.requestIdleCallback(f, { timeout: 600 }); } : function (f) { return setTimeout(f, 60); };
+    var filaAlm = null;
+    function ocioso(prazo) {
+      var folga = prazo && prazo.timeRemaining ? prazo.timeRemaining() > 8 : true;
+      var tem = function () { return prazo && prazo.timeRemaining && !prazo.didTimeout ? prazo.timeRemaining() > 8 : false; };
+      if (ui.tela === 'titulo' && !ui.fumaca && (folga || (prazo && prazo.didTimeout))) {
+        {
+          if (!filaAlm) {
+            filaAlm = [];
+            var grP = gradeAlmanaque(listaAlmanaque(true).length), grL = gradeAlmanaque(listaAlmanaque(false).length);
+            achadosAlmanaque(true).forEach(function (tp) { filaAlm.push([tp, grP]); });
+            achadosAlmanaque(false).forEach(function (tp) { filaAlm.push([tp, grL]); });
+          }
+          var n = 0;
+          while (filaAlm.length && (n < 1 || (n < 3 && tem()))) { var f = filaAlm.shift(); if (!iconesAlmanaque[chaveIconeAlm(f[0], f[1])]) { fazerIconeAlm(f[0], f[1]); n++; } }
+        }
+      }
+      setTimeout(function () { cedo(ocioso); }, 250);
+    }
+    setTimeout(function () { cedo(ocioso); }, 2500);
+  })();
 
   // gancho para o Android e para testes automáticos no navegador
   window.PVB = {
-    voltar: voltar, desenharIcone: desenharIcone,
+    voltar: voltar, desenharIcone: desenharIcone, Som: Som, Musica: Musica,
     ui: ui, iniciarFase: iniciarFase, clicar: clicar, avancarDialogo: avancarDialogo,
     abrirPacote: abrirPacote, abrirFinal: function () { abrirFinal(); }, abrirEscolha: abrirEscolha, confirmarEscolha: confirmarEscolha,
     abrirAlmanaque: abrirAlmanaque, abrirCreditos: abrirCreditos, transicao: transicao, alternarVelocidade: alternarVelocidade, irPara: irPara, alternarSemente: alternarSemente,

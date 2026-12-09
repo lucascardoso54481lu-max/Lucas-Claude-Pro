@@ -3169,7 +3169,7 @@
   function progressoPadrao() {
     return {
       v: VERSAO_PROGRESSO, capitulos: { 1: { liberadas: 1, completo: false } },
-      liberadas: 1, completo: false, mudo: false, velocidade: 1, recordeArraial: 0, vistos: []
+      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: []
     };
   }
 
@@ -3182,6 +3182,8 @@
       var d = JSON.parse(bruto);
       if (d && typeof d === 'object') {
         p.mudo = d.mudo === true;
+        p.semMusica = d.semMusica === true;
+        p.semEfeitos = d.semEfeitos === true;
         var cap1 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[1] ? d.capitulos[1] : d;
         var n = Math.floor(Number(cap1.liberadas));
         if (d.v === VERSAO_PROGRESSO || d.v === 2) {
@@ -3238,7 +3240,7 @@
     return {
       v: VERSAO_PROGRESSO,
       capitulos: caps,
-      liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo,
+      liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
     };
   }

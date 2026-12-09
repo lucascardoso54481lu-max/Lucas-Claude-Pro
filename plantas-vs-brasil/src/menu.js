@@ -136,6 +136,7 @@
       f.pufes.push({ x: fx + Math.cos(a) * 40, y: fy + Math.sin(a) * 30, r: 0.55 + semente(i, 8) * 0.3, v: i % 3, d: 0, atraso: i * 0.02, rot: a, dc: Math.hypot(fx - W / 2, fy - H / 2), voa: a });
     }
     ui.fumaca = f;
+    Som.tocar('fumaca');
   }
   function atualizarFumaca(dt) {
     var f = ui.fumaca;
