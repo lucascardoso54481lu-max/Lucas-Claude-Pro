@@ -122,12 +122,12 @@
     f.inicio = f.espera * 0.6;
     f.tCobre = f.inicio + FUM.cobre;
     // grade de pufes (com folga) cobrindo a parte visível; cada um nasce quando a frente chega nele
-    var x0 = VX0 - 40, x1 = VX0 + VW + 40, pw = 250, ph = 190, dmax = 1, i = 0, r, c;
+    var x0 = VX0 - 40, x1 = VX0 + VW + 40, pw = 170, ph = 128, dmax = 1, i = 0, r, c;
     for (r = 0; r * ph < H + 120; r++) for (c = 0; x0 + c * pw - (r % 2 ? pw / 2 : 0) < x1 + pw; c++) {
-      var px0 = x0 + c * pw - (r % 2 ? pw / 2 : 0) + (semente(r, c, 3) - 0.5) * 50, py0 = -30 + r * ph + (semente(r, c, 4) - 0.5) * 40;
+      var px0 = x0 + c * pw - (r % 2 ? pw / 2 : 0) + (semente(r, c, 3) - 0.5) * 30, py0 = -30 + r * ph + (semente(r, c, 4) - 0.5) * 24;
       var d = Math.hypot(px0 - fx, py0 - fy);
       dmax = Math.max(dmax, d);
-      f.pufes.push({ x: px0, y: py0, r: 1.05 + semente(r, c, 5) * 0.35, v: i++ % 3, d: d, rot: (semente(r, c, 6) - 0.5) * 0.8, dc: Math.hypot(px0 - W / 2, py0 - H / 2) });
+      f.pufes.push({ x: px0, y: py0, r: 1.2 + semente(r, c, 5) * 0.3, v: i++ % 3, d: d, rot: (semente(r, c, 6) - 0.5) * 0.8, dc: Math.hypot(px0 - W / 2, py0 - H / 2) });
     }
     for (i = 0; i < f.pufes.length; i++) f.pufes[i].atraso = 0.06 + f.pufes[i].d / dmax * 0.42;
     // estouro perto do objeto: nuvens menores que saem primeiro
@@ -1104,4 +1104,302 @@
   function casinhaIcone() {
     pint([-12, -2, 0, -13, 12, -2], '#c8553d', '#9a3a26', null, 1510, 1.6);
     pint(retM(-9, -3, 18, 14), '#f6b8c4', '#d08a9a', null, 1511, 1.6);
+  }
+
+  /* ================= MAPA DE FASES (3.3): mais detalhe e mais vida =================
+     O cenário de cada capítulo (céu, serra, gramado, caminho com pedrinhas e os enfeites:
+     moitas, flores, pedras, cogumelos, juncos, samambaias...) é pintado uma vez numa tela
+     guardada. Os enfeites são espalhados sem cair no caminho, nos medalhões nem nos botões.
+     A cada quadro só mexem nuvens, borboletas, passarinhos, folhas e o marcador da fase. */
+  function tracarCaminhoFases(g) {
+    g.moveTo(-20, 300);
+    for (var i = 0; i < NOS_MAPA.length; i++) {
+      var a = i ? NOS_MAPA[i - 1] : { x: -20, y: 300 }, b = NOS_MAPA[i];
+      if (i === 5) g.bezierCurveTo(1200, 300, 1160, 470, b.x, b.y);
+      else g.bezierCurveTo((a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y);
+    }
+    g.bezierCurveTo(20, 470, 40, 600, 160, 610);
+    g.lineTo(600, 610);
+  }
+  // pontos do caminho (com a direção), calculados uma vez: servem para a beirada e para afastar enfeites
+  var PONTOS_CAMINHO = null;
+  function pontosCaminho() {
+    if (PONTOS_CAMINHO) return PONTOS_CAMINHO;
+    var segs = [], a = { x: -20, y: 300 }, i, k;
+    for (i = 0; i < NOS_MAPA.length; i++) {
+      var b = NOS_MAPA[i];
+      segs.push(i === 5 ? [a.x, a.y, 1200, 300, 1160, 470, b.x, b.y] : [a.x, a.y, (a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y]);
+      a = b;
+    }
+    segs.push([a.x, a.y, 20, 470, 40, 600, 160, 610]);
+    segs.push([160, 610, 306, 610, 453, 610, 600, 610]);
+    var pts = [];
+    for (i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      for (k = 0; k < 40; k++) {
+        var t = k / 40, u = 1 - t;
+        var x = u * u * u * s[0] + 3 * u * u * t * s[2] + 3 * u * t * t * s[4] + t * t * t * s[6];
+        var y = u * u * u * s[1] + 3 * u * u * t * s[3] + 3 * u * t * t * s[5] + t * t * t * s[7];
+        var dx = 3 * u * u * (s[2] - s[0]) + 6 * u * t * (s[4] - s[2]) + 3 * t * t * (s[6] - s[4]);
+        var dy = 3 * u * u * (s[3] - s[1]) + 6 * u * t * (s[5] - s[3]) + 3 * t * t * (s[7] - s[5]);
+        var l = Math.hypot(dx, dy) || 1;
+        pts.push([x, y, -dy / l, dx / l]);
+      }
+    }
+    return (PONTOS_CAMINHO = pts);
+  }
+  function pertoDoCaminho(x, y, d) {
+    var pts = pontosCaminho(), d2 = d * d;
+    for (var i = 0; i < pts.length; i++) { var ax = pts[i][0] - x, ay = pts[i][1] - y; if (ax * ax + ay * ay < d2) return true; }
+    return false;
+  }
+  // lugares livres para enfeites: fora do caminho, dos medalhões (com nome e estrelas) e dos botões
+  function lugaresLivres(n, semente, minDist, y0) {
+    var proib = [[24, 600, 170, 90], [W - 216, 600, 200, 90], [450, 560, 300, 110], [W - 96, 0, 96, 96], [20, 84, 420, 76], [360, 20, 480, 90], [176, 330, 100, 84]];
+    var achados = [];
+    for (var i = 0; i < n * 12 && achados.length < n; i++) {
+      var x = 20 + pseudo(semente + i * 2) * (W - 40), y = (y0 || 165) + pseudo(semente + i * 2 + 1) * (H - 10 - (y0 || 165));
+      var ok = !pertoDoCaminho(x, y, 39);
+      for (var k = 0; ok && k < NOS_MAPA.length; k++) { var dx = x - NOS_MAPA[k].x, dy = (y - NOS_MAPA[k].y - 18) / 1.05; if (dx * dx + dy * dy < 98 * 98) ok = false; }
+      for (k = 0; ok && k < proib.length; k++) { var r = proib[k]; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) ok = false; }
+      for (k = 0; ok && k < achados.length; k++) { var ax = achados[k][0] - x, ay = achados[k][1] - y; if (ax * ax + ay * ay < minDist * minDist) ok = false; }
+      if (ok) achados.push([x, y, i]);
+    }
+    return achados.sort(function (a, b) { return a[1] - b[1]; });
+  }
+  // ---- enfeites pintados ----
+  function moitaMapa(x, y, r, s, cores) {
+    ARTE.sombraChao(ctx, x + 3, y + 2, r * 1.2, r * 0.3, 0.22);
+    pint(bolhaM(x - r * 0.55, y - r * 0.45, r * 0.7, r * 0.6, s, 0.12), cores[0], cores[1], cores[2], s, 2);
+    pint(bolhaM(x + r * 0.5, y - r * 0.4, r * 0.65, r * 0.55, s + 1, 0.12), cores[0], cores[1], cores[2], s + 1, 2);
+    pint(bolhaM(x, y - r * 0.75, r * 0.8, r * 0.7, s + 2, 0.12), cores[0], cores[1], cores[2], s + 2, 2);
+  }
+  function floresMapa(x, y, s, paleta) {
+    for (var i = 0; i < 5; i++) {
+      var fx = x + (pseudo(s + i) - 0.5) * 34, fy = y + (pseudo(s + i + 9) - 0.5) * 12, h = 10 + pseudo(s + i + 3) * 10;
+      ARTE.risco(ctx, [fx, fy, fx + 1, fy - h], 1.8, '#3d8a2a', 0.3, s + i);
+      var cor = paleta[i % paleta.length];
+      for (var p = 0; p < 5; p++) { var a = p / 5 * TAU; circ(fx + 1 + Math.cos(a) * 3.4, fy - h + Math.sin(a) * 3.4, 2.8, cor); }
+      circ(fx + 1, fy - h, 2.2, '#ffe14d');
+    }
+  }
+  function pedraMapa(x, y, r, s, escura) {
+    ARTE.sombraChao(ctx, x + 2, y + 1, r * 1.1, r * 0.3, 0.2);
+    pint(bolhaM(x, y - r * 0.4, r, r * 0.65, s, 0.16), escura ? '#7d8590' : '#a7aab0', escura ? '#5b626c' : '#7f838b', escura ? '#9aa2ad' : '#cfd2d6', s, 1.8);
+  }
+  function cogumeloMapa(x, y, k, cor, s) {
+    pint(retM(x - 3 * k, y - 12 * k, 6 * k, 12 * k), '#f3ead6', '#d3c6a6', null, s, 1.4);
+    pint(ARTE.bolha(x, y - 13 * k, 10 * k, 6 * k, 10, 0.05, s + 1), cor, escurecer(cor), null, s + 1, 1.6);
+    circ(x - 4 * k, y - 15 * k, 1.6 * k, '#fff'); circ(x + 3 * k, y - 16 * k, 1.3 * k, '#fff'); circ(x + 1, y - 12 * k, 1.1 * k, '#fff');
+  }
+  function juncoMapa(x, y, s) {
+    for (var i = -2; i <= 2; i++) {
+      var h = 30 + pseudo(s + i + 5) * 18;
+      ARTE.pincelada(ctx, x + i * 4, y, x + i * 5, y - h * 0.6, x + i * 7, y - h, 3, i % 2 ? '#4f8f3a' : '#3f7d30', true);
+      if (i % 2 === 0) elip(x + i * 5.5, y - h * 0.82, 2.6, 7, 0, '#7a4b22');
+    }
+  }
+  function samambaiaMapa(x, y, k, s) {
+    for (var i = 0; i < 6; i++) {
+      var a = -Math.PI / 2 + (i - 2.5) * 0.42, L = (24 + pseudo(s + i) * 10) * k;
+      var ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L * 0.8;
+      ARTE.pincelada(ctx, x, y, (x + ex) / 2 + Math.cos(a + 1.2) * 6, (y + ey) / 2 - 6, ex, ey, 5 * k, i % 2 ? '#2f7a3a' : '#3c8f42', true);
+    }
+  }
+  function bromeliaMapa(x, y, s) {
+    for (var i = 0; i < 7; i++) { var a = Math.PI + 0.25 + i / 6 * (Math.PI - 0.5); ARTE.pincelada(ctx, x, y, x + Math.cos(a) * 12, y + Math.sin(a) * 12 - 4, x + Math.cos(a) * 20, y + Math.sin(a) * 16, 4.5, i % 2 ? '#2d7a3f' : '#45a24a', true); }
+    pint(ARTE.bolha(x, y - 8, 5, 8, 8, 0.1, s), '#e8384f', '#a51f33', '#ff7a8a', s, 1.4);
+  }
+  function tocoMapa(x, y, r, s) {
+    ARTE.sombraChao(ctx, x + 3, y + 2, r * 1.3, r * 0.35, 0.25);
+    pint(retM(x - r, y - r * 1.1, r * 2, r * 1.1), '#7a4f2a', '#53351f', '#9a6a3c', s, 2);
+    pint(ARTE.bolha(x, y - r * 1.1, r, r * 0.38, 12, 0.04, s + 1), '#c89a62', '#9a6a3c', null, s + 1, 1.8);
+    ctx.beginPath(); ctx.ellipse(x, y - r * 1.1, r * 0.55, r * 0.2, 0, 0, TAU); ctx.strokeStyle = 'rgba(110,70,30,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  function placaInicio(x, y) {
+    ARTE.risco(ctx, [x, y, x + 1, y - 46], 5, '#7a4b22', 0.3, 1801);
+    pint(ARTE.reto([x - 34, y - 62, x + 24, y - 62, x + 40, y - 49, x + 24, y - 36, x - 34, y - 36], 22), '#d99a4e', '#a26a2c', '#f6c98a', 1802, 2.4);
+    texto('Início', x, y - 49, 15, '#5a3416', { fonte: FONTE, peso: '900' });
+  }
+  function serraMapa(cor, sombra, y0, alt, s) {
+    var serra = [0, 160];
+    for (var x = 0; x <= W; x += 50) serra.push(x, y0 - Math.abs(Math.sin(x / 130 + s)) * alt - Math.sin(x / 47 + s) * 6);
+    serra.push(W, 160);
+    pint(serra, cor, sombra, null, 600 + s, 1.4, { tr: 0.5 });
+  }
+  function fundoDoMapaFases(cap) {
+    garantirArte();
+    var b0 = ARTE.boil; ARTE.boil = 0;
+    try { fundoDoMapaFases2(cap); } finally { ARTE.boil = b0; }
+  }
+  function fundoDoMapaFases2(cap) {
+    var i, x, y, noite = cap === 2, rio = cap === 3, mata = cap === 4;
+    // ---- céu e horizonte ----
+    if (mata) {
+      ctx.fillStyle = gradL(0, 0, 0, 160, ['#1f5a2e', '#2f7440', '#3f8a46']); ctx.fillRect(0, 0, W, 160);
+      for (i = 0; i < 10; i++) { x = 20 + i * 128 + pseudo(i + 300) * 50; pint(retM(x, -10, 24 + pseudo(i + 310) * 14, 170), i % 2 ? '#5a3d22' : '#6b4a2a', '#3f2a16', '#8a6440', 1700 + i, 1.8); }
+      for (i = 0; i < 26; i++) pint(bolhaM(pseudo(i + 400) * W, pseudo(i + 450) * 60 - 6, 50 + pseudo(i + 460) * 40, 28 + pseudo(i + 470) * 14, 1710 + i, 0.2), ['#2c6e34', '#367f3c', '#245c2b'][i % 3], '#1a4720', '#4f9a4e', 1710 + i, 2);
+      for (i = 0; i < 9; i++) { x = 60 + pseudo(i + 480) * (W - 120); ARTE.risco(ctx, [x, 20, x + 8, 70, x - 4, 110 + pseudo(i + 490) * 30], 2.6, '#2f5a22', 0.6, 1740 + i); circ(x - 4, 112 + pseudo(i + 490) * 30, 4, '#3f8a2e'); }
+    } else if (noite) {
+      ceuNoite(160);
+      serraMapa('#1d2c55', '#141f40', 128, 30, 0.9);
+      for (i = 0; i < 7; i++) { x = 120 + i * 160 + pseudo(i + 520) * 60; y = 136 - pseudo(i + 530) * 14; ctx.fillStyle = '#121a36'; ctx.fillRect(x - 14, y - 14, 28, 18); ctx.beginPath(); ctx.moveTo(x - 18, y - 14); ctx.lineTo(x, y - 28); ctx.lineTo(x + 18, y - 14); ctx.fill(); if (i % 2 === 0) { ctx.fillStyle = '#ffd96a'; ctx.fillRect(x - 5, y - 9, 6, 6); } }
+    } else {
+      ctx.fillStyle = gradL(0, 0, 0, 160, ['#7cc4f2', '#b6e2f9', '#e3f5fc']); ctx.fillRect(0, 0, W, 160);
+      circ(80, 52, 46, gradR(80, 52, 10, 60, ['rgba(255,240,170,0.7)', 'rgba(255,240,170,0)']));
+      serraMapa('#9cc7c2', '#7fadab', 116, 34, 0.6);
+      serraMapa(rio ? '#7fb79a' : '#8fc77a', rio ? '#5f9a7e' : '#6eaa5c', 136, 18, 2.1);
+      for (i = 0; i < 14; i++) { x = pseudo(i + 540) * W; y = 134 - pseudo(i + 550) * 8; pint(bolhaM(x, y - 8, 9, 10, 1760 + i, 0.15), rio ? '#4f8f5a' : '#4f9a46', '#336b33', null, 1760 + i, 1.2); }
+      if (!rio) { // casinha de sítio lá longe
+        pint(retM(930, 112, 34, 22), '#f3e3c3', '#cdb894', null, 1790, 1.4); pint([925, 114, 947, 98, 969, 114], '#c8553d', '#9a3a26', null, 1791, 1.4);
+        ctx.fillStyle = '#7a4b22'; ctx.fillRect(943, 122, 7, 12);
+      }
+    }
+    // ---- chão ----
+    var chao = mata ? '#3f7f34' : (noite ? '#245a3e' : (rio ? '#6fb85a' : '#7fc35a'));
+    ctx.fillStyle = chao; ctx.fillRect(0, 140, W, H - 140);
+    pint([0, 140, W, 140, W, 158, 0, 164], mata ? '#4a8f3e' : (noite ? '#2c6a48' : '#93cf6b'), null, null, 601, 0, { tr: 1 });
+    for (i = 0; i < 24; i++) pint(bolhaM(pseudo(i + 610) * W, 190 + pseudo(i + 620) * 500, 70 + pseudo(i + 630) * 80, 30, 610 + i, 0.25), noite ? (i % 2 ? 'rgba(60,120,90,0.3)' : 'rgba(10,30,30,0.25)') : (i % 2 ? 'rgba(150,215,110,0.35)' : 'rgba(60,120,40,0.2)'), null, null, 610 + i, 0);
+    if (rio) {
+      // o rio passa por baixo do caminho, com margem de areia
+      var rioP = [0, 372]; for (x = 0; x <= W; x += 60) rioP.push(x, 380 + Math.sin(x / 190) * 30 - (x > 300 && x < 900 ? 10 : 0));
+      for (x = W; x >= 0; x -= 60) rioP.push(x, 470 + Math.sin(x / 170 + 1) * 26);
+      pint(rioP, '#e8d39a', '#cdb57a', null, 1770, 0, { tr: 1 });
+      var agua = [0, 386]; for (x = 0; x <= W; x += 60) agua.push(x, 392 + Math.sin(x / 190) * 30 - (x > 300 && x < 900 ? 10 : 0));
+      for (x = W; x >= 0; x -= 60) agua.push(x, 458 + Math.sin(x / 170 + 1) * 26);
+      pint(agua, '#3a9ab0', '#2a7a90', '#6fc3d3', 1771, 2);
+      for (i = 0; i < 30; i++) { x = pseudo(i + 40) * W; y = 410 + pseudo(i + 70) * 40 + Math.sin(x / 190) * 20; linha(x, y, x + 22, y, 'rgba(230,250,245,0.45)', 2.2); }
+      for (i = 0; i < 6; i++) { x = 80 + pseudo(i + 1780) * 1040; y = 420 + pseudo(i + 1785) * 30 + Math.sin(x / 190) * 20; pint(ARTE.bolha(x, y, 14, 7, 10, 0.05, 1786 + i), '#4fae4a', '#2f7d36', null, 1786 + i, 1.4); if (i % 2) circ(x + 4, y - 3, 3, '#ff9ec2'); }
+    }
+    // capim: pinceladinhas no gramado todo
+    for (i = 0; i < 320; i++) { x = pseudo(i + 640) * W; y = 165 + pseudo(i + 650) * 535; ARTE.pincelada(ctx, x, y, x + 1, y - 4, x + (pseudo(i + 660) - 0.5) * 6, y - 9, 2.4, noite ? (i % 3 ? 'rgba(20,60,45,0.7)' : 'rgba(80,140,110,0.45)') : (i % 3 ? 'rgba(60,130,40,0.7)' : 'rgba(40,100,30,0.6)'), true); }
+    if (mata) for (i = 0; i < 4; i++) { var ax0 = 700 + i * 110, ay0 = 330 + (i % 2) * 60; pint(ARTE.bolha(ax0 + 45, ay0 + 25, 52, 28, 12, 0.12, 1795 + i), '#3c3f46', '#25272c', '#5a5e66', 1795 + i, 2.2); caixa(ax0 + 14, ay0 + 22, 18, 5, 2, '#f2c230'); caixa(ax0 + 50, ay0 + 22, 18, 5, 2, '#f2c230'); ARTE.risco(ctx, [ax0 + 30, ay0 + 8, ax0 + 38, ay0 + 18, ax0 + 33, ay0 + 30], 1.4, 'rgba(0,0,0,0.5)', 0.4, 1799 + i); }
+    // ---- caminho de terra com beirada pintada e pedrinhas ----
+    ctx.beginPath(); tracarCaminhoFases(ctx);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 52; ctx.save(); ctx.translate(0, 5); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = noite ? '#5a3a22' : '#7a4b22'; ctx.lineWidth = 46; ctx.stroke();
+    ctx.strokeStyle = noite ? '#9a7a55' : '#c8955a'; ctx.lineWidth = 36; ctx.stroke();
+    ctx.strokeStyle = noite ? 'rgba(200,170,120,0.25)' : 'rgba(240,200,140,0.55)'; ctx.lineWidth = 14; ctx.save(); ctx.translate(-2, -4); ctx.stroke(); ctx.restore();
+    ctx.setLineDash([12, 16]); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+    // pedrinhas e tufos na beirada (sorteados e testados contra o traço do caminho)
+    var pc0 = pontosCaminho(), beira = [];
+    for (i = 0; i < pc0.length; i += 2) {
+      var lado = pseudo(i + 3000) < 0.5 ? -1 : 1, dd = 20 + pseudo(i + 3001) * 6;
+      x = pc0[i][0] + pc0[i][2] * dd * lado; y = pc0[i][1] + pc0[i][3] * dd * lado;
+      if (x > 4 && x < W - 4 && y > 160 && !pertoDoCaminho(x, y, 19)) beira.push([x, y, i]);
+    }
+    for (i = 0; i < beira.length; i++) {
+      var b = beira[i];
+      if (i % 3 === 0) ARTE.pincelada(ctx, b[0], b[1] + 2, b[0] + 2, b[1] - 6, b[0] + (pseudo(b[2]) - 0.5) * 8, b[1] - 13, 3, noite ? '#2f6a4a' : '#4f9a36', true);
+      else elip(b[0], b[1], 3 + pseudo(b[2] + 1) * 3, 2 + pseudo(b[2] + 2) * 2, pseudo(b[2]) * 3, noite ? '#7a7f8a' : '#a49a8a', 'rgba(60,40,20,0.5)', 1);
+    }
+    placaInicio(222, 404);
+    // ---- enfeites de cada capítulo ----
+    var lug = lugaresLivres(mata ? 30 : 34, 2000 + cap * 97, 54);
+    var paleta = noite ? ['#f4f1ff', '#c9b8ff', '#9fd0ff'] : ['#ff5d8f', '#ffd23f', '#ff8a3d', '#c77dff', '#ffffff'];
+    for (i = 0; i < lug.length; i++) {
+      x = lug[i][0]; y = lug[i][1]; var s = 2100 + i * 7, tipo = (lug[i][2] * 7 + i) % 6;
+      if (rio && y > 360 && y < 490) { if (tipo % 2) juncoMapa(x, y, s); continue; } // na água só juncos
+      if (mata) {
+        if (tipo === 0) arvoreMapa(x, y + 4, 26 + pseudo(s) * 8, s, true);
+        else if (tipo === 1 || tipo === 4) samambaiaMapa(x, y, 1 + pseudo(s) * 0.3, s);
+        else if (tipo === 2) bromeliaMapa(x, y, s);
+        else if (tipo === 3) tocoMapa(x, y, 12, s);
+        else cogumeloMapa(x, y, 1, '#e07a1f', s);
+      } else if (noite) {
+        if (tipo === 0 || tipo === 3) moitaMapa(x, y, 20 + pseudo(s) * 8, s, ['#1f5a3e', '#143d2a', '#2f7a55']);
+        else if (tipo === 1 || tipo === 4) floresMapa(x, y, s, paleta);
+        else if (tipo === 2) cogumeloMapa(x, y, 1.1, '#5ad1e0', s);
+        else pedraMapa(x, y, 10, s, true);
+      } else {
+        if (tipo === 0) (rio ? arvoreMapa : arvoreMapa)(x, y + 4, 24 + pseudo(s) * 10, s, false);
+        else if (tipo === 1 || tipo === 4) floresMapa(x, y, s, paleta);
+        else if (tipo === 2) moitaMapa(x, y, 18 + pseudo(s) * 8, s, ['#4fae4a', '#2f7d36', '#7fd06a']);
+        else if (tipo === 3) pedraMapa(x, y, 9 + pseudo(s) * 6, s, false);
+        else if (rio) juncoMapa(x, y, s);
+        else cogumeloMapa(x, y, 1, '#e8384f', s);
+      }
+    }
+    if (rio) { casinhaPalafita(1110, 150, 70, 60); }
+    else if (!mata && !noite) { coqueiro(1150, 214, 0.32, 0); }
+    else if (noite) { // poste de luz da rua
+      ARTE.risco(ctx, [1160, 214, 1160, 150], 5, '#2a2a3a', 0.2, 1810); circ(1160, 146, 22, gradR(1160, 146, 2, 24, ['rgba(255,230,140,0.7)', 'rgba(255,230,140,0)'])); circ(1160, 146, 6, '#ffe9a0', '#2a2a3a', 2);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fillRect(0, 140, W, 6);
+  }
+  // ---- o que mexe no mapa de fases (barato: poucas formas por quadro) ----
+  function vidaDoMapa(t, cap) {
+    var i, noite = cap === 2, rio = cap === 3, mata = cap === 4;
+    if (!noite && !mata) {
+      var sp = spritePufe(1);
+      ctx.save(); ctx.globalAlpha = 0.9;
+      var n1 = RM ? 260 : ((t * 9) % (W + 400)) - 200, n2 = RM ? 820 : ((t * 6 + 650) % (W + 400)) - 200;
+      ctx.drawImage(sp, n1 - 60, 22, 120, 58); ctx.drawImage(sp, n2 - 46, 60, 92, 44);
+      ctx.restore();
+    }
+    if (RM) return;
+    // passarinhos atravessando o céu de vez em quando
+    if (!noite) {
+      var ciclo = (t % 14) / 14;
+      if (ciclo < 0.6) for (i = 0; i < 3; i++) {
+        var bx = -60 + ciclo / 0.6 * (W + 120) + i * 26, by = 96 - i * 9 + Math.sin(t * 2 + i) * 4, asa = Math.sin(t * 14 + i * 1.3) * 5;
+        ctx.beginPath(); ctx.moveTo(bx - 7, by - asa); ctx.quadraticCurveTo(bx - 3, by - 3, bx, by); ctx.quadraticCurveTo(bx + 3, by - 3, bx + 7, by - asa);
+        ctx.strokeStyle = mata ? '#e8f0d0' : '#2b1a12'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke();
+      }
+    }
+    if (noite) {
+      desenharVagalumes(t, W);
+      // estrela cadente a cada 9 s
+      var ec = (t % 9) / 9;
+      if (ec < 0.08) { var ex = 200 + ec / 0.08 * 500, ey = 20 + ec / 0.08 * 70; linha(ex - 40, ey - 6, ex, ey, 'rgba(255,255,230,0.8)', 2.4); circ(ex, ey, 2.6, '#fffbe6'); }
+    } else if (mata) {
+      // folhas caindo das copas
+      for (i = 0; i < 6; i++) {
+        var fq = ((t * (0.07 + i * 0.012) + pseudo(i + 1900)) % 1), fx = pseudo(i + 1910) * W + Math.sin(t * 1.3 + i) * 26, fy = 60 + fq * 600;
+        ctx.save(); ctx.translate(fx, fy); ctx.rotate(Math.sin(t * 2 + i) * 0.9); ctx.globalAlpha = fq > 0.85 ? (1 - fq) / 0.15 : 1;
+        elip(0, 0, 7, 3.2, 0, i % 2 ? '#3f8a2e' : '#c9a23a', 'rgba(30,40,10,0.6)', 1); ctx.restore();
+      }
+      borboletaRapida(560 + Math.sin(t * 0.33) * 220, 380 + Math.sin(t * 0.8) * 30, t, '#3fa9ff', 3);
+      borboletaRapida(300 + Math.sin(t * 0.27 + 1) * 140, 640 + Math.cos(t * 0.6) * 20, t + 0.5, '#3fa9ff', 4);
+    } else {
+      borboletaRapida(560 + Math.sin(t * 0.33) * 260, 385 + Math.sin(t * 0.8) * 28, t, '#ffd23f', 1);
+      borboletaRapida(860 + Math.sin(t * 0.27 + 2) * 90, 640 + Math.cos(t * 0.6) * 22, t + 0.4, '#ff8fab', 2);
+      borboletaRapida(330 + Math.sin(t * 0.21 + 4) * 90, 405 + Math.cos(t * 0.5) * 14, t + 0.8, '#ffffff', 5);
+      if (rio) {
+        // brilho da correnteza e um peixinho pulando
+        for (i = 0; i < 8; i++) { var rx = ((t * 30 + i * 160) % (W + 60)) - 30, ry = 418 + (i % 3) * 13 + Math.sin(rx / 190) * 22; linha(rx, ry, rx + 16, ry, 'rgba(255,255,255,0.6)', 2); }
+        var pq = (t % 6) / 6;
+        if (pq < 0.12) { var pf = pq / 0.12, px0 = 680 + pf * 60, py0 = 430 - Math.sin(pf * Math.PI) * 34; ctx.save(); ctx.translate(px0, py0); ctx.rotate(-0.9 + pf * 1.8); elip(0, 0, 9, 4.5, 0, '#ff9a3d', CONT, 1.4); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-14, -4); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fillStyle = '#ff9a3d'; ctx.fill(); ctx.restore(); }
+      }
+    }
+  }
+  // borboleta guardada em telinhas (6 aberturas de asa por cor): 1 drawImage por quadro
+  function borboletaRapida(x, y, t, cor, s) {
+    var bate = RM ? 0.7 : 0.25 + Math.abs(Math.sin(t * 13 + s)) * 0.75, q = Math.round(bate * 5);
+    var c = telaMenu('borb|' + cor + '|' + q, 44, 36, function () { borboleta(22, 18, 0, cor, (q / 5 - 0.25) / 0.75 > 0 ? Math.asin(Math.min(1, (q / 5 - 0.25) / 0.75)) - 0 : 0); });
+    ctx.save(); ctx.translate(x, y); ctx.rotate(RM ? 0 : Math.sin(t * 2 + s) * 0.2);
+    ctx.drawImage(c, -22, -18, 44, 36);
+    ctx.restore();
+  }
+  // marcador da fase da vez: anel que pulsa, setinha que pula e o Açaí esperando ao lado
+  function marcadorDaFase(t, pc) {
+    if (pc.completo) return;
+    var n = Math.min(L.TOTAL_FASES, pc.liberadas), no = NOS_MAPA[n - 1];
+    if (!no) return;
+    var p = RM ? 0.5 : (t * 1.2) % 1;
+    ctx.save();
+    ctx.globalAlpha = (1 - p) * 0.8; ctx.beginPath(); ctx.arc(no.x, no.y, 54 + p * 22, 0, TAU); ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.restore();
+    var pulo = RM ? 0 : Math.abs(Math.sin(t * 4)) * 9;
+    ctx.save(); ctx.translate(no.x, no.y - 92 - pulo);
+    ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(12, -14); ctx.lineTo(12, -2); ctx.lineTo(20, -2); ctx.lineTo(0, 16); ctx.lineTo(-20, -2); ctx.lineTo(-12, -2); ctx.closePath();
+    ctx.fillStyle = '#ff7a2f'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+    // o Açaí do quintal acompanha o jogador no mapa (pose do cache de sprites)
+    var lado = no.x < 200 ? 1 : -1, ax = no.x + lado * 66, ay = no.y + 44, hop = RM ? 0 : Math.max(0, Math.sin(t * 3.2)) * 7;
+    ARTE.sombraChao(ctx, ax, ay + 2, 18 - hop, 5, 0.25);
+    ctx.save(); ctx.translate(ax, ay - hop); ctx.scale(0.42 * -lado, 0.42);
+    Sprites.desenhar('P_acai', 'titulo|acai', function (g) { DESENHO_PLANTA.acai(g, 0, 0, 0.6, {}); });
+    ctx.restore();
   }

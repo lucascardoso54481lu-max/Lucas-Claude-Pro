@@ -2653,6 +2653,7 @@
   var MAX_PARTICULAS = 150, POOL_PARTICULAS = [];
   // aparelho fraco (média de quadro alta): efeitos especiais com menos peças
   var FX_LEVE = false, mediaQuadro = 1 / 60;
+  var TOQUE_TELA = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
 
   /* ---- efeitos das habilidades (só desenho; nada aqui mexe em dano, alcance ou tempo) ---- */
   function marcarLendas(tipo, l0, l1, x0, x1, atrasoPorCol) {
@@ -2826,7 +2827,18 @@
   var Sprites = (function () {
     var QPS = 10, CICLO = TAU, NQ = Math.round(CICLO * QPS);
     // memória máxima das telas guardadas (menos no celular)
-    var TETO = (('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0) ? 56 : 80) * 1024 * 1024;
+    var TOQUE_S = ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
+    // teto conforme a memória do aparelho (deviceMemory em GB; sem a informação, 4)
+    var memGB = navigator.deviceMemory || 4;
+    var TETO = (TOQUE_S ? (memGB >= 6 ? 128 : (memGB >= 4 ? 96 : 64)) : 128) * 1024 * 1024;
+    // poses novas por quadro: o resto usa o quadro guardado mais perto (sem engasgo quando chega muita lenda)
+    var NOVOS_MAX = TOQUE_S ? 3 : 6, novosNoQuadro = 0, ultimoLiberar = -99;
+    // e um teto de tempo (ms) por quadro para desenhar poses novas
+    var ORCAMENTO = TOQUE_S ? 4 : 8, gastoNoQuadro = 0;
+    // fila de poses para preparar antes de precisar (menu de sementes, abertura, momentos calmos)
+    var fila = [];
+    // quadros guardados de cada pose (para achar o vizinho quando falta memória)
+    var porBase = {};
     // caixas medidas de cada desenho (x, y, largura, altura), com folga
     var CAIXAS = {
       curupira: [-40, -139, 85, 149], saci: [-67, -151, 110, 160], portaBandeira: [-89, -130, 128, 137],
@@ -2867,27 +2879,32 @@
       desenhar: function (id, chave, fn, tinta) {
         var cx = CAIXAS[id];
         var mt = ctx.getTransform();
-        var esc = Math.min(1.5, Math.max(0.5, Math.round(Math.hypot(mt.a, mt.b) * 4) / 4));
+        var bruta = Math.hypot(mt.a, mt.b);
+        // perto da escala do jogo (pulinho ao plantar, respiração, amasso) usa a mesma pose guardada
+        var esc = api.padrao && Math.abs(bruta - api.padrao) < api.padrao * 0.3 ? api.padrao : Math.min(1.5, Math.max(0.5, Math.round(bruta * 4) / 4));
         var k = chave + '@' + esc;
         var ent = mapa[k];
         var x0 = cx[0] - FOLGA, y0 = cx[1] - FOLGA, w = cx[2] + FOLGA * 2, h = cx[3] + FOLGA * 2;
         if (!ent) {
           var pw = Math.ceil(w * esc), ph = Math.ceil(h * esc), tam = pw * ph * 4;
-          // memória cheia: só joga fora pose que não aparece há mais de 8 s; senão desenha direto
-          if (bytes + tam > TETO && !liberar(tam)) { api.erros++; LEVE++; try { fn(ctx); } finally { LEVE--; } return; }
+          var cheio = bytes + tam > TETO;
+          // memória cheia: tenta soltar pose sem uso há mais de 8 s, mas no máximo duas vezes por segundo
+          if (cheio && quadro - ultimoLiberar > 30) { ultimoLiberar = quadro; cheio = !liberar(tam); }
+          if (cheio || novosNoQuadro >= NOVOS_MAX || gastoNoQuadro >= ORCAMENTO) {
+            var viz = vizinho(chave, esc);
+            if (viz) { api.reusos++; viz.uso = quadro; ctx.drawImage(viz.tela, x0, y0, w, h); return; }
+            if (cheio) { api.erros++; LEVE++; try { fn(ctx); } finally { LEVE--; } return; }
+          }
+          novosNoQuadro++;
           var tela = livres.pop() || document.createElement('canvas');
-          tela.width = pw; tela.height = ph;
-          var g = tela.getContext('2d');
-          g.setTransform(esc, 0, 0, esc, -x0 * esc, -y0 * esc);
-          fn(g);
-          if (id !== 'P_inhame') granular(g, pw, ph);
-          ent = mapa[k] = { tela: tela, tam: tam, uso: quadro };
-          n++; bytes += tam;
+          var t0c = performance.now();
+          ent = criar(id, chave, esc, fn, tela, x0, y0, pw, ph, tam);
+          gastoNoQuadro += performance.now() - t0c;
         } else api.acertos++;
         ent.uso = quadro;
         if (tinta) {
           var kt = k + '#' + tinta, et = mapa[kt];
-          if (!et && (bytes + ent.tam <= TETO || liberar(ent.tam))) {
+          if (!et && bytes + ent.tam <= TETO) {
             var tt = livres.pop() || document.createElement('canvas');
             tt.width = ent.tela.width; tt.height = ent.tela.height;
             var gt = tt.getContext('2d');
@@ -2903,9 +2920,58 @@
       },
       contagem: function () { return n; },
       megas: function () { return bytes / 1048576; },
-      limpar: function () { mapa = {}; n = 0; bytes = 0; },
-      fimDoQuadro: function () { quadro++; }
+      limpar: function () { mapa = {}; porBase = {}; fila = []; n = 0; bytes = 0; },
+      fimDoQuadro: function () { quadro++; novosNoQuadro = 0; gastoNoQuadro = 0; },
+      // escala em que o jogo vai pedir a pose (mesmo arredondamento de desenhar)
+      escalaPara: function (s) { return Math.min(1.5, Math.max(0.5, Math.round(s * 4) / 4)); },
+      enfileirar: function (id, chave, esc, fn, frente) { if (frente) fila.unshift([id, chave, esc, fn]); else fila.push([id, chave, esc, fn]); },
+      // aparelho com pouca memória: lenda machucada com menos quadros
+      passoMachucada: function () { return TETO <= 64 * 1048576 ? 4 : 2; },
+      naFila: function () { return fila.length; },
+      esvaziarFila: function () { fila = []; },
+      // prepara poses da fila até gastar ms; para quando a memória enche
+      trabalhar: function (ms) {
+        if (!fila.length || ms <= 0) return 0;
+        var t0 = performance.now(), feitas = 0;
+        while (fila.length && performance.now() - t0 < ms) {
+          var j = fila.shift(), cx = CAIXAS[j[0]];
+          if (!cx || mapa[j[1] + '@' + j[2]]) continue;
+          var x0 = cx[0] - FOLGA, y0 = cx[1] - FOLGA, w = cx[2] + FOLGA * 2, h = cx[3] + FOLGA * 2;
+          var pw = Math.ceil(w * j[2]), ph = Math.ceil(h * j[2]), tam = pw * ph * 4;
+          if (bytes + tam > TETO * 0.85) { fila = []; break; } // deixa folga para o que o jogo pedir
+          criar(j[0], j[1], j[2], j[3], livres.pop() || document.createElement('canvas'), x0, y0, pw, ph, tam);
+          feitas++;
+        }
+        return feitas;
+      }
     };
+    function criar(id, chave, esc, fn, tela, x0, y0, pw, ph, tam) {
+      tela.width = pw; tela.height = ph;
+      var g = tela.getContext('2d');
+      g.setTransform(esc, 0, 0, esc, -x0 * esc, -y0 * esc);
+      fn(g);
+      if (id !== 'P_inhame') granular(g, pw, ph);
+      var ent = mapa[chave + '@' + esc] = { tela: tela, tam: tam, uso: quadro };
+      n++; bytes += tam;
+      anotar(chave, esc, true);
+      return ent;
+    }
+    api.reusos = 0; api.padrao = 0;
+    // a chave termina em |quadro; a base é o resto (+ a escala)
+    function anotar(chave, esc, poe) {
+      var i = chave.lastIndexOf('|'); if (i < 0) return;
+      var b = chave.slice(0, i) + '@' + esc, q = +chave.slice(i + 1), l = porBase[b];
+      if (poe) { if (!l) l = porBase[b] = []; l.push(q); }
+      else if (l) { var j = l.indexOf(q); if (j >= 0) l.splice(j, 1); }
+    }
+    function vizinho(chave, esc) {
+      var i = chave.lastIndexOf('|'); if (i < 0) return null;
+      var base = chave.slice(0, i), q = +chave.slice(i + 1), l = porBase[base + '@' + esc];
+      if (!l || !l.length) return null;
+      var melhor = -1, dm = 1e9;
+      for (var j = 0; j < l.length; j++) { var d = Math.abs(l[j] - q); d = Math.min(d, NQ - d); if (d < dm) { dm = d; melhor = l[j]; } }
+      return mapa[base + '|' + melhor + '@' + esc] || null;
+    }
     function liberar(precisa) {
       // 8 s a 60 FPS: mais que um ciclo inteiro da animação
       var velhas = [];
@@ -2914,6 +2980,7 @@
       for (var i = 0; i < velhas.length && bytes + precisa > TETO; i++) {
         var ent = mapa[velhas[i]];
         bytes -= ent.tam; n--;
+        if (velhas[i].indexOf('#') < 0) { var at = velhas[i].lastIndexOf('@'); anotar(velhas[i].slice(0, at), velhas[i].slice(at + 1), false); }
         ent.tela.width = 1; ent.tela.height = 1;
         if (livres.length < 32) livres.push(ent.tela);
         delete mapa[velhas[i]];
@@ -2922,6 +2989,69 @@
     }
     return api;
   })();
+  /* ---- poses preparadas antes da hora ----
+     As lendas da fase têm a caminhada desenhada aos poucos enquanto se escolhe o time e
+     durante a abertura, quando sobra tempo no quadro. Assim, na partida, quase nenhuma pose
+     nova precisa ser desenhada na hora (era isso que engasgava no celular). */
+  function prepararPoses(e, n) {
+    Sprites.esvaziarFila();
+    if (RM || !Sprites.ligado || !e) return;
+    usarGrade(e);
+    var cap = e.capitulo || capAtual(), tipos;
+    try { tipos = n === 'arraial' ? L.lendasDaFase(10, 1) : L.lendasDaFase(n, cap); } catch (x) { return; }
+    var tmp;
+    try { tmp = L.criarEstado(typeof n === 'number' ? n : 10, { semente: 7, sementes: [], progresso: ui.progresso, capitulo: cap }); } catch (x) { return; }
+    var esc = Sprites.escalaPara(dpr * escala * ESC_G), NQ = Sprites.quadroDe(TAU - 1e-6) + 1, falsas = [];
+    Sprites.padrao = esc;
+    for (var i = 0; i < tipos.length && falsas.length < 9; i++) {
+      var def = L.INIMIGOS[tipos[i]];
+      if (!def || def.chefe || !Sprites.caixa(tipos[i]) || !DESENHO_LENDA[tipos[i]]) continue;
+      try { var f = L.criarInimigo(tmp, tipos[i], 0, 8); if (f && !f.duas && !f.tres) falsas.push(f); } catch (x) { /* lenda que não nasce sozinha */ }
+    }
+    // primeiro um quadro a cada 8 de todas as lendas (inteiras e machucadas), depois vai enchendo
+    for (var passo = 0; passo < 8; passo++) for (var est = 0; est < 3; est++) for (var q = passo; q < NQ; q += 8) for (var j = 0; j < falsas.length; j++) {
+      if (est > 0 && q % Sprites.passoMachucada()) continue; // machucada anda em dois
+      var fi = falsas[j], st = estadoDaLenda(fi), tq = Sprites.tempoDe(q);
+      st.idade = tq; st.estagio = est;
+      var ch = chaveLenda(fi, st, q);
+      if (ch) Sprites.enfileirar(fi.tipo, ch, esc, (function (tipo, tq2, st2) { return function (g) { DESENHO_LENDA[tipo](g, 0, 0, tq2, st2); }; })(fi.tipo, tq, st));
+    }
+  }
+  // as plantas do time: o balanço parado, em dois (as variações curtas ficam para a hora)
+  function prepararPlantas(e) {
+    if (RM || !Sprites.ligado || !e || !e.sementes) return;
+    var esc = Sprites.escalaPara(dpr * escala * ESC_G), NQ = Sprites.quadroDe(TAU - 1e-6) + 1, fazer = [];
+    for (var passo = 0; passo < 8; passo += 2) for (var i = 0; i < e.sementes.length; i++) for (var q = passo; q < NQ; q += 8) {
+      var tipo = e.sementes[i], def = L.PLANTAS[tipo];
+      if (!def || !DESENHO_PLANTA[tipo]) continue;
+      var p = { id: 0, tipo: tipo, linha: 0, col: 0, vida: def.vida, vidaMax: def.vida, timer: 99, idade: 0, ultimaAcao: -99, dormindo: 0, queimando: 0, estagio: 0, armado: false, rajada: 0, rajadaT: 0, susto: 0, cipo: 0, santinho: 0 };
+      var st;
+      try { st = estadoDaPlanta(e, p); } catch (x) { continue; }
+      if (st.acao || st.brilho || p.noiteDorme) continue;
+      var ch = chavePlanta(p, st);
+      if (!ch) continue;
+      var tq = Sprites.tempoDe(q);
+      fazer.push(['P_' + tipo, ch + '|' + q, esc, (function (tp, t2, s2) { return function (g) { DESENHO_PLANTA[tp](g, 0, 0, t2, s2); }; })(tipo, tq, st)]);
+    }
+    // as plantas aparecem primeiro: vão para a frente da fila, na mesma ordem
+    for (var k = fazer.length - 1; k >= 0; k--) Sprites.enfileirar(fazer[k][0], fazer[k][1], fazer[k][2], fazer[k][3], true);
+    // depois (no fim da fila) o tiro/golpe de cada uma: as poses curtas que o jogo pede de oito em oito
+    var vistas = {};
+    for (var i2 = 0; i2 < e.sementes.length; i2++) {
+      var tp2 = e.sementes[i2], d2 = L.PLANTAS[tp2];
+      if (!d2 || !DESENHO_PLANTA[tp2]) continue;
+      for (var desde = 0.004; desde < 1; desde += 0.02) {
+        var p2 = { id: 0, tipo: tp2, linha: 0, col: 0, vida: d2.vida, vidaMax: d2.vida, timer: 99, idade: 0, ultimaAcao: (e.tempo || 0) - desde, dormindo: 0, queimando: 0, estagio: 0, armado: false, rajada: 0, rajadaT: 0, susto: 0, cipo: 0, santinho: 0 };
+        var st2;
+        try { st2 = estadoDaPlanta(e, p2); } catch (x) { break; }
+        if (!st2.acao || st2.brilho || p2.noiteDorme) continue;
+        var ch2 = chavePlanta(p2, st2);
+        if (!ch2 || vistas[ch2]) continue;
+        vistas[ch2] = 1;
+        for (var q2 = 0; q2 < NQ; q2 += 8) Sprites.enfileirar('P_' + tp2, ch2 + '|' + q2, esc, (function (tp, t2, s2) { return function (g) { DESENHO_PLANTA[tp](g, 0, 0, t2, s2); }; })(tp2, Sprites.tempoDe(q2), st2));
+      }
+    }
+  }
   // chave da pose de uma lenda; null quando a pose é rara ou única (desenha direto)
   var ESTADOS_SEM_CACHE = { morrendo: 1, pulando: 1, pousando: 1, virando: 1, jogando: 1, pisando: 1 };
   function chaveLenda(inim, st, q) {
@@ -3968,6 +4098,8 @@
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
     limparEfeitos();
+    prepararPoses(ui.estado, n);
+    prepararPlantas(ui.estado);
     abrirDialogo(falasDaFase(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
@@ -4075,6 +4207,7 @@
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado));
     limparEfeitos();
+    prepararPoses(ui.estado, n);
     ui.cam = RM ? (comMenu ? RUA_W : 0) : RUA_W;
     ui.escolha = {
       fase: n, cap: cap, lista: [], msg: null, t: 0, voos: [], comMenu: comMenu,
@@ -4141,6 +4274,7 @@
   // as sementes escolhidas entram no estado já criado (com os mesmos tocos e linhas)
   function aplicarSementes(e, lista) {
     e.sementes = lista.slice();
+    prepararPlantas(e);
     e.recargas = {};
     for (var i = 0; i < e.sementes.length; i++) e.recargas[e.sementes[i]] = 0;
   }
@@ -4761,49 +4895,18 @@
   // o mapa ilustrado (céu, grama e caminho) é desenhado uma vez numa tela guardada
   function fundoMapaPronto(cap) {
     if (ui.fundoMapa && ui.fundoMapa.cap === cap && ui.fundoMapa.kf === escalaReal()) return;
-    ui.fundoMapa = alargar(telaFora(W, H, escalaReal(), function () { fundoDoMapa(cap === 2, cap === 3, cap === 4); }), true, true);
+    ui.fundoMapa = alargar(telaFora(W, H, escalaReal(), function () { fundoDoMapaFases(cap); }), true, true);
     ui.fundoMapa.cap = cap; ui.fundoMapa.kf = escalaReal();
   }
   function desenharMapa(t) {
     var noite = capAtual() === 2, pc = pcAtual();
     fundoMapaPronto(capAtual());
     if (!camadas.fundo) telaNoMundo(ui.fundoMapa, 0);
-    if (noite) desenharVagalumes(t, W);
+    vidaDoMapa(t, capAtual());
     var rio = capAtual() === 3, mata = capAtual() === 4;
     texto(noite ? 'Capítulo 2 · Jardim de Noite' : (rio ? 'Capítulo 3 · Beira do Rio' : (mata ? 'Floresta Amazônica' : 'Escolha a fase')), mata ? W / 2 + 40 : W / 2, 70, noite || rio ? 44 : (mata ? 42 : 50), '#ffe14d', { contorno: noite ? '#1b2a5a' : (rio ? '#0f4a5a' : (mata ? '#123d1c' : '#0f5a2a')), lw: 11 });
     desenharMapaResto(t, noite || rio || mata, pc);
-  }
-  function fundoDoMapa(noite, rio, mata) {
-    if (mata) {
-      // mapa da Floresta: mata fechada com troncos gigantes e manchas de asfalto do Coronel
-      ctx.fillStyle = gradL(0, 0, 0, 150, ['#2c6a38', '#3f8a46']); ctx.fillRect(0, 0, W, 150);
-      for (var ta = 0; ta < 9; ta++) { var tx0 = 40 + ta * 140 + pseudo(ta + 300) * 40; ctx.fillStyle = ['#5a3d22', '#6b4a2a'][ta % 2]; ctx.fillRect(tx0, 0, 30, 150); }
-      for (var fo = 0; fo < 40; fo++) elip(pseudo(fo + 400) * W, pseudo(fo + 450) * 50 - 10, 60, 26, 0, fo % 2 ? '#2f7a3a' : '#25632f');
-      ctx.fillStyle = '#3f7f34'; ctx.fillRect(0, 140, W, H - 140);
-      for (var gm = 0; gm < 160; gm++) { var gmx = pseudo(gm + 3) * W, gmy = 150 + pseudo(gm + 9) * (H - 150); linha(gmx, gmy, gmx + 3, gmy - 9, 'rgba(20,60,15,0.45)', 2); }
-      for (var as = 0; as < 4; as++) { var ax0 = 700 + as * 110, ay0 = 330 + (as % 2) * 60; caixa(ax0, ay0, 90, 50, 8, '#3c3f46', '#25272c', 3); caixa(ax0 + 14, ay0 + 22, 18, 5, 2, '#f2c230'); caixa(ax0 + 50, ay0 + 22, 18, 5, 2, '#f2c230'); }
-    } else if (rio) {
-      // mapa da Beira do Rio: margem verde com o rio passando por baixo do caminho
-      ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140);
-      ctx.fillStyle = '#3a9a8e'; ctx.beginPath(); ctx.moveTo(0, 380); ctx.bezierCurveTo(300, 330, 600, 470, W, 400); ctx.lineTo(W, 500); ctx.bezierCurveTo(600, 560, 300, 430, 0, 480); ctx.closePath(); ctx.fill();
-      for (var ri = 0; ri < 26; ri++) { var rx = pseudo(ri + 40) * W, ry = 410 + pseudo(ri + 70) * 60 + Math.sin(rx / 190) * 20; linha(rx, ry, rx + 26, ry, 'rgba(230,250,245,0.5)', 2.5); }
-    } else if (noite) { ceuNoite(150); ctx.fillStyle = '#245a3e'; ctx.fillRect(0, 140, W, H - 140); for (var gi = 0; gi < 160; gi++) { var gx = pseudo(gi + 3) * W, gy = 140 + pseudo(gi + 9) * (H - 140); linha(gx, gy, gx + 3, gy - 9, 'rgba(10,40,30,0.5)', 2); } }
-    else { ceu(150); nuvem(200, 60, 0.6); nuvem(860, 40, 0.55); grama(140); }
-    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 140, W, 8);
-    // caminho de terra
-    ctx.beginPath();
-    ctx.moveTo(-20, 300);
-    for (var i = 0; i < NOS_MAPA.length; i++) {
-      var a = i ? NOS_MAPA[i - 1] : { x: -20, y: 300 }, b = NOS_MAPA[i];
-      if (i === 5) ctx.bezierCurveTo(1200, 300, 1160, 470, b.x, b.y);
-      else ctx.bezierCurveTo((a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y);
-    }
-    ctx.bezierCurveTo(20, 470, 40, 600, 160, 610);
-    ctx.lineTo(600, 610);
-    ctx.strokeStyle = '#7a4b22'; ctx.lineWidth = 46; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.strokeStyle = '#c8955a'; ctx.lineWidth = 36; ctx.stroke();
-    ctx.setLineDash([12, 16]); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
-    coqueiro(1150, 210, 0.32, 0);
+    marcadorDaFase(t, pc);
   }
   function desenharMapaResto(t, noite, pc) {
     // troféus conquistados (do capítulo aberto)
@@ -5346,7 +5449,7 @@
       texto(es.msg.texto, 356, 572, 16, '#26306a', { fonte: FONTE, peso: '900' });
     } else if (es.msg) texto(es.msg.texto, 356, 572, 20, '#fff', { fonte: FONTE, peso: '900', contorno: '#c0392b', lw: 6 });
     ctx.restore();
-    botaoMadeira(30, 616, 190, 64, 'Voltar', function () { irPara('mapa'); }, '#e07a1f');
+    botaoMadeira(30, 616, 190, 64, 'Voltar', function () { sairDaPartida(56, 648); }, '#e07a1f');
     var pronto = es.lista.length > 0;
     botaoMadeira(W - 300, 610, 270, 74, 'Bora plantar!', confirmarEscolha, pronto ? '#2fa84f' : '#8a8a8a');
   }
@@ -5668,7 +5771,8 @@
       else if (it.e && it.e.linhaVisual < 0.8 && it.e.estado !== 'fugiu') lista.push(it);
     }
     if (!lista.length) return;
-    var k = escalaReal(), lw = Math.ceil(VW * k), lh = Math.ceil(ALTO_BARRA * k);
+    // mesma escala da tela do jogo: assim as poses guardadas servem aqui também (sem desenhar de novo)
+    var k = dpr * escala, lw = Math.ceil(VW * k), lh = Math.ceil(ALTO_BARRA * k);
     if (!telaTopo) telaTopo = document.createElement('canvas');
     if (telaTopo.width !== lw || telaTopo.height !== lh) { telaTopo.width = lw; telaTopo.height = lh; }
     var g = telaTopo.getContext('2d'), real = ctx;
@@ -6095,7 +6199,8 @@
     if (p.boiando) ctx.rotate(RM ? 0 : Math.sin(t * 2 + p.id) * 0.08);
     var chP = chavePlanta(p, st);
     if (chP) {
-      var qP = Sprites.quadroDe(p.dormindo > 0 || p.noiteDorme ? 0 : tt), tqP = Sprites.tempoDe(qP);
+      // plantas em dois; nas variações curtas (tiro, brilho) bem menos quadros
+      var qP = Sprites.quadroDe(p.dormindo > 0 || p.noiteDorme ? 0 : tt); qP -= qP % (st.acao || st.brilho ? 8 : 2); var tqP = Sprites.tempoDe(qP);
       var cxP = Sprites.caixa('P_' + p.tipo);
       comTinta(tintas, cxP[0] - 16, cxP[1] - 16, cxP[2] + 32, cxP[3] + 32, function (c) {
         var real = ctx; ctx = c;
@@ -6200,6 +6305,7 @@
     }
     var grande = inim.tipo === 'mapinguari' || inim.tipo === 'cuca' || inim.tipo === 'quibungo' || inim.tipo === 'saciRedemoinho' || inim.tipo === 'boiBumba' || inim.estado === 'pousando';
     var qL = Sprites.quadroDe(st.idade || 0);
+    if (st.estagio > 0 || inim.estado === 'comendo') qL -= qL % Sprites.passoMachucada(); // machucada ou comendo: em dois
     var chL = chaveLenda(inim, st, qL), tintaPose = null;
     if (corFuligem) { if (chL && !tintas.length) tintaPose = corFuligem; else tintas.push({ cor: corFuligem }); }
     if (chL) {
@@ -6381,7 +6487,7 @@
     var apagado = ui.progresso.mudo;
     botao(W / 2 - 160, 450, 154, 56, 'Música: ' + (ui.progresso.semMusica ? 'não' : 'sim'), function () { ui.progresso.semMusica = !ui.progresso.semMusica; salvar(); }, { cor: apagado ? '#8a8f96' : '#7a4fc2', escura: apagado ? '#5a5f66' : '#4a2d82', tam: 19 });
     botao(W / 2 + 6, 450, 154, 56, 'Efeitos: ' + (ui.progresso.semEfeitos ? 'não' : 'sim'), function () { ui.progresso.semEfeitos = !ui.progresso.semEfeitos; salvar(); }, { cor: apagado ? '#8a8f96' : '#2a9a8e', escura: apagado ? '#5a5f66' : '#16665c', tam: 19 });
-    botao(W / 2 - 160, 520, 320, 62, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
+    botao(W / 2 - 160, 520, 320, 62, emArraial() ? 'Menu principal' : 'Mapa de fases', function () { sairDaPartida(W / 2, 551); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
   }
 
   function desenharDerrota(t) {
@@ -6404,7 +6510,7 @@
     desenharLendaIcone('saci', t * 1.5, { estado: RM ? 'parado' : 'andando' }); ctx.restore();
     var de = e.modo === 'arraial' ? 'arraial' : e.fase;
     botao(W / 2 - 300, 520, 280, 72, 'Tentar de novo', function () { ui.ultimaEscolha = e.sementes.slice(); abrirEscolha(de); }, { tam: 30 });
-    botao(W / 2 + 20, 520, 280, 72, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
+    botao(W / 2 + 20, 520, 280, 72, emArraial() ? 'Menu principal' : 'Mapa de fases', function () { sairDaPartida(W / 2 + 160, 556); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
   }
 
   var TITULO_PREMIO = {
@@ -6643,6 +6749,7 @@
     // o fundo da página aparece nas bordas; o canvas do jogo é transparente
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr * escala, 0, 0, dpr * escala, dpr * offX, dpr * offY);
+    Sprites.padrao = Sprites.escalaPara(dpr * escala * ESC_G);
     ctx.save();
     ctx.beginPath(); ctx.rect(VX0, 0, VW, H); ctx.clip();
     var t = ui.tempo;
@@ -6672,6 +6779,13 @@
     atualizarCursor();
     if (debug.ligado) desenharDebug();
     ctx.restore();
+    // sobra de tempo: prepara poses (mais no menu de sementes, na abertura e no pause)
+    if (Sprites.naFila()) {
+      var calmo = ui.tela === 'escolha' || (ui.tela === 'jogo' && (ui.prepara > 0 || ui.dialogo || ui.pausado));
+      // só a sobra do quadro: o que já se gastou nele sai do orçamento (no máximo 3 ms, no mínimo 1)
+      var gasto = performance.now() - inicioQuadro;
+      Sprites.trabalhar(calmo ? Math.max(1, Math.min(3, (TOQUE_TELA ? 6 : 8) - gasto)) : (ui.tela === 'jogo' && mediaQuadro < 0.019 ? 1.5 : 0));
+    }
     Sprites.fimDoQuadro();
     // #perf: lê 1 pixel para o navegador terminar de rasterizar dentro do quadro (mede o custo real)
     var msDesenho = debug.perf ? performance.now() - inicioQuadro : 0, spr1 = debug.perf ? Sprites.contagem() : 0;
@@ -6691,6 +6805,15 @@
   window.requestAnimationFrame(quadro);
 
   // botão "voltar" do Android: devolve 'sair' quando não há mais para onde voltar
+  // Modo Arraial é minigame do quintal: quem sai dele volta para o menu principal
+  function emArraial() {
+    if (ui.tela === 'escolha') return !!(ui.escolha && ui.escolha.fase === 'arraial');
+    return !!(ui.estado && ui.estado.modo === 'arraial');
+  }
+  function sairDaPartida(x, y) {
+    if (emArraial()) { ui.pausado = false; voltarAoQuintal(x, y); }
+    else irPara('mapa');
+  }
   function voltar() {
     if (ui.fumaca) return 'ok';
     if (ui.tela === 'titulo') return 'sair';
@@ -6698,7 +6821,8 @@
     if (ui.dialogo && ui.tela !== 'jogo') { ui.dialogo = null; return 'ok'; }
     if (ui.tela === 'capitulos') { voltarAoQuintal(90, 620); return 'ok'; }
     if (ui.tela === 'mapa') { irPara('capitulos'); return 'ok'; }
-    if (ui.tela === 'premio' || ui.tela === 'escolha') { irPara('mapa'); return 'ok'; }
+    if (ui.tela === 'escolha') { sairDaPartida(W / 2, H / 2); return 'ok'; }
+    if (ui.tela === 'premio') { irPara('mapa'); return 'ok'; }
     if (ui.tela === 'final') { avancarFinal(); return 'ok'; }
     if (ui.tela === 'almanaque') { irPara(ui.almanaque ? ui.almanaque.volta : 'titulo'); return 'ok'; }
     var e = ui.estado;
@@ -6706,7 +6830,7 @@
       if (ui.dialogo) return 'ok';
       if (ui.selecao) { ui.selecao = null; return 'ok'; }
       if (e.status === 'jogando') { ui.pausado = !ui.pausado; return 'ok'; }
-      irPara('mapa');
+      sairDaPartida(W / 2, H / 2);
       return 'ok';
     }
     irPara('titulo');
