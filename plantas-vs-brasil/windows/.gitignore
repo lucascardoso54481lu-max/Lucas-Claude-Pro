@@ -1,4 +1,4 @@
-www/
 icone.ico
-*.syso
 dist/
+cache/
+node_modules/

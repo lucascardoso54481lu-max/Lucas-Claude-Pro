@@ -290,11 +290,7 @@
     },
     MAX_VOZES: 28,
     tocar: function (nome) {
-      if (!this.efeitosLigados()) {
-        // a voz do carrinho é fala, não efeito: respeita só o som geral
-        if (nome === 'pamonha' && this.pronto()) falar('Pamonha, pamonha, pamonha!');
-        return;
-      }
+      if (!this.efeitosLigados()) return;
       var agora = this.ac.currentTime, r = this.REGRA[nome];
       if (r && this.ultimo[nome] != null && agora - this.ultimo[nome] < r[0]) return;
       // teto de vozes: os sons miúdos e repetidos são os primeiros a ficar de fora
@@ -405,8 +401,7 @@
         case 'rachou': s.ruido(0.12, 0.3, 4000 * v, 0, 'highpass'); s.tom(240, 0.1, 'square', 0.05, 140); break;
         case 'pamonha':
           [392, 392, 523, 392, 392, 523, 392, 392, 587].forEach(function (f, i) { s.tom(f, 0.16, 'square', 0.06, null, i * 0.18); });
-          s.ruido(0.3, 0.12, 300, 0, 'lowpass'); // o carrinho arranca
-          falar('Pamonha, pamonha, pamonha!');
+          s.ruido(0.3, 0.12, 300, 0, 'lowpass'); // o carrinho arranca (sem voz falando "pamonha")
           break;
         /* -- ondas, vitória e derrota -- */
         case 'onda': s.tom(196, 0.35, 'triangle', 0.08, 200); s.tom(262, 0.45, 'triangle', 0.08, null, 0.18); break;

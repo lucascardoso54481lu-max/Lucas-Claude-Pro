@@ -1,0 +1,8 @@
+{
+  "name": "plantas-vs-brasil-windows",
+  "private": true,
+  "description": "Ferramentas do build do aplicativo para Windows (ícone e versão no .exe)",
+  "devDependencies": {
+    "resedit": "^2.0.0"
+  }
+}

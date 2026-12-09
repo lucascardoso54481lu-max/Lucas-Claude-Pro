@@ -1,40 +1,28 @@
-package main
-
-// Script que o aplicativo do Windows põe antes do jogo (não muda nada no jogo em si):
-//  1. cópia do save: cada vez que o jogo grava o progresso, uma cópia vai para um arquivo no
-//     computador; ao abrir, se a cópia do arquivo for mais nova que a da janela (ou a janela
-//     estiver sem save), ela volta antes de o jogo ler o progresso;
-//  2. aviso de atualização: se há versão nova, aparece um balão com "Atualizar agora".
-const scriptDesktop = `(function () {
+/* Script do aplicativo, antes do jogo (não muda nada no jogo em si):
+   1. cópia do save: cada gravação do progresso vai também para um arquivo no computador; ao abrir,
+      se a cópia do arquivo for mais nova que a da janela (ou a janela estiver sem save), ela volta
+      antes de o jogo ler o progresso;
+   2. aviso de atualização: se há versão nova, aparece um balão com "Atualizar agora". */
+(function () {
+  var D = window.pvbDesktop;
+  if (!D) return;
   var K = 'plantas-vs-brasil:progresso', KT = 'plantas-vs-brasil:salvoEm';
   var ls;
   try { ls = window.localStorage; } catch (e) { ls = null; }
   var setOrig = window.Storage && Storage.prototype.setItem;
-  function enviar(dados, t) {
-    try {
-      fetch('/api/progresso', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ salvoEm: t, dados: dados }) }).catch(function () {});
-    } catch (e) {}
-  }
   if (ls && setOrig) {
     try {
       var localD = ls.getItem(K), localT = Number(ls.getItem(KT)) || 0, arq = null;
-      try {
-        var x = new XMLHttpRequest();
-        x.open('GET', '/api/progresso', false);
-        x.send();
-        if (x.status === 200) arq = JSON.parse(x.responseText);
-      } catch (e) { arq = null; }
+      try { arq = D.lerSave(); } catch (e) { arq = null; }
       var arqT = arq && typeof arq.dados === 'string' ? Number(arq.salvoEm) || 0 : 0;
       if (arqT > 0 && (!localD || arqT > localT)) {
-        // a janela perdeu o save (ou ficou para trás): volta o do arquivo
         setOrig.call(ls, K, arq.dados);
         setOrig.call(ls, KT, String(arqT));
+        if (arqT === 1) { var t1 = Date.now(); setOrig.call(ls, KT, String(t1)); D.gravarSave(t1, arq.dados); }
       } else if (localD && (!arqT || localT > arqT || !localT)) {
-        // save antigo, de antes do instalador: manda a primeira cópia
         var t0 = localT || Date.now();
         if (!localT) setOrig.call(ls, KT, String(t0));
-        enviar(localD, t0);
+        D.gravarSave(t0, localD);
       }
     } catch (e) {}
     Storage.prototype.setItem = function (k, v) {
@@ -42,12 +30,11 @@ const scriptDesktop = `(function () {
       if (this === ls && k === K) {
         var t = Date.now();
         try { setOrig.call(ls, KT, String(t)); } catch (e) {}
-        enviar(String(v), t);
+        try { D.gravarSave(t, String(v)); } catch (e) {}
       }
     };
   }
 
-  // ---- aviso de atualização ----
   function balao(versao) {
     if (document.getElementById('pvb-atualizacao')) return;
     var css = document.createElement('style');
@@ -69,7 +56,7 @@ const scriptDesktop = `(function () {
     sim.onclick = function () {
       sim.disabled = nao.disabled = true;
       txt.textContent = 'Baixando a atualização...';
-      fetch('/api/atualizar', { method: 'POST' }).then(function (r) { return r.json(); }).then(function (j) {
+      D.atualizar().then(function (j) {
         if (j && j.ok) { txt.textContent = 'Instalando... o jogo fecha e abre de novo sozinho.'; return; }
         txt.textContent = (j && j.erro) || 'Não deu para atualizar agora.';
         nao.disabled = false; nao.textContent = 'Fechar';
@@ -78,11 +65,10 @@ const scriptDesktop = `(function () {
   }
   var tentativas = 0;
   function verificar() {
-    fetch('/api/atualizacao').then(function (r) { return r.json(); }).then(function (j) {
-      if (j.estado === 'disponivel' && j.versao) balao(j.versao);
+    D.atualizacao().then(function (j) {
+      if (j.estado === 'disponivel' && /^[0-9.]+$/.test(j.versao || '')) balao(j.versao);
       else if (j.estado === 'verificando' && ++tentativas < 10) setTimeout(verificar, 1500);
     }).catch(function () {});
   }
   window.addEventListener('load', function () { setTimeout(verificar, 2500); });
 })();
-`

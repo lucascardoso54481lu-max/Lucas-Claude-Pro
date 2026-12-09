@@ -2,13 +2,13 @@
 ; - Instala só para o usuário (sem pedir administrador) em %LOCALAPPDATA%\Programs\PlantasVsBrasil.
 ; - Cria atalhos no Menu Iniciar e na Área de Trabalho e aparece em "Aplicativos instalados".
 ; - Rodar o instalador de uma versão nova por cima ATUALIZA: troca o programa e mantém o
-;   progresso, que fica fora da pasta do programa (%LOCALAPPDATA%\PlantasVsBrasil\perfil e a
-;   cópia em %APPDATA%\PlantasVsBrasil\progresso.json).
+;   progresso, que fica fora da pasta do programa (%APPDATA%\PlantasVsBrasil).
 ; - /S instala sem perguntar nada; /ABRIR abre o jogo no fim (usado pela atualização automática).
-; Definições vindas do build: VERSAO, VERSAO4, CODIGO, EXE, ICONE, SAIDA.
+; Definições vindas do build: VERSAO, VERSAO4, CODIGO, APPDIR (pasta do aplicativo), ICONE, SAIDA.
 
 Target amd64-unicode
 SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
@@ -76,7 +76,10 @@ Section "Jogo"
   nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM PlantasVsBrasil.exe'
   Pop $0
   Sleep 800
-  File "/oname=PlantasVsBrasil.exe" "${EXE}"
+  ; troca o programa inteiro (o progresso não fica aqui, fica em %APPDATA%\PlantasVsBrasil)
+  RMDir /r "$INSTDIR\resources"
+  RMDir /r "$INSTDIR\locales"
+  File /r "${APPDIR}\*.*"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   ; atalhos (o da Área de Trabalho só na primeira instalação: se a pessoa apagou, fica apagado)
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\PlantasVsBrasil.exe" "" "$INSTDIR\PlantasVsBrasil.exe" 0
@@ -114,9 +117,8 @@ Section "Uninstall"
   nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM PlantasVsBrasil.exe'
   Pop $0
   Sleep 500
-  Delete "$INSTDIR\PlantasVsBrasil.exe"
-  Delete "$INSTDIR\Desinstalar.exe"
-  RMDir "$INSTDIR"
+  ; a pasta do programa é só dele (o instalador não deixa escolher outra)
+  RMDir /r "$INSTDIR"
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"
   DeleteRegKey HKCU "${CHAVE_DESINST}"
