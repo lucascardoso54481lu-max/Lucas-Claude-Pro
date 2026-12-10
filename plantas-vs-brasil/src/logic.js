@@ -173,13 +173,49 @@
     intervalo: 2, dano: 60, atravessa: 2,
     descricao: 'A árvore que deu nome ao país, de madeira vermelha como brasa. Atira uma lasca pesada que atravessa até 2 lendas.'
   };
+  // ---- plantas da Loja (compradas com moedinhas) ----
+  PLANTAS.arrudaTurbinada = {
+    nome: 'Arruda Siamesa Turbinada', custo: 125, vida: 300, recarga: 30, noite: true, loja: true, sobre: 'arrudaSiamesa',
+    intervalo: 1.8, dano: 20, frente: 4, tras: 3, entreBaforadas: 0.1,
+    descricao: 'Melhoria: só nasce em cima de uma Arruda Siamesa. A cabeça da frente virou soldado de capacete e solta 4 bolinhas por tiro, uma por cano. A de trás continua morrendo de medo, mas soltando as 3 dela.'
+  };
+  PLANTAS.cafezinho = {
+    nome: 'Cafezinho', custo: 25, vida: 9999, semVida: true, recarga: 50, loja: true, usoUnico: true, acorda: true, pavio: 1,
+    descricao: 'Uso único: vai em cima de uma planta da noite dormindo de dia e acorda ela na hora. Funciona igual ao cafezinho passado na hora da vó: ninguém resiste.'
+  };
+  PLANTAS.ipeSiames = {
+    nome: 'Ipê Amarelo Siamês', custo: 75, vida: 300, recarga: 7.5, loja: true, primeiro: 7, intervalo: 24, sois: 2,
+    descricao: 'Dois ipês num pé só, cada copa faz o seu solzinho: rende o dobro do Ipê comum. Trabalham em dupla e ainda dividem o cafezinho.'
+  };
+  PLANTAS.canhaoPequi = {
+    nome: 'Canhão de Pequi', custo: 275, vida: 300, recarga: 50, loja: true, duasCasas: true, carga: 35, dano: 1800,
+    voo: 1.2, espinhoDps: 20, espinhoDura: 6,
+    descricao: 'Ocupa duas casas lado a lado. Quando carrega, toque nele e depois em qualquer lugar: lá vai um pequi gigante que explode numa área 3×3 e deixa espinhos no chão por alguns segundos. Recarrega devagar, que pequi desse tamanho não dá todo dia.'
+  };
+  PLANTAS.cogumeloSol = {
+    nome: 'Cogumelo-do-Sol', custo: 175, vida: 9999, semVida: true, recarga: 50, loja: true, noite: true, acordado: true, usoUnico: true,
+    pavio: 1, dano: 2000,
+    descricao: 'Uso único: cogumelo de pavio curto que nem precisa de cafezinho para trabalhar de dia. Cresce, brilha que nem o sol nascendo e explode numa faixa de 5 caminhos de altura por 2 casas: a dele e a da frente.'
+  };
+  var ORDEM_LOJA = ['arrudaTurbinada', 'cafezinho', 'ipeSiames', 'canhaoPequi', 'cogumeloSol'];
+  var MOEDA_VALOR = 50, MOEDA_CHANCE = 0.06, MOEDA_MAX = 3, MOEDAS_CARRINHO = 100, MOEDAS_PRESENTE_RIO = 1000;
+  // itens da Loja: preço em moedinhas e onde liberam (cap/fase alcançada)
+  var LOJA = [
+    { id: 'arrudaTurbinada', planta: 'arrudaTurbinada', preco: 3500, cap: 2, fase: 6, onde: 'Libera na fase 2-5' },
+    { id: 'cafezinho', planta: 'cafezinho', preco: 2500, cap: 3, fase: 1, onde: 'Libera na Beira do Rio' },
+    { id: 'ipeSiames', planta: 'ipeSiames', preco: 4000, cap: 3, fase: 1, onde: 'Libera na Beira do Rio' },
+    { id: 'canoa', planta: null, preco: 1000, cap: 3, fase: 1, onde: 'Libera na Beira do Rio',
+      nome: 'Canoa de Pamonha', descricao: 'Uma canoa com o vendedor de pamonha em cada caminho do rio, em todas as fases. Funciona igual ao carrinho: desce o rio levando as lendas. Canoa que sobra vale 100 moedinhas.' },
+    { id: 'canhaoPequi', planta: 'canhaoPequi', preco: 5500, cap: 3, fase: 5, onde: 'Libera na fase 3-5' },
+    { id: 'cogumeloSol', planta: 'cogumeloSol', preco: 6250, cap: 4, fase: 1, onde: 'Libera na Floresta' }
+  ];
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
   var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'cabaca', 'arrudaSiamesa', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
   var ORDEM_RIO = ['vitoria', 'aguape', 'taboa', 'canaFacao', 'leque', 'mandioca'];
   var ATE_NOITE = ORDEM_PLANTAS.concat(ORDEM_NOITE);
   var ORDEM_FLORESTA = ['samauma', 'castanheira', 'seringueira', 'jatoba', 'pauBrasil'];
   var ATE_RIO = ATE_NOITE.concat(ORDEM_RIO);
-  var TODAS_PLANTAS = ATE_RIO.concat(ORDEM_FLORESTA);
+  var TODAS_PLANTAS = ATE_RIO.concat(ORDEM_FLORESTA, ORDEM_LOJA);
   var EXPLOSIVAS = ['jaca', 'inhame', 'pimenta'];
 
   /* ================= LENDAS =================
@@ -860,6 +896,18 @@
     return { liberadas: progresso.liberadas, completo: !!progresso.completo };
   }
   function plantasDisponiveis(progresso, cap) {
+    var base = plantasDisponiveisBase(progresso, cap);
+    var compradas = plantasCompradas(progresso);
+    for (var i = 0; i < compradas.length; i++) if (base.indexOf(compradas[i]) < 0) base.push(compradas[i]);
+    return base;
+  }
+  function plantasCompradas(progresso) {
+    var r = [];
+    if (!progresso || !progresso.compras) return r;
+    for (var i = 0; i < ORDEM_LOJA.length; i++) if (progresso.compras.indexOf(ORDEM_LOJA[i]) >= 0) r.push(ORDEM_LOJA[i]);
+    return r;
+  }
+  function plantasDisponiveisBase(progresso, cap) {
     var pc = progCap(progresso, cap || 1);
     if (cap === 2) return pc.completo ? ATE_NOITE.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 2);
     if (cap === 3) return pc.completo ? ATE_RIO.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 3);
@@ -989,6 +1037,8 @@
       poolProjeteis: [],
       sois: [],
       carrinhos: [],
+      moedas: 0, moedasDropadas: 0, rngMoeda: ((opcoes.semente != null ? opcoes.semente : 12345) ^ 0x5bd1e995) >>> 0,
+      cafes: [], pequis: [], espinhosChao: [],
       fila: [],
       caldeiroes: [],
       pedras: [],
@@ -1020,9 +1070,11 @@
     for (var s = 0; s < estado.sementes.length; s++) estado.recargas[estado.sementes[s]] = 0;
     // o Coronel chega no começo da fase 10 e fica até o fim
     if (fase && fase.chefeInicio && !opcoes.semChefe) criarInimigo(estado, fase.chefeInicio, CORONEL_LINHA, CORONEL_X);
-    // margens têm carrinho de pamonha; os caminhos do rio têm canoa
+    // margens têm carrinho de pamonha; os caminhos do rio têm canoa (comprada na Loja)
     for (var l = 0; l < linhas.length; l++) {
-      if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: estado.agua && estado.agua[l] ? 'canoa' : 'pamonha' });
+      var rio = estado.agua && estado.agua[l];
+      // a canoa de pamonha só existe depois de comprada na Loja
+      if (linhas[l] && (!rio || opcoes.canoa)) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: rio ? 'canoa' : 'pamonha' });
     }
     return estado;
   }
@@ -1064,7 +1116,7 @@
     var base = null;
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.linha === linha && p.col === col) { if (p.tipo !== 'vitoria') return p; base = p; }
+      if (p.linha === linha && (p.col === col || (p.duas && p.col + 1 === col))) { if (p.tipo !== 'vitoria') return p; base = p; }
     }
     return base;
   }
@@ -1133,27 +1185,53 @@
       return { ok: false, motivo: 'fora do gramado' };
     }
     if (!estado.linhas[linha]) return { ok: false, motivo: 'caminho sem grama' };
-    var ocupada = plantaEm(estado, linha, col);
-    // água e terra (Capítulo 3)
-    var agua = ehRio(estado, linha);
-    if (def.aquatica && !agua) return { ok: false, motivo: 'só na água' };
-    if (def.soTerra && agua) return { ok: false, motivo: 'só na terra' };
-    if (agua && !def.aquatica) {
-      if (!ocupada || ocupada.tipo !== 'vitoria') return { ok: false, motivo: ocupada ? 'casa ocupada' : 'precisa de vitória-régia' };
-      ocupada = null; // a vitória-régia sozinha recebe a planta de terra
+    // melhoria: só em cima da planta-base
+    if (def.sobre) {
+      var baseP = plantaEm(estado, linha, col);
+      if (!baseP || baseP.tipo !== def.sobre) return { ok: false, motivo: 'precisa de ' + PLANTAS[def.sobre].nome };
+      return custoERecarga(estado, tipo, def);
     }
-    if (ocupada) return { ok: false, motivo: 'casa ocupada' };
-    // asfalto (Capítulo 4): só a Samaúma-Broto nasce nele
-    var asf = asfaltoEm(estado, linha, col);
-    if (def.soNoAsfalto && !asf) return { ok: false, motivo: 'só no asfalto' };
-    if (!def.soNoAsfalto && asf) return { ok: false, motivo: 'asfalto' };
-    if (casaDoRolo(estado, linha, col)) return { ok: false, motivo: 'é o Rolo-Compressor' };
-    var toco = tocoEm(estado, linha, col);
-    if (def.soNoToco && !toco) return { ok: false, motivo: 'só em toco seco' };
-    if (!def.soNoToco && toco) return { ok: false, motivo: 'toco seco' };
+    // cafezinho: só em cima de planta da noite dormindo de dia
+    if (def.acorda) {
+      var dorme = plantaEm(estado, linha, col);
+      if (!dorme || !dorme.noiteDorme || !PLANTAS[dorme.tipo].noite) return { ok: false, motivo: 'precisa de planta da noite dormindo' };
+      if (estado.cafes.some(function (c) { return c.alvo === dorme.id; })) return { ok: false, motivo: 'já tem cafezinho' };
+      return custoERecarga(estado, tipo, def);
+    }
+    var m1 = motivoCasa(estado, def, linha, col);
+    if (m1) return { ok: false, motivo: m1 };
+    if (def.duasCasas) {
+      if (col + 1 >= COLUNAS) return { ok: false, motivo: 'precisa de duas casas livres' };
+      var m2 = motivoCasa(estado, def, linha, col + 1);
+      if (m2) return { ok: false, motivo: 'precisa de duas casas livres' };
+    }
+    return custoERecarga(estado, tipo, def);
+  }
+  function custoERecarga(estado, tipo, def) {
     if (estado.sol < def.custo) return { ok: false, motivo: 'solzinho insuficiente' };
     if ((estado.recargas[tipo] || 0) > 0) return { ok: false, motivo: 'semente recarregando' };
     return { ok: true, motivo: '' };
+  }
+  function motivoCasa(estado, def, linha, col) {
+    var ocupada = plantaEm(estado, linha, col);
+    // água e terra (Capítulo 3)
+    var agua = ehRio(estado, linha);
+    if (def.aquatica && !agua) return 'só na água';
+    if (def.soTerra && agua) return 'só na terra';
+    if (agua && !def.aquatica) {
+      if (!ocupada || ocupada.tipo !== 'vitoria') return ocupada ? 'casa ocupada' : 'precisa de vitória-régia';
+      ocupada = null; // a vitória-régia sozinha recebe a planta de terra
+    }
+    if (ocupada) return 'casa ocupada';
+    // asfalto (Capítulo 4): só a Samaúma-Broto nasce nele
+    var asf = asfaltoEm(estado, linha, col);
+    if (def.soNoAsfalto && !asf) return 'só no asfalto';
+    if (!def.soNoAsfalto && asf) return 'asfalto';
+    if (casaDoRolo(estado, linha, col)) return 'é o Rolo-Compressor';
+    var toco = tocoEm(estado, linha, col);
+    if (def.soNoToco && !toco) return 'só em toco seco';
+    if (!def.soNoToco && toco) return 'toco seco';
+    return '';
   }
 
   function plantar(estado, tipo, linha, col) {
@@ -1162,6 +1240,21 @@
     var def = PLANTAS[tipo];
     estado.sol -= def.custo;
     estado.recargas[tipo] = def.recarga;
+    if (def.sobre) {
+      // a melhoria vira a planta de baixo (mesma casa, vida cheia)
+      var b = plantaEm(estado, linha, col);
+      b.tipo = tipo; b.vida = b.vidaMax = def.vida; b.ultimaAcao = estado.tempo;
+      b.noiteDorme = plantaDorme(estado, tipo) && !b.acordada;
+      evento(estado, 'plantou', { planta: b, melhoria: true });
+      return b;
+    }
+    if (def.acorda) {
+      var alvo = plantaEm(estado, linha, col);
+      var cafe = { id: estado.proximoId++, linha: linha, col: col, alvo: alvo.id, t: def.pavio };
+      estado.cafes.push(cafe);
+      evento(estado, 'cafezinho', { cafe: cafe, planta: alvo });
+      return cafe;
+    }
     var p = {
       id: estado.proximoId++, tipo: tipo, linha: linha, col: col,
       vida: def.vida, vidaMax: def.vida, timer: 0, idade: 0, ultimaAcao: -99,
@@ -1176,7 +1269,10 @@
     if (tipo === 'gameleira') p.timer = def.abraco;
     if (tipo === 'jambu') p.timer = def.pavio;
     if (tipo === 'dormideira') p.fechada = false;
-    if (tipo === 'arrudaSiamesa') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
+    if (tipo === 'ipeSiames') p.timer = def.primeiro;
+    if (tipo === 'canhaoPequi') { p.duas = true; p.carga = def.carga; }
+    if (tipo === 'cogumeloSol') p.timer = def.pavio;
+    if (tipo === 'arrudaSiamesa' || tipo === 'arrudaTurbinada') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
     if (plantaDorme(estado, tipo)) p.noiteDorme = true;
     if (tipo !== 'vitoria' && vitoriaEm(estado, linha, col)) p.sobreVitoria = true;
     if (tipo === 'taboa') p.timer = 0.6;
@@ -1304,9 +1400,27 @@
     inim.morteT = INIMIGOS[inim.tipo].chefe ? 1.6 : (inim.tipo === 'quibungo' || inim.tipo === 'mapinguari' ? 1 : 0.6);
     inim.morteMax = inim.morteT;
     estado.ultimaMorte = { linha: inim.linha, x: inim.x };
+    soltarMoeda(estado, inim);
     if (inim.saco) devolverPlanta(estado, inim);
     evento(estado, 'morreu', { inimigo: inim });
     if (inim.tipo === 'coronel') derrotarCoronel(estado, inim);
+  }
+
+  // de vez em quando uma lenda derrotada deixa cair uma moedinha (só no modo história)
+  function soltarMoeda(estado, inim) {
+    if (estado.modo !== 'fase' || estado.rngMoeda == null || ehChefe(inim.tipo) || inim.hipnotizado || estado.moedasDropadas >= MOEDA_MAX) return;
+    var x = (estado.rngMoeda = (Math.imul(estado.rngMoeda, 1664525) + 1013904223) >>> 0) / 4294967296;
+    if (x >= MOEDA_CHANCE) return;
+    estado.moedasDropadas++;
+    var xm = Math.max(0.3, Math.min(COLUNAS - 0.3, inim.x + 0.3));
+    var s = criarSol(estado, xm, inim.linha + 0.2, inim.linha + 0.6, 'moeda', MOEDA_VALOR);
+    s.moeda = true;
+  }
+  // moedinhas do fim da fase: cada carrinho (ou canoa) que sobrou vale 100
+  function moedasDaFase(estado) {
+    var n = 0;
+    for (var i = 0; i < estado.carrinhos.length; i++) if (estado.carrinhos[i].estado === 'pronto') n++;
+    return { carrinhos: n, porCarrinho: MOEDAS_CARRINHO, bonus: n * MOEDAS_CARRINHO, coletadas: estado.moedas || 0, total: n * MOEDAS_CARRINHO + (estado.moedas || 0) };
   }
 
   function devolverPlanta(estado, inim) {
@@ -1347,6 +1461,76 @@
     tirarPlanta(estado, planta);
     evento(estado, 'explosao', { linha: planta.linha, col: planta.col, area: area3x3(planta.linha, planta.col, estado.linhas.length) });
     return atingidos;
+  }
+
+  // Cogumelo-do-Sol: 5 caminhos de altura (2 acima, 2 abaixo) × 2 casas (a dele e a da frente)
+  function areaCogumelo(linha, col, nLinhas) {
+    var r = [], nl = nLinhas || LINHAS;
+    for (var l = linha - 2; l <= linha + 2; l++) for (var c = col; c <= col + 1; c++) if (l >= 0 && l < nl && c >= 0 && c < COLUNAS) r.push({ linha: l, col: c });
+    return r;
+  }
+  function dentroDoCogumelo(linha, col, el, x) {
+    return Math.abs(el - linha) <= 2 && x >= col && x < Math.min(COLUNAS, col + 2);
+  }
+  function explodirCogumelo(estado, p) {
+    var atingidos = [];
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (atingivel(e) && dentroDoCogumelo(p.linha, p.col, e.linha, e.x)) { atingidos.push(e); ferir(estado, e, PLANTAS.cogumeloSol.dano, false, true); }
+    }
+    tirarPlanta(estado, p);
+    evento(estado, 'explosao', { linha: p.linha, col: p.col, area: areaCogumelo(p.linha, p.col, estado.linhas.length), cogumelo: true });
+    return atingidos;
+  }
+  // Canhão de Pequi: toca no canhão carregado e depois no alvo
+  function canhaoPronto(p) { return !!p && p.tipo === 'canhaoPequi' && p.carga <= 0 && !desativada(p); }
+  function dispararCanhao(estado, p, linha, col) {
+    if (!canhaoPronto(p) || estado.status !== 'jogando') return null;
+    linha = Math.max(0, Math.min(estado.linhas.length - 1, Math.round(linha)));
+    col = Math.max(0, Math.min(COLUNAS - 1, Math.floor(col)));
+    p.carga = PLANTAS.canhaoPequi.carga;
+    p.ultimaAcao = estado.tempo;
+    var pq = { id: estado.proximoId++, linha: linha, col: col, l0: p.linha, x0: p.col + 1.2, t: PLANTAS.canhaoPequi.voo, tMax: PLANTAS.canhaoPequi.voo };
+    estado.pequis.push(pq);
+    evento(estado, 'canhao', { planta: p, pequi: pq });
+    return pq;
+  }
+  function explodirPequi(estado, pq) {
+    var def = PLANTAS.canhaoPequi;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (atingivel(e) && dentroDaArea(pq.linha, pq.col, e.linha, e.x)) ferir(estado, e, def.dano, false, true);
+    }
+    var area = area3x3(pq.linha, pq.col, estado.linhas.length);
+    for (var a = 0; a < area.length; a++) estado.espinhosChao.push({ linha: area[a].linha, col: area[a].col, t: def.espinhoDura });
+    evento(estado, 'explosao', { linha: pq.linha, col: pq.col, area: area, pequi: true });
+  }
+  function atualizarLoja(estado, dt) {
+    var i;
+    for (i = estado.cafes.length - 1; i >= 0; i--) {
+      var c = estado.cafes[i];
+      c.t -= dt;
+      if (c.t > 0) continue;
+      estado.cafes.splice(i, 1);
+      for (var k = 0; k < estado.plantas.length; k++) {
+        var pl = estado.plantas[k];
+        if (pl.id === c.alvo) { pl.noiteDorme = false; pl.acordada = true; pl.ultimaAcao = estado.tempo; evento(estado, 'acordou', { planta: pl }); }
+      }
+    }
+    for (i = estado.pequis.length - 1; i >= 0; i--) {
+      var pq = estado.pequis[i];
+      pq.t -= dt;
+      if (pq.t <= 0) { estado.pequis.splice(i, 1); explodirPequi(estado, pq); }
+    }
+    for (i = estado.espinhosChao.length - 1; i >= 0; i--) {
+      var es = estado.espinhosChao[i];
+      es.t -= dt;
+      if (es.t <= 0) { estado.espinhosChao.splice(i, 1); continue; }
+      for (var j = 0; j < estado.inimigos.length; j++) {
+        var e = estado.inimigos[j];
+        if (atingivel(e) && !e.voando && (e.linha === es.linha || ((e.duas || e.tres) && e.linha + 1 === es.linha)) && e.x >= es.col - 0.1 && e.x <= es.col + 1) ferir(estado, e, PLANTAS.canhaoPequi.espinhoDps * dt, true);
+      }
+    }
   }
 
   function noInhame(p, e) {
@@ -1480,7 +1664,7 @@
   function plantaDorme(estado, tipo) {
     if (estado.modo !== 'fase' || !PLANTAS[tipo]) return false;
     if (estado.capitulo === 2) return !PLANTAS[tipo].noite && tipo !== 'jaca';
-    if (estado.capitulo === 3 || estado.capitulo === 4) return !!PLANTAS[tipo].noite && tipo !== 'jambu';
+    if (estado.capitulo === 3 || estado.capitulo === 4) return !!PLANTAS[tipo].noite && tipo !== 'jambu' && !PLANTAS[tipo].acordado;
     return false;
   }
   // dormindo (noite/dia) ou boiando na cheia: não age e não segura ninguém
@@ -1504,7 +1688,7 @@
       if (e.dir > 0) {
         // andando para a direita (Bicho-Papão): pega a planta pelas costas
         if (e.x >= p.col - 0.05 && e.x <= p.col + 0.7 && (!melhor || p.col < melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria'))) melhor = p;
-      } else if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
+      } else if (e.x <= p.col + (p.duas ? 2 : 1) + 0.05 && e.x >= p.col + 0.3) {
         // a planta de cima é comida antes da vitória-régia
         if (!melhor || p.col > melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria')) melhor = p;
       }
@@ -2496,7 +2680,7 @@
   }
   // uma baforada: projétil que acerta UMA lenda. lado 1 = frente, -1 = trás
   function baforada(estado, p, lado) {
-    var def = PLANTAS.arrudaSiamesa;
+    var def = PLANTAS[p.tipo] || PLANTAS.arrudaSiamesa;
     var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
     pr.id = estado.proximoId++; pr.linha = p.linha; pr.dano = def.dano; pr.tipo = 'arrudaSiamesa';
     pr.lento = 0; pr.dir = lado; pr.pegaPapao = lado < 0; pr.guiado = false; pr.arco = false; pr.restam = 1; if (pr.ja) pr.ja.length = 0;
@@ -2508,7 +2692,7 @@
     evento(estado, 'baforada', { planta: p, lado: lado });
   }
   function atualizarSiamesa(estado, p, dt) {
-    var def = PLANTAS.arrudaSiamesa;
+    var def = PLANTAS[p.tipo];
     // rajadas em andamento
     if (p.rajF > 0) { p.rajFT -= dt; if (p.rajFT <= 0) { p.rajF--; p.rajFT = def.entreBaforadas; baforada(estado, p, 1); } }
     if (p.rajT > 0) { p.rajTT -= dt; if (p.rajTT <= 0) { p.rajT--; p.rajTT = def.entreBaforadas; baforada(estado, p, -1); } }
@@ -2676,8 +2860,22 @@
         p.ultimaAcao = estado.tempo;
         criarSol(estado, p.col + 0.5, p.linha + 0.15, p.linha + 0.55, 'dama', p.aberta ? def.valorAberta : def.valor);
       }
-    } else if (p.tipo === 'arrudaSiamesa') {
+    } else if (p.tipo === 'arrudaSiamesa' || p.tipo === 'arrudaTurbinada') {
       atualizarSiamesa(estado, p, dt);
+    } else if (p.tipo === 'ipeSiames') {
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        p.timer = def.intervalo;
+        p.ultimaAcao = estado.tempo;
+        // cada copa faz o seu solzinho
+        criarSol(estado, p.col + 0.3, p.linha + 0.1, p.linha + 0.55, 'ipe');
+        criarSol(estado, p.col + 0.75, p.linha + 0.15, p.linha + 0.6, 'ipe');
+      }
+    } else if (p.tipo === 'canhaoPequi') {
+      if (p.carga > 0) { p.carga = Math.max(0, p.carga - dt); if (p.carga === 0) evento(estado, 'canhaoPronto', { planta: p }); }
+    } else if (p.tipo === 'cogumeloSol') {
+      p.timer -= dt;
+      if (p.timer <= 0) explodirCogumelo(estado, p);
     } else if (p.tipo === 'gameleira') {
       p.timer -= dt;
       if (p.timer <= 0) {
@@ -2767,6 +2965,7 @@
       if (estado.sois[i].id === id) {
         var s = estado.sois[i];
         estado.sois.splice(i, 1);
+        if (s.moeda) { estado.moedas = (estado.moedas || 0) + s.valor; evento(estado, 'coletouMoeda', { sol: s }); return s.valor; }
         estado.sol += s.valor;
         evento(estado, 'coletou', { sol: s });
         return s.valor;
@@ -3100,6 +3299,7 @@
     copiaPlantas.length = 0;
     atualizarCaldeiroes(estado, dt);
     atualizarPedras(estado, dt);
+    atualizarLoja(estado, dt);
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
@@ -3169,7 +3369,8 @@
   function progressoPadrao() {
     return {
       v: VERSAO_PROGRESSO, capitulos: { 1: { liberadas: 1, completo: false } },
-      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: []
+      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: [],
+      moedinhas: 0, compras: [], lojaAvisada: false, presenteRio: false, avisosLoja: []
     };
   }
 
@@ -3202,6 +3403,13 @@
           if (d.completo === true) p.liberadas = 4;
         }
         p.capitulos[1] = { liberadas: p.liberadas, completo: p.completo };
+        // moedinhas e compras da Loja (3.6)
+        var mo = Math.floor(Number(d.moedinhas));
+        if (mo > 0 && mo <= MOEDINHAS_MAX) p.moedinhas = mo;
+        if (Array.isArray(d.compras)) p.compras = d.compras.filter(function (x, i, arr) { return itemDaLoja(x) && arr.indexOf(x) === i; });
+        p.lojaAvisada = d.lojaAvisada === true;
+        p.presenteRio = d.presenteRio === true;
+        if (Array.isArray(d.avisosLoja)) p.avisosLoja = d.avisosLoja.filter(function (x, i, arr) { return typeof x === 'string' && arr.indexOf(x) === i; }).slice(0, 20);
         var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
         if (c2 && p.completo) {
           var n2 = Math.floor(Number(c2.liberadas));
@@ -3241,8 +3449,44 @@
       v: VERSAO_PROGRESSO,
       capitulos: caps,
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
-      velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
+      velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice(),
+      moedinhas: Math.max(0, Math.min(MOEDINHAS_MAX, Math.floor(p.moedinhas || 0))), compras: (p.compras || []).slice(),
+      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice()
     };
+  }
+
+  /* ---------- Loja e moedinhas ---------- */
+  var MOEDINHAS_MAX = 9999999;
+  function itemDaLoja(id) { for (var i = 0; i < LOJA.length; i++) if (LOJA[i].id === id) return LOJA[i]; return null; }
+  // a Loja abre ao vencer a fase 5 do Capítulo 2
+  function lojaLiberada(p) {
+    if (!p || !capituloLiberado(p, 2)) return false;
+    var c2 = progCap(p, 2);
+    return c2.completo || c2.liberadas >= 6;
+  }
+  function itemLiberado(p, id) {
+    var it = itemDaLoja(id);
+    if (!it || !lojaLiberada(p)) return false;
+    if (!capituloLiberado(p, it.cap)) return false;
+    var pc = progCap(p, it.cap);
+    return pc.completo || pc.liberadas >= it.fase;
+  }
+  function temItem(p, id) { return !!p && !!p.compras && p.compras.indexOf(id) >= 0; }
+  function ganharMoedinhas(p, n) {
+    var r = copiarProgresso(p);
+    r.moedinhas = Math.max(0, Math.min(MOEDINHAS_MAX, r.moedinhas + Math.floor(n || 0)));
+    return r;
+  }
+  function comprar(p, id) {
+    var it = itemDaLoja(id);
+    if (!it) return { ok: false, motivo: 'item desconhecido', progresso: p };
+    if (temItem(p, id)) return { ok: false, motivo: 'já comprado', progresso: p };
+    if (!itemLiberado(p, id)) return { ok: false, motivo: it.onde, progresso: p };
+    if ((p.moedinhas || 0) < it.preco) return { ok: false, motivo: 'faltam ' + (it.preco - (p.moedinhas || 0)) + ' moedinhas', falta: it.preco - (p.moedinhas || 0), progresso: p };
+    var r = copiarProgresso(p);
+    r.moedinhas -= it.preco;
+    r.compras.push(id);
+    return { ok: true, motivo: '', progresso: r };
   }
 
   // o Capítulo 2 abre ao vencer a fase 10 do Capítulo 1; os outros ainda estão "Em breve"
@@ -3321,7 +3565,12 @@
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao, copiarProgresso: copiarProgresso,
-    CHAVE_PROGRESSO: CHAVE_PROGRESSO
+    CHAVE_PROGRESSO: CHAVE_PROGRESSO,
+    LOJA: LOJA, ORDEM_LOJA: ORDEM_LOJA, MOEDA_VALOR: MOEDA_VALOR, MOEDA_CHANCE: MOEDA_CHANCE, MOEDA_MAX: MOEDA_MAX, MOEDAS_CARRINHO: MOEDAS_CARRINHO,
+    MOEDAS_PRESENTE_RIO: MOEDAS_PRESENTE_RIO, itemDaLoja: itemDaLoja, lojaLiberada: lojaLiberada, itemLiberado: itemLiberado, temItem: temItem,
+    ganharMoedinhas: ganharMoedinhas, comprar: comprar, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
+    areaCogumelo: areaCogumelo, dentroDoCogumelo: dentroDoCogumelo, explodirCogumelo: explodirCogumelo, dispararCanhao: dispararCanhao,
+    canhaoPronto: canhaoPronto, soltarMoeda: soltarMoeda
   };
 
   raiz.Logica = api;

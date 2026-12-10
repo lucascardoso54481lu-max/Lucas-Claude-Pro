@@ -100,8 +100,9 @@ test('3. no Capítulo 3 as plantas da noite dormem (menos o Jambu) e as do dia f
   assert.ok(ceu > 0);
 });
 
-test('4. canoas só nos caminhos do rio, carrinhos só nas margens; os dois funcionam uma vez', () => {
-  const e = rio();
+test('4. canoas (compradas na Loja) só nos caminhos do rio, carrinhos só nas margens; os dois funcionam uma vez', () => {
+  assert.equal(rio().carrinhos.length, 4, 'sem a compra, o rio não tem canoa');
+  const e = rio(1, { canoa: true });
   assert.equal(e.carrinhos.length, 6);
   for (const c of e.carrinhos) assert.equal(c.tipo, L.ehRio(e, c.linha) ? 'canoa' : 'pamonha');
   for (const l of [1, 2]) {
@@ -320,7 +321,7 @@ test('16. a fase 10 não termina com a Boiúna viva', () => {
   rodar(e, 3);
   assert.equal(e.status, 'vitoria');
   // cada canoa só dá 1500 na Boiúna (ela ocupa os dois caminhos do rio: as duas canoas saem)
-  const f = L.criarEstado(10, { capitulo: 3, onda1: [], ondas: [{ t: 9999, inimigos: [], final: true }] });
+  const f = L.criarEstado(10, { capitulo: 3, canoa: true, onda1: [], ondas: [{ t: 9999, inimigos: [], final: true }] });
   const b2 = L.criarInimigo(f, 'boiuna', 2, -0.3);
   rodar(f, 1);
   assert.ok(L.vivo(b2));
