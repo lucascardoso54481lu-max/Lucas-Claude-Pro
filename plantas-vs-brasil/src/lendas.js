@@ -267,7 +267,8 @@
         virarSePrecisa(st);
         var sobe = bal * 3;
         ctx.save(); ctx.beginPath(); ctx.rect(-200, -300, 400, 300); ctx.clip();
-        ctx.translate(0, sobe); ctx.rotate(bal * 0.04);
+        // inclinado para a frente, como quem vai nadando para a margem
+        ctx.translate(6, sobe - 6); ctx.rotate(-0.24 + bal * 0.04); ctx.translate(-6, 0);
         // focinho comprido e fino saindo da testa, com o sorrisinho
         ctx.beginPath(); ctx.moveTo(-18, -35); ctx.quadraticCurveTo(-42, -35, -58, -26); ctx.quadraticCurveTo(-63, -22, -58, -19);
         ctx.quadraticCurveTo(-42, -16, -16, -18); ctx.closePath();
@@ -311,6 +312,9 @@
         circ(lx, ly - 3.5, 2.8, F('#c22f63'), CONT, 1.3);
         ctx.restore();
         // água em volta do pescoço: gola de espuma e respingos
+        // onda que ele empurra na frente e o rastro atrás
+        ctx.beginPath(); ctx.moveTo(-40, 0); ctx.quadraticCurveTo(-30, -9, -16, -4); ctx.lineTo(-14, 2); ctx.closePath(); ctx.fillStyle = 'rgba(235,250,255,0.85)'; ctx.fill();
+        for (var rr = 0; rr < 2; rr++) { var kk = RM ? 0.5 : (t * 0.8 + rr * 0.5) % 1; linha(30 + kk * 30, -1 - rr, 42 + kk * 34, -3 - rr, 'rgba(235,250,255,' + (0.8 * (1 - kk)) + ')', 2); }
         elip(4, 0, 34, 5.5, 0, 'rgba(120,200,240,0.55)');
         elip(4, -1, 28, 3, 0, 'rgba(235,250,255,0.85)');
         if (!RM) for (var rp = 0; rp < 5; rp++) {
