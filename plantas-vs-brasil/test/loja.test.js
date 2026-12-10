@@ -199,3 +199,35 @@ test('11. SamuLouco tem as falas da Loja', () => {
   assert.ok(FALAS.loja.rio1.some(f => /não têm carrinho/.test(f.texto)));
   assert.ok(FALAS.loja.canhao[0].texto && FALAS.loja.cogumelo[0].texto);
 });
+
+test('12. código de adm: libera tudo e moedinhas sem fim', () => {
+  assert.equal(L.aplicarCodigoAdm(L.progressoPadrao(), '0000'), null);
+  const p = L.aplicarCodigoAdm(L.progressoPadrao(), '1500');
+  for (const c of [2, 3, 4]) assert.equal(L.capituloLiberado(p, c), true);
+  assert.equal(p.capitulos[4].completo, true);
+  assert.equal(L.lojaLiberada(p), true);
+  for (const it of L.LOJA) assert.equal(L.itemLiberado(p, it.id), true, it.id);
+  let q = p;
+  for (const it of L.LOJA) { const r = L.comprar(q, it.id); assert.ok(r.ok, it.id); q = r.progresso; }
+  assert.equal(q.moedinhas, p.moedinhas, 'não desconta');
+  const arm = memoria(); L.salvarProgresso(arm, q);
+  assert.equal(L.carregarProgresso(arm).admin, true);
+});
+
+test('13. adm: plantas grátis sem custo nem recarga, e 5x só com adm', () => {
+  const e = fase(1, 4, { gratis: true });
+  e.sol = 0;
+  if (!e.sementes.includes('jaca')) e.sementes.push('jaca');
+  assert.ok(L.plantar(e, 'jaca', 1, 1));
+  assert.equal(e.sol, 0);
+  assert.equal(e.recargas.jaca || 0, 0);
+  assert.ok(L.plantar(e, 'jaca', 1, 2), 'planta de novo na hora');
+  const arm = memoria();
+  arm.setItem('plantas-vs-brasil:progresso', JSON.stringify({ v: 3, liberadas: 4, velocidade: 5, gratis: true }));
+  const sem = L.carregarProgresso(arm);
+  assert.equal(sem.velocidade, 1); assert.equal(sem.gratis, false);
+  const p = L.aplicarCodigoAdm(L.progressoPadrao(), '1500'); p.velocidade = 5; p.gratis = true;
+  L.salvarProgresso(arm, p);
+  const com = L.carregarProgresso(arm);
+  assert.equal(com.velocidade, 5); assert.equal(com.gratis, true);
+});

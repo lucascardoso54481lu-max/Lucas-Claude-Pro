@@ -1093,7 +1093,7 @@
       sois: [],
       carrinhos: [],
       moedas: 0, moedasDropadas: 0, rngMoeda: ((opcoes.semente != null ? opcoes.semente : 12345) ^ 0x5bd1e995) >>> 0,
-      cafes: [], pequis: [], espinhosChao: [],
+      cafes: [], pequis: [], espinhosChao: [], gratis: !!opcoes.gratis,
       fila: [],
       caldeiroes: [],
       pedras: [],
@@ -1263,6 +1263,7 @@
     return custoERecarga(estado, tipo, def);
   }
   function custoERecarga(estado, tipo, def) {
+    if (estado.gratis) return { ok: true, motivo: '' };
     if (estado.sol < def.custo) return { ok: false, motivo: 'solzinho insuficiente' };
     if ((estado.recargas[tipo] || 0) > 0) return { ok: false, motivo: 'semente recarregando' };
     return { ok: true, motivo: '' };
@@ -1293,8 +1294,8 @@
     var teste = podePlantar(estado, tipo, linha, col);
     if (!teste.ok) return null;
     var def = PLANTAS[tipo];
-    estado.sol -= def.custo;
-    estado.recargas[tipo] = def.recarga;
+    // modo adm "plantas grátis": sem custo e sem recarga
+    if (!estado.gratis) { estado.sol -= def.custo; estado.recargas[tipo] = def.recarga; }
     if (def.sobre) {
       // a melhoria vira a planta de baixo (mesma casa, vida cheia)
       var b = plantaEm(estado, linha, col);
@@ -3446,7 +3447,7 @@
           // save da versão 2 (sem capítulos) vira o Capítulo 1
           if (n >= 1 && n <= TOTAL_FASES) p.liberadas = n;
           p.completo = cap1.completo === true;
-          p.velocidade = d.velocidade === 1.5 ? 1.5 : 1;
+          p.velocidade = d.velocidade === 1.5 ? 1.5 : (d.velocidade === 5 && d.admin === true ? 5 : 1);
           var r = Math.floor(Number(d.recordeArraial));
           if (r > 0 && r < 100000) p.recordeArraial = r;
           if (Array.isArray(d.vistos)) {
@@ -3464,6 +3465,8 @@
         if (Array.isArray(d.compras)) p.compras = d.compras.filter(function (x, i, arr) { return itemDaLoja(x) && arr.indexOf(x) === i; });
         p.lojaAvisada = d.lojaAvisada === true;
         p.presenteRio = d.presenteRio === true;
+        p.admin = d.admin === true;
+        p.gratis = p.admin && d.gratis === true;
         if (Array.isArray(d.avisosLoja)) p.avisosLoja = d.avisosLoja.filter(function (x, i, arr) { return typeof x === 'string' && arr.indexOf(x) === i; }).slice(0, 20);
         var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
         if (c2 && p.completo) {
@@ -3506,7 +3509,7 @@
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice(),
       moedinhas: Math.max(0, Math.min(MOEDINHAS_MAX, Math.floor(p.moedinhas || 0))), compras: (p.compras || []).slice(),
-      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice()
+      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice(), admin: !!p.admin, gratis: !!(p.admin && p.gratis)
     };
   }
 
@@ -3532,6 +3535,19 @@
     r.moedinhas = Math.max(0, Math.min(MOEDINHAS_MAX, r.moedinhas + Math.floor(n || 0)));
     return r;
   }
+  // código de administrador (para testes): todas as fases vencidas e moedinhas sem fim
+  var CODIGO_ADM = '1500';
+  function aplicarCodigoAdm(p, codigo) {
+    if (String(codigo) !== CODIGO_ADM) return null;
+    var r = copiarProgresso(p);
+    for (var c = 1; c <= CAPITULOS.length; c++) {
+      if (CAPITULOS[c - 1].bloqueado) continue;
+      for (var f = 1; f <= listaFases(c).length; f++) r = registrarVitoria(r, f, c);
+    }
+    r.moedinhas = MOEDINHAS_MAX;
+    r.admin = true;
+    return r;
+  }
   function comprar(p, id) {
     var it = itemDaLoja(id);
     if (!it) return { ok: false, motivo: 'item desconhecido', progresso: p };
@@ -3539,7 +3555,7 @@
     if (!itemLiberado(p, id)) return { ok: false, motivo: it.onde, progresso: p };
     if ((p.moedinhas || 0) < it.preco) return { ok: false, motivo: 'faltam ' + (it.preco - (p.moedinhas || 0)) + ' moedinhas', falta: it.preco - (p.moedinhas || 0), progresso: p };
     var r = copiarProgresso(p);
-    r.moedinhas -= it.preco;
+    if (!r.admin) r.moedinhas -= it.preco;
     r.compras.push(id);
     return { ok: true, motivo: '', progresso: r };
   }
@@ -3623,7 +3639,7 @@
     CHAVE_PROGRESSO: CHAVE_PROGRESSO,
     LOJA: LOJA, ORDEM_LOJA: ORDEM_LOJA, MOEDA_VALOR: MOEDA_VALOR, MOEDA_CHANCE: MOEDA_CHANCE, MOEDA_MAX: MOEDA_MAX, MOEDAS_CARRINHO: MOEDAS_CARRINHO,
     MOEDAS_PRESENTE_RIO: MOEDAS_PRESENTE_RIO, itemDaLoja: itemDaLoja, lojaLiberada: lojaLiberada, itemLiberado: itemLiberado, temItem: temItem,
-    ganharMoedinhas: ganharMoedinhas, comprar: comprar, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
+    ganharMoedinhas: ganharMoedinhas, comprar: comprar, aplicarCodigoAdm: aplicarCodigoAdm, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
     areaCogumelo: areaCogumelo, dentroDoCogumelo: dentroDoCogumelo, explodirCogumelo: explodirCogumelo, dispararCanhao: dispararCanhao,
     canhaoPronto: canhaoPronto, soltarMoeda: soltarMoeda
   };
@@ -11707,7 +11723,7 @@
   var menuHov = {}, menuT = null, acaoMenu = null;
   function passoMenu(t) { var d = menuT == null ? 0 : Math.max(0, Math.min(0.1, t - menuT)); menuT = t; return d; }
   function alvoMenu(id, x, y, w, h, acao, dtm) {
-    var on = !ui.fumaca && !ui.dialogo && sobre(x, y, w, h);
+    var on = !ui.fumaca && !ui.dialogo && !ui.adm && sobre(x, y, w, h);
     var v = menuHov[id] || 0;
     v += ((on ? 1 : 0) - v) * Math.min(1, dtm * 9);
     if (Math.abs(v) < 0.002) v = 0;
@@ -12411,7 +12427,9 @@
     desenharCarrinhoMenu(t, dtm);
     desenharLivro(t, dtm);
     gramaDaFrente(t);
-    texto('versão 3.6', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
+    texto('versão 3.6.1', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
+    registrar(VX0, H - 40, 130, 40, tocarVersao, { semSom: true });
+    desenharTecladoAdm();
   }
 
   /* ================= CRÉDITOS (pela placa do quintal) ================= */
@@ -13101,7 +13119,7 @@
     tam = tam || 22;
     ctx.save();
     ctx.font = '900 ' + tam + 'px ' + FONTE;
-    var s = formatarMoedas(n), w = ctx.measureText(s).width + tam * 2.2;
+    var s = ui.progresso && ui.progresso.admin ? '∞' : formatarMoedas(n), w = ctx.measureText(s).width + tam * 2.2;
     var x0 = alinhar === 'right' ? x - w : (alinhar === 'center' ? x - w / 2 : x);
     caixa(x0 + 2, y - tam * 0.8 + 4, w, tam * 1.6, tam * 0.8, 'rgba(40,25,10,0.3)');
     caixa(x0, y - tam * 0.8, w, tam * 1.6, tam * 0.8, '#fff6dc', CONT, 2.5);
@@ -13622,6 +13640,70 @@
     }
     // saldo de moedinhas na frente da barraca
     saldoMoedinhas(P.x, P.base + 26, ui.progresso.moedinhas || 0, 18, 'center');
+  }
+
+  /* ================= CÓDIGO DE ADMINISTRADOR (testes) =================
+     Toque 5 vezes em "versão" no canto do quintal: abre um tecladinho. O código certo vence
+     todas as fases e deixa as moedinhas sem fim (comprar não desconta). */
+  var toquesVersao = [];
+  function tocarVersao() {
+    var ag = ui.tempo;
+    toquesVersao = toquesVersao.filter(function (x) { return ag - x < 3; });
+    toquesVersao.push(ag);
+    if (toquesVersao.length >= 5) { toquesVersao = []; ui.adm = { cod: '', msg: null }; Som.tocar('abrir'); }
+  }
+  function teclaAdm(k) {
+    var a = ui.adm; if (!a) return;
+    if (k === 'apagar') a.cod = a.cod.slice(0, -1);
+    else if (k === 'ok') {
+      var r = L.aplicarCodigoAdm(ui.progresso, a.cod);
+      if (!r) { Som.tocar('erro'); a.msg = { txt: 'Código errado', t: ui.tempo }; a.cod = ''; return; }
+      ui.progresso = r; salvar(); limparCacheMenu();
+      Som.tocar('desbloqueou');
+      a.msg = { txt: 'Modo adm ligado!', t: ui.tempo, ok: true };
+    } else if (a.cod.length < 8) a.cod += k;
+    Som.tocar('clique');
+  }
+  function opcoesAdm(a) {
+    registrar(VX0, 0, VW, H, function () {}, { semSom: true });
+    ctx.fillStyle = 'rgba(20,12,4,0.6)'; ctx.fillRect(VX0, 0, VW, H);
+    var p = ui.progresso, w = 400, h = 330, x = W / 2 - w / 2, y = H / 2 - h / 2;
+    caixa(x + 4, y + 6, w, h, 22, 'rgba(0,0,0,0.35)');
+    caixa(x, y, w, h, 22, '#fff3d6', CONT, 4);
+    texto('Modo adm', W / 2, y + 36, 30, '#5a3415', { fonte: FONTE, peso: '900' });
+    texto('Fases liberadas · moedinhas ∞', W / 2, y + 70, 17, '#7a4b22', { fonte: FONTE, peso: '800' });
+    var v5 = p.velocidade === 5, gr = !!p.gratis;
+    botao(x + 30, y + 96, w - 60, 62, 'Fase em 5x: ' + (v5 ? 'SIM' : 'NÃO'), function () {
+      ui.progresso.velocidade = v5 ? 1 : 5; salvar(); Som.tocar('clique');
+    }, { tam: 24, cor: v5 ? '#2fa84f' : '#8a847a', escura: v5 ? '#1d6e33' : '#5a5650', semSom: true });
+    botao(x + 30, y + 172, w - 60, 62, 'Plantas grátis: ' + (gr ? 'SIM' : 'NÃO'), function () {
+      ui.progresso.gratis = !gr; salvar(); Som.tocar('clique');
+    }, { tam: 24, cor: gr ? '#2fa84f' : '#8a847a', escura: gr ? '#1d6e33' : '#5a5650', semSom: true });
+    texto('Plantas grátis: custo 0 e sem recarga', W / 2, y + 262, 15, '#7a4b22', { fonte: FONTE, peso: '800' });
+    botao(x + 110, y + h - 56, w - 220, 44, 'Fechar', function () { ui.adm = null; }, { tam: 20, cor: '#e07a1f', escura: '#94500f' });
+  }
+  function desenharTecladoAdm() {
+    var a = ui.adm; if (!a) return;
+    if (ui.progresso.admin && !(a.msg && a.msg.ok && ui.tempo - a.msg.t < 1.2)) { opcoesAdm(a); return; }
+    registrar(VX0, 0, VW, H, function () {}, { semSom: true });
+    ctx.fillStyle = 'rgba(20,12,4,0.6)'; ctx.fillRect(VX0, 0, VW, H);
+    var w = 340, h = 470, x = W / 2 - w / 2, y = H / 2 - h / 2;
+    caixa(x + 4, y + 6, w, h, 22, 'rgba(0,0,0,0.35)');
+    caixa(x, y, w, h, 22, '#fff3d6', CONT, 4);
+    texto('Código de adm', W / 2, y + 36, 28, '#5a3415', { fonte: FONTE, peso: '900' });
+    caixa(x + 30, y + 62, w - 60, 52, 12, '#fff', CONT, 3);
+    texto(a.cod.replace(/./g, '●') || ' ', W / 2, y + 89, 28, '#3b2416', { fonte: FONTE, peso: '900' });
+    var teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'apagar', '0', 'ok'];
+    for (var i = 0; i < teclas.length; i++) {
+      var tk = teclas[i], bx = x + 30 + (i % 3) * 96, by = y + 132 + Math.floor(i / 3) * 70;
+      (function (tk) {
+        botao(bx, by, 88, 60, tk === 'apagar' ? '⌫' : (tk === 'ok' ? 'OK' : tk), function () { teclaAdm(tk); },
+          { tam: 26, semSom: true, cor: tk === 'ok' ? '#2fa84f' : (tk === 'apagar' ? '#e07a1f' : '#8a5a2e'), escura: tk === 'ok' ? '#1d6e33' : (tk === 'apagar' ? '#94500f' : '#5a3418') });
+      })(tk);
+    }
+    if (a.msg && ui.tempo - a.msg.t < 1.6) texto(a.msg.txt, W / 2, y + h - 22, 20, a.msg.ok ? '#1e9b4b' : '#c0392b', { fonte: FONTE, peso: '900' });
+    // fechar
+    botaoRedondo(x + w - 6, y + 6, 22, function () { linha(-7, -7, 7, 7, CONT, 4); linha(7, -7, -7, 7, CONT, 4); }, function () { ui.adm = null; });
   }
   /* ================= ARTE NOVA: os 8 personagens redesenhados =================
      Açaí, Ipê, Abóbora, Jaca, Saci, Curupira, Boitatá e Cuca vêm de Personagens (src/personagens.js),
@@ -15243,6 +15325,7 @@
     opcoes.progresso = ui.progresso;
     opcoes.capitulo = n === 'arraial' ? 1 : capAtual();
     opcoes.canoa = L.temItem(ui.progresso, 'canoa');
+    opcoes.gratis = !!(ui.progresso.admin && ui.progresso.gratis);
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
@@ -15363,7 +15446,7 @@
     var cap = n === 'arraial' ? 1 : capAtual();
     var comMenu = n === 'arraial' || L.temEscolha(n, ui.progresso, cap);
     var sug = comMenu ? sementesPadrao(n, cap) : L.timeAutomatico(n, ui.progresso, cap);
-    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap, canoa: L.temItem(ui.progresso, 'canoa') };
+    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap, canoa: L.temItem(ui.progresso, 'canoa'), gratis: !!(ui.progresso.admin && ui.progresso.gratis) };
     irPara('escolha');
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
@@ -15494,7 +15577,8 @@
   }
 
   function alternarVelocidade() {
-    ui.progresso.velocidade = ui.progresso.velocidade === 1.5 ? 1 : 1.5;
+    var v = ui.progresso.velocidade;
+    ui.progresso.velocidade = v === 1 ? 1.5 : (v === 1.5 && ui.progresso.admin ? 5 : 1);
     salvar();
     Som.tocar('clique');
   }
@@ -16861,7 +16945,7 @@
       var x = g.x0 + i * g.passo, y = 6, w = g.cw;
       var sel = ui.selecao === tipo;
       var rec = e.recargas[tipo] || 0;
-      var barato = e.sol >= def.custo;
+      var barato = e.gratis || e.sol >= def.custo;
       var tremeC = ui.cartaTreme && ui.cartaTreme.tipo === tipo && !RM ? Math.sin(ui.cartaTreme.t * 60) * 5 * ui.cartaTreme.t * 2 : 0;
       if (sel || tremeC) {
         // carta selecionada sobe um pouquinho (redesenha o retrato por cima)
@@ -16926,12 +17010,12 @@
     }
 
     // botão de velocidade (ao lado da pausa)
-    var rapido = ui.progresso.velocidade === 1.5;
+    var rapido = ui.progresso.velocidade > 1;
     var vx = 1034, vy = 23, vw = 82, vh = 46;
     var hovV = sobre(vx, vy, vw, vh);
     caixa(vx, vy + 3, vw, vh, 14, 'rgba(0,0,0,0.3)');
     caixa(vx, vy, vw, vh, 14, rapido ? gradL(0, vy, 0, vy + vh, ['#ffe680', '#f2b705']) : gradL(0, vy, 0, vy + vh, ['#f6e7c1', '#d8c49a']), CONT, hovV ? 4 : 3);
-    texto(rapido ? '1.5x' : '1x', vx + vw / 2 + 6, vy + vh / 2 + 1, 24, '#3b2416', { fonte: FONTE, peso: '900' });
+    texto(ui.progresso.velocidade === 5 ? '5x' : (rapido ? '1.5x' : '1x'), vx + vw / 2 + 6, vy + vh / 2 + 1, 24, '#3b2416', { fonte: FONTE, peso: '900' });
     ctx.beginPath(); ctx.moveTo(vx + 10, vy + 15); ctx.lineTo(vx + 20, vy + 23); ctx.lineTo(vx + 10, vy + 31); ctx.closePath();
     ctx.fillStyle = '#3b2416'; ctx.fill();
     registrar(vx, vy, vw, vh, alternarVelocidade, { semSom: true });
@@ -16984,7 +17068,7 @@
     if (ui.selecao === tipo) { ui.selecao = null; Som.tocar('clique'); return; }
     if (tipo === 'pa') { ui.selecao = 'pa'; Som.tocar('clique'); return; }
     var def = L.PLANTAS[tipo];
-    if (e.sol < def.custo || (e.recargas[tipo] || 0) > 0) {
+    if (!e.gratis && (e.sol < def.custo || (e.recargas[tipo] || 0) > 0)) {
       Som.tocar('erro');
       if (e.sol < def.custo) { ui.semSol = 0.6; Som.tocar('semSol'); }
       ui.cartaTreme = { tipo: tipo, t: 0.5 };
@@ -17677,7 +17761,7 @@
     ctx.fillStyle = 'rgba(10,30,15,0.6)'; ctx.fillRect(VX0, 0, VW, H);
     caixa(W / 2 - 220, 110, 440, 500, 26, '#f6e7c1', CONT, 4);
     texto('Pausado', W / 2, 168, 56, '#1e9b4b', { contorno: CONT, lw: 6 });
-    texto('Velocidade: ' + (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x'), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
+    texto('Velocidade: ' + (ui.progresso.velocidade === 5 ? '5x' : (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x')), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
     botao(W / 2 - 160, 234, 320, 62, 'Continuar', function () { ui.pausado = false; });
     botao(W / 2 - 160, 306, 320, 62, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
     botao(W / 2 - 160, 378, 320, 62, ui.progresso.mudo ? 'Ligar som' : 'Desligar som', alternarMudo, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
@@ -17902,6 +17986,10 @@
     Som.iniciar();
     var k = ev.key;
     if (ui.dialogo && (k === ' ' || k === 'Enter')) { ev.preventDefault(); avancarDialogo(); return; }
+    if (ui.adm && ui.tela === 'titulo') {
+      if (/^[0-9]$/.test(k)) teclaAdm(k); else if (k === 'Backspace') teclaAdm('apagar'); else if (k === 'Enter') teclaAdm('ok'); else if (k === 'Escape') ui.adm = null;
+      ev.preventDefault(); return;
+    }
     if (k === 'Escape') {
       if (ui.selecao) ui.selecao = null;
       else if (podePausar()) ui.pausado = !ui.pausado;
@@ -17958,7 +18046,7 @@
     var emJogo = ui.tela === 'jogo' && e && !ui.dialogo && !(ui.prepara > 0);
     // botão 1.5x: tudo do jogo acelera junto (o dt do laço é multiplicado);
     // as falas do SamuLouco seguem no ritmo normal
-    var fator = emJogo && !ui.pausado ? (ui.progresso.velocidade === 1.5 ? 1.5 : 1) : 1;
+    var vel = ui.progresso.velocidade, fator = emJogo && !ui.pausado ? (vel === 1.5 ? 1.5 : (vel === 5 ? 5 : 1)) : 1;
     var dtJogo = dt * fator;
     ui.tempo += dtJogo;
     if (ui.avisoCadeado) ui.avisoCadeado.t -= dt;
@@ -17967,9 +18055,9 @@
       if (ui.dialogo) atualizarDialogo(dt);
       else if (ui.prepara > 0) atualizarVisual(dt);
       else if (!ui.pausado) {
-        var passos = Math.max(1, Math.round(ui.velocidade));
+        var passos = Math.max(1, Math.round(ui.velocidade)) * (vel === 5 ? 5 : 1);
         var t0l = performance.now();
-        acumulador = Math.min(acumulador + dtJogo, PASSO * MAX_PASSOS);
+        acumulador = Math.min(acumulador + (vel === 5 ? dt : dtJogo), PASSO * MAX_PASSOS);
         while (acumulador >= PASSO) {
           for (var s = 0; s < passos; s++) L.atualizar(e, PASSO);
           acumulador -= PASSO;

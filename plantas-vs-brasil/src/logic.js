@@ -1038,7 +1038,7 @@
       sois: [],
       carrinhos: [],
       moedas: 0, moedasDropadas: 0, rngMoeda: ((opcoes.semente != null ? opcoes.semente : 12345) ^ 0x5bd1e995) >>> 0,
-      cafes: [], pequis: [], espinhosChao: [],
+      cafes: [], pequis: [], espinhosChao: [], gratis: !!opcoes.gratis,
       fila: [],
       caldeiroes: [],
       pedras: [],
@@ -1208,6 +1208,7 @@
     return custoERecarga(estado, tipo, def);
   }
   function custoERecarga(estado, tipo, def) {
+    if (estado.gratis) return { ok: true, motivo: '' };
     if (estado.sol < def.custo) return { ok: false, motivo: 'solzinho insuficiente' };
     if ((estado.recargas[tipo] || 0) > 0) return { ok: false, motivo: 'semente recarregando' };
     return { ok: true, motivo: '' };
@@ -1238,8 +1239,8 @@
     var teste = podePlantar(estado, tipo, linha, col);
     if (!teste.ok) return null;
     var def = PLANTAS[tipo];
-    estado.sol -= def.custo;
-    estado.recargas[tipo] = def.recarga;
+    // modo adm "plantas grátis": sem custo e sem recarga
+    if (!estado.gratis) { estado.sol -= def.custo; estado.recargas[tipo] = def.recarga; }
     if (def.sobre) {
       // a melhoria vira a planta de baixo (mesma casa, vida cheia)
       var b = plantaEm(estado, linha, col);
@@ -3391,7 +3392,7 @@
           // save da versão 2 (sem capítulos) vira o Capítulo 1
           if (n >= 1 && n <= TOTAL_FASES) p.liberadas = n;
           p.completo = cap1.completo === true;
-          p.velocidade = d.velocidade === 1.5 ? 1.5 : 1;
+          p.velocidade = d.velocidade === 1.5 ? 1.5 : (d.velocidade === 5 && d.admin === true ? 5 : 1);
           var r = Math.floor(Number(d.recordeArraial));
           if (r > 0 && r < 100000) p.recordeArraial = r;
           if (Array.isArray(d.vistos)) {
@@ -3409,6 +3410,8 @@
         if (Array.isArray(d.compras)) p.compras = d.compras.filter(function (x, i, arr) { return itemDaLoja(x) && arr.indexOf(x) === i; });
         p.lojaAvisada = d.lojaAvisada === true;
         p.presenteRio = d.presenteRio === true;
+        p.admin = d.admin === true;
+        p.gratis = p.admin && d.gratis === true;
         if (Array.isArray(d.avisosLoja)) p.avisosLoja = d.avisosLoja.filter(function (x, i, arr) { return typeof x === 'string' && arr.indexOf(x) === i; }).slice(0, 20);
         var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
         if (c2 && p.completo) {
@@ -3451,7 +3454,7 @@
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice(),
       moedinhas: Math.max(0, Math.min(MOEDINHAS_MAX, Math.floor(p.moedinhas || 0))), compras: (p.compras || []).slice(),
-      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice()
+      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice(), admin: !!p.admin, gratis: !!(p.admin && p.gratis)
     };
   }
 
@@ -3477,6 +3480,19 @@
     r.moedinhas = Math.max(0, Math.min(MOEDINHAS_MAX, r.moedinhas + Math.floor(n || 0)));
     return r;
   }
+  // código de administrador (para testes): todas as fases vencidas e moedinhas sem fim
+  var CODIGO_ADM = '1500';
+  function aplicarCodigoAdm(p, codigo) {
+    if (String(codigo) !== CODIGO_ADM) return null;
+    var r = copiarProgresso(p);
+    for (var c = 1; c <= CAPITULOS.length; c++) {
+      if (CAPITULOS[c - 1].bloqueado) continue;
+      for (var f = 1; f <= listaFases(c).length; f++) r = registrarVitoria(r, f, c);
+    }
+    r.moedinhas = MOEDINHAS_MAX;
+    r.admin = true;
+    return r;
+  }
   function comprar(p, id) {
     var it = itemDaLoja(id);
     if (!it) return { ok: false, motivo: 'item desconhecido', progresso: p };
@@ -3484,7 +3500,7 @@
     if (!itemLiberado(p, id)) return { ok: false, motivo: it.onde, progresso: p };
     if ((p.moedinhas || 0) < it.preco) return { ok: false, motivo: 'faltam ' + (it.preco - (p.moedinhas || 0)) + ' moedinhas', falta: it.preco - (p.moedinhas || 0), progresso: p };
     var r = copiarProgresso(p);
-    r.moedinhas -= it.preco;
+    if (!r.admin) r.moedinhas -= it.preco;
     r.compras.push(id);
     return { ok: true, motivo: '', progresso: r };
   }
@@ -3568,7 +3584,7 @@
     CHAVE_PROGRESSO: CHAVE_PROGRESSO,
     LOJA: LOJA, ORDEM_LOJA: ORDEM_LOJA, MOEDA_VALOR: MOEDA_VALOR, MOEDA_CHANCE: MOEDA_CHANCE, MOEDA_MAX: MOEDA_MAX, MOEDAS_CARRINHO: MOEDAS_CARRINHO,
     MOEDAS_PRESENTE_RIO: MOEDAS_PRESENTE_RIO, itemDaLoja: itemDaLoja, lojaLiberada: lojaLiberada, itemLiberado: itemLiberado, temItem: temItem,
-    ganharMoedinhas: ganharMoedinhas, comprar: comprar, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
+    ganharMoedinhas: ganharMoedinhas, comprar: comprar, aplicarCodigoAdm: aplicarCodigoAdm, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
     areaCogumelo: areaCogumelo, dentroDoCogumelo: dentroDoCogumelo, explodirCogumelo: explodirCogumelo, dispararCanhao: dispararCanhao,
     canhaoPronto: canhaoPronto, soltarMoeda: soltarMoeda
   };

@@ -3951,6 +3951,7 @@
     opcoes.progresso = ui.progresso;
     opcoes.capitulo = n === 'arraial' ? 1 : capAtual();
     opcoes.canoa = L.temItem(ui.progresso, 'canoa');
+    opcoes.gratis = !!(ui.progresso.admin && ui.progresso.gratis);
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
@@ -4071,7 +4072,7 @@
     var cap = n === 'arraial' ? 1 : capAtual();
     var comMenu = n === 'arraial' || L.temEscolha(n, ui.progresso, cap);
     var sug = comMenu ? sementesPadrao(n, cap) : L.timeAutomatico(n, ui.progresso, cap);
-    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap, canoa: L.temItem(ui.progresso, 'canoa') };
+    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap, canoa: L.temItem(ui.progresso, 'canoa'), gratis: !!(ui.progresso.admin && ui.progresso.gratis) };
     irPara('escolha');
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
@@ -4202,7 +4203,8 @@
   }
 
   function alternarVelocidade() {
-    ui.progresso.velocidade = ui.progresso.velocidade === 1.5 ? 1 : 1.5;
+    var v = ui.progresso.velocidade;
+    ui.progresso.velocidade = v === 1 ? 1.5 : (v === 1.5 && ui.progresso.admin ? 5 : 1);
     salvar();
     Som.tocar('clique');
   }
@@ -5569,7 +5571,7 @@
       var x = g.x0 + i * g.passo, y = 6, w = g.cw;
       var sel = ui.selecao === tipo;
       var rec = e.recargas[tipo] || 0;
-      var barato = e.sol >= def.custo;
+      var barato = e.gratis || e.sol >= def.custo;
       var tremeC = ui.cartaTreme && ui.cartaTreme.tipo === tipo && !RM ? Math.sin(ui.cartaTreme.t * 60) * 5 * ui.cartaTreme.t * 2 : 0;
       if (sel || tremeC) {
         // carta selecionada sobe um pouquinho (redesenha o retrato por cima)
@@ -5634,12 +5636,12 @@
     }
 
     // botão de velocidade (ao lado da pausa)
-    var rapido = ui.progresso.velocidade === 1.5;
+    var rapido = ui.progresso.velocidade > 1;
     var vx = 1034, vy = 23, vw = 82, vh = 46;
     var hovV = sobre(vx, vy, vw, vh);
     caixa(vx, vy + 3, vw, vh, 14, 'rgba(0,0,0,0.3)');
     caixa(vx, vy, vw, vh, 14, rapido ? gradL(0, vy, 0, vy + vh, ['#ffe680', '#f2b705']) : gradL(0, vy, 0, vy + vh, ['#f6e7c1', '#d8c49a']), CONT, hovV ? 4 : 3);
-    texto(rapido ? '1.5x' : '1x', vx + vw / 2 + 6, vy + vh / 2 + 1, 24, '#3b2416', { fonte: FONTE, peso: '900' });
+    texto(ui.progresso.velocidade === 5 ? '5x' : (rapido ? '1.5x' : '1x'), vx + vw / 2 + 6, vy + vh / 2 + 1, 24, '#3b2416', { fonte: FONTE, peso: '900' });
     ctx.beginPath(); ctx.moveTo(vx + 10, vy + 15); ctx.lineTo(vx + 20, vy + 23); ctx.lineTo(vx + 10, vy + 31); ctx.closePath();
     ctx.fillStyle = '#3b2416'; ctx.fill();
     registrar(vx, vy, vw, vh, alternarVelocidade, { semSom: true });
@@ -5692,7 +5694,7 @@
     if (ui.selecao === tipo) { ui.selecao = null; Som.tocar('clique'); return; }
     if (tipo === 'pa') { ui.selecao = 'pa'; Som.tocar('clique'); return; }
     var def = L.PLANTAS[tipo];
-    if (e.sol < def.custo || (e.recargas[tipo] || 0) > 0) {
+    if (!e.gratis && (e.sol < def.custo || (e.recargas[tipo] || 0) > 0)) {
       Som.tocar('erro');
       if (e.sol < def.custo) { ui.semSol = 0.6; Som.tocar('semSol'); }
       ui.cartaTreme = { tipo: tipo, t: 0.5 };
@@ -6385,7 +6387,7 @@
     ctx.fillStyle = 'rgba(10,30,15,0.6)'; ctx.fillRect(VX0, 0, VW, H);
     caixa(W / 2 - 220, 110, 440, 500, 26, '#f6e7c1', CONT, 4);
     texto('Pausado', W / 2, 168, 56, '#1e9b4b', { contorno: CONT, lw: 6 });
-    texto('Velocidade: ' + (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x'), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
+    texto('Velocidade: ' + (ui.progresso.velocidade === 5 ? '5x' : (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x')), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
     botao(W / 2 - 160, 234, 320, 62, 'Continuar', function () { ui.pausado = false; });
     botao(W / 2 - 160, 306, 320, 62, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
     botao(W / 2 - 160, 378, 320, 62, ui.progresso.mudo ? 'Ligar som' : 'Desligar som', alternarMudo, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
@@ -6610,6 +6612,10 @@
     Som.iniciar();
     var k = ev.key;
     if (ui.dialogo && (k === ' ' || k === 'Enter')) { ev.preventDefault(); avancarDialogo(); return; }
+    if (ui.adm && ui.tela === 'titulo') {
+      if (/^[0-9]$/.test(k)) teclaAdm(k); else if (k === 'Backspace') teclaAdm('apagar'); else if (k === 'Enter') teclaAdm('ok'); else if (k === 'Escape') ui.adm = null;
+      ev.preventDefault(); return;
+    }
     if (k === 'Escape') {
       if (ui.selecao) ui.selecao = null;
       else if (podePausar()) ui.pausado = !ui.pausado;
@@ -6666,7 +6672,7 @@
     var emJogo = ui.tela === 'jogo' && e && !ui.dialogo && !(ui.prepara > 0);
     // botão 1.5x: tudo do jogo acelera junto (o dt do laço é multiplicado);
     // as falas do SamuLouco seguem no ritmo normal
-    var fator = emJogo && !ui.pausado ? (ui.progresso.velocidade === 1.5 ? 1.5 : 1) : 1;
+    var vel = ui.progresso.velocidade, fator = emJogo && !ui.pausado ? (vel === 1.5 ? 1.5 : (vel === 5 ? 5 : 1)) : 1;
     var dtJogo = dt * fator;
     ui.tempo += dtJogo;
     if (ui.avisoCadeado) ui.avisoCadeado.t -= dt;
@@ -6675,9 +6681,9 @@
       if (ui.dialogo) atualizarDialogo(dt);
       else if (ui.prepara > 0) atualizarVisual(dt);
       else if (!ui.pausado) {
-        var passos = Math.max(1, Math.round(ui.velocidade));
+        var passos = Math.max(1, Math.round(ui.velocidade)) * (vel === 5 ? 5 : 1);
         var t0l = performance.now();
-        acumulador = Math.min(acumulador + dtJogo, PASSO * MAX_PASSOS);
+        acumulador = Math.min(acumulador + (vel === 5 ? dt : dtJogo), PASSO * MAX_PASSOS);
         while (acumulador >= PASSO) {
           for (var s = 0; s < passos; s++) L.atualizar(e, PASSO);
           acumulador -= PASSO;

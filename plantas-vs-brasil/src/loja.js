@@ -26,7 +26,7 @@
     tam = tam || 22;
     ctx.save();
     ctx.font = '900 ' + tam + 'px ' + FONTE;
-    var s = formatarMoedas(n), w = ctx.measureText(s).width + tam * 2.2;
+    var s = ui.progresso && ui.progresso.admin ? '∞' : formatarMoedas(n), w = ctx.measureText(s).width + tam * 2.2;
     var x0 = alinhar === 'right' ? x - w : (alinhar === 'center' ? x - w / 2 : x);
     caixa(x0 + 2, y - tam * 0.8 + 4, w, tam * 1.6, tam * 0.8, 'rgba(40,25,10,0.3)');
     caixa(x0, y - tam * 0.8, w, tam * 1.6, tam * 0.8, '#fff6dc', CONT, 2.5);
@@ -547,4 +547,68 @@
     }
     // saldo de moedinhas na frente da barraca
     saldoMoedinhas(P.x, P.base + 26, ui.progresso.moedinhas || 0, 18, 'center');
+  }
+
+  /* ================= CÓDIGO DE ADMINISTRADOR (testes) =================
+     Toque 5 vezes em "versão" no canto do quintal: abre um tecladinho. O código certo vence
+     todas as fases e deixa as moedinhas sem fim (comprar não desconta). */
+  var toquesVersao = [];
+  function tocarVersao() {
+    var ag = ui.tempo;
+    toquesVersao = toquesVersao.filter(function (x) { return ag - x < 3; });
+    toquesVersao.push(ag);
+    if (toquesVersao.length >= 5) { toquesVersao = []; ui.adm = { cod: '', msg: null }; Som.tocar('abrir'); }
+  }
+  function teclaAdm(k) {
+    var a = ui.adm; if (!a) return;
+    if (k === 'apagar') a.cod = a.cod.slice(0, -1);
+    else if (k === 'ok') {
+      var r = L.aplicarCodigoAdm(ui.progresso, a.cod);
+      if (!r) { Som.tocar('erro'); a.msg = { txt: 'Código errado', t: ui.tempo }; a.cod = ''; return; }
+      ui.progresso = r; salvar(); limparCacheMenu();
+      Som.tocar('desbloqueou');
+      a.msg = { txt: 'Modo adm ligado!', t: ui.tempo, ok: true };
+    } else if (a.cod.length < 8) a.cod += k;
+    Som.tocar('clique');
+  }
+  function opcoesAdm(a) {
+    registrar(VX0, 0, VW, H, function () {}, { semSom: true });
+    ctx.fillStyle = 'rgba(20,12,4,0.6)'; ctx.fillRect(VX0, 0, VW, H);
+    var p = ui.progresso, w = 400, h = 330, x = W / 2 - w / 2, y = H / 2 - h / 2;
+    caixa(x + 4, y + 6, w, h, 22, 'rgba(0,0,0,0.35)');
+    caixa(x, y, w, h, 22, '#fff3d6', CONT, 4);
+    texto('Modo adm', W / 2, y + 36, 30, '#5a3415', { fonte: FONTE, peso: '900' });
+    texto('Fases liberadas · moedinhas ∞', W / 2, y + 70, 17, '#7a4b22', { fonte: FONTE, peso: '800' });
+    var v5 = p.velocidade === 5, gr = !!p.gratis;
+    botao(x + 30, y + 96, w - 60, 62, 'Fase em 5x: ' + (v5 ? 'SIM' : 'NÃO'), function () {
+      ui.progresso.velocidade = v5 ? 1 : 5; salvar(); Som.tocar('clique');
+    }, { tam: 24, cor: v5 ? '#2fa84f' : '#8a847a', escura: v5 ? '#1d6e33' : '#5a5650', semSom: true });
+    botao(x + 30, y + 172, w - 60, 62, 'Plantas grátis: ' + (gr ? 'SIM' : 'NÃO'), function () {
+      ui.progresso.gratis = !gr; salvar(); Som.tocar('clique');
+    }, { tam: 24, cor: gr ? '#2fa84f' : '#8a847a', escura: gr ? '#1d6e33' : '#5a5650', semSom: true });
+    texto('Plantas grátis: custo 0 e sem recarga', W / 2, y + 262, 15, '#7a4b22', { fonte: FONTE, peso: '800' });
+    botao(x + 110, y + h - 56, w - 220, 44, 'Fechar', function () { ui.adm = null; }, { tam: 20, cor: '#e07a1f', escura: '#94500f' });
+  }
+  function desenharTecladoAdm() {
+    var a = ui.adm; if (!a) return;
+    if (ui.progresso.admin && !(a.msg && a.msg.ok && ui.tempo - a.msg.t < 1.2)) { opcoesAdm(a); return; }
+    registrar(VX0, 0, VW, H, function () {}, { semSom: true });
+    ctx.fillStyle = 'rgba(20,12,4,0.6)'; ctx.fillRect(VX0, 0, VW, H);
+    var w = 340, h = 470, x = W / 2 - w / 2, y = H / 2 - h / 2;
+    caixa(x + 4, y + 6, w, h, 22, 'rgba(0,0,0,0.35)');
+    caixa(x, y, w, h, 22, '#fff3d6', CONT, 4);
+    texto('Código de adm', W / 2, y + 36, 28, '#5a3415', { fonte: FONTE, peso: '900' });
+    caixa(x + 30, y + 62, w - 60, 52, 12, '#fff', CONT, 3);
+    texto(a.cod.replace(/./g, '●') || ' ', W / 2, y + 89, 28, '#3b2416', { fonte: FONTE, peso: '900' });
+    var teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'apagar', '0', 'ok'];
+    for (var i = 0; i < teclas.length; i++) {
+      var tk = teclas[i], bx = x + 30 + (i % 3) * 96, by = y + 132 + Math.floor(i / 3) * 70;
+      (function (tk) {
+        botao(bx, by, 88, 60, tk === 'apagar' ? '⌫' : (tk === 'ok' ? 'OK' : tk), function () { teclaAdm(tk); },
+          { tam: 26, semSom: true, cor: tk === 'ok' ? '#2fa84f' : (tk === 'apagar' ? '#e07a1f' : '#8a5a2e'), escura: tk === 'ok' ? '#1d6e33' : (tk === 'apagar' ? '#94500f' : '#5a3418') });
+      })(tk);
+    }
+    if (a.msg && ui.tempo - a.msg.t < 1.6) texto(a.msg.txt, W / 2, y + h - 22, 20, a.msg.ok ? '#1e9b4b' : '#c0392b', { fonte: FONTE, peso: '900' });
+    // fechar
+    botaoRedondo(x + w - 6, y + 6, 22, function () { linha(-7, -7, 7, 7, CONT, 4); linha(7, -7, -7, 7, CONT, 4); }, function () { ui.adm = null; });
   }

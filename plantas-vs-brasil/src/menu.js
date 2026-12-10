@@ -38,7 +38,7 @@
   var menuHov = {}, menuT = null, acaoMenu = null;
   function passoMenu(t) { var d = menuT == null ? 0 : Math.max(0, Math.min(0.1, t - menuT)); menuT = t; return d; }
   function alvoMenu(id, x, y, w, h, acao, dtm) {
-    var on = !ui.fumaca && !ui.dialogo && sobre(x, y, w, h);
+    var on = !ui.fumaca && !ui.dialogo && !ui.adm && sobre(x, y, w, h);
     var v = menuHov[id] || 0;
     v += ((on ? 1 : 0) - v) * Math.min(1, dtm * 9);
     if (Math.abs(v) < 0.002) v = 0;
@@ -743,6 +743,8 @@
     desenharLivro(t, dtm);
     gramaDaFrente(t);
     texto('versão __VERSAO__', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
+    registrar(VX0, H - 40, 130, 40, tocarVersao, { semSom: true });
+    desenharTecladoAdm();
   }
 
   /* ================= CRÉDITOS (pela placa do quintal) ================= */
