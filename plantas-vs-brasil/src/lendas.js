@@ -241,7 +241,7 @@
 
   /* ---------------- Boto: moço galã na terra, boto-cor-de-rosa na água ---------------- */
   var ROSA_BOTO = '#f0a3b8', ROSA_BOTO_ESC = '#d77e98', ROSA_BOTO_CL = '#ffd6e2';
-  function olhoGala(x, y, r, fechado) {
+  function olhoGala(x, y, r, fechado, corPalpebra) {
     if (fechado) { olho(x, y, r, 0, 0, true); return; }
     var fn = function () {
       elip(x, y, r, r * 0.72, 0, '#ffffff', '#4a2f22', 0.8);
@@ -250,7 +250,7 @@
       circ(x - r * 0.45, y - r * 0.15, r * 0.16, '#fff');
       // pálpebra meio baixa: olhar de galã
       ctx.beginPath(); ctx.ellipse(x, y, r + 0.3, r * 0.72 + 0.3, 0, Math.PI * 1.06, Math.PI * 1.94); ctx.closePath();
-      ctx.fillStyle = BRANCO ? '#fff' : '#e3a982'; ctx.fill();
+      ctx.fillStyle = BRANCO ? '#fff' : (corPalpebra || '#e3a982'); ctx.fill();
       linha(x - r, y - r * 0.18, x + r, y - r * 0.24, '#4a2f22', 1);
     };
     if (PASSADA) manterTraco(fn); else fn();
@@ -259,90 +259,65 @@
     pintar(c, x, y, function () {
       var m = st.morte || 0, anda = andarDe(st, 6), est = st.estagio || 0;
       if (!st.homem) {
-        // boto-cor-de-rosa saltando em arco: cabeça e dorso fora d'água, rabo batendo atrás
+        // boto-cor-de-rosa com só a cabeça fora d'água, espiando a margem
         var idd = st.idade || 0, bal = RM ? 0 : Math.sin(idd * 3.4), m2 = m;
-        aneisAgua(42, t);
+        var corpo = ROSA_BOTO, claro = '#ffe3ec', escuro = '#c86a8a', cont = escurecer(ROSA_BOTO);
+        aneisAgua(36, t);
         morteLenda(m2);
         virarSePrecisa(st);
-        ctx.translate(0, bal * 2.5);
-        var corpo = ROSA_BOTO, claro = '#ffe3ec', escuro = '#c86a8a', cont = escurecer(ROSA_BOTO);
-        // nadadeira do rabo saindo d'água lá atrás
-        ctx.save(); ctx.translate(54, -4); ctx.rotate(-0.35 + bal * 0.2);
-        ctx.beginPath(); ctx.moveTo(-4, 2); ctx.quadraticCurveTo(0, -8, 2, -14);
-        ctx.quadraticCurveTo(-8, -24, -14, -30); ctx.quadraticCurveTo(0, -26, 6, -20);
-        ctx.quadraticCurveTo(14, -28, 26, -28); ctx.quadraticCurveTo(16, -20, 9, -12); ctx.quadraticCurveTo(7, -4, 6, 2); ctx.closePath();
-        ctx.fillStyle = gradL(0, -28, 0, 2, [corpo, escuro]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 2.6; ctx.stroke();
-        ctx.restore();
-        // corpo em arco: do mergulho até o pescoço, grosso no meio (as partes emendam num contorno só)
-        var P0 = [42, 10], P1 = [38, -50], P2 = [4, -80], P3 = [-22, -70];
-        var bz = function (k, i) { var u = 1 - k; return u * u * u * P0[i] + 3 * u * u * k * P1[i] + 3 * u * k * k * P2[i] + k * k * k * P3[i]; };
-        var bzd = function (k, i) { var u = 1 - k; return 3 * u * u * (P1[i] - P0[i]) + 6 * u * k * (P2[i] - P1[i]) + 3 * k * k * (P3[i] - P2[i]); };
-        var lg = function (k) { return 13 + Math.sin(k * Math.PI) * 8; };
-        var N = 24, fora = [], dentro = [], q;
-        for (q = 0; q <= N; q++) {
-          var kq = q / N, px = bz(kq, 0), py = bz(kq, 1), tx = bzd(kq, 0), ty = bzd(kq, 1), tl = Math.hypot(tx, ty) || 1, w = lg(kq);
-          fora.push([px + ty / tl * w, py - tx / tl * w]); dentro.push([px - ty / tl * w, py + tx / tl * w]);
-        }
-        // dentro = lado de baixo do arco (a barriga)
-        if (dentro[N / 2][1] < fora[N / 2][1]) { var tmp = fora; fora = dentro; dentro = tmp; }
-        ctx.save(); ctx.beginPath(); ctx.rect(-200, -300, 400, 302); ctx.clip();
-        ctx.beginPath(); ctx.moveTo(fora[0][0], fora[0][1]);
-        for (q = 1; q <= N; q++) ctx.lineTo(fora[q][0], fora[q][1]);
-        for (q = N; q >= 0; q--) ctx.lineTo(dentro[q][0], dentro[q][1]);
-        ctx.closePath();
-        ctx.fillStyle = gradL(0, -96, 0, 4, [ROSA_BOTO_CL, corpo, escuro]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
-        // barriga clarinha
-        ctx.beginPath(); ctx.moveTo(dentro[2][0], dentro[2][1]);
-        for (q = 3; q <= N; q++) ctx.lineTo(dentro[q][0], dentro[q][1]);
-        for (q = N; q >= 2; q--) ctx.lineTo(dentro[q][0] * 0.55 + bz(q / N, 0) * 0.45, dentro[q][1] * 0.55 + bz(q / N, 1) * 0.45);
-        ctx.closePath(); ctx.fillStyle = F(claro); ctx.fill();
+        var sobe = bal * 3;
+        ctx.save(); ctx.beginPath(); ctx.rect(-200, -300, 400, 300); ctx.clip();
+        ctx.translate(0, sobe); ctx.rotate(bal * 0.04);
+        // focinho comprido e fino saindo da testa, com o sorrisinho
+        ctx.beginPath(); ctx.moveTo(-18, -35); ctx.quadraticCurveTo(-42, -35, -58, -26); ctx.quadraticCurveTo(-63, -22, -58, -19);
+        ctx.quadraticCurveTo(-42, -16, -16, -18); ctx.closePath();
+        ctx.fillStyle = gradL(0, -66, 0, 6, [ROSA_BOTO_CL, corpo, escuro]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 2.6; ctx.stroke();
+        // cabeça: testa alta e redonda (o melão), descendo até a água
+        var cabeca = function () {
+          ctx.beginPath(); ctx.moveTo(30, 6);
+          ctx.quadraticCurveTo(36, -30, 22, -50);
+          ctx.quadraticCurveTo(6, -70, -12, -62);
+          ctx.quadraticCurveTo(-28, -54, -27, -36);
+          ctx.quadraticCurveTo(-27, -24, -22, -16);
+          ctx.quadraticCurveTo(-24, -4, -20, 6); ctx.closePath();
+        };
+        cabeca();
+        ctx.fillStyle = gradL(0, -66, 0, 6, [ROSA_BOTO_CL, corpo, escuro]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.save(); cabeca(); ctx.clip();
+        // queixo e garganta clarinhos, manchas de rosa de vários tons
+        elip(-12, -8, 18, 16, 0.2, F(claro));
         if (!BRANCO) {
-          elip(14, -72, 9, 4, -0.4, 'rgba(255,255,255,0.4)');
-          elip(32, -40, 5, 3, 1.1, 'rgba(190,80,120,0.28)'); elip(20, -56, 4, 2.4, 0.7, 'rgba(190,80,120,0.25)'); elip(40, -16, 4, 2.6, 1.4, 'rgba(190,80,120,0.25)');
+          elip(-2, -56, 12, 5, -0.3, 'rgba(255,255,255,0.45)');
+          elip(20, -30, 5, 3.4, 1.1, 'rgba(190,80,120,0.3)'); elip(14, -14, 4, 2.6, 0.8, 'rgba(190,80,120,0.26)'); elip(24, -10, 3, 2, 0.5, 'rgba(190,80,120,0.26)');
         }
         ctx.restore();
-        // cabeça: testa redonda e alta (o melão do boto)
-        var hx = -36, hy = -72;
-        ctx.beginPath(); ctx.moveTo(hx + 26, hy - 14); ctx.quadraticCurveTo(hx + 4, hy - 31, hx - 14, hy - 16);
-        ctx.quadraticCurveTo(hx - 22, hy - 6, hx - 18, hy + 4); ctx.quadraticCurveTo(hx - 6, hy + 16, hx + 22, hy + 10); ctx.closePath();
-        ctx.fillStyle = gradL(0, -96, 0, 4, [ROSA_BOTO_CL, corpo, escuro]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 3; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(hx - 18, hy + 4); ctx.quadraticCurveTo(hx - 6, hy + 14, hx + 20, hy + 9); ctx.quadraticCurveTo(hx - 2, hy + 8, hx - 16, hy + 2); ctx.closePath();
-        ctx.fillStyle = F(claro); ctx.fill();
-        // crista baixa no dorso (o boto não tem barbatana alta)
-        ctx.beginPath(); ctx.moveTo(14, -74); ctx.quadraticCurveTo(22, -78, 28, -66); ctx.quadraticCurveTo(22, -70, 14, -74);
-        ctx.fillStyle = F(escuro); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 2; ctx.stroke();
-        // nadadeira do peito
-        ctx.beginPath(); ctx.moveTo(-6, -50); ctx.quadraticCurveTo(4, -42, 4, -30); ctx.quadraticCurveTo(-6, -38, -12, -48); ctx.closePath();
-        ctx.fillStyle = F(escuro); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 2; ctx.stroke();
-        // focinho comprido e fino, levemente curvo, com o sorrisinho de galã
-        ctx.beginPath(); ctx.moveTo(hx - 15, hy - 6); ctx.quadraticCurveTo(hx - 32, hy - 6, hx - 46, hy); ctx.quadraticCurveTo(hx - 50, hy + 3, hx - 46, hy + 5);
-        ctx.quadraticCurveTo(hx - 32, hy + 7, hx - 16, hy + 5); ctx.closePath();
-        ctx.fillStyle = gradL(0, hy - 6, 0, hy + 6, [ROSA_BOTO_CL, corpo]); ctx.fill(); ctx.strokeStyle = cont; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(hx - 44, hy + 2.6); ctx.quadraticCurveTo(hx - 30, hy + 2.4, hx - 18, hy + 1.6); ctx.quadraticCurveTo(hx - 13, hy + 1.4, hx - 11, hy - 1.6);
-        ctx.strokeStyle = cont; ctx.lineWidth = 1.5; ctx.stroke();
-        brilho(hx - 32, hy - 3.6, 6, 1.2, 0.1, 0.55);
-        // o mesmo olhar de galã do moço, com bochecha rosada e sobrancelha arqueada
-        olhoGala(hx - 5, hy - 7, 5.4, !!m2);
-        ctx.beginPath(); ctx.moveTo(hx - 12, hy - 16); ctx.quadraticCurveTo(hx - 5, hy - 20, hx + 2, hy - 15); ctx.strokeStyle = cont; ctx.lineWidth = 2; ctx.stroke();
-        circ(hx - 7, hy + 3, 3.6, 'rgba(255,90,140,0.4)');
-        brilho(hx - 2, hy - 22, 6, 2.4, -0.3, 0.55);
-        // a fita rosa do chapéu do moço, amarrada num laço atrás da cabeça
-        var lx = hx + 18, ly = hy - 14;
-        ctx.beginPath(); ctx.moveTo(lx + 1, ly); ctx.quadraticCurveTo(lx + 8, ly + 8, lx + 6 + bal, ly + 18); ctx.moveTo(lx + 2, ly);
-        ctx.quadraticCurveTo(lx + 12, ly + 4, lx + 15 + bal, ly + 13);
-        ctx.strokeStyle = escurecer('#e0457b'); ctx.lineWidth = 4.4; ctx.lineCap = 'round'; ctx.stroke();
-        ctx.strokeStyle = F('#e0457b'); ctx.lineWidth = 2.8; ctx.stroke();
-        elip(lx - 4, ly - 3, 5.5, 3.4, 0.5, F('#e0457b'), CONT, 1.4);
-        elip(lx + 5, ly - 4, 5.5, 3.4, -0.5, F('#e0457b'), CONT, 1.4);
-        circ(lx + 0.5, ly - 2.5, 2.4, F('#c22f63'), CONT, 1.2);
-        // água: linha onde ele mergulha, espuma e respingos
-        elip(36, 0, 22, 4, 0, 'rgba(225,245,255,0.75)');
-        elip(52, 0, 10, 3, 0, 'rgba(225,245,255,0.7)');
-        if (!RM) for (var rp = 0; rp < 6; rp++) {
-          var kr = (t * 1.3 + rp / 6) % 1, bx2 = rp < 3 ? 30 + rp * 8 : -30 + (rp - 3) * 10;
-          circ(bx2 + (rp % 2 ? 1 : -1) * kr * 8, -4 - Math.sin(kr * Math.PI) * (rp < 3 ? 18 : 10), 2.4 * (1 - kr) + 0.6, 'rgba(225,245,255,' + (0.9 * (1 - kr)) + ')');
+        ctx.beginPath(); ctx.moveTo(-58, -22); ctx.quadraticCurveTo(-42, -23, -28, -24); ctx.quadraticCurveTo(-20, -24, -17, -29);
+        ctx.strokeStyle = cont; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.stroke();
+        brilho(-42, -30, 8, 1.6, 0.25, 0.6);
+        // olho grande de galã, sobrancelha arqueada e bochecha rosada
+        olhoGala(-8, -40, 7, !!m2, '#ec9ab0');
+        ctx.beginPath(); ctx.moveTo(-17, -52); ctx.quadraticCurveTo(-8, -58, 1, -51); ctx.strokeStyle = cont; ctx.lineWidth = 2.4; ctx.stroke();
+        circ(-14, -27, 4.6, 'rgba(255,90,140,0.42)');
+        // o furinho de respirar no alto da cabeça
+        elip(12, -60, 3.2, 1.5, -0.4, F('#a84868'));
+        // a fita rosa do chapéu do moço, num laço de lado na cabeça
+        var lx = 20, ly = -48;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo(lx + 6, ly + 8, lx + 4 + bal, ly + 16); ctx.moveTo(lx + 1, ly);
+        ctx.quadraticCurveTo(lx + 11, ly + 3, lx + 13 + bal, ly + 12);
+        ctx.strokeStyle = escurecer('#e0457b'); ctx.lineWidth = 4.6; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.strokeStyle = F('#e0457b'); ctx.lineWidth = 3; ctx.stroke();
+        elip(lx - 5, ly - 3, 6.5, 4, 0.5, F('#e0457b'), CONT, 1.5);
+        elip(lx + 5, ly - 5, 6.5, 4, -0.6, F('#e0457b'), CONT, 1.5);
+        circ(lx, ly - 3.5, 2.8, F('#c22f63'), CONT, 1.3);
+        ctx.restore();
+        // água em volta do pescoço: gola de espuma e respingos
+        elip(4, 0, 34, 5.5, 0, 'rgba(120,200,240,0.55)');
+        elip(4, -1, 28, 3, 0, 'rgba(235,250,255,0.85)');
+        if (!RM) for (var rp = 0; rp < 5; rp++) {
+          var kr = (t * 1.2 + rp / 5) % 1, bx2 = -26 + rp * 14;
+          circ(bx2 + (rp % 2 ? 1 : -1) * kr * 6, -2 - Math.sin(kr * Math.PI) * 9, 2.2 * (1 - kr) + 0.6, 'rgba(225,245,255,' + (0.9 * (1 - kr)) + ')');
         }
-        estrelinhasParalisado(st, -104, t);
+        estrelinhasParalisado(st, -78, t);
         return;
       }
       // moço de terno branco: rosto humano, charmoso e de sorriso confiante
