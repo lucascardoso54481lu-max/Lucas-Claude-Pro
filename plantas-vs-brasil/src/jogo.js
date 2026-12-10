@@ -1616,191 +1616,7 @@
     });
   }
 
-  function drawBoitata(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var andando = st.estado === 'andando' && !RM;
-      var onda = andando ? 9 : 4;
-      sombra(50, 0, 72, 8);
-      var cores = [['#fff3b0', '#ffb703', '#e85d04'], ['#ffe8a0', '#f48c06', '#c2410c'], ['#ffd8a8', '#c76b2a', '#7a2f10']][est];
-      var n = 12;
-      // corpo comprido e ondulante de cobra (do rabo para a cabeça)
-      var pts = [];
-      for (var i = 0; i < n; i++) {
-        var sx = 10 + i * 12, sy = -20 + Math.sin(t * 6 - i * 0.7) * onda * (i / n + 0.3);
-        var r = 13 - i * 0.85;
-        if (m) { sy -= m * 40 * (1 + (i % 3)); r *= 1 - m; }
-        pts.push({ x: sx, y: sy, r: Math.max(0.5, r) });
-      }
-      if (m) {
-        // na morte o corpo se desfaz em brasas
-        ctx.globalAlpha = Math.max(0, 1 - m);
-        for (i = n - 1; i >= 0; i--) circ(pts[i].x, pts[i].y, pts[i].r, gradR(pts[i].x, pts[i].y, 1, pts[i].r, cores));
-      } else {
-        // brilho do fogo em volta
-        for (i = 0; i < n; i += 2) circ(pts[i].x, pts[i].y, pts[i].r * 2.6, gradR(pts[i].x, pts[i].y, 1, pts[i].r * 2.6, ['rgba(255,170,40,0.32)', 'rgba(255,120,0,0)']));
-        // crina de fogo saindo das costas
-        for (i = n - 1; i >= 0; i--) chama(pts[i].x + 2, pts[i].y - pts[i].r * 0.55, pts[i].r * (1.5 + (i % 2) * 0.7), pts[i].r * 1.25, t + i, est === 2);
-        // contorno e corpo contínuos (nada de bolinhas)
-        for (i = n - 1; i >= 1; i--) linha(pts[i].x, pts[i].y, pts[i - 1].x, pts[i - 1].y, CONT, pts[i].r + pts[i - 1].r + 5);
-        for (i = n - 1; i >= 1; i--) linha(pts[i].x, pts[i].y, pts[i - 1].x, pts[i - 1].y, cores[2], pts[i].r + pts[i - 1].r);
-        for (i = n - 1; i >= 1; i--) linha(pts[i].x, pts[i].y - pts[i].r * 0.25, pts[i - 1].x, pts[i - 1].y - pts[i - 1].r * 0.25, cores[1], (pts[i].r + pts[i - 1].r) * 0.6);
-        for (i = n - 1; i >= 1; i--) linha(pts[i].x, pts[i].y - pts[i].r * 0.5, pts[i - 1].x, pts[i - 1].y - pts[i - 1].r * 0.5, cores[0], (pts[i].r + pts[i - 1].r) * 0.2);
-        // escamas
-        for (i = 1; i < n - 1; i++) { ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, pts[i].r * 0.55, 0.2 * Math.PI, 0.8 * Math.PI); ctx.strokeStyle = 'rgba(120,30,0,0.45)'; ctx.lineWidth = 1.5; ctx.stroke(); }
-        // ponta do rabo em chama
-        var cauda = pts[n - 1];
-        chama(cauda.x + 6, cauda.y + 2, 16, 10, t + 7, est === 2);
-      }
-      ctx.globalAlpha = 1;
-      if (m) ctx.globalAlpha *= Math.max(0, 1 - m * 1.2);
-      var bote = 0;
-      if (st.estado === 'comendo' && !RM) bote = Math.abs(Math.sin((st.idade || 0) * 12)) * 9;
-      ctx.save(); ctx.translate(-bote, Math.sin(t * 6) * 2);
-      cabecaGrande(-6, -30, 1.3);
-      // brilho dos olhos de fogo (a marca do Boitatá)
-      if (!m) circ(-4, -36, 22, gradR(-4, -36, 2, 22, ['rgba(255,250,190,0.75)', 'rgba(255,200,80,0)']));
-      // cabeça
-      elip(-6, -30, 24, 16, -0.08, gradR(-12, -36, 2, 26, cores), CONT, 3);
-      chama(4, -40, 22, 16, t + 3, est === 2);
-      elip(-24, -26, 10, 8, 0, gradR(-26, -28, 1, 10, cores), CONT, 2.5);
-      // olhos de fogo enormes
-      circ(-10, -36, 8.5, gradR(-10, -36, 1, 9, ['#ffffff', '#fff3b0', '#ffb703']), CONT, 2.5);
-      circ(-12, -36, 3.2, '#7a1a00');
-      circ(4, -37, 6.5, gradR(4, -37, 1, 7, ['#ffffff', '#fff3b0', '#ffb703']), CONT, 2);
-      circ(2.5, -37, 2.4, '#7a1a00');
-      circ(-29, -27, 1.6, CONT);
-      if (!RM && (t % 1.4) < 0.4) {
-        linha(-34, -24, -44, -22, '#e63946', 2.5);
-        linha(-44, -22, -48, -25, '#e63946', 2); linha(-44, -22, -48, -19, '#e63946', 2);
-      }
-      ctx.restore();
-      ctx.restore();
-    });
-  }
 
-  function drawIara(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var anda = st.estado === 'andando' && !RM ? Math.sin(st.idade * 6) : 0;
-      // poça d'água
-      elip(6, 0, 44 * (1 + m * 0.4), 8, 0, 'rgba(80,170,255,0.45)', 'rgba(40,110,200,0.6)', 1.5);
-      if (m) {
-        for (var g = 0; g < 6; g++) {
-          var ga = Math.PI + g / 5 * Math.PI;
-          circ(Math.cos(ga) * 30 * m + 6, -6 + Math.sin(ga) * 34 * m, 4 * (1 - m) + 1, 'rgba(120,200,255,' + (1 - m) + ')');
-        }
-        ctx.beginPath(); ctx.rect(-80, -200, 200, 200); ctx.clip();
-        ctx.translate(0, m * 110);
-      }
-      var bob = Math.abs(anda) * -4;
-      ctx.translate(0, bob);
-      var come = inclinarAtaque(st, 6);
-      // cauda de sereia (refeita do zero): sai do quadril, deita no chão e sobe numa nadadeira bifurcada
-      var bal = RM ? 0 : Math.sin(t * 3.2) * 4;
-      var P0 = [-4, -40], P1 = [-4, -6], P2 = [30, 6], P3 = [50 + bal * 0.3, -22 - bal];
-      var bz = function (k, i) { var u = 1 - k; return u * u * u * P0[i] + 3 * u * u * k * P1[i] + 3 * u * k * k * P2[i] + k * k * k * P3[i]; };
-      var bzd = function (k, i) { var u = 1 - k; return 3 * u * u * (P1[i] - P0[i]) + 6 * u * k * (P2[i] - P1[i]) + 3 * k * k * (P3[i] - P2[i]); };
-      var NC = 18, esq = [], dir = [];
-      for (var q = 0; q <= NC; q++) {
-        var kq = q / NC, px = bz(kq, 0), py = bz(kq, 1), tx = bzd(kq, 0), ty = bzd(kq, 1);
-        var tl = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / tl, ny = tx / tl;
-        var larg = 14 * (1 - kq) + 3.5 + (kq < 0.25 ? (0.25 - kq) * 8 : 0);
-        esq.push([px + nx * larg, py + ny * larg]); dir.push([px - nx * larg, py - ny * larg]);
-      }
-      var corCauda = '#1fb5a0', corBarriga = '#8beedd';
-      ctx.beginPath(); ctx.moveTo(esq[0][0], esq[0][1]);
-      for (q = 1; q <= NC; q++) ctx.lineTo(esq[q][0], esq[q][1]);
-      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
-      ctx.closePath();
-      ctx.fillStyle = F(corCauda); ctx.fill();
-      // escamas (fileiras de meia-lua ao longo da cauda) e barriguinha clara
-      ctx.save(); ctx.clip();
-      for (q = 1; q < NC; q += 1) {
-        var kk = q / NC, ex = bz(kk, 0), ey = bz(kk, 1), lg = 14 * (1 - kk) + 3.5;
-        var dx0 = bzd(kk, 0), dy0 = bzd(kk, 1), ll = Math.sqrt(dx0 * dx0 + dy0 * dy0) || 1;
-        var ang = Math.atan2(dy0 / ll, dx0 / ll);
-        for (var sx = -1; sx <= 1; sx++) {
-          var ox = ex + (-dy0 / ll) * sx * lg * 0.55 + (q % 2 ? 0 : 0), oy = ey + (dx0 / ll) * sx * lg * 0.55;
-          ctx.beginPath(); ctx.arc(ox, oy, 3.6, ang + Math.PI * 0.1, ang + Math.PI * 0.9);
-          ctx.strokeStyle = 'rgba(8,90,78,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
-        }
-      }
-      ctx.beginPath(); ctx.moveTo(dir[0][0], dir[0][1]);
-      for (q = 1; q <= NC; q++) ctx.lineTo(dir[q][0] * 0.82 + bz(q / NC, 0) * 0.18, dir[q][1] * 0.82 + bz(q / NC, 1) * 0.18);
-      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
-      ctx.fillStyle = F(corBarriga); ctx.globalAlpha = 0.7; ctx.fill(); ctx.globalAlpha = 1;
-      ctx.restore();
-      ctx.beginPath(); ctx.moveTo(esq[0][0], esq[0][1]);
-      for (q = 1; q <= NC; q++) ctx.lineTo(esq[q][0], esq[q][1]);
-      for (q = NC; q >= 0; q--) ctx.lineTo(dir[q][0], dir[q][1]);
-      ctx.closePath(); ctx.strokeStyle = escurecer(corCauda); ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
-      // nadadeira da ponta, em leque com duas pontas, balançando
-      var fimA = Math.atan2(bzd(1, 1), bzd(1, 0));
-      ctx.save(); ctx.translate(P3[0], P3[1]); ctx.rotate(fimA + (RM ? 0 : Math.sin(t * 3.2 + 0.6) * 0.18));
-      var corNad = est === 2 ? '#7fd8cb' : '#5ee0cf';
-      ctx.beginPath();
-      ctx.moveTo(-2, -3);
-      ctx.bezierCurveTo(6, -10, 18, -22, 26, -26);
-      ctx.bezierCurveTo(22, -14, 18, -6, 14, 0);
-      ctx.bezierCurveTo(18, 6, 22, 14, 26, 26);
-      ctx.bezierCurveTo(18, 22, 6, 10, -2, 3);
-      ctx.closePath();
-      ctx.fillStyle = F(corNad); ctx.fill(); ctx.strokeStyle = escurecer(corCauda); ctx.lineWidth = 2.8; ctx.stroke();
-      for (var raio = -2; raio <= 2; raio++) linha(2, raio * 1.2, 20, raio * 9, 'rgba(10,110,95,0.45)', 1.5);
-      if (est === 2) { ctx.beginPath(); ctx.moveTo(24, -18); ctx.lineTo(16, -12); ctx.lineTo(22, -6); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
-      ctx.restore();
-      // nadadeirinhas do quadril e a cinta de alga onde a cauda encontra o corpo
-      ctx.save(); ctx.translate(16, -2); ctx.rotate(0.5);
-      elip(0, 0, 9, 4, 0, F(corNad), escurecer(corCauda), 2);
-      ctx.restore();
-      elip(-4, -38, 15, 5.5, 0, F('#3fae5a'), escurecer('#3fae5a'), 2);
-      for (var al = -2; al <= 2; al++) elip(-4 + al * 6, -34, 2.6, 5, al * 0.2, F('#3fae5a'), escurecer('#3fae5a'), 1.5);
-      // cabelo comprido para trás
-      var vento = RM ? 0 : Math.sin(t * 2.5) * 4;
-      ctx.beginPath();
-      ctx.moveTo(-14, -86); ctx.bezierCurveTo(16, -96, 30 + vento, -64, 22 + vento, -36);
-      ctx.bezierCurveTo(18, -28, 10, -30, 4, -40);
-      ctx.bezierCurveTo(6, -60, 0, -72, -14, -76); ctx.closePath();
-      ctx.fillStyle = F('#1c1c2e'); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.stroke();
-      // braços e tronco
-      linha(-8, -60, -22 - Math.abs(come) * 4, -50, CONT, 7); linha(-8, -60, -22 - Math.abs(come) * 4, -50, F('#b9774c'), 4);
-      elip(-4, -50, 11, 17, 0, gradR(-8, -56, 2, 18, ['#d79b6e', '#b9774c', '#8f5634']), CONT, 2.5);
-      // conchinhas
-      elip(-9, -54, 4.5, 3.5, 0, F('#ffb3c6'), CONT, 1.5); elip(1, -54, 4.5, 3.5, 0, F('#ffb3c6'), CONT, 1.5);
-      linha(4, -62, 12, -48, CONT, 7); linha(4, -62, 12, -48, F('#b9774c'), 4);
-      // cabeça
-      var hy = -82;
-      cabecaGrande(-6, hy, 1.25);
-      circ(-6, hy, 13, gradR(-10, hy - 5, 2, 14, ['#d79b6e', '#b9774c', '#8f5634']), CONT, 2.5);
-      // franja
-      ctx.beginPath(); ctx.arc(-4, hy - 2, 14, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(8, hy + 4);
-      ctx.fillStyle = F('#1c1c2e'); ctx.fill();
-      if (est >= 2) for (var fio = 0; fio < 4; fio++) linha(-12 + fio * 6, hy - 14, -16 + fio * 7, hy - 22 - fio % 2 * 3, '#1c1c2e', 2);
-      if (est === 0) {
-        for (var pf = 0; pf < 5; pf++) { var a = pf / 5 * TAU; circ(4 + Math.cos(a) * 4, hy - 12 + Math.sin(a) * 4, 3.2, '#ff8fab', CONT, 1); }
-        circ(4, hy - 12, 2, '#ffd23f');
-      }
-      brilho(-11, hy - 5, 4, 2.5, -0.5, 0.3);
-      if (st.cantando) {
-        olho(-12, hy, 4, 0, 0, true); olho(-2, hy, 4, 0, 0, true);
-        elip(-9, hy + 7, 3, 4 + (RM ? 0 : Math.abs(Math.sin(t * 8)) * 2), 0, '#7a1a2a', CONT, 1.5);
-      } else {
-        olho(-12, hy, 4.2, -1, 0); olho(-2, hy, 4.2, -1, 0);
-        ctx.beginPath(); ctx.arc(-8, hy + 5, 3.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
-      }
-      circ(-15, hy + 4, 2.5, 'rgba(255,110,130,0.5)');
-      ctx.restore();
-      if (st.cantando && !RM) {
-        for (var nn = 0; nn < 3; nn++) {
-          var k = (t * 0.7 + nn / 3) % 1;
-          ctx.globalAlpha = 1 - k;
-          texto(nn % 2 ? '♫' : '♪', -26 - k * 40 + Math.sin(k * 8 + nn) * 6, hy - 10 - k * 46, 18 + nn * 2, ['#ff5d8f', '#4cc9f0', '#ffd23f'][nn], { fonte: FONTE, peso: '900', contorno: CONT, lw: 3 });
-        }
-        ctx.globalAlpha = 1;
-      }
-    });
-  }
 
   // perna de lobo em pé (digitígrada): coxa de jeans, joelho para a frente, jarrete alto e pata na ponta dos dedos
   function pernaLobo(hx, hy, dx, fur, escura) {
@@ -2338,7 +2154,6 @@
     });
   }
 
-  // Papangu: mascarado de Bezerros, roupa de chita
   function chita(x, y, w, h) {
     ctx.save(); rret(x, y, w, h, 8); ctx.clip();
     ctx.fillStyle = gradL(0, y, 0, y + h, ['#e63946', '#c1121f']); ctx.fillRect(x, y, w, h);
@@ -2352,109 +2167,7 @@
     ctx.restore();
     caixa(x, y, w, h, 8, null, CONT, 2.5);
   }
-  function drawPapangu(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var anda = st.estado === 'andando' && !RM ? Math.sin((st.idade || t) * 5) : 0;
-      sombra(0, 0, 26, 6);
-      corpoMorte(m, 1);
-      inclinarAtaque(st, 5);
-      for (var s = -1; s <= 1; s += 2) {
-        var pl = s * 7 + anda * s * 6;
-        linha(s * 6, -36, pl, -6, CONT, 12); linha(s * 6, -36, pl, -6, F('#c1121f'), 8.5);
-        elip(pl - 4, -3, 8, 4, 0, F('#1a1a1a'), CONT, 1.5);
-      }
-      // camisolão de chita com babado
-      chita(-20, -84, 40, 52);
-      if (est >= 1) { ctx.beginPath(); ctx.moveTo(14, -40); ctx.lineTo(20, -34); ctx.lineTo(12, -32); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
-      for (var bb = 0; bb < 6; bb++) circ(-17 + bb * 7, -32, 4, F('#ffd23f'), CONT, 1.2);
-      bracinho(-16, -76, -30 - (st.estado === 'comendo' ? 6 : 0), -58, '#c1121f', 7);
-      circ(-31, -57, 5, F('#f2f2f2'), CONT, 1.8);
-      bracinho(16, -76, 26, -56 + anda * 3, '#c1121f', 7);
-      circ(27, -55, 5, F('#f2f2f2'), CONT, 1.8);
-      var hy = -100;
-      cabecaGrande(-1, hy, 1.25);
-      // capuz de chita
-      ctx.beginPath(); ctx.arc(-1, hy + 2, 19, Math.PI * 0.85, Math.PI * 2.15); ctx.closePath();
-      ctx.fillStyle = F('#c1121f'); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2.5; ctx.stroke();
-      if (est < 2) {
-        // chapéu de palha com fitas
-        elip(-1, hy - 16, 24, 5, 0, F('#e9c46a'), CONT, 2);
-        caixa(-12, hy - 30, 22, 14, 6, F('#e9c46a'), CONT, 2);
-        linha(-12, hy - 20, 10, hy - 20, F('#2d6bd6'), 3);
-        for (var fi = 0; fi < 3; fi++) linha(10, hy - 18, 18 + fi * 4, hy + 4 + fi * 3, F(['#ffd23f', '#2fbf5f', '#2d6bd6'][fi]), 2.5);
-      }
-      if (st.mascara !== false) {
-        // máscara colorida de narigão
-        elip(-2, hy + 2, 15, 17, 0, gradR(-7, hy - 5, 2, 18, ['#fff7e0', '#ffe0b3', '#f5c27a']), CONT, 2.8);
-        circ(-9, hy - 2, 5.5, F('#ffffff'), CONT, 1.5); circ(3, hy - 2, 5.5, F('#ffffff'), CONT, 1.5);
-        circ(-10, hy - 2, 2.2, '#1a1a1a'); circ(2, hy - 2, 2.2, '#1a1a1a');
-        linha(-15, hy - 10, -5, hy - 8, F('#2d6bd6'), 3); linha(-1, hy - 8, 9, hy - 10, F('#2d6bd6'), 3);
-        ctx.beginPath(); ctx.moveTo(-3, hy - 1); ctx.lineTo(-16, hy + 7); ctx.lineTo(-4, hy + 8); ctx.closePath();
-        ctx.fillStyle = F('#ff8f6b'); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
-        circ(-12, hy + 9, 3, 'rgba(230,57,70,0.55)'); circ(6, hy + 9, 3, 'rgba(230,57,70,0.55)');
-        ctx.beginPath(); ctx.arc(-3, hy + 10, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.strokeStyle = '#c1121f'; ctx.lineWidth = 3; ctx.stroke();
-      } else {
-        // sem máscara: um rosto comum, assustado de ter sido descoberto
-        rostoSimples(-2, hy + 2, 13, PELE_CLARA, m);
-        circ(-4, hy + 10, 3.5, '#5a1010', CONT, 1.5);
-        if (!m) { linha(-12, hy - 11, -6, hy - 9, CONT, 2); linha(2, hy - 9, 8, hy - 11, CONT, 2); }
-      }
-      ctx.restore();
-    });
-  }
 
-  // Romãozinho: menino travesso que joga pedra
-  function drawRomaozinho(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var jogando = st.estado === 'jogando';
-      var anda = st.estado === 'andando' && !RM ? Math.sin((st.idade || t) * 7) : 0;
-      sombra(0, 0, 18, 5);
-      corpoMorte(m, 1);
-      inclinarAtaque(st, 4);
-      for (var s = -1; s <= 1; s += 2) {
-        var pl = s * 6 + anda * s * 7;
-        bracinho(s * 4, -26, pl, -5, PELE_MORENA, 5);
-        elip(pl - 3, -3, 6, 3, 0, F('#7a4b22'), CONT, 1.5);
-      }
-      // bermuda e camiseta listrada
-      caixa(-11, -34, 22, 12, 4, F('#2d6bd6'), CONT, 2);
-      ctx.save(); rret(-12, -60, 24, 28, 7); ctx.clip();
-      ctx.fillStyle = F('#ffd23f'); ctx.fillRect(-12, -60, 24, 28);
-      for (var li = 0; li < 4; li++) { ctx.fillStyle = F('#e07a1f'); ctx.fillRect(-12, -56 + li * 7, 24, 3); }
-      ctx.restore();
-      caixa(-12, -60, 24, 28, 7, null, CONT, 2.5);
-      if (est >= 2) { ctx.beginPath(); ctx.moveTo(-6, -38); ctx.lineTo(-2, -44); ctx.lineTo(2, -38); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
-      // braço do arremesso: gira para trás e solta
-      var k = jogando ? (st.atacando > 0 ? 1 - st.atacando / 0.35 : 0) : 0;
-      var ang = jogando ? (st.atacando > 0 ? -2.4 + k * 3 : -2.6 + (RM ? 0 : Math.sin(t * 6) * 0.15)) : 0.4 + anda * 0.3;
-      ctx.save(); ctx.translate(9, -54); ctx.rotate(ang);
-      bracinho(0, 0, 0, 20, PELE_MORENA, 4.5);
-      if (jogando && !(st.atacando > 0 && k > 0.4)) circ(0, 23, 4.5, F('#8a8a8a'), CONT, 1.5);
-      ctx.restore();
-      bracinho(-9, -54, -20, -42 + anda * 3, PELE_MORENA, 4.5);
-      var hy = -74;
-      cabecaGrande(0, hy, 1.3);
-      circ(0, hy, 12, gradR(-4, hy - 5, 2, 13, ['#c47a4a', PELE_MORENA, '#7a4320']), CONT, 2.5);
-      // cabelo arrepiado
-      cabelinhos(0, hy - 8, 7, 22, 8, F('#1a0d05'));
-      if (est === 0) {
-        // boné virado para trás
-        ctx.beginPath(); ctx.arc(1, hy - 4, 12.5, Math.PI, TAU); ctx.closePath();
-        ctx.fillStyle = F('#e63946'); ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2.2; ctx.stroke();
-        caixa(10, hy - 7, 12, 4, 2, F('#c1121f'), CONT, 1.5);
-      }
-      if (m) { olho(-5, hy, 4, 0, 0, true); olho(4, hy, 4, 0, 0, true); }
-      else { olho(-5, hy - 1, 4.2, -1, 0); olho(4, hy - 1, 4.2, -1, 0); }
-      // sorriso de moleque com um dente faltando
-      ctx.beginPath(); ctx.arc(-2, hy + 5, 5, 0.05 * Math.PI, 0.95 * Math.PI); ctx.closePath();
-      ctx.fillStyle = '#5a1010'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1.8; ctx.stroke();
-      caixa(-5, hy + 5, 3, 2.5, 0.5, '#fff'); caixa(0, hy + 5, 3, 2.5, 0.5, '#fff');
-      circ(-10, hy + 4, 2.4, 'rgba(230,80,90,0.45)');
-      ctx.restore();
-    });
-  }
 
   // ET de Varginha: pele marrom, olhos vermelhos e três calombos na cabeça
   function discoVoador(t, luz) {
@@ -2576,76 +2289,6 @@
     });
   }
 
-  // Quibungo: grandalhão peludo com uma bocarra nas costas
-  function drawQuibungo(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var anda = st.estado === 'andando' && !RM ? Math.sin((st.idade || t) * 3) : 0;
-      sombra(0, 0, 54, 11);
-      ctx.scale(1.25, 1.25);
-      if (m) { ctx.translate(m * 18, 0); ctx.rotate(m * 1.4); ctx.globalAlpha *= 1 - m * 0.6; }
-      // virando de costas: o corpo gira (escala x vai de 1 a -1)
-      var vira = 1;
-      if (st.estado === 'virando') vira = Math.cos(Math.min(1, 1 - (st.viraT || 0) / 2) * Math.PI);
-      if (st.estado === 'mastigando') vira = -1;
-      var costas = vira < 0;
-      var cor = ['#6b4a7a', '#4e3359', '#33203d'];
-      for (var s = -1; s <= 1; s += 2) {
-        var pl = s * 16 + anda * s * 6;
-        linha(s * 16, -36, pl, -8, CONT, 19); linha(s * 16, -36, pl, -8, F(cor[1]), 14);
-        elip(pl - 4, -5, 13, 6, 0, F('#2a1a30'), CONT, 2);
-      }
-      ctx.save(); ctx.scale(Math.max(0.15, Math.abs(vira)), 1);
-      var by = -80;
-      // pelagem
-      for (var p = 0; p < 24; p++) {
-        var a = p / 24 * TAU, rx = Math.cos(a) * 44, ry = Math.sin(a) * 52;
-        ctx.beginPath(); ctx.moveTo(rx * 0.86, by + ry * 0.86);
-        ctx.lineTo(rx * 1.1 + Math.cos(a + 1.4) * 4, by + ry * 1.1 + Math.sin(a + 1.4) * 4);
-        ctx.lineTo(rx * 0.86 + Math.cos(a + 0.35) * 9, by + ry * 0.86 + Math.sin(a + 0.35) * 9);
-        ctx.closePath(); ctx.fillStyle = F(p % 2 ? cor[1] : cor[2]); ctx.fill();
-      }
-      elip(0, by, 44, 52, 0, gradR(-12, by - 20, 6, 56, cor), CONT, 3.5);
-      if (est >= 1) { elip(-24, by - 18, 7, 5, 0.3, F('#b89cc2'), CONT, 1.5); elip(26, by + 16, 6, 5, -0.3, F('#b89cc2'), CONT, 1.5); }
-      if (costas) {
-        // a boca das costas, enorme
-        var abre = st.estado === 'mastigando' ? (RM ? 8 : 6 + Math.abs(Math.sin((st.idade || t) * 7)) * 12) : 22 * Math.min(1, Math.abs(vira));
-        elip(0, by + 4, 32, 6 + abre, 0, '#3a0610', CONT, 3);
-        elip(0, by + 10 + abre * 0.5, 18, 5, 0, '#c0392b');
-        for (var d = 0; d < 8; d++) {
-          var dx = -26 + d * 7.4;
-          if (est >= 2 && d === 3) continue;
-          ctx.beginPath(); ctx.moveTo(dx, by + 4 - abre); ctx.lineTo(dx + 3.5, by + 12 - abre * 0.4); ctx.lineTo(dx + 7, by + 4 - abre);
-          ctx.fillStyle = '#fffbe6'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1; ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(dx, by + 4 + abre); ctx.lineTo(dx + 3.5, by - 4 + abre * 0.6); ctx.lineTo(dx + 7, by + 4 + abre);
-          ctx.fill(); ctx.stroke();
-        }
-        if (st.estado === 'mastigando' && !RM && ((st.idade || t) % 1) < 0.5) texto('nhac!', 0, by - 64, 16, '#fff', { fonte: FONTE, peso: '900', contorno: CONT, lw: 4 });
-      } else {
-        // de frente: barrigão e uma linha costurada da boca de trás aparecendo no ombro
-        elip(-4, by + 12, 26, 30, 0, F('#8a6a96'), 'rgba(0,0,0,0.25)', 2);
-        brilho(-14, by - 26, 10, 6, -0.6, 0.18);
-      }
-      ctx.restore();
-      // braços
-      var come = st.estado === 'comendo' && st.atacando > 0 ? 1 : 0;
-      bracinho(-36 * Math.abs(vira), by - 10, -48 - come * 10, by + 30, cor[1], 12);
-      bracinho(36 * Math.abs(vira), by - 10, 46, by + 28 + anda * 4, cor[1], 12);
-      // cabecinha
-      if (!costas) {
-        var hy = by - 58;
-        circ(-6, hy, 17, gradR(-11, hy - 6, 2, 19, cor), CONT, 3);
-        cabelinhos(-6, hy - 13, 7, 28, 9, F(cor[2]));
-        if (m) { olho(-12, hy, 5, 0, 0, true); olho(0, hy, 5, 0, 0, true); }
-        else { olho(-12, hy - 1, 5.2, -1, 0); olho(0, hy - 1, 5.2, -1, 0); }
-        sobrancelha(-18, hy - 9, -7, hy - 6);
-        ctx.beginPath(); ctx.arc(-6, hy + 8, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.strokeStyle = CONT; ctx.lineWidth = 2.2; ctx.stroke();
-      } else {
-        circ(6, by - 58, 17, gradR(1, by - 64, 2, 19, cor), CONT, 3);
-        cabelinhos(6, by - 70, 9, 30, 10, F(cor[2]));
-      }
-    });
-  }
 
   // Saci do Redemoinho: um Saci gigante dentro de um redemoinho de poeira
   function drawSaciRedemoinho(c, x, y, t, st) {
@@ -2744,9 +2387,6 @@
   var NOVO_CURUPIRA = desenhoNovo('curupira', drawCurupira, function (st) {
     return { lenda: true, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', humor: humorLenda(st) } };
   });
-  var NOVO_BOITATA = desenhoNovo('boitata', drawBoitata, function (st) {
-    return { lenda: true, st: { andando: st.estado === 'andando', comendo: st.estado === 'comendo', humor: humorLenda(st) } };
-  });
   var NOVO_CUCA = desenhoNovo('cuca', drawCuca, function (st) {
     // furiosa: cara de brava (sem riso); jogando caldeirão: "ataque"
     // a chefona fica um pouco maior que as outras lendas
@@ -2768,7 +2408,7 @@
     papangu: drawPapangu, romaozinho: drawRomaozinho, homemDoSaco: drawHomemDoSaco, et: drawEt, boiBumba: drawBoiBumba,
     quibungo: drawQuibungo, saciRedemoinho: drawSaciRedemoinho,
     // próximos capítulos
-    mula: drawMula, boitata: NOVO_BOITATA, iara: drawIara, lobisomem: drawLobisomem, mapinguari: drawMapinguari, cuca: NOVO_CUCA,
+    mula: drawMula, boitata: drawBoitata, iara: drawIara, lobisomem: drawLobisomem, mapinguari: drawMapinguari, cuca: NOVO_CUCA,
     corpoSeco: drawCorpoSeco, bichoPapao: drawBichoPapao, pisadeira: drawPisadeira, cabraCabriola: drawCabraCabriola, labatut: drawLabatut,
     caboclo: drawCaboclo, cabecaCuia: drawCabecaCuia, boto: drawBoto, minhocao: drawMinhocao, barbaRuiva: drawBarbaRuiva,
     cobraNorato: drawCobraNorato, ipupiara: drawIpupiara, boiuna: drawBoiuna,
@@ -3014,23 +2654,23 @@
     // caixas medidas de cada desenho (x, y, largura, altura), com folga
     var CAIXAS = {
       curupira: [-40, -139, 85, 149], saci: [-67, -151, 110, 160], portaBandeira: [-89, -130, 128, 137],
-      bebado: [-61, -114, 91, 120], chibamba: [-51, -139, 97, 146], papangu: [-50, -139, 85, 145],
-      romaozinho: [-31, -97, 61, 102], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
-      boiBumba: [-91, -127, 153, 136], quibungo: [-82, -202, 150, 213], mula: [-78, -176, 138, 184],
-      boitata: [-70, -115, 255, 135], iara: [-44, -124, 140, 134], lobisomem: [-72, -146, 110, 153],
+      bebado: [-61, -114, 91, 120], chibamba: [-51, -139, 97, 146], papangu: [-57, -150, 105, 158],
+      romaozinho: [-31, -104, 63, 110], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
+      boiBumba: [-91, -127, 153, 136], quibungo: [-100, -224, 180, 236], mula: [-78, -176, 138, 184],
+      boitata: [-96, -104, 286, 124], iara: [-68, -132, 188, 142], lobisomem: [-72, -146, 110, 153],
       mapinguari: [-104, -224, 193, 237], cuca: [-110, -202, 210, 218],
       P_acai: [-47, -135, 105, 146], P_ipe: [-52, -137, 101, 149], P_inhame: [-32, -79, 64, 88],
       P_boldo: [-51, -87, 102, 102], P_abobora: [-62, -81, 124, 94], P_caju: [-39, -113, 80, 120],
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
       saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-40, -119, 80, 130], P_pimenta: [-32, -74, 65, 80],
       corpoSeco: [-44, -122, 76, 127], bichoPapao: [-45, -110, 88, 117], pisadeira: [-60, -190, 106, 196],
-      cabraCabriola: [-95, -98, 138, 105], labatut: [-128, -260, 220, 272],
+      cabraCabriola: [-106, -122, 162, 130], labatut: [-128, -260, 220, 272],
       P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_cabaca: [-46, -104, 92, 110], P_arrudaSiamesa: [-62, -112, 124, 118],
       P_gameleira: [-48, -106, 88, 114], P_guarana: [-31, -98, 62, 104], P_dormideira: [-34, -87, 64, 93],
       P_jambu: [-36, -86, 71, 92], P_pequi: [-40, -99, 80, 108],
       P_vitoria: [-52, -24, 104, 26], P_aguape: [-40, -80, 80, 98], P_taboa: [-36, -178, 80, 182], P_canaFacao: [-34, -116, 100, 120],
       P_leque: [-62, -108, 124, 112], P_mandioca: [-42, -112, 84, 116],
-      caboclo: [-40, -120, 78, 124], cabecaCuia: [-44, -148, 88, 152], boto: [-64, -140, 112, 146], minhocao: [-56, -78, 140, 84],
+      caboclo: [-55, -112, 88, 118], cabecaCuia: [-54, -148, 90, 155], boto: [-76, -138, 150, 146], minhocao: [-78, -138, 190, 150],
       barbaRuiva: [-42, -128, 82, 132], cobraNorato: [-70, -70, 166, 80], ipupiara: [-62, -150, 116, 154],
       P_samauma: [-42, -97, 86, 115], P_castanheira: [-42, -133, 94, 142], P_seringueira: [-36, -121, 72, 129], P_jatoba: [-46, -163, 93, 174],
       P_pauBrasil: [-48, -119, 102, 128], caipora: [-58, -141, 94, 149], peDeGarrafa: [-53, -134, 88, 142], matinta: [-56, -184, 85, 192],

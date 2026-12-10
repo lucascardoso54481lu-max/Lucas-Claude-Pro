@@ -370,20 +370,47 @@
       var kx = hipX + sin(ang) * 15, ky = hipY + cos(ang) * 15;
       var fx = kx + sin(ang * 0.4) * 16, fy = Math.min(-3, ky + 16);
       membro(g, hipX, hipY, kx, ky, fx, fy, 10, 7.5, { cor: cor, sombra: sombra, s: s, linha: 2.2, tr: 0.4 });
-      // pé virado para trás (dedos para a direita)
-      A.pintar(g, A.bolha(fx + 5, fy - 1, 9.5, 4, 8, 0.05, s + 1), { cor: cor, sombra: sombra, s: s + 1, linha: 2, tr: 0.3 });
-      A.risco(g, [fx + 11, fy - 4, fx + 12, fy - 1], 1.1, TINTA, 0.1, s + 2);
-      A.risco(g, [fx + 8, fy - 4.5, fx + 9, fy - 1.5], 1.1, TINTA, 0.1, s + 3);
+      // pé virado para trás: o calcanhar aponta para onde ele anda (esquerda) e os dedos para trás
+      A.pintar(g, [fx - 6, fy + 2, fx - 7.5, fy - 3, fx - 4, fy - 8, fx + 2, fy - 7, fx + 8, fy - 4.5, fx + 14, fy - 3.5, fx + 16, fy - 0.5, fx + 14, fy + 2],
+        { cor: cor, sombra: sombra, s: s + 1, linha: 2, tr: 0.3 });
+      var dedos = [[fx + 16, fy - 0.6, 2.4], [fx + 14.2, fy - 3.6, 1.9], [fx + 11.6, fy - 4.6, 1.7], [fx + 9.2, fy - 5.2, 1.5]];
+      for (var d = 0; d < dedos.length; d++) {
+        A.pintar(g, A.bolha(dedos[d][0], dedos[d][1], dedos[d][2], dedos[d][2] * 0.9, 6, 0.04, s + 2 + d), { cor: cor, sombra: sombra, s: s + 2 + d, linha: 1.3, tr: 0.2 });
+        g.fillStyle = 'rgba(255,236,210,0.7)'; g.beginPath(); g.arc(dedos[d][0] + dedos[d][2] * 0.35, dedos[d][1] - 0.3, dedos[d][2] * 0.42, 0, TAU); g.fill();
+      }
+      A.risco(g, [fx - 5, fy - 5, fx - 3, fy - 2], 1, 'rgba(43,26,18,0.4)', 0.1, s + 7);
+    }
+    // mão de dedos: palma e quatro dedos dobrados, mais o polegar
+    function mao(x, y, ang, cor, sombra, s, abre) {
+      g.save(); g.translate(x, y); g.rotate(ang);
+      var curva = abre ? 0.15 : 0.5;
+      for (var i = 0; i < 4; i++) {
+        var dy = -2.7 + i * 1.8, c = [5.6, 6.4, 6, 4.8][i];
+        var pts = [3.2, dy * 0.85, 3.2 + c * 0.55, dy, 3.2 + c * (1 - curva * 0.4), dy + c * curva * 0.6];
+        A.risco(g, pts, 3.4, TINTA, 0.1, s + i);
+        A.risco(g, pts, 1.9, cor, 0.1, s + 10 + i);
+      }
+      A.risco(g, [1, -2.2, 3, -5.4, 5.6, -6], 3.6, TINTA, 0.1, s + 5);
+      A.risco(g, [1, -2.2, 3, -5.4, 5.6, -6], 2.1, cor, 0.1, s + 15);
+      A.pintar(g, A.bolha(1.2, 0, 4.2, 3.7, 7, 0.05, s + 20), { cor: cor, sombra: sombra, s: s + 20, linha: 1.6, tr: 0.2 });
+      g.restore();
     }
     perna(-passo * 0.5, '#6e4127', '#4b2a17', 200);
     // braço de trás
     membro(g, 4, -62 + bob, 10 + passo * 5, -52 + bob, 12 + passo * 9, -42 + bob, 6, 5, { cor: '#6e4127', sombra: '#4b2a17', s: 204, linha: 2, tr: 0.4 });
+    mao(12 + passo * 9, -40 + bob, Math.PI / 2 + 0.2, '#6e4127', '#4b2a17', 600, false);
     perna(passo * 0.5, '#8b5634', '#5d3620', 205);
-    // saia de folhas
-    for (var i = 0; i < 6; i++) {
-      var ax = -12 + i * 5, sw = sin(t * 3 + i) * 0.08 + passo * 0.1;
-      folha(g, ax, hipY - 4, 15, 7, Math.PI / 2 + 0.25 - i * 0.1 + sw, i % 2 ? '#3f8a35' : '#5aa344', '#2a6125', 210 + i, 1.6);
+    // saia de folhas em camadas: folhas de tamanhos e verdes diferentes, um cipó segurando
+    var verdes = [['#2f7a2c', '#1f5a20'], ['#4a9a3a', '#2a6125'], ['#6cb64a', '#3f8a35'], ['#3d8f4f', '#256a38'], ['#8cc65a', '#5a9a3a']];
+    for (var cam2 = 0; cam2 < 2; cam2++) {
+      var nf = cam2 ? 6 : 7;
+      for (var i = 0; i < nf; i++) {
+        var ax = -14 + i * (28 / (nf - 1)) + (cam2 ? 1.5 : 0), sw = sin(t * 3 + i + cam2) * 0.08 + passo * 0.1;
+        var vv = verdes[(i * 2 + cam2 * 3) % verdes.length], comp = (cam2 ? 13 : 17) + (i % 3) * 2.5;
+        folha(g, ax, hipY - 6 + cam2 * 3, comp, cam2 ? 6 : 7.5, Math.PI / 2 + 0.3 - i * (0.6 / nf) + sw, vv[0], vv[1], 210 + i + cam2 * 10, 1.5);
+      }
     }
+    A.risco(g, [-15, hipY - 6, -5, hipY - 4, 6, hipY - 5, 15, hipY - 7], 2.6, '#3f7a2a', 0.3, 228);
     // tronco inclinado para frente
     g.save(); g.translate(hipX, hipY - 4); g.rotate(-0.13 + (triste ? 0.2 : 0));
     A.pintar(g, A.bolha(-1, -15, 11.5, 15, 9, 0.05, 220), { cor: '#8b5634', sombra: '#5d3620', luz: '#bb8256', s: 220, linha: 2.4 });
@@ -393,6 +420,7 @@
     folha(g, 5, -8, 7, 4, 2.2, '#5aa344', '#2a6125', 223, 1.2);
     // braço da frente (estendido, ágil)
     membro(g, -6, -24, -15 - passo * 3, -18, -22 - passo * 6, -12 + (feliz ? -16 : 0), 5.5, 5, { cor: '#8b5634', sombra: '#5d3620', s: 224, linha: 2, tr: 0.4 });
+    mao(-23 - passo * 6, -11 + (feliz ? -16 : 0), Math.PI * 0.82, '#8b5634', '#5d3620', 610, true);
     // cabeça angulosa, queixo fino
     g.save(); g.translate(-4 + (dor ? sin(t * 50) * 1.5 : 0), -42); g.scale(1.3, 1.3);
     var hx = 0, hy = 0;
