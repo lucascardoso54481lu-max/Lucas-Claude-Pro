@@ -738,6 +738,7 @@
       (function (a) { Sprites.desenhar('P_' + a.tipo, 'titulo|' + a.tipo, function (g) { DESENHO_PLANTA[a.tipo](g, 0, 0, 0.6, {}); }); })(a);
       ctx.restore();
     }
+    desenharBarracaLoja(t, dtm);
     desenharCarrinhoMenu(t, dtm);
     desenharLivro(t, dtm);
     gramaDaFrente(t);

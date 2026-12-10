@@ -233,6 +233,20 @@
       'Se aparecer disco voador, não se assusta não: deve ser só o ET vindo buscar mais muda de Ipê.'
     ]
   };
+  // Loja do Quintal (falas novas; as outras não mudam)
+  FALAS.loja = {
+    rio1: [
+      { texto: 'Ô vizinho, novidade na Loja do Quintal! Chegou Cafezinho, Ipê Amarelo Siamês e a Canoa de Pamonha!', mostrar: 'cafezinho' },
+      { texto: 'Repara: aqui no rio, os caminhos de água não têm carrinho de pamonha. Carrinho afunda, né? Pra isso tem a Canoa de Pamonha, lá na Loja.' },
+      { texto: 'Toma 1000 moedinhas de presente pra tu comprar tua canoa! Depois é só voltar no quintal e passar na Loja. Gasta com juízo, hein!' }
+    ],
+    canhao: [
+      { texto: 'Vizinho, chegou o Canhão de Pequi na Loja! Ocupa duas casas e joga um pequi do tamanho de uma melancia. Só não mastiga o pequi, que tem espinho!', mostrar: 'canhaoPequi' }
+    ],
+    cogumelo: [
+      { texto: 'Ô vizinho, tem Cogumelo-do-Sol na Loja! Ele tem o pavio curto igual meu tio no trânsito, mas explode que é uma beleza.', mostrar: 'cogumeloSol' }
+    ]
+  };
   // Capítulo 3: Beira do Rio (falas novas; as de cima não mudam)
   FALAS.rio = {
     inicio: [

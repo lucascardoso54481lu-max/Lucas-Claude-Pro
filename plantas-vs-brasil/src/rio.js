@@ -495,6 +495,7 @@
     ctx.beginPath(); ctx.moveTo(-48, -24); ctx.quadraticCurveTo(-30, 0, 0, 0); ctx.quadraticCurveTo(34, 0, 50, -24); ctx.lineTo(-48, -24); ctx.closePath();
     ctx.fillStyle = '#9a5a2a'; ctx.fill(); ctx.strokeStyle = escurecer('#9a5a2a'); ctx.lineWidth = 3; ctx.stroke();
     linha(-40, -18, 42, -18, '#c48a4a', 3);
+    if (L.temItem(ui.progresso, 'canoa') || ui.tela === 'loja') vendedorNaCanoa(t);
     // carranca na proa (espanta o Caboclo-d'Água)
     circ(46, -30, 8, '#e0b060', escurecer('#e0b060'), 2.5);
     circ(48, -32, 2, '#3a2010');
@@ -502,6 +503,24 @@
     ctx.save(); ctx.translate(-6, -26); ctx.rotate(correndo && !RM ? Math.sin(t * 16) * 0.5 : -0.3);
     linha(0, 0, -6, 34, '#7a4a22', 4); elip(-6, 36, 5, 10, 0, '#b07a3a', escurecer('#b07a3a'), 2);
     ctx.restore();
+    ctx.restore();
+  }
+  // o vendedor de pamonha sentado na canoa, com o cesto de pamonhas
+  function vendedorNaCanoa(t) {
+    ctx.save(); ctx.translate(-14, -24);
+    // cesto de pamonhas na popa
+    caixa(-30, -12, 22, 12, 4, '#c8a05a', escurecer('#c8a05a'), 2);
+    for (var p = 0; p < 3; p++) elip(-25 + p * 6, -14, 4, 6, 0.3, '#8fc04a', '#4a7a1a', 1.6);
+    // corpo: camisa vermelha e avental branco
+    caixa(-6, -30, 20, 30, 7, '#d6452f', escurecer('#d6452f'), 2.2);
+    caixa(-2, -22, 12, 22, 4, '#fbf6ea', '#b8ae9a', 1.6);
+    // cabeça e chapéu de palha
+    circ(4, -38, 9, '#a8693e', escurecer('#a8693e'), 2.2);
+    circ(7, -39, 1.4, '#2a1a10'); circ(1.5, -39, 1.4, '#2a1a10');
+    linha(1, -34, 8, -34, '#5a3418', 2.2);
+    elip(4, -46, 15, 3.6, 0, '#e8c25a', escurecer('#e8c25a'), 2);
+    ctx.beginPath(); ctx.ellipse(4, -48, 8, 6, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#e8c25a'; ctx.fill(); ctx.strokeStyle = escurecer('#e8c25a'); ctx.lineWidth = 2; ctx.stroke();
+    linha(-3, -47, 11, -47, '#d6452f', 2.4);
     ctx.restore();
   }
   // casinha de palafita no lugar da casa (desenhada no fundo)

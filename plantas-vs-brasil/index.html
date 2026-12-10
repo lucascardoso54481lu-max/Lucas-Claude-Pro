@@ -228,13 +228,49 @@
     intervalo: 2, dano: 60, atravessa: 2,
     descricao: 'A árvore que deu nome ao país, de madeira vermelha como brasa. Atira uma lasca pesada que atravessa até 2 lendas.'
   };
+  // ---- plantas da Loja (compradas com moedinhas) ----
+  PLANTAS.arrudaTurbinada = {
+    nome: 'Arruda Siamesa Turbinada', custo: 125, vida: 300, recarga: 30, noite: true, loja: true, sobre: 'arrudaSiamesa',
+    intervalo: 1.8, dano: 20, frente: 4, tras: 3, entreBaforadas: 0.1,
+    descricao: 'Melhoria: só nasce em cima de uma Arruda Siamesa. A cabeça da frente virou soldado de capacete e solta 4 bolinhas por tiro, uma por cano. A de trás continua morrendo de medo, mas soltando as 3 dela.'
+  };
+  PLANTAS.cafezinho = {
+    nome: 'Cafezinho', custo: 25, vida: 9999, semVida: true, recarga: 50, loja: true, usoUnico: true, acorda: true, pavio: 1,
+    descricao: 'Uso único: vai em cima de uma planta da noite dormindo de dia e acorda ela na hora. Funciona igual ao cafezinho passado na hora da vó: ninguém resiste.'
+  };
+  PLANTAS.ipeSiames = {
+    nome: 'Ipê Amarelo Siamês', custo: 75, vida: 300, recarga: 7.5, loja: true, primeiro: 7, intervalo: 24, sois: 2,
+    descricao: 'Dois ipês num pé só, cada copa faz o seu solzinho: rende o dobro do Ipê comum. Trabalham em dupla e ainda dividem o cafezinho.'
+  };
+  PLANTAS.canhaoPequi = {
+    nome: 'Canhão de Pequi', custo: 275, vida: 300, recarga: 50, loja: true, duasCasas: true, carga: 35, dano: 1800,
+    voo: 1.2, espinhoDps: 20, espinhoDura: 6,
+    descricao: 'Ocupa duas casas lado a lado. Quando carrega, toque nele e depois em qualquer lugar: lá vai um pequi gigante que explode numa área 3×3 e deixa espinhos no chão por alguns segundos. Recarrega devagar, que pequi desse tamanho não dá todo dia.'
+  };
+  PLANTAS.cogumeloSol = {
+    nome: 'Cogumelo-do-Sol', custo: 175, vida: 9999, semVida: true, recarga: 50, loja: true, noite: true, acordado: true, usoUnico: true,
+    pavio: 1, dano: 2000,
+    descricao: 'Uso único: cogumelo de pavio curto que nem precisa de cafezinho para trabalhar de dia. Cresce, brilha que nem o sol nascendo e explode numa faixa de 5 caminhos de altura por 2 casas: a dele e a da frente.'
+  };
+  var ORDEM_LOJA = ['arrudaTurbinada', 'cafezinho', 'ipeSiames', 'canhaoPequi', 'cogumeloSol'];
+  var MOEDA_VALOR = 50, MOEDA_CHANCE = 0.06, MOEDA_MAX = 3, MOEDAS_CARRINHO = 100, MOEDAS_PRESENTE_RIO = 1000;
+  // itens da Loja: preço em moedinhas e onde liberam (cap/fase alcançada)
+  var LOJA = [
+    { id: 'arrudaTurbinada', planta: 'arrudaTurbinada', preco: 3500, cap: 2, fase: 6, onde: 'Libera na fase 2-5' },
+    { id: 'cafezinho', planta: 'cafezinho', preco: 2500, cap: 3, fase: 1, onde: 'Libera na Beira do Rio' },
+    { id: 'ipeSiames', planta: 'ipeSiames', preco: 4000, cap: 3, fase: 1, onde: 'Libera na Beira do Rio' },
+    { id: 'canoa', planta: null, preco: 1000, cap: 3, fase: 1, onde: 'Libera na Beira do Rio',
+      nome: 'Canoa de Pamonha', descricao: 'Uma canoa com o vendedor de pamonha em cada caminho do rio, em todas as fases. Funciona igual ao carrinho: desce o rio levando as lendas. Canoa que sobra vale 100 moedinhas.' },
+    { id: 'canhaoPequi', planta: 'canhaoPequi', preco: 5500, cap: 3, fase: 5, onde: 'Libera na fase 3-5' },
+    { id: 'cogumeloSol', planta: 'cogumeloSol', preco: 6250, cap: 4, fase: 1, onde: 'Libera na Floresta' }
+  ];
   var ORDEM_PLANTAS = ['acai', 'ipe', 'inhame', 'jaca', 'boldo', 'abobora', 'caju', 'maracuja', 'mandacaru', 'pimenta'];
   var ORDEM_NOITE = ['jabuticaba', 'damaDaNoite', 'cabaca', 'arrudaSiamesa', 'gameleira', 'guarana', 'dormideira', 'jambu', 'pequi'];
   var ORDEM_RIO = ['vitoria', 'aguape', 'taboa', 'canaFacao', 'leque', 'mandioca'];
   var ATE_NOITE = ORDEM_PLANTAS.concat(ORDEM_NOITE);
   var ORDEM_FLORESTA = ['samauma', 'castanheira', 'seringueira', 'jatoba', 'pauBrasil'];
   var ATE_RIO = ATE_NOITE.concat(ORDEM_RIO);
-  var TODAS_PLANTAS = ATE_RIO.concat(ORDEM_FLORESTA);
+  var TODAS_PLANTAS = ATE_RIO.concat(ORDEM_FLORESTA, ORDEM_LOJA);
   var EXPLOSIVAS = ['jaca', 'inhame', 'pimenta'];
 
   /* ================= LENDAS =================
@@ -915,6 +951,18 @@
     return { liberadas: progresso.liberadas, completo: !!progresso.completo };
   }
   function plantasDisponiveis(progresso, cap) {
+    var base = plantasDisponiveisBase(progresso, cap);
+    var compradas = plantasCompradas(progresso);
+    for (var i = 0; i < compradas.length; i++) if (base.indexOf(compradas[i]) < 0) base.push(compradas[i]);
+    return base;
+  }
+  function plantasCompradas(progresso) {
+    var r = [];
+    if (!progresso || !progresso.compras) return r;
+    for (var i = 0; i < ORDEM_LOJA.length; i++) if (progresso.compras.indexOf(ORDEM_LOJA[i]) >= 0) r.push(ORDEM_LOJA[i]);
+    return r;
+  }
+  function plantasDisponiveisBase(progresso, cap) {
     var pc = progCap(progresso, cap || 1);
     if (cap === 2) return pc.completo ? ATE_NOITE.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 2);
     if (cap === 3) return pc.completo ? ATE_RIO.slice() : plantasNaFase(Math.min(TOTAL_FASES, pc.liberadas), 3);
@@ -1044,6 +1092,8 @@
       poolProjeteis: [],
       sois: [],
       carrinhos: [],
+      moedas: 0, moedasDropadas: 0, rngMoeda: ((opcoes.semente != null ? opcoes.semente : 12345) ^ 0x5bd1e995) >>> 0,
+      cafes: [], pequis: [], espinhosChao: [],
       fila: [],
       caldeiroes: [],
       pedras: [],
@@ -1075,9 +1125,11 @@
     for (var s = 0; s < estado.sementes.length; s++) estado.recargas[estado.sementes[s]] = 0;
     // o Coronel chega no começo da fase 10 e fica até o fim
     if (fase && fase.chefeInicio && !opcoes.semChefe) criarInimigo(estado, fase.chefeInicio, CORONEL_LINHA, CORONEL_X);
-    // margens têm carrinho de pamonha; os caminhos do rio têm canoa
+    // margens têm carrinho de pamonha; os caminhos do rio têm canoa (comprada na Loja)
     for (var l = 0; l < linhas.length; l++) {
-      if (linhas[l]) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: estado.agua && estado.agua[l] ? 'canoa' : 'pamonha' });
+      var rio = estado.agua && estado.agua[l];
+      // a canoa de pamonha só existe depois de comprada na Loja
+      if (linhas[l] && (!rio || opcoes.canoa)) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: rio ? 'canoa' : 'pamonha' });
     }
     return estado;
   }
@@ -1119,7 +1171,7 @@
     var base = null;
     for (var i = 0; i < estado.plantas.length; i++) {
       var p = estado.plantas[i];
-      if (p.linha === linha && p.col === col) { if (p.tipo !== 'vitoria') return p; base = p; }
+      if (p.linha === linha && (p.col === col || (p.duas && p.col + 1 === col))) { if (p.tipo !== 'vitoria') return p; base = p; }
     }
     return base;
   }
@@ -1188,27 +1240,53 @@
       return { ok: false, motivo: 'fora do gramado' };
     }
     if (!estado.linhas[linha]) return { ok: false, motivo: 'caminho sem grama' };
-    var ocupada = plantaEm(estado, linha, col);
-    // água e terra (Capítulo 3)
-    var agua = ehRio(estado, linha);
-    if (def.aquatica && !agua) return { ok: false, motivo: 'só na água' };
-    if (def.soTerra && agua) return { ok: false, motivo: 'só na terra' };
-    if (agua && !def.aquatica) {
-      if (!ocupada || ocupada.tipo !== 'vitoria') return { ok: false, motivo: ocupada ? 'casa ocupada' : 'precisa de vitória-régia' };
-      ocupada = null; // a vitória-régia sozinha recebe a planta de terra
+    // melhoria: só em cima da planta-base
+    if (def.sobre) {
+      var baseP = plantaEm(estado, linha, col);
+      if (!baseP || baseP.tipo !== def.sobre) return { ok: false, motivo: 'precisa de ' + PLANTAS[def.sobre].nome };
+      return custoERecarga(estado, tipo, def);
     }
-    if (ocupada) return { ok: false, motivo: 'casa ocupada' };
-    // asfalto (Capítulo 4): só a Samaúma-Broto nasce nele
-    var asf = asfaltoEm(estado, linha, col);
-    if (def.soNoAsfalto && !asf) return { ok: false, motivo: 'só no asfalto' };
-    if (!def.soNoAsfalto && asf) return { ok: false, motivo: 'asfalto' };
-    if (casaDoRolo(estado, linha, col)) return { ok: false, motivo: 'é o Rolo-Compressor' };
-    var toco = tocoEm(estado, linha, col);
-    if (def.soNoToco && !toco) return { ok: false, motivo: 'só em toco seco' };
-    if (!def.soNoToco && toco) return { ok: false, motivo: 'toco seco' };
+    // cafezinho: só em cima de planta da noite dormindo de dia
+    if (def.acorda) {
+      var dorme = plantaEm(estado, linha, col);
+      if (!dorme || !dorme.noiteDorme || !PLANTAS[dorme.tipo].noite) return { ok: false, motivo: 'precisa de planta da noite dormindo' };
+      if (estado.cafes.some(function (c) { return c.alvo === dorme.id; })) return { ok: false, motivo: 'já tem cafezinho' };
+      return custoERecarga(estado, tipo, def);
+    }
+    var m1 = motivoCasa(estado, def, linha, col);
+    if (m1) return { ok: false, motivo: m1 };
+    if (def.duasCasas) {
+      if (col + 1 >= COLUNAS) return { ok: false, motivo: 'precisa de duas casas livres' };
+      var m2 = motivoCasa(estado, def, linha, col + 1);
+      if (m2) return { ok: false, motivo: 'precisa de duas casas livres' };
+    }
+    return custoERecarga(estado, tipo, def);
+  }
+  function custoERecarga(estado, tipo, def) {
     if (estado.sol < def.custo) return { ok: false, motivo: 'solzinho insuficiente' };
     if ((estado.recargas[tipo] || 0) > 0) return { ok: false, motivo: 'semente recarregando' };
     return { ok: true, motivo: '' };
+  }
+  function motivoCasa(estado, def, linha, col) {
+    var ocupada = plantaEm(estado, linha, col);
+    // água e terra (Capítulo 3)
+    var agua = ehRio(estado, linha);
+    if (def.aquatica && !agua) return 'só na água';
+    if (def.soTerra && agua) return 'só na terra';
+    if (agua && !def.aquatica) {
+      if (!ocupada || ocupada.tipo !== 'vitoria') return ocupada ? 'casa ocupada' : 'precisa de vitória-régia';
+      ocupada = null; // a vitória-régia sozinha recebe a planta de terra
+    }
+    if (ocupada) return 'casa ocupada';
+    // asfalto (Capítulo 4): só a Samaúma-Broto nasce nele
+    var asf = asfaltoEm(estado, linha, col);
+    if (def.soNoAsfalto && !asf) return 'só no asfalto';
+    if (!def.soNoAsfalto && asf) return 'asfalto';
+    if (casaDoRolo(estado, linha, col)) return 'é o Rolo-Compressor';
+    var toco = tocoEm(estado, linha, col);
+    if (def.soNoToco && !toco) return 'só em toco seco';
+    if (!def.soNoToco && toco) return 'toco seco';
+    return '';
   }
 
   function plantar(estado, tipo, linha, col) {
@@ -1217,6 +1295,21 @@
     var def = PLANTAS[tipo];
     estado.sol -= def.custo;
     estado.recargas[tipo] = def.recarga;
+    if (def.sobre) {
+      // a melhoria vira a planta de baixo (mesma casa, vida cheia)
+      var b = plantaEm(estado, linha, col);
+      b.tipo = tipo; b.vida = b.vidaMax = def.vida; b.ultimaAcao = estado.tempo;
+      b.noiteDorme = plantaDorme(estado, tipo) && !b.acordada;
+      evento(estado, 'plantou', { planta: b, melhoria: true });
+      return b;
+    }
+    if (def.acorda) {
+      var alvo = plantaEm(estado, linha, col);
+      var cafe = { id: estado.proximoId++, linha: linha, col: col, alvo: alvo.id, t: def.pavio };
+      estado.cafes.push(cafe);
+      evento(estado, 'cafezinho', { cafe: cafe, planta: alvo });
+      return cafe;
+    }
     var p = {
       id: estado.proximoId++, tipo: tipo, linha: linha, col: col,
       vida: def.vida, vidaMax: def.vida, timer: 0, idade: 0, ultimaAcao: -99,
@@ -1231,7 +1324,10 @@
     if (tipo === 'gameleira') p.timer = def.abraco;
     if (tipo === 'jambu') p.timer = def.pavio;
     if (tipo === 'dormideira') p.fechada = false;
-    if (tipo === 'arrudaSiamesa') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
+    if (tipo === 'ipeSiames') p.timer = def.primeiro;
+    if (tipo === 'canhaoPequi') { p.duas = true; p.carga = def.carga; }
+    if (tipo === 'cogumeloSol') p.timer = def.pavio;
+    if (tipo === 'arrudaSiamesa' || tipo === 'arrudaTurbinada') { p.timerF = 0.4; p.timerT = 0.4; p.rajF = 0; p.rajT = 0; p.rajFT = 0; p.rajTT = 0; p.ultimaF = -99; p.ultimaT = -99; }
     if (plantaDorme(estado, tipo)) p.noiteDorme = true;
     if (tipo !== 'vitoria' && vitoriaEm(estado, linha, col)) p.sobreVitoria = true;
     if (tipo === 'taboa') p.timer = 0.6;
@@ -1359,9 +1455,27 @@
     inim.morteT = INIMIGOS[inim.tipo].chefe ? 1.6 : (inim.tipo === 'quibungo' || inim.tipo === 'mapinguari' ? 1 : 0.6);
     inim.morteMax = inim.morteT;
     estado.ultimaMorte = { linha: inim.linha, x: inim.x };
+    soltarMoeda(estado, inim);
     if (inim.saco) devolverPlanta(estado, inim);
     evento(estado, 'morreu', { inimigo: inim });
     if (inim.tipo === 'coronel') derrotarCoronel(estado, inim);
+  }
+
+  // de vez em quando uma lenda derrotada deixa cair uma moedinha (só no modo história)
+  function soltarMoeda(estado, inim) {
+    if (estado.modo !== 'fase' || estado.rngMoeda == null || ehChefe(inim.tipo) || inim.hipnotizado || estado.moedasDropadas >= MOEDA_MAX) return;
+    var x = (estado.rngMoeda = (Math.imul(estado.rngMoeda, 1664525) + 1013904223) >>> 0) / 4294967296;
+    if (x >= MOEDA_CHANCE) return;
+    estado.moedasDropadas++;
+    var xm = Math.max(0.3, Math.min(COLUNAS - 0.3, inim.x + 0.3));
+    var s = criarSol(estado, xm, inim.linha + 0.2, inim.linha + 0.6, 'moeda', MOEDA_VALOR);
+    s.moeda = true;
+  }
+  // moedinhas do fim da fase: cada carrinho (ou canoa) que sobrou vale 100
+  function moedasDaFase(estado) {
+    var n = 0;
+    for (var i = 0; i < estado.carrinhos.length; i++) if (estado.carrinhos[i].estado === 'pronto') n++;
+    return { carrinhos: n, porCarrinho: MOEDAS_CARRINHO, bonus: n * MOEDAS_CARRINHO, coletadas: estado.moedas || 0, total: n * MOEDAS_CARRINHO + (estado.moedas || 0) };
   }
 
   function devolverPlanta(estado, inim) {
@@ -1402,6 +1516,76 @@
     tirarPlanta(estado, planta);
     evento(estado, 'explosao', { linha: planta.linha, col: planta.col, area: area3x3(planta.linha, planta.col, estado.linhas.length) });
     return atingidos;
+  }
+
+  // Cogumelo-do-Sol: 5 caminhos de altura (2 acima, 2 abaixo) × 2 casas (a dele e a da frente)
+  function areaCogumelo(linha, col, nLinhas) {
+    var r = [], nl = nLinhas || LINHAS;
+    for (var l = linha - 2; l <= linha + 2; l++) for (var c = col; c <= col + 1; c++) if (l >= 0 && l < nl && c >= 0 && c < COLUNAS) r.push({ linha: l, col: c });
+    return r;
+  }
+  function dentroDoCogumelo(linha, col, el, x) {
+    return Math.abs(el - linha) <= 2 && x >= col && x < Math.min(COLUNAS, col + 2);
+  }
+  function explodirCogumelo(estado, p) {
+    var atingidos = [];
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (atingivel(e) && dentroDoCogumelo(p.linha, p.col, e.linha, e.x)) { atingidos.push(e); ferir(estado, e, PLANTAS.cogumeloSol.dano, false, true); }
+    }
+    tirarPlanta(estado, p);
+    evento(estado, 'explosao', { linha: p.linha, col: p.col, area: areaCogumelo(p.linha, p.col, estado.linhas.length), cogumelo: true });
+    return atingidos;
+  }
+  // Canhão de Pequi: toca no canhão carregado e depois no alvo
+  function canhaoPronto(p) { return !!p && p.tipo === 'canhaoPequi' && p.carga <= 0 && !desativada(p); }
+  function dispararCanhao(estado, p, linha, col) {
+    if (!canhaoPronto(p) || estado.status !== 'jogando') return null;
+    linha = Math.max(0, Math.min(estado.linhas.length - 1, Math.round(linha)));
+    col = Math.max(0, Math.min(COLUNAS - 1, Math.floor(col)));
+    p.carga = PLANTAS.canhaoPequi.carga;
+    p.ultimaAcao = estado.tempo;
+    var pq = { id: estado.proximoId++, linha: linha, col: col, l0: p.linha, x0: p.col + 1.2, t: PLANTAS.canhaoPequi.voo, tMax: PLANTAS.canhaoPequi.voo };
+    estado.pequis.push(pq);
+    evento(estado, 'canhao', { planta: p, pequi: pq });
+    return pq;
+  }
+  function explodirPequi(estado, pq) {
+    var def = PLANTAS.canhaoPequi;
+    for (var i = 0; i < estado.inimigos.length; i++) {
+      var e = estado.inimigos[i];
+      if (atingivel(e) && dentroDaArea(pq.linha, pq.col, e.linha, e.x)) ferir(estado, e, def.dano, false, true);
+    }
+    var area = area3x3(pq.linha, pq.col, estado.linhas.length);
+    for (var a = 0; a < area.length; a++) estado.espinhosChao.push({ linha: area[a].linha, col: area[a].col, t: def.espinhoDura });
+    evento(estado, 'explosao', { linha: pq.linha, col: pq.col, area: area, pequi: true });
+  }
+  function atualizarLoja(estado, dt) {
+    var i;
+    for (i = estado.cafes.length - 1; i >= 0; i--) {
+      var c = estado.cafes[i];
+      c.t -= dt;
+      if (c.t > 0) continue;
+      estado.cafes.splice(i, 1);
+      for (var k = 0; k < estado.plantas.length; k++) {
+        var pl = estado.plantas[k];
+        if (pl.id === c.alvo) { pl.noiteDorme = false; pl.acordada = true; pl.ultimaAcao = estado.tempo; evento(estado, 'acordou', { planta: pl }); }
+      }
+    }
+    for (i = estado.pequis.length - 1; i >= 0; i--) {
+      var pq = estado.pequis[i];
+      pq.t -= dt;
+      if (pq.t <= 0) { estado.pequis.splice(i, 1); explodirPequi(estado, pq); }
+    }
+    for (i = estado.espinhosChao.length - 1; i >= 0; i--) {
+      var es = estado.espinhosChao[i];
+      es.t -= dt;
+      if (es.t <= 0) { estado.espinhosChao.splice(i, 1); continue; }
+      for (var j = 0; j < estado.inimigos.length; j++) {
+        var e = estado.inimigos[j];
+        if (atingivel(e) && !e.voando && (e.linha === es.linha || ((e.duas || e.tres) && e.linha + 1 === es.linha)) && e.x >= es.col - 0.1 && e.x <= es.col + 1) ferir(estado, e, PLANTAS.canhaoPequi.espinhoDps * dt, true);
+      }
+    }
   }
 
   function noInhame(p, e) {
@@ -1535,7 +1719,7 @@
   function plantaDorme(estado, tipo) {
     if (estado.modo !== 'fase' || !PLANTAS[tipo]) return false;
     if (estado.capitulo === 2) return !PLANTAS[tipo].noite && tipo !== 'jaca';
-    if (estado.capitulo === 3 || estado.capitulo === 4) return !!PLANTAS[tipo].noite && tipo !== 'jambu';
+    if (estado.capitulo === 3 || estado.capitulo === 4) return !!PLANTAS[tipo].noite && tipo !== 'jambu' && !PLANTAS[tipo].acordado;
     return false;
   }
   // dormindo (noite/dia) ou boiando na cheia: não age e não segura ninguém
@@ -1559,7 +1743,7 @@
       if (e.dir > 0) {
         // andando para a direita (Bicho-Papão): pega a planta pelas costas
         if (e.x >= p.col - 0.05 && e.x <= p.col + 0.7 && (!melhor || p.col < melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria'))) melhor = p;
-      } else if (e.x <= p.col + 1.05 && e.x >= p.col + 0.3) {
+      } else if (e.x <= p.col + (p.duas ? 2 : 1) + 0.05 && e.x >= p.col + 0.3) {
         // a planta de cima é comida antes da vitória-régia
         if (!melhor || p.col > melhor.col || (p.col === melhor.col && melhor.tipo === 'vitoria')) melhor = p;
       }
@@ -2551,7 +2735,7 @@
   }
   // uma baforada: projétil que acerta UMA lenda. lado 1 = frente, -1 = trás
   function baforada(estado, p, lado) {
-    var def = PLANTAS.arrudaSiamesa;
+    var def = PLANTAS[p.tipo] || PLANTAS.arrudaSiamesa;
     var pr = estado.poolProjeteis.length ? estado.poolProjeteis.pop() : {};
     pr.id = estado.proximoId++; pr.linha = p.linha; pr.dano = def.dano; pr.tipo = 'arrudaSiamesa';
     pr.lento = 0; pr.dir = lado; pr.pegaPapao = lado < 0; pr.guiado = false; pr.arco = false; pr.restam = 1; if (pr.ja) pr.ja.length = 0;
@@ -2563,7 +2747,7 @@
     evento(estado, 'baforada', { planta: p, lado: lado });
   }
   function atualizarSiamesa(estado, p, dt) {
-    var def = PLANTAS.arrudaSiamesa;
+    var def = PLANTAS[p.tipo];
     // rajadas em andamento
     if (p.rajF > 0) { p.rajFT -= dt; if (p.rajFT <= 0) { p.rajF--; p.rajFT = def.entreBaforadas; baforada(estado, p, 1); } }
     if (p.rajT > 0) { p.rajTT -= dt; if (p.rajTT <= 0) { p.rajT--; p.rajTT = def.entreBaforadas; baforada(estado, p, -1); } }
@@ -2731,8 +2915,22 @@
         p.ultimaAcao = estado.tempo;
         criarSol(estado, p.col + 0.5, p.linha + 0.15, p.linha + 0.55, 'dama', p.aberta ? def.valorAberta : def.valor);
       }
-    } else if (p.tipo === 'arrudaSiamesa') {
+    } else if (p.tipo === 'arrudaSiamesa' || p.tipo === 'arrudaTurbinada') {
       atualizarSiamesa(estado, p, dt);
+    } else if (p.tipo === 'ipeSiames') {
+      p.timer -= dt;
+      if (p.timer <= 0) {
+        p.timer = def.intervalo;
+        p.ultimaAcao = estado.tempo;
+        // cada copa faz o seu solzinho
+        criarSol(estado, p.col + 0.3, p.linha + 0.1, p.linha + 0.55, 'ipe');
+        criarSol(estado, p.col + 0.75, p.linha + 0.15, p.linha + 0.6, 'ipe');
+      }
+    } else if (p.tipo === 'canhaoPequi') {
+      if (p.carga > 0) { p.carga = Math.max(0, p.carga - dt); if (p.carga === 0) evento(estado, 'canhaoPronto', { planta: p }); }
+    } else if (p.tipo === 'cogumeloSol') {
+      p.timer -= dt;
+      if (p.timer <= 0) explodirCogumelo(estado, p);
     } else if (p.tipo === 'gameleira') {
       p.timer -= dt;
       if (p.timer <= 0) {
@@ -2822,6 +3020,7 @@
       if (estado.sois[i].id === id) {
         var s = estado.sois[i];
         estado.sois.splice(i, 1);
+        if (s.moeda) { estado.moedas = (estado.moedas || 0) + s.valor; evento(estado, 'coletouMoeda', { sol: s }); return s.valor; }
         estado.sol += s.valor;
         evento(estado, 'coletou', { sol: s });
         return s.valor;
@@ -3155,6 +3354,7 @@
     copiaPlantas.length = 0;
     atualizarCaldeiroes(estado, dt);
     atualizarPedras(estado, dt);
+    atualizarLoja(estado, dt);
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
@@ -3224,7 +3424,8 @@
   function progressoPadrao() {
     return {
       v: VERSAO_PROGRESSO, capitulos: { 1: { liberadas: 1, completo: false } },
-      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: []
+      liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: [],
+      moedinhas: 0, compras: [], lojaAvisada: false, presenteRio: false, avisosLoja: []
     };
   }
 
@@ -3257,6 +3458,13 @@
           if (d.completo === true) p.liberadas = 4;
         }
         p.capitulos[1] = { liberadas: p.liberadas, completo: p.completo };
+        // moedinhas e compras da Loja (3.6)
+        var mo = Math.floor(Number(d.moedinhas));
+        if (mo > 0 && mo <= MOEDINHAS_MAX) p.moedinhas = mo;
+        if (Array.isArray(d.compras)) p.compras = d.compras.filter(function (x, i, arr) { return itemDaLoja(x) && arr.indexOf(x) === i; });
+        p.lojaAvisada = d.lojaAvisada === true;
+        p.presenteRio = d.presenteRio === true;
+        if (Array.isArray(d.avisosLoja)) p.avisosLoja = d.avisosLoja.filter(function (x, i, arr) { return typeof x === 'string' && arr.indexOf(x) === i; }).slice(0, 20);
         var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
         if (c2 && p.completo) {
           var n2 = Math.floor(Number(c2.liberadas));
@@ -3296,8 +3504,44 @@
       v: VERSAO_PROGRESSO,
       capitulos: caps,
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
-      velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice()
+      velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice(),
+      moedinhas: Math.max(0, Math.min(MOEDINHAS_MAX, Math.floor(p.moedinhas || 0))), compras: (p.compras || []).slice(),
+      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice()
     };
+  }
+
+  /* ---------- Loja e moedinhas ---------- */
+  var MOEDINHAS_MAX = 9999999;
+  function itemDaLoja(id) { for (var i = 0; i < LOJA.length; i++) if (LOJA[i].id === id) return LOJA[i]; return null; }
+  // a Loja abre ao vencer a fase 5 do Capítulo 2
+  function lojaLiberada(p) {
+    if (!p || !capituloLiberado(p, 2)) return false;
+    var c2 = progCap(p, 2);
+    return c2.completo || c2.liberadas >= 6;
+  }
+  function itemLiberado(p, id) {
+    var it = itemDaLoja(id);
+    if (!it || !lojaLiberada(p)) return false;
+    if (!capituloLiberado(p, it.cap)) return false;
+    var pc = progCap(p, it.cap);
+    return pc.completo || pc.liberadas >= it.fase;
+  }
+  function temItem(p, id) { return !!p && !!p.compras && p.compras.indexOf(id) >= 0; }
+  function ganharMoedinhas(p, n) {
+    var r = copiarProgresso(p);
+    r.moedinhas = Math.max(0, Math.min(MOEDINHAS_MAX, r.moedinhas + Math.floor(n || 0)));
+    return r;
+  }
+  function comprar(p, id) {
+    var it = itemDaLoja(id);
+    if (!it) return { ok: false, motivo: 'item desconhecido', progresso: p };
+    if (temItem(p, id)) return { ok: false, motivo: 'já comprado', progresso: p };
+    if (!itemLiberado(p, id)) return { ok: false, motivo: it.onde, progresso: p };
+    if ((p.moedinhas || 0) < it.preco) return { ok: false, motivo: 'faltam ' + (it.preco - (p.moedinhas || 0)) + ' moedinhas', falta: it.preco - (p.moedinhas || 0), progresso: p };
+    var r = copiarProgresso(p);
+    r.moedinhas -= it.preco;
+    r.compras.push(id);
+    return { ok: true, motivo: '', progresso: r };
   }
 
   // o Capítulo 2 abre ao vencer a fase 10 do Capítulo 1; os outros ainda estão "Em breve"
@@ -3376,7 +3620,12 @@
     carregarProgresso: carregarProgresso, salvarProgresso: salvarProgresso,
     registrarVitoria: registrarVitoria, registrarRecorde: registrarRecorde, registrarVisto: registrarVisto,
     progressoPadrao: progressoPadrao, copiarProgresso: copiarProgresso,
-    CHAVE_PROGRESSO: CHAVE_PROGRESSO
+    CHAVE_PROGRESSO: CHAVE_PROGRESSO,
+    LOJA: LOJA, ORDEM_LOJA: ORDEM_LOJA, MOEDA_VALOR: MOEDA_VALOR, MOEDA_CHANCE: MOEDA_CHANCE, MOEDA_MAX: MOEDA_MAX, MOEDAS_CARRINHO: MOEDAS_CARRINHO,
+    MOEDAS_PRESENTE_RIO: MOEDAS_PRESENTE_RIO, itemDaLoja: itemDaLoja, lojaLiberada: lojaLiberada, itemLiberado: itemLiberado, temItem: temItem,
+    ganharMoedinhas: ganharMoedinhas, comprar: comprar, plantasCompradas: plantasCompradas, moedasDaFase: moedasDaFase,
+    areaCogumelo: areaCogumelo, dentroDoCogumelo: dentroDoCogumelo, explodirCogumelo: explodirCogumelo, dispararCanhao: dispararCanhao,
+    canhaoPronto: canhaoPronto, soltarMoeda: soltarMoeda
   };
 
   raiz.Logica = api;
@@ -3617,6 +3866,20 @@
       'Tá caindo solzinho pra todo lado e eu aqui falando de lenda! Cata aí, vizinho!',
       'Minha vó dizia: planta bem regada não tem medo de assombração. Ela também dizia que cuscuz cura tudo.',
       'Se aparecer disco voador, não se assusta não: deve ser só o ET vindo buscar mais muda de Ipê.'
+    ]
+  };
+  // Loja do Quintal (falas novas; as outras não mudam)
+  FALAS.loja = {
+    rio1: [
+      { texto: 'Ô vizinho, novidade na Loja do Quintal! Chegou Cafezinho, Ipê Amarelo Siamês e a Canoa de Pamonha!', mostrar: 'cafezinho' },
+      { texto: 'Repara: aqui no rio, os caminhos de água não têm carrinho de pamonha. Carrinho afunda, né? Pra isso tem a Canoa de Pamonha, lá na Loja.' },
+      { texto: 'Toma 1000 moedinhas de presente pra tu comprar tua canoa! Depois é só voltar no quintal e passar na Loja. Gasta com juízo, hein!' }
+    ],
+    canhao: [
+      { texto: 'Vizinho, chegou o Canhão de Pequi na Loja! Ocupa duas casas e joga um pequi do tamanho de uma melancia. Só não mastiga o pequi, que tem espinho!', mostrar: 'canhaoPequi' }
+    ],
+    cogumelo: [
+      { texto: 'Ô vizinho, tem Cogumelo-do-Sol na Loja! Ele tem o pavio curto igual meu tio no trânsito, mas explode que é uma beleza.', mostrar: 'cogumeloSol' }
     ]
   };
   // Capítulo 3: Beira do Rio (falas novas; as de cima não mudam)
@@ -9022,6 +9285,7 @@
     ctx.beginPath(); ctx.moveTo(-48, -24); ctx.quadraticCurveTo(-30, 0, 0, 0); ctx.quadraticCurveTo(34, 0, 50, -24); ctx.lineTo(-48, -24); ctx.closePath();
     ctx.fillStyle = '#9a5a2a'; ctx.fill(); ctx.strokeStyle = escurecer('#9a5a2a'); ctx.lineWidth = 3; ctx.stroke();
     linha(-40, -18, 42, -18, '#c48a4a', 3);
+    if (L.temItem(ui.progresso, 'canoa') || ui.tela === 'loja') vendedorNaCanoa(t);
     // carranca na proa (espanta o Caboclo-d'Água)
     circ(46, -30, 8, '#e0b060', escurecer('#e0b060'), 2.5);
     circ(48, -32, 2, '#3a2010');
@@ -9029,6 +9293,24 @@
     ctx.save(); ctx.translate(-6, -26); ctx.rotate(correndo && !RM ? Math.sin(t * 16) * 0.5 : -0.3);
     linha(0, 0, -6, 34, '#7a4a22', 4); elip(-6, 36, 5, 10, 0, '#b07a3a', escurecer('#b07a3a'), 2);
     ctx.restore();
+    ctx.restore();
+  }
+  // o vendedor de pamonha sentado na canoa, com o cesto de pamonhas
+  function vendedorNaCanoa(t) {
+    ctx.save(); ctx.translate(-14, -24);
+    // cesto de pamonhas na popa
+    caixa(-30, -12, 22, 12, 4, '#c8a05a', escurecer('#c8a05a'), 2);
+    for (var p = 0; p < 3; p++) elip(-25 + p * 6, -14, 4, 6, 0.3, '#8fc04a', '#4a7a1a', 1.6);
+    // corpo: camisa vermelha e avental branco
+    caixa(-6, -30, 20, 30, 7, '#d6452f', escurecer('#d6452f'), 2.2);
+    caixa(-2, -22, 12, 22, 4, '#fbf6ea', '#b8ae9a', 1.6);
+    // cabeça e chapéu de palha
+    circ(4, -38, 9, '#a8693e', escurecer('#a8693e'), 2.2);
+    circ(7, -39, 1.4, '#2a1a10'); circ(1.5, -39, 1.4, '#2a1a10');
+    linha(1, -34, 8, -34, '#5a3418', 2.2);
+    elip(4, -46, 15, 3.6, 0, '#e8c25a', escurecer('#e8c25a'), 2);
+    ctx.beginPath(); ctx.ellipse(4, -48, 8, 6, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#e8c25a'; ctx.fill(); ctx.strokeStyle = escurecer('#e8c25a'); ctx.lineWidth = 2; ctx.stroke();
+    linha(-3, -47, 11, -47, '#d6452f', 2.4);
     ctx.restore();
   }
   // casinha de palafita no lugar da casa (desenhada no fundo)
@@ -12125,6 +12407,7 @@
       (function (a) { Sprites.desenhar('P_' + a.tipo, 'titulo|' + a.tipo, function (g) { DESENHO_PLANTA[a.tipo](g, 0, 0, 0.6, {}); }); })(a);
       ctx.restore();
     }
+    desenharBarracaLoja(t, dtm);
     desenharCarrinhoMenu(t, dtm);
     desenharLivro(t, dtm);
     gramaDaFrente(t);
@@ -12790,6 +13073,556 @@
     Sprites.desenhar('P_acai', 'titulo|acai', function (g) { DESENHO_PLANTA.acai(g, 0, 0, 0.6, {}); });
     ctx.restore();
   }
+  /* ================= LOJA DO QUINTAL =================
+     As 5 plantas novas da Loja, a moedinha, a barraquinha no quintal e a tela da Loja. */
+
+  // ---- moedinha (desenhada; a do chão vem de uma tela guardada) ----
+  function moedinha(x, y, r, giro) {
+    var sx = giro == null ? 1 : Math.max(0.15, Math.abs(Math.cos(giro)));
+    ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1);
+    circ(0, 0, r, '#e8a81a', '#8a5a0a', Math.max(1.5, r * 0.14));
+    circ(0, 0, r * 0.74, '#ffd23f', '#c88a12', Math.max(1, r * 0.08));
+    // estrelinha de 5 pontas no meio (marca do quintal)
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.2 : r * 0.46; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = '#c88a12'; ctx.fill();
+    elip(-r * 0.35, -r * 0.4, r * 0.22, r * 0.12, -0.6, 'rgba(255,255,255,0.7)');
+    ctx.restore();
+  }
+  var telaMoeda = null;
+  function moedaChao(x, y, r, giro) {
+    var k = escalaReal();
+    if (!telaMoeda || telaMoeda.kf !== k) telaMoeda = telaFora(64, 64, k, function () { moedinha(32, 32, 28); });
+    var sx = giro == null ? 1 : Math.max(0.15, Math.abs(Math.cos(giro)));
+    ctx.drawImage(telaMoeda, x - r * sx * 32 / 28, y - r * 32 / 28, r * sx * 64 / 28, r * 64 / 28);
+  }
+  // selo do saldo: moedinha + número numa plaquinha
+  function saldoMoedinhas(x, y, n, tam, alinhar) {
+    tam = tam || 22;
+    ctx.save();
+    ctx.font = '900 ' + tam + 'px ' + FONTE;
+    var s = formatarMoedas(n), w = ctx.measureText(s).width + tam * 2.2;
+    var x0 = alinhar === 'right' ? x - w : (alinhar === 'center' ? x - w / 2 : x);
+    caixa(x0 + 2, y - tam * 0.8 + 4, w, tam * 1.6, tam * 0.8, 'rgba(40,25,10,0.3)');
+    caixa(x0, y - tam * 0.8, w, tam * 1.6, tam * 0.8, '#fff6dc', CONT, 2.5);
+    moedinha(x0 + tam * 0.85, y, tam * 0.62);
+    texto(s, x0 + tam * 1.6, y + 1, tam, '#5a3415', { fonte: FONTE, peso: '900', alinhar: 'left' });
+    ctx.restore();
+    return w;
+  }
+  function formatarMoedas(n) { return String(Math.floor(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  /* ---------------- Arruda Siamesa Turbinada ---------------- */
+  // capacete verde-oliva com aba, jugular e uma folhinha de arruda presa
+  function capaceteArruda() {
+    ctx.beginPath(); ctx.moveTo(-25, -4); ctx.bezierCurveTo(-26, -34, 26, -34, 25, -4); ctx.closePath();
+    ctx.fillStyle = '#6f7d3c'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-25, -4); ctx.bezierCurveTo(-26, -34, 26, -34, 25, -4); ctx.closePath(); ctx.clip();
+    elip(10, -8, 16, 14, 0, 'rgba(40,50,20,0.25)');
+    elip(-10, -22, 8, 4, -0.4, 'rgba(255,255,255,0.25)');
+    ctx.restore();
+    elip(2, -3, 30, 5.5, 0, '#5d6a30', CONT, 2.6); // aba
+    // jugular
+    ctx.beginPath(); ctx.moveTo(-18, -1); ctx.quadraticCurveTo(-4, 26, 18, -1); ctx.strokeStyle = '#6a4a22'; ctx.lineWidth = 2.6; ctx.stroke();
+    circ(-18, -1, 2.4, '#c9b27a', CONT, 1.2);
+    // folhinha de arruda presa na faixa
+    linha(-20, -12, 14, -14, '#4e5a28', 3.4);
+    elip(-12, -20, 7, 3.5, -0.9, '#8cc6ad', '#4f8a72', 2);
+    elip(-7, -22, 6, 3, -0.4, '#9fd6c0', '#4f8a72', 2);
+  }
+  // 4 canos de metralhadora de brinquedo saindo do biquinho (giram ao atirar)
+  function gatlingArruda(sopro, t) {
+    var giro = RM ? 0 : (sopro > 0 ? t * 30 : 0);
+    ctx.save(); ctx.translate(20, 6);
+    caixa(-4, -9, 10, 18, 4, '#7d8a4a', CONT, 2.2);
+    for (var i = 0; i < 4; i++) {
+      var a = giro + i * Math.PI / 2, oy = Math.sin(a) * 5.5, fundo = Math.cos(a) < 0;
+      if (!fundo) continue;
+      caixa(4, oy - 2.4, 26, 4.8, 2, '#8a8f96', CONT, 1.6);
+    }
+    for (i = 0; i < 4; i++) {
+      var a2 = giro + i * Math.PI / 2, oy2 = Math.sin(a2) * 5.5;
+      if (Math.cos(a2) < 0) continue;
+      caixa(4, oy2 - 2.6, 28, 5.2, 2, '#b8bec5', CONT, 1.8);
+      circ(32, oy2, 2.4, '#3a3f45');
+      if (sopro > 0.35) {
+        // clarão na boca de cada cano
+        ctx.save(); ctx.translate(36, oy2); ctx.rotate(a2 * 0.3);
+        ctx.beginPath();
+        for (var k = 0; k < 8; k++) { var aa = k * Math.PI / 4, rr = k % 2 ? 3 : 8 * sopro; ctx.lineTo(Math.cos(aa) * rr + 2, Math.sin(aa) * rr * 0.7); }
+        ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill();
+        circ(2, 0, 2.4, '#fff6cc');
+        ctx.restore();
+      }
+    }
+    caixa(28, -9, 6, 18, 3, '#7d8a4a', CONT, 2);
+    ctx.restore();
+  }
+  function cabecaSoldado(sopro, fechado, t) {
+    ctx.save();
+    ctx.translate(-sopro * 3, 0);
+    for (var j = 0; j < 6; j++) { var aa = j * TAU / 6 + 0.3; elip(Math.cos(aa) * 18, Math.sin(aa) * 15 + 4, 8, 5.5, aa, '#8cc6ad', '#4f8a72', 2.5); }
+    elip(0, 0, 21, 19, 0, '#86c2a8', '#4f8a72', 3);
+    olho.iris = '#3c7a8a';
+    olho(-2, -2, 5.6, 1, 0, fechado); olho(10, -3, 5, 1, 0, fechado);
+    olho.iris = null;
+    if (!fechado) {
+      // cara séria de soldado: pálpebra baixa e sobrancelha reta franzida
+      palpebra(-2, -2, 5.6, '#86c2a8', 0.55, 0.2); palpebra(10, -3, 5, '#86c2a8', 0.55, -0.2);
+      sobrancelha(-9, -10, 3, -7); sobrancelha(5, -7, 16, -11);
+    }
+    gatlingArruda(sopro, t);
+    ctx.save(); ctx.translate(0, -9); capaceteArruda(); ctx.restore();
+    ctx.restore();
+  }
+  function cabecaMedrosa(sopro, fechado) {
+    // a de trás continua igual, só que morrendo de medo: olhos arregalados e uma gotinha de suor
+    olho.medo = !fechado;
+    ctx.save(); cabecaArruda(-1, sopro, fechado, false); ctx.restore();
+    olho.medo = false;
+    if (!fechado) {
+      ctx.beginPath(); ctx.moveTo(14, -18); ctx.quadraticCurveTo(19, -10, 14, -7); ctx.quadraticCurveTo(9, -10, 14, -18); ctx.closePath();
+      ctx.fillStyle = '#bfe6ff'; ctx.fill(); ctx.strokeStyle = '#4a7aa0'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+  }
+  function drawArrudaTurbinada(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, sf = st.soproF || 0, sb = st.soproT || 0;
+      var fechado = m || st.dormindo;
+      sombra(0, 0, 36, 7);
+      morrePlanta(m);
+      respirar(t, 0.018);
+      var caulePath = new Path2D();
+      caulePath.moveTo(-6, 0); caulePath.bezierCurveTo(-6, -22, -8, -38, -30, -58);
+      caulePath.lineTo(-22, -64); caulePath.bezierCurveTo(-6, -48, -2, -40, 0, -34);
+      caulePath.bezierCurveTo(2, -40, 6, -48, 22, -64); caulePath.lineTo(30, -58);
+      caulePath.bezierCurveTo(8, -38, 6, -22, 6, 0); caulePath.closePath();
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = '#5c8f5a'; ctx.strokeStyle = escurecer('#5c8f5a'); ctx.lineWidth = 3;
+      ctx.fill(caulePath); ctx.stroke(caulePath);
+      folha(-4, -14, -26, -22, '#6aa892', 0.4);
+      folha(4, -18, 26, -28, '#7fb8a0', 0.4);
+      // cartucheira atravessada no caule
+      linha(-8, -26, 8, -12, '#6a4a22', 4);
+      for (var b = 0; b < 3; b++) caixa(-6 + b * 5, -24 + b * 4.6, 3, 5, 1, '#e8b030', CONT, 1);
+      ctx.save(); ctx.translate(-30, -76); cabecaMedrosa(sb, fechado); ctx.restore();
+      ctx.save(); ctx.translate(30, -76); cabecaSoldado(sf, fechado, t); ctx.restore();
+    });
+  }
+
+  /* ---------------- Cafezinho ---------------- */
+  // caneca esmaltada com café fumegante e carinha animada
+  function drawCafezinho(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0;
+      sombra(0, 0, 26, 6);
+      morrePlanta(m);
+      var pula = RM ? 0 : Math.abs(Math.sin(t * 5)) * 3;
+      ctx.translate(0, -pula);
+      // fumaça (3 fiapos que sobem e ondulam)
+      for (var f = 0; f < 3; f++) {
+        var k = RM ? 0.4 : ((t * 0.7 + f / 3) % 1), xs = -10 + f * 10;
+        ctx.save(); ctx.globalAlpha *= 0.75 * (1 - k);
+        ctx.beginPath(); ctx.moveTo(xs, -50 - k * 30);
+        ctx.bezierCurveTo(xs - 7, -58 - k * 30, xs + 7, -66 - k * 30, xs, -74 - k * 30);
+        ctx.strokeStyle = '#f4efe6'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.restore();
+      }
+      // asa
+      ctx.beginPath(); ctx.arc(24, -26, 11, -1.3, 1.3); ctx.strokeStyle = CONT; ctx.lineWidth = 9; ctx.stroke();
+      ctx.strokeStyle = '#f2f4f8'; ctx.lineWidth = 4.5; ctx.stroke();
+      // caneca
+      ctx.beginPath(); ctx.moveTo(-24, -48); ctx.lineTo(24, -48); ctx.lineTo(21, -4); ctx.quadraticCurveTo(0, 2, -21, -4); ctx.closePath();
+      ctx.fillStyle = '#f2f4f8'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+      ctx.save(); ctx.clip(); elip(16, -24, 12, 26, 0, 'rgba(120,140,170,0.25)'); ctx.restore();
+      // borda azul do esmalte e lascadinho
+      elip(0, -48, 24, 6, 0, '#2d6bd6', CONT, 2.6);
+      elip(0, -48, 19, 3.6, 0, '#5a3014');
+      elip(-4, -49, 7, 1.4, 0, 'rgba(255,220,170,0.45)');
+      elip(-14, -10, 3, 2, 0.3, '#3a4a5a');
+      // florzinha pintada na caneca
+      for (var p = 0; p < 5; p++) { var a = p / 5 * TAU; circ(13 + Math.cos(a) * 3.6, -16 + Math.sin(a) * 3.6, 2.6, '#e63946'); }
+      circ(13, -16, 1.8, '#ffd23f');
+      // carinha de quem acabou de tomar café
+      olho(-11, -30, 5.2, 0, 0, m); olho(3, -30, 5.2, 0, 0, m);
+      if (!m) { sobrancelha(-15, -39, -7, -41); sobrancelha(-1, -41, 7, -39); }
+      ctx.beginPath(); ctx.arc(-4, -21, 5, 0.15, Math.PI - 0.15); ctx.fillStyle = '#6a1a1a'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke();
+      bochecha(-18, -22, 3); bochecha(10, -22, 3);
+    });
+  }
+  // cafezinho por cima de uma planta que está acordando
+  function desenharCafes(e, t) {
+    if (!e.cafes || !e.cafes.length) return;
+    for (var i = 0; i < e.cafes.length; i++) {
+      var cf = e.cafes[i], k = 1 - Math.max(0, cf.t) / (L.PLANTAS.cafezinho.pavio || 1);
+      var x = px(cf.col + 0.5) + 20 * ESC_G, y = pyPe(cf.linha) - 70 * ESC_G - Math.sin(k * Math.PI) * 14;
+      ctx.save(); ctx.translate(x, y); ctx.scale(0.55 * ESC_G, 0.55 * ESC_G); ctx.rotate(-k * 1.2);
+      drawCafezinho(ctx, 0, 0, t, {});
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- Ipê Amarelo Siamês ---------------- */
+  function drawIpeSiames(c, x, y, t, st) {
+    st = st || {};
+    var ipe = DESENHO_PLANTA.ipe, m = st.morte || 0;
+    c.save(); c.translate(x, y);
+    // um tronco só que bifurca, com as duas copas encostadas
+    var real = ctx; ctx = c;
+    try {
+      sombra(0, 0, 44, 8);
+    } finally { ctx = real; }
+    var b = st.brilho || 0;
+    c.save(); c.translate(-20, 4); c.rotate(-0.12); c.scale(0.8, 0.8); ipe(c, 0, 0, t, { brilho: b, dormindo: st.dormindo, morte: m }); c.restore();
+    c.save(); c.translate(20, 2); c.rotate(0.12); c.scale(-0.8, 0.8); ipe(c, 0, 0, t + 0.6, { brilho: b, dormindo: st.dormindo, morte: m }); c.restore();
+    // laçinho onde as copas se juntam
+    real = ctx; ctx = c;
+    try {
+      if (!m) {
+        elip(-7, -86, 7, 5, -0.4, '#ff7aa8', CONT, 2); elip(7, -86, 7, 5, 0.4, '#ff7aa8', CONT, 2); circ(0, -86, 3.5, '#e0457a', CONT, 1.6);
+      }
+    } finally { ctx = real; }
+    c.restore();
+  }
+
+  /* ---------------- Canhão de Pequi ---------------- */
+  // ocupa duas casas: o desenho fica centrado entre elas
+  function drawCanhaoPequi(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, carga = st.carga == null ? 0 : st.carga, pronto = carga <= 0 && !m;
+      var tiro = st.acao || 0;
+      sombra(0, 0, 92, 12);
+      morrePlanta(m);
+      // carreta de madeira
+      caixa(-70, -36, 116, 22, 6, '#9a6a3a', CONT, 3);
+      linha(-62, -25, 38, -25, 'rgba(70,40,15,0.4)', 2);
+      // cano: o caroço de pequi gigante, deitado e apontado para cima-direita
+      ctx.save(); ctx.translate(-6, -56); ctx.rotate(-0.42 - tiro * 0.08); ctx.translate(-tiro * 10, 0);
+      // casca verde (o "cano")
+      ctx.beginPath(); ctx.moveTo(-56, -26); ctx.bezierCurveTo(-74, -10, -74, 14, -56, 28);
+      ctx.bezierCurveTo(-10, 40, 50, 30, 76, 20); ctx.lineTo(76, -20); ctx.bezierCurveTo(50, -32, -10, -40, -56, -26); ctx.closePath();
+      ctx.fillStyle = '#6aa83a'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.save(); ctx.clip();
+      elip(6, 18, 80, 14, 0, 'rgba(40,80,20,0.3)');
+      elip(-10, -18, 50, 6, -0.05, 'rgba(255,255,255,0.25)');
+      ctx.restore();
+      // cintas de metal
+      for (var cb = 0; cb < 2; cb++) { var cx2 = -20 + cb * 52; caixa(cx2 - 5, -32 + cb * 3, 10, 64 - cb * 6, 3, '#b8bec5', CONT, 2); circ(cx2, -22 + cb * 3, 2, '#6a7078'); }
+      // boca: polpa amarela do pequi com os espinhos de dentro
+      elip(78, 0, 12, 22, 0, '#ffcf33', CONT, 3);
+      elip(80, 0, 7, 14, 0, pronto ? '#ff9e1a' : '#c8941a');
+      for (var e = 0; e < 7; e++) { var ea = -1.2 + e * 0.4; linha(80 + Math.cos(ea) * 7, Math.sin(ea) * 14, 80 + Math.cos(ea) * 15, Math.sin(ea) * 24, '#a8842a', 1.8); }
+      // cara de artilheiro: olhos firmes de quem mira
+      olho.iris = '#4a7a2a';
+      olho(-26, -6, 7, 1, -0.2, m); olho(-6, -8, 6.5, 1, -0.2, m);
+      olho.iris = null;
+      if (!m) { sobrancelha(-34, -18, -18, -16); sobrancelha(-13, -18, 2, -21); }
+      ctx.beginPath(); ctx.moveTo(-26, 10); ctx.quadraticCurveTo(-16, pronto ? 18 : 12, -4, 8); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.restore();
+      // rodas
+      for (var r = 0; r < 2; r++) {
+        var rx = -48 + r * 76;
+        circ(rx, -14, 20, '#7a4a22', CONT, 3);
+        circ(rx, -14, 13, '#9a6a3a', CONT, 2);
+        for (var rr = 0; rr < 6; rr++) { var ra = rr * Math.PI / 3; linha(rx, -14, rx + Math.cos(ra) * 13, -14 + Math.sin(ra) * 13, '#5a3418', 2.4); }
+        circ(rx, -14, 4, '#e8b030', CONT, 1.6);
+      }
+      // pilha de pequis ao lado (munição)
+      for (var pq = 0; pq < 3; pq++) elip(64 + (pq % 2) * 12, -8 - (pq === 2 ? 11 : 0), 9, 8, 0, '#79b746', CONT, 2);
+    });
+  }
+  // indicador de recarga / pronto, por cima (fora do cache)
+  function indicadorCanhao(p, x, y, t) {
+    var def = L.PLANTAS.canhaoPequi, f = 1 - Math.max(0, p.carga) / def.carga;
+    if (p.carga > 0) {
+      caixa(x - 40, y + 8, 80, 9, 4, 'rgba(0,0,0,0.45)');
+      caixa(x - 40, y + 8, 80 * f, 9, 4, '#ffcf33');
+      return;
+    }
+    var pulo = RM ? 0 : Math.abs(Math.sin(t * 4)) * 8;
+    var mira = ui.mirandoCanhao === p.id;
+    ctx.save(); ctx.translate(x + 28 * ESC_G, y - 150 * ESC_G - pulo);
+    caixa(-44, -16, 88, 30, 12, mira ? '#e63946' : '#2fa84f', CONT, 2.6);
+    texto(mira ? 'MIRE!' : 'PRONTO!', 0, 0, 17, '#fff', { fonte: FONTE, peso: '900', contorno: 'rgba(0,0,0,0.4)', lw: 3 });
+    ctx.beginPath(); ctx.moveTo(-7, 13); ctx.lineTo(0, 22); ctx.lineTo(7, 13); ctx.closePath(); ctx.fillStyle = mira ? '#e63946' : '#2fa84f'; ctx.fill();
+    ctx.restore();
+  }
+  // pequi voando em arco e espinhos no chão
+  function desenharPequisVoando(e, t) {
+    for (var i = 0; i < e.pequis.length; i++) {
+      var pq = e.pequis[i], k = 1 - pq.t / pq.tMax;
+      var x0 = px(pq.x0), y0 = pyPe(pq.l0) - 90 * ESC_G, x1 = px(pq.col + 0.5), y1 = pyPe(pq.linha) - 20 * ESC_G;
+      var x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 260;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(RM ? 0 : t * 9); ctx.scale(ESC_G * 1.3, ESC_G * 1.3);
+      elip(0, 0, 16, 14, 0, '#79b746', CONT, 2.6);
+      elip(5, 2, 7, 8, 0.2, '#ffcf33', CONT, 1.6);
+      ctx.restore();
+      // mira no chão
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * k;
+      var ax = px(pq.col + 0.5), ay = pyPe(pq.linha) - CH * 0.35;
+      elip(ax, ay, CW * 1.4 * (1.2 - k * 0.2), CH * 1.3 * (1.2 - k * 0.2), 0, null, '#e63946', 3);
+      ctx.restore();
+    }
+  }
+  var telaEspinhos = null;
+  function desenharEspinhosChao(e) {
+    if (!e.espinhosChao.length) return;
+    var k = escalaReal();
+    if (!telaEspinhos || telaEspinhos.kf !== k) telaEspinhos = telaFora(100, 40, k, function () {
+      for (var i = 0; i < 9; i++) {
+        var x = 8 + i * 10.5 + (i % 2) * 3, y = 30 - (i % 3) * 5;
+        ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x, y - 12); ctx.lineTo(x + 5, y + 6); ctx.closePath();
+        ctx.fillStyle = '#e8c25a'; ctx.fill(); ctx.strokeStyle = '#7a5a1a'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    });
+    for (var j = 0; j < e.espinhosChao.length; j++) {
+      var es = e.espinhosChao[j];
+      ctx.save(); ctx.globalAlpha = Math.min(1, es.t / 0.8);
+      ctx.drawImage(telaEspinhos, px(es.col + 0.5) - CW * 0.45, pyPe(es.linha) - 30, CW * 0.9, 36);
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- Cogumelo-do-Sol ---------------- */
+  function drawCogumeloSol(c, x, y, t, st) {
+    st = st || {};
+    pintar(c, x, y, function () {
+      var m = st.morte || 0, pv = st.pavio == null ? 1 : Math.max(0, Math.min(1, st.pavio));
+      var aceso = st.pavio != null && pv < 1;
+      // brilho de nascer do sol atrás do chapéu
+      var g = ctx.createRadialGradient(0, -60, 6, 0, -60, 62);
+      g.addColorStop(0, 'rgba(255,214,90,' + (aceso ? 0.7 : 0.45) + ')'); g.addColorStop(1, 'rgba(255,170,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -60, 62, 0, TAU); ctx.fill();
+      for (var r = 0; r < 7; r++) {
+        var a = Math.PI + 0.25 + r * (Math.PI - 0.5) / 6;
+        ctx.save(); ctx.translate(Math.cos(a) * 46, -56 + Math.sin(a) * 46); ctx.rotate(a + Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(0, -14); ctx.lineTo(5, 0); ctx.closePath(); ctx.fillStyle = 'rgba(255,200,60,0.75)'; ctx.fill();
+        ctx.restore();
+      }
+      sombra(0, 0, 30, 7);
+      morrePlanta(m);
+      if (aceso && !RM) tremer(t, 0.6 + (1 - pv) * 1.6);
+      // pé do cogumelo
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.bezierCurveTo(-20, -18, -16, -34, -14, -44); ctx.lineTo(14, -44); ctx.bezierCurveTo(16, -34, 20, -18, 16, 0); ctx.closePath();
+      ctx.fillStyle = '#f6e7c4'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.stroke();
+      // carinha de pavio curto, no pé
+      olho(-7, -26, 5.4, 0, 0, m); olho(7, -26, 5.4, 0, 0, m);
+      if (!m) { palpebra(-7, -26, 5.4, '#f6e7c4', 0.4, 0.35); palpebra(7, -26, 5.4, '#f6e7c4', 0.4, -0.35); sobrancelha(-13, -35, -2, -31); sobrancelha(2, -31, 13, -35); }
+      ctx.beginPath(); ctx.moveTo(-6, -13); ctx.lineTo(-2, -16); ctx.lineTo(2, -13); ctx.lineTo(6, -16);
+      ctx.strokeStyle = CONT; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+      // chapéu marrom-dourado com bolinhas
+      ctx.beginPath(); ctx.moveTo(-40, -42); ctx.bezierCurveTo(-42, -86, 42, -86, 40, -42); ctx.quadraticCurveTo(0, -34, -40, -42); ctx.closePath();
+      ctx.fillStyle = '#c8862a'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 3.2; ctx.stroke();
+      ctx.save(); ctx.clip();
+      elip(14, -48, 36, 18, 0, 'rgba(120,60,10,0.3)');
+      elip(-14, -72, 14, 6, -0.4, 'rgba(255,240,180,0.45)');
+      var pts = [[-22, -58, 6], [2, -70, 7], [22, -56, 5.5], [-6, -52, 4], [30, -46, 3.5]];
+      for (var p = 0; p < pts.length; p++) circ(pts[p][0], pts[p][1], pts[p][2], '#ffd86b', '#a8701a', 1.6);
+      ctx.restore();
+      // pavio no topo
+      ctx.beginPath(); ctx.moveTo(0, -78); ctx.quadraticCurveTo(8, -88, 4, -96); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3; ctx.stroke();
+      if (aceso || !m) {
+        var fl = RM ? 1 : 0.8 + Math.abs(Math.sin(t * 22)) * 0.4;
+        elip(4, -99, 4 * fl, 6 * fl, 0, '#ff9e1a'); elip(4, -98, 2, 3, 0, '#fff6cc');
+      }
+    });
+  }
+
+  /* ---------------- cogumelo de fumaça e onda da explosão ---------------- */
+  function desenharExplosaoCogumelo(ex, t) {
+    var k = Math.min(1, ex.t / ex.dur), x = ex.x, y = ex.y;
+    ctx.save();
+    // clarão de área (as casas atingidas)
+    if (ex.area && k < 0.6) {
+      ctx.globalAlpha = (1 - k / 0.6) * 0.55;
+      for (var i = 0; i < ex.area.length; i++) { var a = ex.area[i]; caixa(px(a.col) + 3, GY + a.linha * CH + 3, CW - 6, CH - 6, 10, '#ffd23f'); }
+      ctx.globalAlpha = 1;
+    }
+    var sobe = ezOut(k) * 150, al = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+    ctx.globalAlpha = al;
+    // tronco
+    ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.bezierCurveTo(x - 14, y - sobe * 0.5, x - 26, y - sobe * 0.8, x - 18, y - sobe);
+    ctx.lineTo(x + 18, y - sobe); ctx.bezierCurveTo(x + 26, y - sobe * 0.8, x + 14, y - sobe * 0.5, x + 22, y); ctx.closePath();
+    ctx.fillStyle = '#e8d2a8'; ctx.fill(); ctx.strokeStyle = 'rgba(90,50,20,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+    // chapéu de fumaça
+    var R = 30 + ezOut(k) * 70;
+    var bolas = [[0, 0, 1], [-0.7, 0.2, 0.7], [0.7, 0.2, 0.7], [-0.4, -0.35, 0.65], [0.4, -0.35, 0.65]];
+    for (var b = 0; b < bolas.length; b++) circ(x + bolas[b][0] * R, y - sobe + bolas[b][1] * R, bolas[b][2] * R * 0.75, b ? '#ffcf7a' : '#ffb347', 'rgba(110,60,20,0.55)', 3);
+    circ(x, y - sobe, R * 0.4, '#fff1b8');
+    ctx.restore();
+  }
+  function ezOut(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return 1 - (1 - x) * (1 - x); }
+
+  /* ================= TELA DA LOJA ================= */
+  var LOJA_IMG = {};
+  function imagemItemLoja(it) {
+    var k = escalaReal(), ch = it.id + '|' + k;
+    if (LOJA_IMG[ch]) return LOJA_IMG[ch];
+    var c = telaFora(140, 150, k, function () {
+      ctx.translate(70, 130);
+      if (it.planta) {
+        var cx = Sprites.caixa('P_' + it.planta) || [-60, -120, 120, 130];
+        var es = Math.min(124 / cx[2], 128 / cx[3], 1.1);
+        ctx.translate(-(cx[0] + cx[2] / 2) * es, -6);
+        ctx.scale(es, es);
+        desenharPlantaIcone(it.planta, 0, it.planta === 'canhaoPequi' ? { carga: 0 } : {});
+      } else {
+        // Canoa de Pamonha
+        ctx.translate(0, -20); ctx.scale(1.2, 1.2); desenharCanoa(0, false);
+      }
+    });
+    return (LOJA_IMG[ch] = c);
+  }
+  function nomeItem(it) { return it.nome || L.PLANTAS[it.planta].nome; }
+  function descricaoItem(it) { return it.descricao || L.PLANTAS[it.planta].descricao; }
+  function abrirLoja() { Som.tocar('abrir'); irPara('loja'); ui.loja = { t0: ui.tempo, msg: null }; }
+  function compraLoja(it) {
+    var r = L.comprar(ui.progresso, it.id);
+    if (!r.ok) { Som.tocar('erro'); ui.loja.msg = { txt: r.falta ? 'Faltam ' + formatarMoedas(r.falta) + ' moedinhas' : r.motivo, t: ui.tempo, id: it.id }; return; }
+    ui.progresso = r.progresso; salvar();
+    Som.tocar('desbloqueou');
+    ui.loja.msg = { txt: 'Comprado!', t: ui.tempo, id: it.id, ok: true };
+    if (ui.almanaque) ui.almanaque.lista = null;
+  }
+  function desenharLoja(t) {
+    var lj = ui.loja || (ui.loja = { t0: ui.tempo });
+    ctx.fillStyle = gradL(0, 0, 0, H, ['#7a4b22', '#5a3415']);
+    ctx.fillRect(VX0, 0, VW, H);
+    for (var v = 0; v < 12; v++) linha(VX0, 40 + v * 60, VX0 + VW, 40 + v * 60, 'rgba(0,0,0,0.12)', 3);
+    // toldo listrado no alto
+    for (var s = 0; s < 22; s++) {
+      var sx = VX0 + s * (VW / 21) - 10;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + VW / 21, 0); ctx.lineTo(sx + VW / 21, 18); ctx.arc(sx + VW / 42, 18, VW / 42, 0, Math.PI); ctx.closePath();
+      ctx.fillStyle = s % 2 ? '#fff3d6' : '#d6452f'; ctx.fill();
+    }
+    texto('Loja do Quintal', W / 2, 62, 44, '#ffe14d', { contorno: '#3b2416', lw: 9 });
+    saldoMoedinhas(VX0 + VW - 30, 62, ui.progresso.moedinhas || 0, 26, 'right');
+    var it, cw = 384, chh = 248, gx = 32, x0 = W / 2 - (cw * 3 + gx * 2) / 2;
+    for (var i = 0; i < L.LOJA.length; i++) {
+      it = L.LOJA[i];
+      var x = x0 + (i % 3) * (cw + gx), y = 108 + Math.floor(i / 3) * (chh + 14);
+      cartaoLoja(it, x, y, cw, chh, t);
+    }
+    if (lj.msg && ui.tempo - lj.msg.t < 2.2) {
+      var a = Math.min(1, (2.2 - (ui.tempo - lj.msg.t)) * 3);
+      ctx.save(); ctx.globalAlpha = a;
+      caixa(W / 2 - 220, 630, 440, 48, 16, lj.msg.ok ? '#2fa84f' : '#e07a1f', CONT, 3);
+      texto(lj.msg.txt, W / 2, 654, 24, '#fff', { fonte: FONTE, peso: '900', contorno: 'rgba(0,0,0,0.35)', lw: 4 });
+      ctx.restore();
+    }
+    botao(40, 624, 200, 62, 'Voltar', function () { voltarAoQuintal(140, 655); }, { cor: '#e07a1f', escura: '#94500f', tam: 28 });
+  }
+  function cartaoLoja(it, x, y, w, h, t) {
+    var liberado = L.itemLiberado(ui.progresso, it.id), tem = L.temItem(ui.progresso, it.id);
+    var saldo = ui.progresso.moedinhas || 0, falta = it.preco - saldo;
+    caixa(x + 3, y + 5, w, h, 16, 'rgba(0,0,0,0.3)');
+    caixa(x, y, w, h, 16, liberado ? '#fff3d6' : '#cfc6b4', CONT, 3);
+    // imagem
+    caixa(x + 12, y + 12, 128, 150, 12, liberado ? '#bfe6ff' : '#9a948a', CONT, 2.4);
+    ctx.save();
+    if (!liberado) ctx.globalAlpha = 0.35;
+    var img = imagemItemLoja(it), pulo = liberado && !tem && !RM ? Math.sin(t * 3 + x) * 2 : 0;
+    ctx.save(); ctx.beginPath(); rret(x + 13, y + 13, 126, 148, 11); ctx.clip();
+    ctx.drawImage(img, x + 6, y + 12 + pulo, 140, 150);
+    ctx.restore();
+    ctx.restore();
+    // textos
+    var nome = liberado ? nomeItem(it) : nomeItem(it);
+    var ln = quebrarTexto(nome, w - 166, '900 21px ' + FONTE);
+    for (var n = 0; n < Math.min(2, ln.length); n++) texto(ln[n], x + 152, y + 26 + n * 24, 21, liberado ? '#1e6e35' : '#5a5450', { fonte: FONTE, peso: '900', alinhar: 'left' });
+    var y0 = y + 30 + Math.min(2, ln.length) * 24;
+    var desc = quebrarTexto(descricaoItem(it), w - 166, '700 14px ' + FONTE);
+    for (var d = 0; d < Math.min(6, desc.length); d++) texto(desc[d] + (d === 5 && desc.length > 6 ? '…' : ''), x + 152, y0 + d * 17, 14, liberado ? '#4a3020' : '#6a6460', { fonte: FONTE, peso: '700', alinhar: 'left' });
+    // preço
+    moedinha(x + 30, y + 190, 13);
+    texto(formatarMoedas(it.preco), x + 48, y + 191, 22, '#5a3415', { fonte: FONTE, peso: '900', alinhar: 'left' });
+    var bx = x + 152, by = y + h - 64, bw = w - 166, bh = 50;
+    if (!liberado) {
+      cadeado(x + 76, y + 88, 1.1);
+      caixa(bx, by, bw, bh, 14, '#8a847a', CONT, 2.4);
+      texto(it.onde, bx + bw / 2, by + bh / 2, 17, '#fff', { fonte: FONTE, peso: '900' });
+      registrar(bx, by, bw, bh, function () { Som.tocar('erro'); ui.loja.msg = { txt: it.onde, t: ui.tempo, id: it.id }; }, { semSom: true });
+    } else if (tem) {
+      caixa(bx, by, bw, bh, 14, '#3ddc84', CONT, 2.4);
+      texto('Comprado ✓', bx + bw / 2, by + bh / 2, 22, '#fff', { fonte: FONTE, peso: '900', contorno: 'rgba(0,0,0,0.35)', lw: 4 });
+    } else if (falta > 0) {
+      caixa(bx, by, bw, bh, 14, '#a8a298', CONT, 2.4);
+      texto('Faltam ' + formatarMoedas(falta), bx + bw / 2, by + bh / 2, 19, '#fff', { fonte: FONTE, peso: '900', contorno: 'rgba(0,0,0,0.3)', lw: 3 });
+      registrar(bx, by, bw, bh, function () { compraLoja(it); }, { semSom: true });
+    } else {
+      botao(bx, by, bw, bh, 'Comprar', function () { compraLoja(it); }, { tam: 24 });
+    }
+  }
+
+  /* ================= BARRAQUINHA DA LOJA NO QUINTAL ================= */
+  POS.loja = { x: 902, base: 652 };
+  function barracaLoja(aberta) {
+    return telaMenu('barraca' + (aberta ? 1 : 0), 190, 230, function () {
+      ctx.translate(95, 222);
+      var mad = aberta ? '#a8743e' : '#8a8580', madE = aberta ? '#6e4520' : '#5a5650';
+      var lista1 = aberta ? '#d6452f' : '#9a9590', lista2 = aberta ? '#fff3d6' : '#d8d4cc';
+      // postes
+      pint(retM(-62, -170, 10, 170), mad, madE, null, 700, 2.4);
+      pint(retM(52, -170, 10, 170), mad, madE, null, 701, 2.4);
+      // balcão de tábuas
+      pint(retM(-70, -70, 140, 70), mad, madE, aberta ? '#c8945a' : null, 702, 2.8);
+      for (var tb = 1; tb < 4; tb++) ARTE.risco(ctx, [-66, -70 + tb * 17, 66, -70 + tb * 17], 1.6, 'rgba(60,30,10,0.45)', 0.5, 703 + tb);
+      pint(retM(-76, -78, 152, 12), aberta ? '#8a5a2e' : '#77726c', madE, null, 708, 2.4);
+      // toldo listrado com babadinho
+      for (var s = 0; s < 6; s++) {
+        var sx = -80 + s * 160 / 6;
+        pint([sx, -168, sx + 160 / 6, -168, sx + 160 / 6 + 4, -132, sx + 4, -132], s % 2 ? lista2 : lista1, null, null, 710 + s, 2.2);
+        pint(bolhaM(sx + 160 / 12 + 4, -132, 160 / 12, 8, 720 + s, 0.02), s % 2 ? lista2 : lista1, null, null, 720 + s, 2);
+      }
+      // placa LOJA
+      pint(retM(-46, -204, 92, 34), aberta ? '#ffe7a8' : '#c8c4bc', aberta ? '#d6a84a' : '#8a8680', null, 730, 2.6);
+      ARTE.letreiro(ctx, 'LOJA', 0, -186, 24, aberta ? '#d6452f' : '#77726c', { s: 731, linha: 3, esp: 0.4 });
+      // moedinhas e saquinho no balcão
+      if (aberta) {
+        pint(bolhaM(36, -92, 16, 14, 740, 0.08), '#c8a46a', '#8a6a3a', '#e8c48a', 740, 2.2);
+        ARTE.risco(ctx, [28, -104, 36, -100, 44, -104], 2, '#6a4a22', 0.4, 741);
+        for (var m = 0; m < 5; m++) moedinha(-40 + m * 9 - (m > 2 ? 18 : 0), -86 - (m > 2 ? 9 : 0), 8);
+      } else {
+        // correntes cruzadas
+        ARTE.risco(ctx, [-66, -66, 66, -6], 4, '#6a6e74', 0.3, 750);
+        ARTE.risco(ctx, [66, -66, -66, -6], 4, '#6a6e74', 0.3, 751);
+      }
+    });
+  }
+  function desenharBarracaLoja(t, dtm) {
+    var P = POS.loja, aberta = L.lojaLiberada(ui.progresso);
+    var x0 = P.x - 95, top = P.base - 222;
+    var hov = alvoMenu('loja', P.x - 82, top + 10, 164, 214, function () {
+      if (!aberta) { Som.tocar('erro'); tocou('lojaFechada'); return; }
+      Som.tocar('pacote'); tocou('loja');
+      if (!ui.progresso.lojaAvisada) { ui.progresso.lojaAvisada = true; salvar(); }
+      transicao(P.x, P.base - 110, abrirLoja, { espera: 0.8, zoom: 1.5 });
+    }, dtm);
+    var dc = desdeToque('lojaFechada'), sac = dc >= 0 && dc < 0.5 ? Math.sin(dc * 40) * (0.5 - dc) * 0.12 : 0;
+    var esc = 1 + hov * 0.04 + molaM(entrouHa('loja'), 14, 6) * 0.03;
+    ctx.save(); ctx.translate(P.x, P.base); ctx.rotate(sac); ctx.scale(esc, esc); ctx.translate(-P.x, -P.base);
+    por(barracaLoja(aberta), x0, top);
+    ctx.restore();
+    if (!aberta) {
+      ctx.save(); ctx.translate(P.x, P.base - 40); ctx.rotate(sac * 3); cadeado(0, 0, 0.9); ctx.restore();
+      etiqueta('Loja', P.x, top + 2, Math.max(hov, dc >= 0 && dc < 1.6 ? 1 : 0), 'Libera na fase 2-5');
+    } else {
+      etiqueta('Loja', P.x, top + 2, hov, 'plantas e canoa');
+      // aviso de "Loja liberada!" na primeira volta ao quintal depois da 2-5
+      if (!ui.progresso.lojaAvisada) {
+        var pul = RM ? 0 : Math.abs(Math.sin(t * 3)) * 6;
+        ctx.save(); ctx.translate(P.x, top - 20 - pul); ctx.rotate(-0.05);
+        caixa(-92, -22, 184, 40, 14, '#ffd23f', CONT, 3);
+        texto('Loja liberada!', 0, -2, 22, '#7a2a10', { fonte: FONTE, peso: '900' });
+        ctx.restore();
+      }
+    }
+    // saldo de moedinhas na frente da barraca
+    saldoMoedinhas(P.x, P.base + 26, ui.progresso.moedinhas || 0, 18, 'center');
+  }
   /* ================= ARTE NOVA: os 8 personagens redesenhados =================
      Açaí, Ipê, Abóbora, Jaca, Saci, Curupira, Boitatá e Cuca vêm de Personagens (src/personagens.js),
      desenhados com as ferramentas de Arte (src/arte.js): nanquim, guache, grão e o traço que "ferve"
@@ -12860,7 +13693,8 @@
     jabuticaba: drawJabuticaba, damaDaNoite: drawDamaDaNoite, cabaca: drawCabaca, arrudaSiamesa: drawArrudaSiamesa, gameleira: drawGameleira,
     guarana: drawGuarana, dormideira: drawDormideira, jambu: drawJambu, pequi: drawPequi,
     vitoria: drawVitoria, aguape: drawAguape, taboa: drawTaboa, canaFacao: drawCanaFacao, leque: drawLeque, mandioca: drawMandioca,
-    samauma: drawSamauma, castanheira: drawCastanheira, seringueira: drawSeringueira, jatoba: drawJatoba, pauBrasil: drawPauBrasil
+    samauma: drawSamauma, castanheira: drawCastanheira, seringueira: drawSeringueira, jatoba: drawJatoba, pauBrasil: drawPauBrasil,
+    arrudaTurbinada: drawArrudaTurbinada, cafezinho: drawCafezinho, ipeSiames: drawIpeSiames, canhaoPequi: drawCanhaoPequi, cogumeloSol: drawCogumeloSol
   };
   var DESENHO_LENDA = {
     curupira: NOVO_CURUPIRA, saci: NOVO_SACI, portaBandeira: drawPortaBandeira, bebado: drawBebado, chibamba: drawChibamba,
@@ -12882,7 +13716,8 @@
   var ESCALA_ICONE = { acai: 0.5, ipe: 0.47, inhame: 0.62, jaca: 0.6, boldo: 0.72, abobora: 0.58, caju: 0.56, maracuja: 0.52, mandacaru: 0.8, pimenta: 0.7,
     jabuticaba: 0.75, damaDaNoite: 0.55, cabaca: 0.6, arrudaSiamesa: 0.52, gameleira: 0.52, guarana: 0.55, dormideira: 0.6, jambu: 0.62, pequi: 0.56,
     vitoria: 0.62, aguape: 0.7, taboa: 0.5, canaFacao: 0.55, leque: 0.6, mandioca: 0.62,
-    samauma: 0.62, castanheira: 0.5, seringueira: 0.5, jatoba: 0.55, pauBrasil: 0.5 };
+    samauma: 0.62, castanheira: 0.5, seringueira: 0.5, jatoba: 0.55, pauBrasil: 0.5,
+    arrudaTurbinada: 0.48, cafezinho: 0.8, ipeSiames: 0.44, canhaoPequi: 0.3, cogumeloSol: 0.56 };
   var ESCALA_LENDA = {
     curupira: 1, saci: 1, portaBandeira: 0.85, bebado: 0.95, chibamba: 0.85, papangu: 0.85, romaozinho: 1, homemDoSaco: 0.95,
     et: 1, boiBumba: 0.7, quibungo: 0.52, saciRedemoinho: 0.42,
@@ -12943,6 +13778,7 @@
     var k = Math.min(1, fx.t / fx.dur), i, n, a, d;
     var leve = FX_LEVE;
     ctx.save();
+    if (fx.tipo === 'cogumelo') { ctx.restore(); desenharExplosaoCogumelo(fx, t); return; }
     if (fx.tipo === 'jaca') {
       // 1) clarão  2) bola de fogo que incha  3) onda de choque  4) gomos de jaca voando  5) fumaça subindo e sumindo
       var kc = Math.min(1, k / 0.22);
@@ -13133,6 +13969,8 @@
       barbaRuiva: [-42, -128, 82, 132], cobraNorato: [-70, -70, 166, 80], ipupiara: [-62, -150, 116, 154],
       P_samauma: [-42, -97, 86, 115], P_castanheira: [-42, -133, 94, 142], P_seringueira: [-36, -121, 72, 129], P_jatoba: [-46, -163, 93, 174],
       P_pauBrasil: [-48, -119, 102, 128], caipora: [-58, -141, 94, 149], peDeGarrafa: [-53, -134, 88, 142], matinta: [-56, -184, 85, 192],
+      P_arrudaTurbinada: [-62, -120, 162, 126], P_cafezinho: [-30, -106, 66, 110], P_ipeSiames: [-70, -140, 140, 152],
+      P_canhaoPequi: [-112, -136, 220, 154], P_cogumeloSol: [-64, -122, 128, 130],
       anhanga: [-67, -140, 107, 149], fulozinha: [-88, -129, 114, 137], curupiraAnciao: [-41, -134, 74, 142]
     };
     var FOLGA = 16;
@@ -14310,6 +15148,7 @@
     ui.pausado = false;
     ui.selecao = null;
     ui.dialogo = null;
+    ui.mirandoCanhao = null;
   }
 
   function limparEfeitos() {
@@ -14403,13 +15242,14 @@
     if (sementes && sementes.length) opcoes.sementes = sementes.slice();
     opcoes.progresso = ui.progresso;
     opcoes.capitulo = n === 'arraial' ? 1 : capAtual();
+    opcoes.canoa = L.temItem(ui.progresso, 'canoa');
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
     limparEfeitos();
     prepararPoses(ui.estado, n);
     prepararPlantas(ui.estado);
-    abrirDialogo(falasDaFase(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
+    abrirDialogo(falasComLoja(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
   /* ---- capítulo atual ---- */
@@ -14439,6 +15279,19 @@
       return R[n];
     }
     return FALAS[n];
+  }
+  // falas da Loja: o presente de 1000 moedinhas no Rio 1 (uma vez só) e os avisos de item novo
+  function falasComLoja(n, cap) {
+    var lista = (falasDaFase(n, cap) || []).slice(), FLj = FALAS.loja, p = ui.progresso, mudou = false;
+    if (cap === 3 && n === 1 && !p.presenteRio) {
+      lista = lista.concat(FLj.rio1);
+      p = L.ganharMoedinhas(p, L.MOEDAS_PRESENTE_RIO); p.presenteRio = true; mudou = true;
+    }
+    function avisar(id, falas) { if (p.avisosLoja.indexOf(id) < 0) { lista = lista.concat(falas); p = L.copiarProgresso(p); p.avisosLoja.push(id); mudou = true; } }
+    if (cap === 3 && n === 5) avisar('canhaoPequi', FLj.canhao);
+    if (cap === 4 && n === 1) avisar('cogumeloSol', FLj.cogumelo);
+    if (mudou) { ui.progresso = p; salvar(); }
+    return lista;
   }
   var VISUAL_PREMIO = { espaco2: 'espaco', prataNoite: 'prata', placaCuca: 'placa', trofeuNoite: 'trofeu',
     espaco3: 'espaco', bronzeRio: 'bronze', prataRio: 'prata', placaBoiuna: 'placaRio', trofeuRio: 'trofeu',
@@ -14510,7 +15363,7 @@
     var cap = n === 'arraial' ? 1 : capAtual();
     var comMenu = n === 'arraial' || L.temEscolha(n, ui.progresso, cap);
     var sug = comMenu ? sementesPadrao(n, cap) : L.timeAutomatico(n, ui.progresso, cap);
-    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap };
+    var opcoes = { semente: (Date.now() & 0x7fffffff) || 1, sementes: sug.slice(), progresso: ui.progresso, capitulo: cap, canoa: L.temItem(ui.progresso, 'canoa') };
     irPara('escolha');
     ui.estado = L.criarEstado(n, opcoes);
     ui.fundo = montarFundo(ui.estado);
@@ -14618,7 +15471,7 @@
     es.etapa = 'fim';
     irPara('jogo');
     ui.escolha = null;
-    abrirDialogo(falasDaFase(es.fase, es.cap), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
+    abrirDialogo(falasComLoja(es.fase, es.cap), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
   function abrirPacote() {
@@ -14736,6 +15589,21 @@
           Som.tocar('explosao');
           ui.tremor = RM ? 0 : 0.45;
           cc = centroCasa(ev.linha, ev.col);
+          if (ev.cogumelo) {
+            ui.tremor = RM ? 0 : 0.7;
+            ui.fx.push({ tipo: 'cogumelo', x: cc.x, y: cc.y + 30, area: ev.area, t: 0, dur: 1.6 });
+            explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 10 : 20, ['#ffd23f', '#ffb347', '#fff1b8', '#c8862a'], 520, 7);
+            marcarLendas('explosao', ev.linha - 2, ev.linha + 2, ev.col - 0.2, ev.col + 2);
+            textoVoando(cc.x, cc.y - 60, 'BUUUM!', '#ffd23f', 46);
+            break;
+          }
+          if (ev.pequi) {
+            ui.fx.push({ tipo: 'jaca', x: cc.x, y: cc.y, t: 0, dur: 0.95, s: Math.random() * 50 });
+            explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 8 : 16, ['#79b746', '#ffcf33', '#e8c25a', '#5d8519'], 480, 7);
+            marcarLendas('explosao', ev.linha - 1, ev.linha + 1, ev.col - 1.2, ev.col + 2.2);
+            textoVoando(cc.x, cc.y - 40, 'PEQUI!', '#ffcf33', 40);
+            break;
+          }
           ui.fx.push({ tipo: 'jaca', x: cc.x, y: cc.y, t: 0, dur: 0.95, s: Math.random() * 50 });
           explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 8 : 16, ['#ffe066', '#ffd23f', '#8fb431', '#fff3b0', '#5d8519'], 480, 7);
           marcarLendas('explosao', ev.linha - 1, ev.linha + 1, ev.col - 1.2, ev.col + 2.4);
@@ -15053,6 +15921,9 @@
         case 'vitoria': {
           Som.tocar('vitoria'); Musica.calar();
           ui.progresso = L.registrarVitoria(ui.progresso, e.fase, e.capitulo);
+          // moedinhas: cada carrinho/canoa que sobrou vale 100 (as que caíram das lendas já foram guardadas)
+          ui.ganhoFase = e.modo === 'fase' ? L.moedasDaFase(e) : null;
+          if (ui.ganhoFase && ui.ganhoFase.bonus) ui.progresso = L.ganharMoedinhas(ui.progresso, ui.ganhoFase.bonus);
           salvar();
           var onde = ev.onde || { linha: 2, x: 5 };
           var x = Math.max(GX + 60, Math.min(GX + CW * 9 - 60, px(onde.x)));
@@ -15800,10 +16671,10 @@
      da ficha é redesenhado 12 vezes por segundo numa tela própria. Antes tudo era vetor a cada
      quadro (60 bonecos com recorte) e passava de 80 ms por quadro. */
   function listaAlmanaque(plantas) {
-    return plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE, L.ORDEM_RIO, L.ORDEM_FLORESTA) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2, L.ORDEM_LENDAS3, L.ORDEM_LENDAS4).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
+    return plantas ? L.ORDEM_PLANTAS.concat(L.ORDEM_NOITE, L.ORDEM_RIO, L.ORDEM_FLORESTA, L.ORDEM_LOJA) : L.ORDEM_LENDAS.concat(L.ORDEM_LENDAS2, L.ORDEM_LENDAS3, L.ORDEM_LENDAS4).filter(function (x, i, arr) { return arr.indexOf(x) === i; });
   }
   function achadosAlmanaque(plantas) {
-    return plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2), L.capituloLiberado(ui.progresso, 3) ? L.plantasDisponiveis(ui.progresso, 3) : [], L.capituloLiberado(ui.progresso, 4) ? L.plantasDisponiveis(ui.progresso, 4) : []) : lendasEncontradas();
+    return plantas ? L.plantasDisponiveis(ui.progresso).concat(L.plantasDisponiveis(ui.progresso, 2), L.capituloLiberado(ui.progresso, 3) ? L.plantasDisponiveis(ui.progresso, 3) : [], L.capituloLiberado(ui.progresso, 4) ? L.plantasDisponiveis(ui.progresso, 4) : [], L.ORDEM_LOJA.filter(function (x) { return L.temItem(ui.progresso, x); })) : lendasEncontradas();
   }
   function gradeAlmanaque(n) {
     var muitas = n > 24;
@@ -16262,6 +17133,7 @@
     }
 
     // pimenta: a linha inteira pegando fogo
+    if (e.espinhosChao) { desenharEspinhosChao(e); desenharCafes(e, t); desenharPequisVoando(e, t); }
     for (i = 0; i < ui.fogos.length; i++) desenharFogoDaLinha(ui.fogos[i], t);
     if (ui.fx && !RM) for (i = 0; i < ui.fx.length; i++) desenharFx(ui.fx[i], t);
 
@@ -16300,11 +17172,20 @@
         if (s.origem === 'ceu' && !s.noChao) sx += Math.sin(s.idade * 2.6) * 16;
         else if (s.origem !== 'ceu' && s.idade < 0.6) sy -= Math.sin(s.idade / 0.6 * Math.PI) * 34;
       }
-      desenharSol(sx, sy, 19, t + s.id, alfa, true);
+      if (s.moeda) { ctx.save(); ctx.globalAlpha = alfa; moedaChao(sx, sy, 17, RM ? null : t * 3 + s.id); ctx.restore(); }
+      else desenharSol(sx, sy, 19, t + s.id, alfa, true);
     }
     for (i = 0; i < ui.voos.length; i++) {
       // voa em arco até o contador
       var v = ui.voos[i], kv = RM ? v.t : v.t * v.t * (3 - 2 * v.t);
+      if (v.moeda) {
+        var mx = VX0 + VW - 80;
+        moedaChao(v.x0 + (mx - v.x0) * kv, v.y0 + (40 - v.y0) * kv - Math.sin(kv * Math.PI) * 110, 17 - 4 * kv, RM ? null : t * 6);
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - v.t * 1.2);
+        texto('+' + (v.valor || L.MOEDA_VALOR), v.x0 + 30, v.y0 - 26 - v.t * 40, 28, '#ffd23f', { contorno: '#7a4a0a', lw: 6 });
+        ctx.restore();
+        continue;
+      }
       desenharSol(v.x0 + (57 - v.x0) * kv, v.y0 + (36 - v.y0) * kv - Math.sin(kv * Math.PI) * 110, 19 - 6 * kv, t, 1);
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - v.t * 1.2);
       texto('+' + (v.valor || L.VALOR_SOL), v.x0 + 30, v.y0 - 26 - v.t * 40, 28, '#ffe14d', { contorno: '#8a4b00', lw: 6 });
@@ -16391,7 +17272,10 @@
     else if (p.tipo === 'pimenta') st.pavio = p.timer / L.PLANTAS.pimenta.pavio;
     else if (p.tipo === 'abobora') st.estagio = L.estagioAbobora(p);
     else if (p.tipo === 'jabuticaba' || p.tipo === 'dormideira') { st.acao = desde < 0.18 ? 1 - desde / 0.18 : 0; st.fechada = !!p.fechada; }
-    else if (p.tipo === 'arrudaSiamesa') {
+    else if (p.tipo === 'ipeSiames') st.brilho = p.timer < 1.2 ? (1.2 - p.timer) / 1.2 : 0;
+    else if (p.tipo === 'canhaoPequi') { st.carga = p.carga > 0 ? 1 : 0; st.acao = desde < 0.4 ? 1 - desde / 0.4 : 0; }
+    else if (p.tipo === 'cogumeloSol') st.pavio = p.timer / L.PLANTAS.cogumeloSol.pavio;
+    else if (p.tipo === 'arrudaSiamesa' || p.tipo === 'arrudaTurbinada') {
       // cada cabeça tem o seu sopro: estufa a bochecha e recua
       var dF = e.tempo - (p.ultimaF == null ? -9 : p.ultimaF), dT = e.tempo - (p.ultimaT == null ? -9 : p.ultimaT);
       st.soproF = dF < 0.3 ? 1 - dF / 0.3 : 0; st.soproT = dT < 0.3 ? 1 - dT / 0.3 : 0;
@@ -16415,7 +17299,7 @@
     return st;
   }
 
-  var SEM_CACHE_PLANTA = { jaca: 1, pimenta: 1, jambu: 1, leque: 1 };
+  var SEM_CACHE_PLANTA = { jaca: 1, pimenta: 1, jambu: 1, leque: 1, cogumeloSol: 1 };
   // altura do topo da planta (a partir do pé), pela caixa do cache
   function alturaDaPlanta(tipo) { var cx = Sprites.caixa('P_' + tipo); return cx ? cx[1] + 6 : -90; }
   // touquinha de dormir (guardada): cone listrado caído para o lado, com pompom
@@ -16485,13 +17369,14 @@
     if (p.tipo === 'inhame') f += (st.armado ? 'A' : 'p' + Math.floor(st.progresso * 6));
     if (st.estagio != null) f += 'e' + st.estagio;
     if (st.fechada) f += 'F';
+    if (st.carga != null) f += 'c' + st.carga;
     if (st.aberta) f += 'O';
     if (st.soproF) f += 'f' + Math.ceil(st.soproF * 3);
     if (st.soproT) f += 't' + Math.ceil(st.soproT * 3);
     return f;
   }
   function desenharPlanta(e, p, t) {
-    var x = px(p.col + 0.5), y = pyPe(p.linha);
+    var x = px(p.col + (p.duas ? 1 : 0.5)), y = pyPe(p.linha);
     // em cima da vitória-régia a planta fica um pouco mais alta; boiando na cheia, balança
     if (p.sobreVitoria) y -= 9 * ESC_G;
     if (p.boiando) y -= 6 + (RM ? 0 : Math.sin(t * 2.5 + p.id) * 4);
@@ -16521,6 +17406,7 @@
     if (p.noiteDorme) desenharTouca(p.tipo);
     ctx.restore();
     if (p.noiteDorme) desenharZzz(x, y + alturaDaPlanta(p.tipo), t + p.id);
+    if (p.tipo === 'canhaoPequi') indicadorCanhao(p, x, y, t);
     if (p.santinho > 0 || p.cipo > 0 || p.susto > 0) efeitosDaPlanta(p, x, y, t);
     if (p.queimando > 0) {
       chama(x - 18, y - 4, 22, 14, t + p.id, false);
@@ -16872,6 +17758,7 @@
     var linhas = quebrarTexto(desc, 540, fonte);
     for (var i = 0; i < linhas.length; i++) texto(linhas[i], 0, 92 + i * 27, 21, '#3b2416', { fonte: FONTE, peso: '800' });
     ctx.restore();
+    if (ui.ganhoFase) placaMoedasFase(ui.ganhoFase, 540);
     if (pr.tipo === 'trofeuFloresta') {
       botao(W / 2 - 150, 600, 300, 72, 'Continuar ▶', function () { abrirFinal(); }, { tam: 32 });
     } else if (pr.tipo === 'trofeuNoite' || (pr.fase >= 10 && pr.tipo !== 'trofeu')) {
@@ -16883,6 +17770,18 @@
       botao(W / 2 - 320, 600, 300, 72, 'Próxima fase', function () { abrirEscolha(pr.fase + 1); }, { tam: 32 });
       botao(W / 2 + 20, 600, 300, 72, 'Mapa de fases', function () { irPara('mapa'); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
     }
+  }
+
+  // moedinhas ganhas na fase: carrinhos/canoas que sobraram e as que caíram das lendas
+  function placaMoedasFase(g, y) {
+    var nome = ui.estado && ui.estado.capitulo === 3 ? (g.carrinhos === 1 ? 'carrinho/canoa' : 'carrinhos/canoas') : (g.carrinhos === 1 ? 'carrinho' : 'carrinhos');
+    var txt = '+' + formatarMoedas(g.total) + ' moedinhas  (' + g.carrinhos + ' ' + nome + ' × ' + g.porCarrinho + (g.coletadas ? '  +  ' + g.coletadas + ' das lendas' : '') + ')';
+    ctx.save(); ctx.font = '900 22px ' + FONTE;
+    var w = ctx.measureText(txt).width + 70;
+    caixa(W / 2 - w / 2, y - 22, w, 44, 22, 'rgba(255,246,220,0.95)', CONT, 3);
+    moedinha(W / 2 - w / 2 + 28, y, 14);
+    texto(txt, W / 2 + 14, y + 1, 22, '#5a3415', { fonte: FONTE, peso: '900' });
+    ctx.restore();
   }
 
   /* ================= ENTRADA (mouse e toque) ================= */
@@ -16920,6 +17819,18 @@
     if (e.status !== 'jogando') return;
     if (pegarSolEm(e, x, y)) return;
     var casa = casaDoPonto(x, y);
+    // Canhão de Pequi: toca no canhão pronto e depois no alvo
+    if (ui.mirandoCanhao != null) {
+      var cn = null;
+      for (var ci = 0; ci < e.plantas.length; ci++) if (e.plantas[ci].id === ui.mirandoCanhao) cn = e.plantas[ci];
+      ui.mirandoCanhao = null;
+      if (cn && casa && !(L.plantaEm(e, casa.linha, casa.col) === cn)) { if (L.dispararCanhao(e, cn, casa.linha, casa.col)) { Som.tocar('plantaGrito'); return; } }
+      if (casa && L.plantaEm(e, casa.linha, casa.col) === cn) return;
+    }
+    if (casa && !ui.selecao) {
+      var pc = L.plantaEm(e, casa.linha, casa.col);
+      if (pc && L.canhaoPronto(pc)) { ui.mirandoCanhao = pc.id; Som.tocar('apontaPlanta'); return; }
+    }
     if (casa && ui.selecao) {
       if (ui.selecao === 'pa') {
         if (L.remover(e, casa.linha, casa.col)) ui.selecao = null;
@@ -16929,7 +17840,9 @@
         if (teste.ok) { L.plantar(e, ui.selecao, casa.linha, casa.col); ui.selecao = null; }
         else {
           Som.tocar('erro');
-          var msg = { 'caminho sem grama': 'Aí é só terra!', 'casa ocupada': 'Já tem planta aí!', 'solzinho insuficiente': 'Falta solzinho!' }[teste.motivo] || 'Não dá!';
+          var msg = { 'caminho sem grama': 'Aí é só terra!', 'casa ocupada': 'Já tem planta aí!', 'solzinho insuficiente': 'Falta solzinho!',
+            'precisa de Arruda Siamesa': 'Precisa de Arruda Siamesa embaixo!', 'precisa de planta da noite dormindo': 'Só em planta da noite dormindo!',
+            'já tem cafezinho': 'Já tomou cafezinho!', 'precisa de duas casas livres': 'Precisa de duas casas livres!' }[teste.motivo] || 'Não dá!';
           ui.baloes.push({ x: x, y: y - 40, texto: msg, t: 1.1, fixo: true });
         }
       }
@@ -16942,8 +17855,11 @@
     for (var s = e.sois.length - 1; s >= 0; s--) {
       var ps = posSol(e.sois[s]);
       if (Math.hypot(ps.x - x, ps.y - y) < 42) {
-        ui.voos.push({ x0: ps.x, y0: ps.y, t: 0, valor: e.sois[s].valor });
-        L.coletarSol(e, e.sois[s].id);
+        var moeda = !!e.sois[s].moeda;
+        ui.voos.push({ x0: ps.x, y0: ps.y, t: 0, valor: e.sois[s].valor, moeda: moeda });
+        var ganho = L.coletarSol(e, e.sois[s].id);
+        // moedinha vai direto para o cofrinho (fica guardada mesmo se perder a fase)
+        if (moeda) { ui.progresso = L.ganharMoedinhas(ui.progresso, ganho || L.MOEDA_VALOR); salvar(); Som.tocar('ficha'); return true; }
         Som.tocar('sol');
         return true;
       }
@@ -17095,6 +18011,7 @@
     else if (ui.tela === 'mapa') desenharMapa(t);
     else if (ui.tela === 'escolha' && ui.escolha) desenharEscolha(t);
     else if (ui.tela === 'almanaque' && ui.almanaque) desenharAlmanaque(t);
+    else if (ui.tela === 'loja') desenharLoja(t);
     else if (ui.tela === 'jogo' && e) {
       desenharJogo(t);
       if (ui.dialogo) { botoes = []; desenharDialogo(t); }
@@ -17154,6 +18071,7 @@
     if (ui.tela === 'premio') { irPara('mapa'); return 'ok'; }
     if (ui.tela === 'final') { avancarFinal(); return 'ok'; }
     if (ui.tela === 'almanaque') { irPara(ui.almanaque ? ui.almanaque.volta : 'titulo'); return 'ok'; }
+    if (ui.tela === 'loja') { voltarAoQuintal(140, 655); return 'ok'; }
     var e = ui.estado;
     if (ui.tela === 'jogo' && e) {
       if (ui.dialogo) return 'ok';

@@ -379,6 +379,7 @@ test('17. as falas antigas do SamuLouco continuam idênticas', () => {
   const hash = (o) => crypto.createHash('sha256').update(JSON.stringify(o)).digest('hex');
   const antigas = Object.assign({}, FALAS);
   delete antigas.floresta;
+  delete antigas.loja; // falas novas da Loja (só acrescentadas)
   const atual = hash(antigas);
   // impressão digital das falas até o Capítulo 3 (versão 2.4)
   assert.equal(atual, FALAS_24, 'as falas antigas mudaram');
