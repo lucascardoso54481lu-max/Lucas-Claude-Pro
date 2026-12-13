@@ -47,13 +47,27 @@
     elip(-10, -22, 8, 4, -0.4, 'rgba(255,255,255,0.25)');
     ctx.restore();
     elip(2, -3, 30, 5.5, 0, '#5d6a30', CONT, 2.6); // aba
-    // jugular
-    ctx.beginPath(); ctx.moveTo(-18, -1); ctx.quadraticCurveTo(-4, 26, 18, -1); ctx.strokeStyle = '#6a4a22'; ctx.lineWidth = 2.6; ctx.stroke();
-    circ(-18, -1, 2.4, '#c9b27a', CONT, 1.2);
     // folhinha de arruda presa na faixa
     linha(-20, -12, 14, -14, '#4e5a28', 3.4);
     elip(-12, -20, 7, 3.5, -0.9, '#8cc6ad', '#4f8a72', 2);
     elip(-7, -22, 6, 3, -0.4, '#9fd6c0', '#4f8a72', 2);
+  }
+  // jugular do capacete: sai dos dois lados (por baixo da aba), desce rente às laterais da cabeça
+  // e fecha debaixo do queixo com uma fivelinha (coordenadas da cabeça: elipse 21 x 19)
+  function jugularArruda() {
+    ctx.save(); ctx.lineCap = 'round';
+    var lados = [[-19, -9, -20.5, 4, -13, 15.5], [19, -9, 20.5, 4, 13, 15.5]];
+    for (var i = 0; i < 2; i++) {
+      var l = lados[i];
+      ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.quadraticCurveTo(l[2], l[3], l[4], l[5]); ctx.quadraticCurveTo(l[4] * 0.45, 19.5, 0, 19.6);
+      ctx.strokeStyle = CONT; ctx.lineWidth = 3.8; ctx.stroke();
+      ctx.strokeStyle = '#7a5428'; ctx.lineWidth = 2.1; ctx.stroke();
+      circ(l[0], l[1], 2.2, '#c9b27a', CONT, 1.2); // rebite onde a tira prende no capacete
+    }
+    // fivela quadradinha debaixo do queixo
+    caixa(-3.6, 16.6, 7.2, 6, 1.6, '#d8c48a', CONT, 1.4);
+    linha(0, 17.6, 0, 21.6, '#7a6a3a', 1.2);
+    ctx.restore();
   }
   // 4 canos de metralhadora de brinquedo saindo do biquinho (giram ao atirar)
   function gatlingArruda(sopro, t) {
@@ -96,6 +110,7 @@
       palpebra(-2, -2, 5.6, '#86c2a8', 0.55, 0.2); palpebra(10, -3, 5, '#86c2a8', 0.55, -0.2);
       sobrancelha(-9, -10, 3, -7); sobrancelha(5, -7, 16, -11);
     }
+    jugularArruda();
     gatlingArruda(sopro, t);
     ctx.save(); ctx.translate(0, -9); capaceteArruda(); ctx.restore();
     ctx.restore();
@@ -240,12 +255,16 @@
       elip(78, 0, 12, 22, 0, '#ffcf33', CONT, 3);
       elip(80, 0, 7, 14, 0, pronto ? '#ff9e1a' : '#c8941a');
       for (var e = 0; e < 7; e++) { var ea = -1.2 + e * 0.4; linha(80 + Math.cos(ea) * 7, Math.sin(ea) * 14, 80 + Math.cos(ea) * 15, Math.sin(ea) * 24, '#a8842a', 1.8); }
-      // cara de artilheiro: olhos firmes de quem mira
+      // cara de artilheiro, de perfil (como um peixe visto de lado): um olho só, perto da traseira do cano;
+      // a boca é a própria abertura do cano
       olho.iris = '#4a7a2a';
-      olho(-26, -6, 7, 1, -0.2, m); olho(-6, -8, 6.5, 1, -0.2, m);
+      olho(-34, -6, 9.5, 1, -0.15, m);
       olho.iris = null;
-      if (!m) { sobrancelha(-34, -18, -18, -16); sobrancelha(-13, -18, 2, -21); }
-      ctx.beginPath(); ctx.moveTo(-26, 10); ctx.quadraticCurveTo(-16, pronto ? 18 : 12, -4, 8); ctx.strokeStyle = CONT; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+      if (!m) {
+        // mirando: pálpebra meio baixa enquanto carrega; no tiro aperta mais
+        if (!pronto || tiro > 0.2) palpebra(-34, -6, 9.5, '#5a9430', tiro > 0.2 ? 0.55 : 0.32, -0.15);
+        sobrancelha(-46, -20, -24, -15);
+      }
       ctx.restore();
       // rodas
       for (var r = 0; r < 2; r++) {
@@ -483,7 +502,7 @@
   }
 
   /* ================= BARRAQUINHA DA LOJA NO QUINTAL ================= */
-  POS.loja = { x: 902, base: 652 };
+  POS.loja = { x: 888, base: 626, k: 0.76 };  // perto da trilha, longe do Almanaque
   function barracaLoja(aberta) {
     return telaMenu('barraca' + (aberta ? 1 : 0), 190, 230, function () {
       ctx.translate(95, 222);
@@ -519,20 +538,20 @@
   }
   function desenharBarracaLoja(t, dtm) {
     var P = POS.loja, aberta = L.lojaLiberada(ui.progresso);
-    var x0 = P.x - 95, top = P.base - 222;
-    var hov = alvoMenu('loja', P.x - 82, top + 10, 164, 214, function () {
+    var K = P.k || 1, x0 = P.x - 95, top = P.base - 222 * K;
+    var hov = alvoMenu('loja', P.x - 82 * K, top + 10 * K, 164 * K, 214 * K, function () {
       if (!aberta) { Som.tocar('erro'); tocou('lojaFechada'); return; }
       Som.tocar('pacote'); tocou('loja');
       if (!ui.progresso.lojaAvisada) { ui.progresso.lojaAvisada = true; salvar(); }
       transicao(P.x, P.base - 110, abrirLoja, { espera: 0.8, zoom: 1.5 });
     }, dtm);
     var dc = desdeToque('lojaFechada'), sac = dc >= 0 && dc < 0.5 ? Math.sin(dc * 40) * (0.5 - dc) * 0.12 : 0;
-    var esc = 1 + hov * 0.04 + molaM(entrouHa('loja'), 14, 6) * 0.03;
+    var esc = K * (1 + hov * 0.04 + molaM(entrouHa('loja'), 14, 6) * 0.03);
     ctx.save(); ctx.translate(P.x, P.base); ctx.rotate(sac); ctx.scale(esc, esc); ctx.translate(-P.x, -P.base);
-    por(barracaLoja(aberta), x0, top);
+    por(barracaLoja(aberta), x0, P.base - 222);
     ctx.restore();
     if (!aberta) {
-      ctx.save(); ctx.translate(P.x, P.base - 40); ctx.rotate(sac * 3); cadeado(0, 0, 0.9); ctx.restore();
+      ctx.save(); ctx.translate(P.x, P.base - 40); ctx.rotate(sac * 3); cadeado(0, 0, 0.9 * K); ctx.restore();
       etiqueta('Loja', P.x, top + 2, Math.max(hov, dc >= 0 && dc < 1.6 ? 1 : 0), 'Libera na fase 2-5');
     } else {
       etiqueta('Loja', P.x, top + 2, hov, 'plantas e canoa');
@@ -546,7 +565,7 @@
       }
     }
     // saldo de moedinhas na frente da barraca
-    saldoMoedinhas(P.x, P.base + 26, ui.progresso.moedinhas || 0, 18, 'center');
+    saldoMoedinhas(P.x, P.base + 24, ui.progresso.moedinhas || 0, 17, 'center');
   }
 
   /* ================= CÓDIGO DE ADMINISTRADOR (testes) =================

@@ -901,6 +901,19 @@
     for (var i = 0; i < compradas.length; i++) if (base.indexOf(compradas[i]) < 0) base.push(compradas[i]);
     return base;
   }
+  // todas as plantas que o jogador já liberou, em qualquer capítulo (as do capítulo atual primeiro),
+  // mais as compradas na Loja: valem em qualquer fase que tenha escolha de sementes
+  function plantasLiberadas(progresso, cap) {
+    var r = plantasDisponiveisBase(progresso, cap || 1);
+    for (var c = 1; c <= CAPITULOS.length; c++) {
+      if (c === (cap || 1) || !capituloLiberado(progresso, c)) continue;
+      var b = plantasDisponiveisBase(progresso, c);
+      for (var i = 0; i < b.length; i++) if (r.indexOf(b[i]) < 0) r.push(b[i]);
+    }
+    var compradas = plantasCompradas(progresso);
+    for (var j = 0; j < compradas.length; j++) if (r.indexOf(compradas[j]) < 0) r.push(compradas[j]);
+    return r;
+  }
   function plantasCompradas(progresso) {
     var r = [];
     if (!progresso || !progresso.compras) return r;
@@ -978,7 +991,7 @@
     if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
     var lim = limiteSementes(progresso, modo, cap);
     if (lista.length > lim) return { ok: false, motivo: 'no máximo ' + lim + ' plantas' };
-    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasDisponiveis(progresso, cap);
+    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasLiberadas(progresso, cap);
     for (var i = 0; i < lista.length; i++) {
       if (disp.indexOf(lista[i]) < 0) return { ok: false, motivo: 'planta não liberada' };
       if (lista.indexOf(lista[i]) !== i) return { ok: false, motivo: 'planta repetida' };
@@ -3563,7 +3576,7 @@
     atualizar: atualizar, verificarVitoria: verificarVitoria, montarOndas: montarOndas,
     progressoOndas: progressoOndas, marcosOndas: marcosOndas, totalInimigos: totalInimigos,
     lendasDaFase: lendasDaFase, posicoesDaRua: posicoesDaRua, ondaArraial: ondaArraial, vivo: vivo,
-    plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, limiteSementes: limiteSementes,
+    plantasNaFase: plantasNaFase, plantasDisponiveis: plantasDisponiveis, plantasLiberadas: plantasLiberadas, limiteSementes: limiteSementes,
     validarEscolha: validarEscolha, temEscolha: temEscolha, timeAutomatico: timeAutomatico,
     avisoSemExplosiva: avisoSemExplosiva, MAX_SEMENTES: MAX_SEMENTES, MAX_SEMENTES_PREMIO: MAX_SEMENTES_PREMIO,
     capituloLiberado: capituloLiberado,

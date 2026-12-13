@@ -4020,7 +4020,7 @@
   function escolhaInfo(es) {
     var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
     var lim = L.limiteSementes(ui.progresso, modo, es.cap);
-    var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasDisponiveis(ui.progresso, es.cap);
+    var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasLiberadas(ui.progresso, es.cap);
     // de noite, as plantas da noite vêm primeiro; as do dia (que dormem) ficam no fim
     if (es.cap === 2 && modo === 'fase') disp = disp.filter(function (p) { return L.PLANTAS[p].noite; }).concat(disp.filter(function (p) { return !L.PLANTAS[p].noite; }));
     // na Beira do Rio (de dia), as do rio primeiro, depois as do dia e o Jambu; as da noite (que dormem) no fim
@@ -4989,11 +4989,12 @@
   var retratos = {};
   // selo desenhado no canto da carta: sol para as plantas do dia, lua para as da noite
   function seloDiaNoite(x, y, noite) {
-    circ(x, y, 11, noite ? '#2e3a78' : '#ffe9a8', noite ? '#1b2350' : '#c98a1a', 2);
+    // o mesmo selo creme para todas as cartas: muda só o desenho (sol ou lua)
+    circ(x, y, 11, '#ffe9a8', '#c98a1a', 2);
     if (noite) {
       ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.arc(x + 3.6, y - 2.4, 5.6, 0, TAU, true);
-      ctx.fillStyle = '#ffe680'; ctx.fill('evenodd');
-      circ(x + 5, y + 5, 1.1, '#fff6cc');
+      ctx.fillStyle = '#4a5aa8'; ctx.fill('evenodd');
+      circ(x + 5, y + 5, 1.1, '#4a5aa8');
     } else {
       ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5); desenharSol(0, 0, 10, 0.4); ctx.restore();
     }
@@ -5018,6 +5019,19 @@
     }
     return { linhas: linhas, tam: 11 };
   }
+  // planta especial (da Loja): a mesma carta, só a borda é dourada, com um brilho discreto
+  function bordaDourada(w, h) {
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#f7d56a'); g.addColorStop(0.35, '#fff3b8'); g.addColorStop(0.5, '#e0a92a'); g.addColorStop(1, '#b97f12');
+    ctx.beginPath(); rret(0, 0, w, h, 10); ctx.strokeStyle = g; ctx.lineWidth = 3.6; ctx.stroke();
+    ctx.beginPath(); rret(1.8, 1.8, w - 3.6, h - 3.6, 8.5); ctx.strokeStyle = 'rgba(120,80,10,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+    // reflexo no canto de cima
+    ctx.beginPath(); ctx.moveTo(10, 1.2); ctx.lineTo(w * 0.42, 1.2); ctx.strokeStyle = 'rgba(255,255,240,0.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+    // estrelinha de brilho no canto
+    ctx.save(); ctx.translate(w - 7, 6); ctx.beginPath();
+    for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, rr = i % 2 ? 1.3 : 4.2; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = '#fffbe0'; ctx.fill(); ctx.restore();
+  }
   // carta de semente: o mesmo estilo para todas; dia ou noite fica só no selo
   function retratoCarta(tipo, w, h, comNome, dorme) {
     var k = escalaReal(), chave = tipo + '|' + w + '|' + h + '|' + (comNome ? 1 : 0) + '|' + (dorme ? String(dorme) : 0) + '|' + k;
@@ -5030,6 +5044,7 @@
       var altNome = nome ? (nome.linhas.length > 1 ? 30 : 18) : 0;
       caixa(0, 4, w, h, 10, 'rgba(60,35,15,0.22)');
       caixa(0, 0, w, h, 10, '#fbf0d4', '#b48a52', 2.5);
+      if (def.loja) bordaDourada(w, h);
       // aba do envelope
       ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(w / 2, 16); ctx.lineTo(w - 4, 4);
       ctx.strokeStyle = 'rgba(150,100,40,0.3)'; ctx.lineWidth = 2; ctx.stroke();
@@ -5047,9 +5062,16 @@
       ctx.restore();
       if (dorme) {
         // faixa no pé do desenho: esta dorme de noite
-        var fy = sobre ? ah - 8 : 9 + ah;
-        caixa(2, fy, w - 4, 14, 5, '#26306a');
-        texto(dorme === 'dia' ? 'Dorme de dia' : 'Dorme à noite', w / 2, fy + 7, 11, '#e8eeff', { fonte: FONTE, peso: '800' });
+        var txD = dorme === 'dia' ? 'Dorme de dia' : 'Dorme à noite';
+        if (sobre) {
+          // carta baixa: a faixa vai ao lado do selo, sem cobrir nada
+          caixa(27, 8, w - 30, 14, 5, '#26306a');
+          texto(txD, (w - 3 + 27) / 2, 15, w < 90 ? 8.5 : 10, '#e8eeff', { fonte: FONTE, peso: '800' });
+        } else {
+          var fy = 9 + ah;
+          caixa(2, fy, w - 4, 14, 5, '#26306a');
+          texto(txD, w / 2, fy + 7, 11, '#e8eeff', { fonte: FONTE, peso: '800' });
+        }
       }
       if (nome) {
         // o nome fica logo abaixo do desenho (e da faixa "Dorme à noite"), sem encostar em nada
