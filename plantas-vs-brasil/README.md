@@ -42,6 +42,7 @@ Jogo de defesa de jardim para navegador: plantas brasileiras contra as lendas do
   - **Cogumelo-do-Sol** (6.250, Floresta): 175 de sol, recarga 50 s, uso único, funciona de dia. Explode em 5 caminhos de altura por 2 casas (a dele e a da frente), cortado nas beiradas, com 2.000 de dano e um cogumelo de fumaça.
 - **SamuLouco e a Loja** (3.6): na fase 1 do Rio ele conta as novidades da Loja, explica que no rio não tem carrinho e dá 1.000 moedinhas de presente (uma vez só). Avisa também quando chegam o Canhão (fase 3-5) e o Cogumelo (Floresta 1).
 - **Código de adm** (3.6.1, para testes): toque 5 vezes em "versão" no canto do quintal e digite **1500**. Vence todas as fases de todos os capítulos e deixa as moedinhas sem fim (o saldo mostra ∞ e comprar não desconta). Com o modo ligado, tocar 5 vezes em "versão" de novo abre as opções **Fase em 5x** (o botão de velocidade da partida também passa a ir 1x → 1.5x → 5x) e **Plantas grátis** (custo 0 e sem recarga).
+- **3.7**: a Loja saiu de perto do Almanaque e ficou ao lado da trilha; cartas de semente todas iguais (as 5 da Loja ganham só a borda dourada); toda planta já liberada (de qualquer capítulo ou comprada) pode ser levada para qualquer fase com escolha de sementes, respeitando o limite de espaços (tutorial e Modo Arraial seguem com o time fixo); Canhão de Pequi de um olho só, de perfil; jugular da Turbinada passando debaixo do queixo; lendas da Floresta Amazônica (Caipora, Pé de Garrafa, Matinta Perera, Anhangá, Comadre Fulozinha, Curupira Ancião e Mapinguari) desenhadas de novo.
 - **Fumaça** (3.3): mais nuvens, maiores e mais juntas: a tela fica toda coberta na troca, sem frestas.
 - **Aparelho fraco**: se a média dos quadros passa de 30 ms, os efeitos das habilidades usam menos peças e a fuligem das lendas some (fica só a fumacinha).
 - **Galeria**: `index.html#galeria` mostra todos os personagens a 200 px e a 48 px, de dia e de noite.
@@ -73,6 +74,7 @@ Abra o `index.html` direto no navegador. Ele traz tudo dentro (HTML, CSS e JS) e
 | `src/som.js` | Trilha sonora (temas, instrumentos e o agendador da música) e todos os efeitos sonoros, só com Web Audio. O `build.js` coloca dentro do `jogo.js`, antes do `noite.js`. |
 | `src/loja.js` | Loja do Quintal: moedinha, barraca no quintal, tela da Loja e o desenho das 5 plantas novas (Turbinada, Cafezinho, Ipê Siamês, Canhão de Pequi, Cogumelo-do-Sol). O `build.js` coloca dentro do `jogo.js`, depois do `menu.js`. |
 | `src/lendas.js` | Desenho novo de 12 lendas (3.6). O `build.js` coloca dentro do `jogo.js`, antes do `menu.js`. |
+| `src/amazonia.js` | Desenho novo das 7 lendas da Floresta Amazônica (3.7), logo depois do `lendas.js`. |
 | `src/menu.js` | Menu do quintal, mapa de aventura dos capítulos, tela de créditos e a transição de fumaça. O `build.js` coloca dentro do `jogo.js`, depois do `floresta.js`. |
 | `src/pagina.html` | Esqueleto da página (CSS, canvas). |
 | `test/` | Os testes da especificação dos três capítulos (plantas, lendas, tocos, ondas, saves, falas, desempenho da lógica) e o teste de que o `index.html` está em dia. |

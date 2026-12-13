@@ -502,7 +502,7 @@
   }
 
   /* ================= BARRAQUINHA DA LOJA NO QUINTAL ================= */
-  POS.loja = { x: 888, base: 626, k: 0.76 };  // perto da trilha, longe do Almanaque
+  POS.loja = { x: 880, base: 626, k: 0.76 };  // perto da trilha, longe do Almanaque
   function barracaLoja(aberta) {
     return telaMenu('barraca' + (aberta ? 1 : 0), 190, 230, function () {
       ctx.translate(95, 222);

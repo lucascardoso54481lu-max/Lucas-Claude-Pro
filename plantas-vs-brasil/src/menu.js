@@ -214,7 +214,7 @@
     vendedor: { x: 336, y: 606, s: 0.9 },
     panela: { x: 258, y: 494 },
     poste: { x: 1041 },
-    livro: { lomba: 1004, base: 588, w: 128, h: 164 }
+    livro: { lomba: 1012, base: 588, w: 128, h: 164 }
   };
   // um coqueiro pintado à mão (tronco no fundo; folhas balançam numa telinha)
   function troncoCoqueiro(x, y, alt, s) {
@@ -709,7 +709,7 @@
     }
   }
   var ELENCO_QUINTAL = [
-    { tipo: 'acai', x: 450, y: 668, s: 1.0 }, { tipo: 'ipe', x: 762, y: 680, s: 0.9 }
+    { tipo: 'acai', x: 450, y: 668, s: 1.0 }, { tipo: 'ipe', x: 750, y: 680, s: 0.9 }
   ];
   function desenharTitulo(t) {
     var dtm = passoMenu(t), k = escalaReal();

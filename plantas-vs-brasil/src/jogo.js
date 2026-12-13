@@ -1867,73 +1867,7 @@
     });
   }
 
-  function drawMapinguari(c, x, y, t, st) {
-    pintar(c, x, y, function () {
-      var est = st.estagio || 0, m = st.morte || 0;
-      var anda = st.estado === 'andando' && !RM ? Math.sin(st.idade * 3) : 0;
-      sombra(0, 0, 56, 11);
-      ctx.scale(1.3, 1.3);
-      if (m) { ctx.translate(m * 20, 0); ctx.rotate(m * 1.45); ctx.globalAlpha *= 1 - m * 0.6; }
-      var cor = ['#b0683a', '#8a4b26', '#5a2d14'];
-      // pernas grossas com pés virados
-      for (var s = -1; s <= 1; s += 2) {
-        var px0 = s * 16 + anda * s * 6;
-        linha(s * 16, -40, px0, -8, CONT, 20); linha(s * 16, -40, px0, -8, F(cor[1]), 15);
-        elip(px0 + 6, -5, 14, 6, 0, F('#3b2414'), CONT, 2);
-        for (var u = 0; u < 3; u++) linha(px0 + 16, -8 + u * 3, px0 + 21, -7 + u * 3, '#f4f1de', 2);
-      }
-      // corpão peludo
-      var by = -84;
-      for (var p = 0; p < 26; p++) {
-        var a = p / 26 * TAU;
-        var rx = Math.cos(a) * 46, ry = Math.sin(a) * 56;
-        ctx.beginPath(); ctx.moveTo(rx * 0.86, by + ry * 0.86);
-        ctx.lineTo(rx * 1.12 + Math.cos(a + 1.4) * 4, by + ry * 1.1 + Math.sin(a + 1.4) * 4);
-        ctx.lineTo(rx * 0.86 + Math.cos(a + 0.35) * 10, by + ry * 0.86 + Math.sin(a + 0.35) * 10);
-        ctx.closePath(); ctx.fillStyle = F(p % 2 ? cor[1] : cor[2]); ctx.fill();
-      }
-      elip(0, by, 46, 56, 0, gradR(-14, by - 22, 6, 60, cor), CONT, 3.5);
-      for (var tf = 0; tf < 12; tf++) {
-        var tx = -34 + pseudo(tf + 5) * 66, ty = by - 44 + pseudo(tf + 15) * 84;
-        linha(tx, ty, tx + 3, ty + 8, 'rgba(50,20,5,0.45)', 2);
-      }
-      // falhas no pelo com o dano
-      if (est >= 1) { elip(-26, by - 20, 8, 6, 0.3, F('#d9a07a'), CONT, 1.5); elip(28, by + 18, 7, 5, -0.3, F('#d9a07a'), CONT, 1.5); }
-      if (est >= 2) { elip(18, by - 36, 6, 5, 0, F('#d9a07a'), CONT, 1.5); elip(-30, by + 26, 7, 5, 0, F('#d9a07a'), CONT, 1.5); }
-      // braços: um sobe devagar e desce no tapão
-      var golpe = st.atacando > 0 ? 1 : 0;
-      var prep = st.estado === 'comendo' && st.golpeT != null ? Math.max(0, 1 - st.golpeT / 2) : 0;
-      var ang = golpe ? 0.5 : -0.4 - prep * 1.8;
-      ctx.save(); ctx.translate(-34, by - 18); ctx.rotate(ang);
-      linha(0, 0, -6, 46, CONT, 18); linha(0, 0, -6, 46, F(cor[1]), 13);
-      for (var gq = 0; gq < 3; gq++) linha(-12 + gq * 5, 50, -16 + gq * 5, 60, '#f4f1de', 3);
-      ctx.restore();
-      ctx.save(); ctx.translate(36, by - 14); ctx.rotate(-0.25 + anda * 0.1);
-      linha(0, 0, 6, 48, CONT, 18); linha(0, 0, 6, 48, F(cor[1]), 13);
-      for (var gq2 = 0; gq2 < 3; gq2++) linha(0 + gq2 * 5, 52, -2 + gq2 * 5, 62, '#f4f1de', 3);
-      ctx.restore();
-      if (golpe && !RM) for (var po = 0; po < 4; po++) circ(-56 + po * 10, -6 - po % 2 * 4, 6, 'rgba(160,130,90,0.5)');
-      // boca na barriga
-      var mastiga = st.estado === 'comendo' && !RM ? Math.abs(Math.sin(st.idade * 6)) * 6 : 0;
-      elip(-2, by + 20, 24, 12 + mastiga, 0, '#4a0d0d', CONT, 3);
-      elip(-2, by + 26 + mastiga * 0.6, 12, 4, 0, '#c0392b');
-      for (var d = 0; d < 6; d++) {
-        var dx = -18 + d * 6.5;
-        ctx.beginPath(); ctx.moveTo(dx, by + 10 - mastiga * 0.3); ctx.lineTo(dx + 3, by + 17); ctx.lineTo(dx + 6, by + 10 - mastiga * 0.3); ctx.fillStyle = '#fffbe6'; ctx.fill();
-        ctx.beginPath(); ctx.moveTo(dx, by + 30 + mastiga); ctx.lineTo(dx + 3, by + 24 + mastiga * 0.7); ctx.lineTo(dx + 6, by + 30 + mastiga); ctx.fill();
-      }
-      // cabeça pequena com um olho só
-      var hy = by - 62;
-      circ(-6, hy, 18, gradR(-12, hy - 6, 2, 20, cor), CONT, 3);
-      cabelinhos(-6, hy - 14, 7, 30, 9, F(cor[2]));
-      circ(-10, hy, 9, '#fffbe6', CONT, 2.5);
-      circ(-13, hy, 4.5, '#2a0a00'); circ(-14.5, hy - 1.5, 1.4, '#fff');
-      if (est >= 2) { ctx.beginPath(); ctx.arc(-10, hy, 11, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = '#6a2c91'; ctx.lineWidth = 3; ctx.stroke(); }
-      sobrancelha(-20, hy - 12, -2, hy - 9);
-      brilho(-14, by - 30, 10, 6, -0.6, 0.18);
-    });
-  }
-
+  // Mapinguari: desenho em amazonia.js
   function drawCuca(c, x, y, t, st) {
     pintar(c, x, y, function () {
       var est = st.estagio || 0, m = st.morte || 0, brava = !!st.furiosa;
@@ -2661,7 +2595,7 @@
       romaozinho: [-31, -104, 63, 110], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
       boiBumba: [-91, -127, 153, 136], quibungo: [-100, -224, 180, 236], mula: [-78, -176, 138, 184],
       boitata: [-96, -104, 286, 124], iara: [-68, -132, 188, 142], lobisomem: [-72, -146, 110, 153],
-      mapinguari: [-104, -224, 193, 237], cuca: [-110, -202, 210, 218],
+      mapinguari: [-137, -231, 241, 246], cuca: [-110, -202, 210, 218],
       P_acai: [-47, -135, 105, 146], P_ipe: [-52, -137, 101, 149], P_inhame: [-32, -79, 64, 88],
       P_boldo: [-51, -87, 102, 102], P_abobora: [-62, -81, 124, 94], P_caju: [-39, -113, 80, 120],
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
@@ -2676,10 +2610,10 @@
       caboclo: [-55, -112, 88, 118], cabecaCuia: [-54, -148, 90, 155], boto: [-76, -138, 150, 146], minhocao: [-78, -138, 190, 150],
       barbaRuiva: [-42, -128, 82, 132], cobraNorato: [-70, -70, 166, 80], ipupiara: [-62, -150, 116, 154],
       P_samauma: [-42, -97, 86, 115], P_castanheira: [-42, -133, 94, 142], P_seringueira: [-36, -121, 72, 129], P_jatoba: [-46, -163, 93, 174],
-      P_pauBrasil: [-48, -119, 102, 128], caipora: [-58, -141, 94, 149], peDeGarrafa: [-53, -134, 88, 142], matinta: [-56, -184, 85, 192],
+      P_pauBrasil: [-48, -119, 102, 128], caipora: [-67, -141, 110, 149], peDeGarrafa: [-60, -134, 109, 142], matinta: [-72, -188, 130, 196],
       P_arrudaTurbinada: [-62, -120, 162, 126], P_cafezinho: [-30, -106, 66, 110], P_ipeSiames: [-70, -140, 140, 152],
       P_canhaoPequi: [-112, -136, 220, 154], P_cogumeloSol: [-64, -122, 128, 130],
-      anhanga: [-67, -140, 107, 149], fulozinha: [-88, -129, 114, 137], curupiraAnciao: [-41, -134, 74, 142]
+      anhanga: [-71, -142, 119, 151], fulozinha: [-105, -129, 137, 137], curupiraAnciao: [-64, -156, 100, 164]
     };
     var FOLGA = 16;
     var mapa = {}, n = 0, bytes = 0, quadro = 0, livres = [];
