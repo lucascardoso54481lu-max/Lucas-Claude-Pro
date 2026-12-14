@@ -448,16 +448,19 @@
       var madeira = '#9a7048', clara = '#b88a5c';
       perna(-5, -30, -6 + anda * 6, -3, madeira, 6);
       perna(5, -30, 6 - anda * 6, -3, madeira, 6);
-      elip(-8 + anda * 6, -2, 7, 3.5, 0, F('#7a5434'), CONT, 2);
-      elip(4 - anda * 6, -2, 7, 3.5, 0, F('#7a5434'), CONT, 2);
+      peL(-8 + anda * 6, 0, 1, 0.6, '#8a6040', { unhas: false });
+      peL(4 - anda * 6, 0, 1, 0.6, '#8a6040', { unhas: false });
       // corpo-tronco
       caixa(-12, -62, 24, 36, 10, F(madeira), CONT, 3);
       linha(-4, -58, -2, -34, F('#7a5434'), 2);
       linha(5, -54, 3, -38, F('#7a5434'), 2);
       // braços-galho
-      perna(-10, -54, -26 - Math.abs(come) * 6, -44, madeira, 5);
-      linha(-24, -45, -30, -52, F('#7a5434'), 3);
+      var ax = -26 - Math.abs(come) * 6;
+      perna(-10, -54, ax, -44, madeira, 5);
+      linha(-20, -48, -24, -55, F('#7a5434'), 3);
+      maoL(ax, -44, Math.atan2(10, ax + 10), 0.55, '#8a6040', { compr: 1.25, grosso: 0.85, curva: come ? 0.7 : 0.45 });
       perna(10, -54, 22, -40 + anda * 3, madeira, 5);
+      maoL(22, -40 + anda * 3, Math.atan2(14 + anda * 3, 12), 0.55, '#8a6040', { compr: 1.25, grosso: 0.85, curva: 0.5 });
       if (est < 2) folha(22, -40, 30, -30, F('#c9a24a'), 0.4);
       // cabeça: toco arredondado
       var hy = -84;
@@ -493,8 +496,10 @@
       virarSePrecisa(st);
       var pulo = Math.abs(anda) * 4;
       ctx.translate(0, -pulo);
-      perna(-10, -16, -12 + anda * 4, -2, '#4a2a6a', 7);
-      perna(10, -16, 12 - anda * 4, -2, '#4a2a6a', 7);
+      perna(-10, -16, -12 + anda * 4, -4, '#4a2a6a', 7);
+      perna(10, -16, 12 - anda * 4, -4, '#4a2a6a', 7);
+      peL(-14 + anda * 4, 0, 1, 0.7, '#4a2a6a', { unhas: false, garras: '#f2e2c0' });
+      peL(10 - anda * 4, 0, 1, 0.7, '#4a2a6a', { unhas: false, garras: '#f2e2c0' });
       // corpo-cabeça peludo
       ctx.beginPath();
       for (var i = 0; i <= 24; i++) {
@@ -522,7 +527,9 @@
       for (var d = 0; d < 3; d++) { ctx.beginPath(); ctx.moveTo(-10 + d * 8, -33.5); ctx.lineTo(-7 + d * 8, -28); ctx.lineTo(-4 + d * 8, -33.5); ctx.fillStyle = '#fff'; ctx.fill(); }
       // bracinhos
       perna(-30, -46, -40, -36 + anda * 3, '#4a2a6a', 6);
+      maoL(-40, -36 + anda * 3, Math.atan2(10 + anda * 3, -10), 0.6, '#4a2a6a', { garra: '#f2e2c0', curva: 0.5 });
       perna(30, -46, 38, -34 - anda * 3, '#4a2a6a', 6);
+      maoL(38, -34 - anda * 3, Math.atan2(12 - anda * 3, 8), 0.6, '#4a2a6a', { garra: '#f2e2c0', curva: 0.5 });
       estrelinhasParalisado(st, -92, t);
     });
   }

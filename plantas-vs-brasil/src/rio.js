@@ -244,11 +244,14 @@
       var pele = '#e8b48a', roupa = etapa === 0 ? '#4a8ad0' : '#6a8a3a';
       perna(-5, -32, -6 + anda * 6, -3, '#5a4a3a', 6);
       perna(5, -32, 6 - anda * 6, -3, '#5a4a3a', 6);
+      if (etapa === 0) { peL(-8 + anda * 6, 0, 1, 0.62, pele); peL(4 - anda * 6, 0, 1, 0.62, pele); }
+      else { sapatoL(-7 + anda * 6, 0, 1, 0.58, '#4a3020'); sapatoL(5 - anda * 6, 0, 1, 0.58, '#4a3020'); }
       caixa(-14, -72, 28, 42, 10, F(roupa), CONT, 3);
       perna(-12, -66, -24 - Math.abs(come) * 6, -50, roupa, 6);
-      circ(-25 - Math.abs(come) * 6, -49, 5, F(pele), CONT, 2);
       perna(12, -66, 20, -46 + anda * 3, roupa, 6);
-      if (etapa === 2) { linha(-30, -50, -36, -2, F('#8a5a2e'), 4); }
+      maoL(20, -46 + anda * 3, Math.atan2(20 + anda * 3, 8), 0.6, pele, { curva: 0.5 });
+      if (etapa === 2) { linha(-30, -50, -36, -2, F('#8a5a2e'), 4); maoL(-22 - Math.abs(come) * 6, -50, Math.PI, 0.6, pele, { fechada: true }); }
+      else maoL(-24 - Math.abs(come) * 6, -50, Math.atan2(16, -12 - Math.abs(come) * 6), 0.6, pele, { curva: come ? 0.7 : 0.4 });
       var hy = -94;
       elip(0, hy, 21, 21, 0, F(pele), CONT, 3);
       // cabelo: ruivo na criança e no moço, branco no velho
@@ -353,8 +356,10 @@
       // braços com nadadeira
       perna(-30, -70, -46 - Math.abs(come) * 8, -50 + anda * 2, esc, 9);
       ctx.beginPath(); ctx.moveTo(-40, -64); ctx.lineTo(-54, -74); ctx.lineTo(-48, -56); ctx.closePath(); ctx.fillStyle = F('#e0704a'); ctx.fill(); ctx.strokeStyle = escurecer('#e0704a'); ctx.lineWidth = 2; ctx.stroke();
-      circ(-48 - Math.abs(come) * 8, -48 + anda * 2, 8, F(esc), CONT, 2.5);
+      var hx = -46 - Math.abs(come) * 8;
+      maoL(hx, -50 + anda * 2, Math.atan2(20 + anda * 2, hx + 30), 0.9, esc, { membrana: '#e0704a', garra: '#f2f0e0', curva: come ? 0.7 : 0.4 });
       perna(32, -70, 42, -44 - anda * 2, esc, 9);
+      maoL(42, -44 - anda * 2, Math.atan2(26 - anda * 2, 10), 0.9, esc, { membrana: '#e0704a', garra: '#f2f0e0', curva: 0.4 });
       // cara de peixe
       var hy = -86;
       olho.iris = '#e8c020';

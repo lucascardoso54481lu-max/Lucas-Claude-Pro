@@ -295,6 +295,31 @@
      Travesso e rápido: pula numa perna só, gorro vermelho que
      balança atrasado, cachimbo soltando fumaça, uma piscadela
      e o sorriso de quem já aprontou. */
+  // mão de quatro dedos e polegar (estilo pintado); abre = dedos esticados
+  function maoArte(g, x, y, ang, cor, sombra, s, abre) {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    var curva = abre ? 0.15 : 0.5;
+    for (var i = 0; i < 4; i++) {
+      var dy = -2.7 + i * 1.8, c = [5.6, 6.4, 6, 4.8][i];
+      var pts = [3.2, dy * 0.85, 3.2 + c * 0.55, dy, 3.2 + c * (1 - curva * 0.4), dy + c * curva * 0.6];
+      A.risco(g, pts, 3.4, TINTA, 0.1, s + i);
+      A.risco(g, pts, 1.9, cor, 0.1, s + 10 + i);
+    }
+    A.risco(g, [1, -2.2, 3, -5.4, 5.6, -6], 3.6, TINTA, 0.1, s + 5);
+    A.risco(g, [1, -2.2, 3, -5.4, 5.6, -6], 2.1, cor, 0.1, s + 15);
+    A.pintar(g, A.bolha(1.2, 0, 4.2, 3.7, 7, 0.05, s + 20), { cor: cor, sombra: sombra, s: s + 20, linha: 1.6, tr: 0.2 });
+    g.restore();
+  }
+  // pé normal, dedos para a frente (esquerda), calcanhar atrás; (x, y) = tornozelo
+  function peArte(g, x, y, cor, sombra, s) {
+    A.pintar(g, [x + 7, y + 5, x + 8, y, x + 4, y - 4, x - 2, y - 3.5, x - 8, y - 1, x - 14, y + 0.5, x - 16, y + 3.5, x - 14, y + 5.5],
+      { cor: cor, sombra: sombra, s: s, linha: 2, tr: 0.3 });
+    var dedos = [[x - 16, y + 3.4, 2.4], [x - 14.2, y + 0.6, 1.9], [x - 11.6, y - 0.4, 1.7], [x - 9.2, y - 1, 1.5]];
+    for (var d = 0; d < dedos.length; d++) {
+      A.pintar(g, A.bolha(dedos[d][0], dedos[d][1], dedos[d][2], dedos[d][2] * 0.9, 6, 0.04, s + 2 + d), { cor: cor, sombra: sombra, s: s + 2 + d, linha: 1.3, tr: 0.2 });
+      g.fillStyle = 'rgba(255,236,210,0.7)'; g.beginPath(); g.arc(dedos[d][0] - dedos[d][2] * 0.35, dedos[d][1] - 0.3, dedos[d][2] * 0.42, 0, TAU); g.fill();
+    }
+  }
   function saci(g, t, st) {
     var anda = st.andando, fase = t * 6, dor = st.dor || 0, feliz = st.humor === 'feliz', triste = st.humor === 'triste';
     var pulo = anda ? abs(sin(fase)) : 0.12 * abs(sin(t * 3.2));
@@ -314,10 +339,11 @@
     // braço de trás
     var bal = anda ? sin(fase) * 6 : sin(t * 2) * 2;
     membro(g, 6, -52, 13, -45, 16 + bal, -37, 6.5, 5.5, { cor: '#5d3520', sombra: '#3f2213', s: 180, linha: 2, tr: 0.4 });
+    maoArte(g, 16 + bal, -37, 1.1 + bal * 0.03, '#5d3520', '#3f2213', 175, true);
     // perna única
     var dobra = anda ? (1 - pulo) * 6 : 2;
     membro(g, 1, -32, 5 + dobra, -17, 0, -4, 10, 8, { cor: '#6e4127', sombra: '#4b2a17', s: 181, linha: 2.2, tr: 0.4 });
-    A.pintar(g, A.bolha(-5, -3, 10, 4.2, 8, 0.06, 182), { cor: '#6e4127', sombra: '#4b2a17', s: 182, linha: 2.2, tr: 0.4 });
+    peArte(g, 0, -3, '#6e4127', '#4b2a17', 182);
     // bermuda vermelha remendada
     A.pintar(g, [-12, -45, 12, -45, 13, -34, 8, -28, -4, -29, -12, -32], { cor: '#c43b2a', sombra: '#8a2217', luz: '#f07a5a', s: 183, linha: 2.2 });
     A.pintar(g, [-6, -41, 0, -41, 0, -36, -6, -36], { cor: '#e0a33a', s: 184, linha: 1.3, grao: 0.3, tr: 0.3 });
@@ -325,6 +351,7 @@
     A.pintar(g, A.bolha(0, -52, 12.5, 12, 9, 0.05, 185), { cor: '#6e4127', sombra: '#4b2a17', luz: '#a06a44', s: 185, linha: 2.4 });
     // braço da frente (segura o cachimbo junto da boca)
     membro(g, -6, -56, -15, -56, -20, -64, 6, 5.5, { cor: '#74462b', sombra: '#4e2c18', s: 191, linha: 2, tr: 0.4 });
+    maoArte(g, -20, -64, -2.1, '#74462b', '#4e2c18', 170, false);
     // cabeça (grande, de desenho animado)
     g.save(); g.translate(-3 + (dor ? sin(t * 50) * 1.5 : 0), -80); g.scale(1.25, 1.25);
     var hx = 0, hy = 0;

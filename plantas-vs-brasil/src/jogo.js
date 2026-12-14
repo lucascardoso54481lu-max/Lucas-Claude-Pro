@@ -1499,8 +1499,10 @@
   }
 
   function chinelo(x, y, cor) {
-    elip(x, y, 10, 4.5, 0, F(cor), CONT, 2);
-    ctx.beginPath(); ctx.moveTo(x - 6, y - 2); ctx.lineTo(x, y - 6); ctx.lineTo(x + 5, y - 2);
+    // sola fina, o pé por cima (dedos para a frente) e a tira entre os dedos
+    caixa(x - 10, y + 0.5, 20, 4, 2, F(cor), CONT, 1.8);
+    peL(x + 2, y + 1.5, 1, 0.68, '#e5a97c', { unhas: false });
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 0.5); ctx.lineTo(x - 2, y - 4.5); ctx.lineTo(x + 3, y - 0.5);
     ctx.strokeStyle = F('#ffffff'); ctx.lineWidth = 2; ctx.stroke();
   }
   function drawBebado(c, x, y, t, st) {
@@ -1520,8 +1522,7 @@
         linha(s * 6, -34, px0, -6, F('#6c757d'), 7.5);
         if (est >= 2 && s === 1) {
           // perdeu um chinelo: pé descalço
-          elip(px0 - 4, -4, 8, 4, 0, F('#e5a97c'), CONT, 2);
-          for (var d = 0; d < 3; d++) circ(px0 - 10 + d * 3, -6, 1.6, F('#e5a97c'), CONT, 1);
+          peL(px0 - 2, 0, 1, 0.68, '#e5a97c', { lama: true });
         } else chinelo(px0 - 4, -4, s < 0 ? '#2d6bd6' : '#2d6bd6');
       }
       elip(0, -50, 19, 22, 0, gradR(-6, -58, 3, 24, ['#f2c09c', '#e5a97c', '#c58a5f']), CONT, 3);
@@ -1546,6 +1547,7 @@
       if (sobrio) {
         caixa(mx - 7, my - 8, 12, 10, 3, '#fff', CONT, 2);
         elip(mx - 1, my - 8, 5, 1.8, 0, '#6b8e23');
+        maoL(mx + 3, my - 3, Math.PI, 0.55, '#e5a97c', { fechada: true });
       } else {
         // a mão fecha na garrafa: inteira pelo corpo, quebrada pelo gargalo (nunca solta no ar)
         ctx.save(); ctx.translate(mx, my);
@@ -1586,6 +1588,7 @@
       }
       linha(12, -60, 20, -42 + anda * 3, CONT, 8);
       linha(12, -60, 20, -42 + anda * 3, F('#e5a97c'), 4.5);
+      maoL(20, -42 + anda * 3, Math.atan2(18 + anda * 3, 8), 0.55, '#e5a97c', { curva: 0.5 });
       var hy = -85;
       cabecaGrande(-2, hy, 1.25);
       circ(-2, hy, 14, gradR(-7, hy - 5, 2, 15, ['#f2c09c', '#e5a97c', '#c58a5f']), CONT, 3);
@@ -1821,7 +1824,7 @@
       for (var s = -1; s <= 1; s += 2) {
         var px0 = s * 6 + anda * s * (foge ? 10 : 6);
         linha(s * 5, -34, px0, -6, CONT, 9); linha(s * 5, -34, px0, -6, F('#4b3a2a'), 5);
-        elip(px0 - 4, -3, 9, 4, 0, F('#2b1d12'), CONT, 2);
+        sapatoL(px0 - 1, 0, 1, 0.62, '#2b1d12', '#1a110a');
       }
       // casaco comprido remendado
       ctx.beginPath(); ctx.moveTo(-14, -78); ctx.lineTo(14, -78); ctx.lineTo(20, -30); ctx.lineTo(-18, -30); ctx.closePath();
@@ -1830,8 +1833,9 @@
       linha(0, -76, 0, -32, 'rgba(0,0,0,0.3)', 2);
       // braço segurando o saco e braço livre
       linha(8, -72, 22, -84, CONT, 8); linha(8, -72, 22, -84, F('#5c4a3a'), 5);
+      maoL(22, -85, -0.7, 0.6, '#d9a77c', { fechada: true });
       linha(-10, -72, -24 - Math.abs(come) * 8, -56, CONT, 8); linha(-10, -72, -24 - Math.abs(come) * 8, -56, F('#5c4a3a'), 5);
-      circ(-25 - Math.abs(come) * 8, -55, 4.5, F('#d9a77c'), CONT, 2);
+      maoL(-24 - Math.abs(come) * 8, -56, Math.atan2(16, -14 - Math.abs(come) * 8), 0.6, '#d9a77c', { curva: come ? 0.6 : 0.4 });
       var hy = -94;
       cabecaGrande(-2, hy, 1.25);
       circ(-2, hy, 13, gradR(-6, hy - 5, 2, 14, ['#f0c39c', '#d9a77c', '#b07e56']), CONT, 2.5);
@@ -1993,7 +1997,7 @@
       for (var b = 0; b < 7; b++) circ(-30 + b * 10, sy + 3 + Math.abs(b - 3) * -1.2, 2.6, F('#fff7c2'), CONT, 1);
       if (est >= 2) { ctx.beginPath(); ctx.moveTo(18, sy - 2); ctx.lineTo(24, sy - 12); ctx.lineTo(28, sy); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
       // pés
-      elip(-8, -3, 7, 3.5, 0, F('#d9d9d9'), CONT, 1.5); elip(9, -3, 7, 3.5, 0, F('#d9d9d9'), CONT, 1.5);
+      sapatoL(-6, 0, 1, 0.56, '#d9d9d9', '#8a8a8a'); sapatoL(11, 0, 1, 0.56, '#d9d9d9', '#8a8a8a');
       // corpete
       caixa(-12, -66, 24, 24, 8, gradL(0, -66, 0, -42, ['#2fbf5f', '#1e9b4b']), CONT, 2.5);
       linha(-10, -54, 10, -54, F('#ffe14d'), 3);
@@ -2003,6 +2007,7 @@
       bracinho(0, 0, -10, -10, PELE_MORENA, 4.5);
       linha(-10, 26, -10, -62, CONT, 5); linha(-10, 26, -10, -62, F('#c9a227'), 3);
       circ(-10, -64, 4, F('#ffe14d'), CONT, 1.5);
+      maoL(-8, -10, Math.PI, 0.55, PELE_MORENA, { fechada: true });
       if (est < 2) {
         var onda = RM ? 0 : Math.sin(t * 8) * 4;
         ctx.beginPath(); ctx.moveTo(-10, -60);
@@ -2016,7 +2021,9 @@
         if (est === 1) { ctx.beginPath(); ctx.moveTo(-46, -40); ctx.lineTo(-38, -44); ctx.lineTo(-42, -36); ctx.strokeStyle = CONT; ctx.lineWidth = 2; ctx.stroke(); }
       }
       ctx.restore();
-      bracinho(12, -62, 24, -76 + (RM ? 0 : Math.sin(gira) * 4), PELE_MORENA, 4.5);
+      var mxb = 24, myb = -76 + (RM ? 0 : Math.sin(gira) * 4);
+      bracinho(12, -62, mxb, myb, PELE_MORENA, 4.5);
+      maoL(mxb, myb, Math.atan2(myb + 62, mxb - 12), 0.55, PELE_MORENA, { curva: 0.15 });
       var hy = -82;
       cabecaGrande(-1, hy, 1.25);
       // coque com flor e brinco
@@ -2051,7 +2058,7 @@
       for (var s = -1; s <= 1; s += 2) {
         var pl = s * 8 + danca * s * 5;
         bracinho(s * 7, -30, pl, -5, '#5a3418', 5);
-        elip(pl - 3, -3, 8, 4, 0, F('#4a2a12'), CONT, 1.8);
+        peL(pl - 1, 0, 1, 0.6, '#5a3418', { unhas: false });
       }
       // corpo de palha (aparece quando as folhas caem)
       elip(0, -52, 24, 30, 0, gradL(-24, 0, 24, 0, ['#e9c46a', '#d4a24c', '#b9853a']), CONT, 3);
@@ -2066,8 +2073,11 @@
         if (fol >= 1 && f % 2 === 0) linha(x1 - 4, y1 - 4, x1 + 2, y1 - 12, 'rgba(255,255,255,0.4)', 1.5);
       }
       // braços balançando
-      bracinho(-16, -64, -28 + danca * 6, -50 - Math.abs(danca) * 6, '#5a3418', 4.5);
-      bracinho(16, -64, 26 - danca * 6, -78 + Math.abs(danca) * 6, '#5a3418', 4.5);
+      var ax = -28 + danca * 6, ay = -50 - Math.abs(danca) * 6, bx = 26 - danca * 6, by = -78 + Math.abs(danca) * 6;
+      bracinho(-16, -64, ax, ay, '#5a3418', 4.5);
+      maoL(ax, ay, Math.atan2(ay + 64, ax + 16), 0.55, '#5a3418', { curva: 0.3 });
+      bracinho(16, -64, bx, by, '#5a3418', 4.5);
+      maoL(bx, by, Math.atan2(by + 64, bx - 16), 0.55, '#5a3418', { curva: 0.3 });
       var hy = -92;
       cabecaGrande(0, hy, 1.2);
       circ(0, hy, 15, gradR(-5, hy - 6, 2, 16, ['#7a4b2a', '#5a3418', '#3a200e']), CONT, 2.8);
@@ -2132,13 +2142,16 @@
       for (var s = -1; s <= 1; s += 2) {
         var pl = s * 6 + anda * s * 5;
         bracinho(s * 5, -30, pl, -5, pele, 4.5);
-        elip(pl - 4, -3, 7, 3, 0, F('#8a5f3e'), CONT, 1.5);
+        peL(pl - 1, 0, 1, 0.55, pele, { unhas: false });
       }
       elip(0, -42, 14, 17, 0, gradR(-4, -48, 2, 17, ['#d4a77f', pele, '#8a5f3e']), CONT, 2.8);
       brilho(-5, -48, 4, 6, -0.3, 0.2);
       // braços finos e compridos
-      bracinho(-10, -50, -24 - (st.estado === 'comendo' ? 5 : 0), -30, pele, 3.5);
-      bracinho(10, -50, 22, -30 + anda * 3, pele, 3.5);
+      var ex = -24 - (st.estado === 'comendo' ? 5 : 0), ey2 = -30 + anda * 3;
+      bracinho(-10, -50, ex, -30, pele, 3.5);
+      maoL(ex, -30, Math.atan2(20, ex + 10), 0.45, pele, { compr: 1.35, curva: 0.25 });
+      bracinho(10, -50, 22, ey2, pele, 3.5);
+      maoL(22, ey2, Math.atan2(ey2 + 50, 12), 0.45, pele, { compr: 1.35, curva: 0.25 });
       var hy = -78;
       cabecaGrande(0, hy, 1.2);
       // cabeção com três calombos
@@ -2592,7 +2605,7 @@
     // caixas medidas de cada desenho (x, y, largura, altura), com folga
     var CAIXAS = {
       curupira: [-40, -139, 85, 149], saci: [-67, -151, 110, 160], portaBandeira: [-89, -130, 128, 137],
-      bebado: [-61, -114, 91, 120], chibamba: [-51, -139, 97, 146], papangu: [-57, -150, 105, 158],
+      bebado: [-61, -114, 98, 120], chibamba: [-51, -139, 97, 146], papangu: [-57, -150, 105, 158],
       romaozinho: [-31, -104, 63, 110], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
       boiBumba: [-91, -127, 153, 136], quibungo: [-100, -224, 180, 236], mula: [-78, -176, 138, 184],
       boitata: [-96, -104, 286, 124], iara: [-68, -132, 188, 142], lobisomem: [-72, -146, 110, 153],
@@ -2601,7 +2614,7 @@
       P_boldo: [-51, -87, 102, 102], P_abobora: [-62, -81, 124, 94], P_caju: [-39, -113, 80, 120],
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
       saciRedemoinho: [-112, -286, 184, 299], P_jaca: [-40, -119, 80, 130], P_pimenta: [-32, -74, 65, 80],
-      corpoSeco: [-44, -122, 76, 127], bichoPapao: [-45, -110, 88, 117], pisadeira: [-60, -190, 106, 196],
+      corpoSeco: [-44, -122, 76, 127], bichoPapao: [-52, -112, 100, 120], pisadeira: [-60, -190, 106, 196],
       cabraCabriola: [-106, -122, 162, 130], labatut: [-128, -260, 220, 272],
       P_jabuticaba: [-25, -65, 56, 70], P_damaDaNoite: [-48, -91, 96, 98], P_cabaca: [-46, -104, 92, 110], P_arrudaSiamesa: [-62, -112, 124, 118],
       P_gameleira: [-48, -106, 88, 114], P_guarana: [-31, -98, 62, 104], P_dormideira: [-34, -87, 64, 93],
