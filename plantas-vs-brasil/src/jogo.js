@@ -2189,7 +2189,7 @@
       for (var s = -1; s <= 1; s += 2) {
         var pl = s * 12 + (st.estado === 'andando' && !RM ? Math.sin(gira * 2) * s * 6 : 0);
         bracinho(s * 10, -26, pl, -5, PELE_MORENA, 5);
-        elip(pl - 3, -3, 7, 3, 0, F('#1a1a1a'), CONT, 1.5);
+        sapatoL(pl - 1, 0, 1, 0.55, '#1a1a1a', '#3a3a3a');
       }
       // saia de fitas
       var nf = est >= 1 ? 9 : 14;
