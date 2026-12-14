@@ -70,9 +70,10 @@ test('3. plantas liberadas valem em qualquer fase (comuns e especiais); trancada
   const novo = progressoAte(1, 6);
   assert.equal(L.validarEscolha(novo, ['jabuticaba'], 'fase', 1).motivo, 'planta não liberada');
   assert.equal(L.validarEscolha(novo, ['canhaoPequi'], 'fase', 1).motivo, 'planta não liberada');
-  // Arraial: continua com o time fixo do minigame (não mudou sem autorização)
-  assert.equal(L.validarEscolha(p, ['castanheira'], 'arraial').ok, false);
-  assert.ok(L.validarEscolha(p, L.ORDEM_PLANTAS.slice(0, 3), 'arraial').ok);
+  // Arraial (3.8): também aceita tudo o que foi liberado, inclusive as da Loja
+  assert.ok(L.validarEscolha(p, ['castanheira', 'canhaoPequi', 'jabuticaba'], 'arraial').ok);
+  assert.equal(L.validarEscolha(novo, ['castanheira'], 'arraial').ok, false);
+  assert.equal(L.limiteSementes(p, 'arraial'), L.MAX_SEMENTES_PREMIO);
   // fases de tutorial do Capítulo 1 seguem com o time automático
   assert.equal(L.temEscolha(1, p, 1), false);
 });
@@ -109,7 +110,12 @@ test('6. lendas da Floresta Amazônica: desenhos novos com mãos, pés e olho() 
   assert.match(corpo('amazonia.js', 'drawAnhanga'), /cascoL\(/);
   assert.match(corpo('amazonia.js', 'drawMatinta'), /ALTURA_VOO/, 'voa na mesma altura (broche e acerto)');
   assert.match(corpo('amazonia.js', 'drawFulozinha'), /'enrolando'/);
-  assert.match(corpo('amazonia.js', 'drawMapinguari'), /olho\(-6, hy, 9\.5/, 'um olho só, com espiral');
+  assert.match(corpo('amazonia.js', 'drawMapinguari'), /olho\(-6, hy - 1, 9\.5/, 'um olho só, com espiral');
+  var mp = corpo('amazonia.js', 'drawMapinguari');
+  assert.doesNotMatch(mp, /peL\([^)]*-1/, 'Mapinguari com pés para a frente (só o Curupira tem pés virados)');
+  assert.match(mp, /peMapinguari\(/);
+  assert.match(mp, /st\.rugindo/, 'animação de rugido');
+  assert.match(mp, /golpeT/, 'animação de preparar o golpe');
   assert.doesNotMatch(am, /olhoBrilho\(/, 'olhos compatíveis com a espiral');
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'build.js'), 'utf8'), /ler\('amazonia\.js'\)/);
   // vida, velocidade e comportamento não mudaram

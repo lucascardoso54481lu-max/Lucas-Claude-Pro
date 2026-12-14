@@ -2393,6 +2393,7 @@
     // quem anda para a direita (dir > 0: Guaraná, acordada do encanto, Bicho-Papão) é espelhado inteiro
     // em desenharInimigoNoJogo, com todas as peças juntas; aqui o desenho fica sempre na pose normal
     if (e.dir > 0) st.dir = 0;
+    st.rugindo = e.rugeAte != null && ui.tempo < e.rugeAte;
     if (e.tipo === 'coronel' && ui.estado && ui.estado.coronelDerrotado) st.semBerrante = true;
     if (e.tres) st.altLinha = CH;
     return st;
@@ -2595,7 +2596,7 @@
       romaozinho: [-31, -104, 63, 110], homemDoSaco: [-47, -129, 92, 135], et: [-39, -110, 65, 115],
       boiBumba: [-91, -127, 153, 136], quibungo: [-100, -224, 180, 236], mula: [-78, -176, 138, 184],
       boitata: [-96, -104, 286, 124], iara: [-68, -132, 188, 142], lobisomem: [-72, -146, 110, 153],
-      mapinguari: [-137, -231, 241, 246], cuca: [-110, -202, 210, 218],
+      mapinguari: [-150, -250, 400, 338], cuca: [-110, -202, 210, 218],
       P_acai: [-47, -135, 105, 146], P_ipe: [-52, -137, 101, 149], P_inhame: [-32, -79, 64, 88],
       P_boldo: [-51, -87, 102, 102], P_abobora: [-62, -81, 124, 94], P_caju: [-39, -113, 80, 120],
       P_maracuja: [-32, -106, 77, 113], P_mandacaru: [-42, -58, 83, 66],
@@ -2819,6 +2820,8 @@
     if (st.chapeu > 0) f += 'c'; if (st.etapa != null) f += 'e' + st.etapa + 'r' + (st.fase || 1);
     if (st.atacando > 0) f += 'a';
     if (inim.tipo === 'quibungo' && st.golpeT != null && inim.estado === 'comendo') f += 'g' + Math.floor(Math.max(0, 1 - st.golpeT / 2) * 4);
+    if (inim.tipo === 'mapinguari' && st.golpeT != null && inim.estado === 'comendo') f += 'g' + Math.floor(Math.max(0, 1 - st.golpeT / 2) * 5);
+    if (st.rugindo) f += 'r';
     if (inim.tipo === 'labatut' && st.golpeT != null && inim.estado === 'comendo') f += 'g' + Math.floor(Math.max(0, 1 - st.golpeT / 3) * 6);
     return inim.tipo + '|' + inim.estado + '|' + st.estagio + '|' + f + '|' + q;
   }
@@ -3954,7 +3957,7 @@
   function escolhaInfo(es) {
     var modo = es.fase === 'arraial' ? 'arraial' : 'fase';
     var lim = L.limiteSementes(ui.progresso, modo, es.cap);
-    var disp = modo === 'arraial' ? L.ORDEM_PLANTAS.slice() : L.plantasLiberadas(ui.progresso, es.cap);
+    var disp = L.plantasLiberadas(ui.progresso, modo === 'arraial' ? 1 : es.cap);
     // de noite, as plantas da noite vêm primeiro; as do dia (que dormem) ficam no fim
     if (es.cap === 2 && modo === 'fase') disp = disp.filter(function (p) { return L.PLANTAS[p].noite; }).concat(disp.filter(function (p) { return !L.PLANTAS[p].noite; }));
     // na Beira do Rio (de dia), as do rio primeiro, depois as do dia e o Jambu; as da noite (que dormem) no fim
@@ -4521,7 +4524,7 @@
           if (ev.planta) { cc = centroCasa(ev.planta.linha, ev.planta.col); textoVoando(cc.x + 30, cc.y - 50, 'Tortinho!', '#ffb25c', 22); }
           break;
         case 'rugido':
-          Som.tocar('uivo'); ui.tremor = RM ? 0 : 0.5;
+          Som.tocar('uivo'); ui.tremor = RM ? 0 : 0.5; if (inim) inim.rugeAte = ui.tempo + 1;
           ui.baloes.push({ alvo: inim, texto: 'GRAAAUR!', t: 1.6 });
           break;
         case 'cipo': Som.tocar('saco'); ui.baloes.push({ alvo: inim, texto: 'Enrolei!', t: 1.3 }); break;

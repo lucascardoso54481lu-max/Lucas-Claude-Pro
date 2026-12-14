@@ -991,7 +991,7 @@
     if (!lista || !lista.length) return { ok: false, motivo: 'escolha pelo menos uma planta' };
     var lim = limiteSementes(progresso, modo, cap);
     if (lista.length > lim) return { ok: false, motivo: 'no máximo ' + lim + ' plantas' };
-    var disp = modo === 'arraial' ? ORDEM_PLANTAS : plantasLiberadas(progresso, cap);
+    var disp = plantasLiberadas(progresso, modo === 'arraial' ? 1 : cap);
     for (var i = 0; i < lista.length; i++) {
       if (disp.indexOf(lista[i]) < 0) return { ok: false, motivo: 'planta não liberada' };
       if (lista.indexOf(lista[i]) !== i) return { ok: false, motivo: 'planta repetida' };

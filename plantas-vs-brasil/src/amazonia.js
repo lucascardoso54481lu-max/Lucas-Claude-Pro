@@ -577,39 +577,57 @@
   }
 
   /* ---------------- Mapinguari ---------------- */
-  // gigante peludo de um olho só no meio da testa e a boca na barriga; pés de pilão virados para trás
-  // e garras enormes. Dizem que fede: sobe um cheirinho verde do pelo.
+  // gigante peludo de um olho só no meio da testa e a boca na barriga; pés normais, virados para a frente,
+  // com garras. Dizem que fede: sobe um cheirinho verde do pelo.
+  // Animações: andar (passada pesada, joelho sobe, corpo balança, braços em contrapasso), preparar o tapão
+  // (golpeT, braço sobe), tapão (atacando, braço desce e levanta poeira), mastigar (boca da barriga),
+  // rugir (boca da barriga e da cara abertas, braços abertos), apanhar (pelo falhando) e morrer (cai de costas).
+  function peMapinguari(x, y, k, cor) {
+    // pé largo de pilão, dedos e garras para a esquerda (para onde anda)
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    formaLisa([12, -12, 2, -15, -10, -12, -17, -6, -18, 0, 8, 0, 14, -4], gradR(-2, -10, 1, 16, ['#5a3a22', cor, '#22140a']), CONT, 2.4);
+    for (var u = 0; u < 3; u++) {
+      var uy = -9 + u * 3.6;
+      ctx.beginPath(); ctx.moveTo(-15, uy - 1.6); ctx.quadraticCurveTo(-22, uy - 1, -25, uy + 2.6); ctx.lineTo(-15.5, uy + 1.8); ctx.closePath();
+      ctx.fillStyle = '#f4f1de'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    linha(-8, -13, 6, -13, 'rgba(255,220,180,0.18)', 1.6);
+    ctx.restore();
+  }
   function drawMapinguari(c, x, y, t, st) {
     pintar(c, x, y, function () {
       var est = st.estagio || 0, m = st.morte || 0;
-      var anda = st.estado === 'andando' && !RM ? Math.sin((st.idade || 0) * 3) : 0;
-      sombra(0, 0, 56, 11);
+      var andando = st.estado === 'andando' && !RM && !m;
+      var ph = (st.idade || 0) * 3, anda = andando ? Math.sin(ph) : 0;
+      var ruge = !!st.rugindo && !m;
+      var golpe = st.atacando > 0 && !ruge ? 1 : 0;
+      var prep = st.estado === 'comendo' && st.golpeT != null && !golpe ? Math.max(0, 1 - st.golpeT / 2) : 0;
+      sombra(0, 0, 56 * (1 - m * 0.3), 11);
       ctx.scale(1.3, 1.3);
-      if (m) { ctx.translate(m * 20, 0); ctx.rotate(m * 1.45); ctx.globalAlpha *= 1 - m * 0.6; }
+      // morrer: cambaleia, cai de costas e some
+      if (m) { ctx.translate(m * 26, -Math.sin(m * Math.PI) * 6); ctx.rotate(m * 1.45); ctx.globalAlpha *= 1 - m * 0.6; }
       var pelo = '#8a4b26', cl = '#b0683a', esc = '#5a2d14', pata = '#3b2414';
-      var balanco = RM ? 0 : Math.abs(anda) * -2;
-      ctx.translate(0, balanco);
-      // pernas grossas com joelho; pés de pilão virados para trás (garras apontando para a direita)
+      // passada pesada: o corpo desce quando o pé bate no chão
+      var bob = andando ? -Math.abs(Math.cos(ph)) * 3 + 1.5 : (golpe ? 3 : 0);
+      ctx.translate(0, bob);
+      // pernas: joelho para a frente, pé virado para a frente (esquerda), como gente
       for (var lp = 1; lp >= 0; lp--) {
-        var s = lp ? 1 : -1, sw = s * anda * 6, bx0 = s * 16;
-        membroL(bx0, -46, bx0 - 6 + sw * 0.4, -26, bx0 + sw, -12, lp ? esc : pelo, 20, 16);
-        elip(bx0 + sw + 2, -6, 14, 7, 0, gradR(bx0 + sw, -9, 1, 14, ['#5a3a22', pata, '#22140a']), CONT, 2.4);
-        for (var u = 0; u < 3; u++) {
-          ctx.beginPath(); ctx.moveTo(bx0 + sw + 13, -10 + u * 3.4); ctx.quadraticCurveTo(bx0 + sw + 20, -10 + u * 3.4, bx0 + sw + 22, -6 + u * 3.4); ctx.lineTo(bx0 + sw + 14, -7 + u * 3.4); ctx.closePath();
-          ctx.fillStyle = '#f4f1de'; ctx.fill(); ctx.strokeStyle = CONT; ctx.lineWidth = 1.2; ctx.stroke();
-        }
+        var s = lp ? 1 : -1, fase = s * anda;               // +1 = pé lá na frente
+        var ergue = andando ? Math.max(0, Math.cos(ph) * s) * 8 : 0;  // a perna que avança sobe
+        var hx = s * 16, fx = hx - fase * 9, fy = -6 - ergue - bob;
+        var kx = (hx + fx) / 2 - 9 - ergue * 0.5, ky = -28 - ergue * 0.6 - bob * 0.5;
+        membroL(hx, -48, kx, ky, fx + 2, fy - 4, lp ? esc : pelo, 20, 16);
+        peMapinguari(fx, fy + 6, 1, lp ? '#2a1a0e' : pata);
       }
-      // braços: um sobe devagar e desce no tapão
-      var golpe = st.atacando > 0 ? 1 : 0;
-      var prep = st.estado === 'comendo' && st.golpeT != null ? Math.max(0, 1 - st.golpeT / 2) : 0;
-      // braço de lá
-      ctx.save(); ctx.translate(36, -102); ctx.rotate(-0.2 + anda * 0.08);
+      // braço de lá: contrapasso ao andar; no rugido, abre
+      var ab = ruge ? 1 : 0;
+      ctx.save(); ctx.translate(36, -102); ctx.rotate(-0.2 + anda * 0.18 - ab * 0.9);
       membroL(0, 0, 8, 26, 4, 50, esc, 16, 13);
-      maoL(4, 54, Math.PI * 0.5, 1.9, esc, { garra: '#f4f1de', garraK: 1.6, curva: 0.55 });
+      maoL(4, 54, Math.PI * 0.5, 1.9, esc, { garra: '#f4f1de', garraK: 1.6, curva: ab ? 0.15 : 0.55 });
       ctx.restore();
-      // corpão curvado de pelo comprido (mais largo nos ombros)
-      var by = -86;
-      peloTufos(0, by, 46, 58, 22, 0, gradR(-14, by - 26, 6, 62, [cl, pelo, esc]), CONT, 3.5, 9);
+      // corpão curvado de pelo comprido (mais largo nos ombros); estica no rugido
+      var by = -86 - ab * 4;
+      peloTufos(0, by, 46, 58 + ab * 3, 22, 0, gradR(-14, by - 26, 6, 62, [cl, pelo, esc]), CONT, 3.5, 9);
       riscosPelo(0, by, 42, 52, 26, 'rgba(50,20,5,0.45)', 5);
       // couro duro no peito, como casco (dizem que bala não fura)
       for (var pl = 0; pl < 4; pl++) {
@@ -619,39 +637,41 @@
       // falhas no pelo com o dano
       if (est >= 1) { elip(-30, by - 6, 8, 6, 0.3, F('#d9a07a'), CONT, 1.5); elip(30, by + 22, 7, 5, -0.3, F('#d9a07a'), CONT, 1.5); }
       if (est >= 2) { elip(22, by - 20, 6, 5, 0, F('#d9a07a'), CONT, 1.5); elip(-32, by + 28, 7, 5, 0, F('#d9a07a'), CONT, 1.5); }
-      // boca na barriga, com dentes de serra (mastiga quando come)
+      // boca na barriga, com dentes de serra: mastiga quando come, escancara no rugido e no tapão
       var mastiga = st.estado === 'comendo' && !RM ? Math.abs(Math.sin((st.idade || 0) * 6)) * 6 : 0;
-      formaLisa([-28, by + 18, -12, by + 10, 10, by + 10, 26, by + 18, 12, by + 30 + mastiga, -12, by + 30 + mastiga], F('#4a0d0d'), CONT, 3);
-      elip(-1, by + 25 + mastiga * 0.6, 12, 4, 0, F('#c0392b'));
+      var abre = Math.max(mastiga, ruge ? 12 : 0, golpe ? 8 : 0);
+      formaLisa([-28, by + 18, -12, by + 10, 10, by + 10, 26, by + 18, 12, by + 30 + abre, -12, by + 30 + abre], F('#4a0d0d'), CONT, 3);
+      elip(-1, by + 25 + abre * 0.6, 12, 4, 0, F('#c0392b'));
       for (var d = 0; d < 7; d++) {
         var dx = -20 + d * 6.2;
-        ctx.beginPath(); ctx.moveTo(dx, by + 12 - mastiga * 0.2); ctx.lineTo(dx + 3, by + 19); ctx.lineTo(dx + 6, by + 12 - mastiga * 0.2); ctx.fillStyle = '#fffbe6'; ctx.fill();
-        if (d > 0 && d < 6) { ctx.beginPath(); ctx.moveTo(dx, by + 29 + mastiga); ctx.lineTo(dx + 3, by + 23 + mastiga * 0.7); ctx.lineTo(dx + 6, by + 29 + mastiga); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(dx, by + 12 - abre * 0.2); ctx.lineTo(dx + 3, by + 19); ctx.lineTo(dx + 6, by + 12 - abre * 0.2); ctx.fillStyle = '#fffbe6'; ctx.fill();
+        if (d > 0 && d < 6) { ctx.beginPath(); ctx.moveTo(dx, by + 29 + abre); ctx.lineTo(dx + 3, by + 23 + abre * 0.7); ctx.lineTo(dx + 6, by + 29 + abre); ctx.fill(); }
       }
-      // braço de cá (o do tapão)
-      var ang = golpe ? 0.5 : -0.4 - prep * 1.8;
+      // braço de cá (o do tapão): balança andando, sobe devagar preparando e desce no golpe
+      var ang = golpe ? 0.55 : ruge ? 2.3 : prep > 0 ? 0.2 + prep * 2.3 : -0.15 - anda * 0.18;
       ctx.save(); ctx.translate(-34, by - 22); ctx.rotate(ang);
       membroL(0, 0, -10, 24, -6, 48, pelo, 17, 14);
-      maoL(-6, 52, Math.PI * 0.5, 2, pelo, { garra: '#fffbe6', garraK: 1.7, curva: 0.55 });
+      maoL(-6, 52, Math.PI * 0.5, 2, pelo, { garra: '#fffbe6', garraK: 1.7, curva: ruge || prep > 0.5 ? 0.15 : 0.55 });
       ctx.restore();
-      if (golpe && !RM) for (var po = 0; po < 4; po++) circ(-56 + po * 10, -6 - po % 2 * 4, 6, 'rgba(160,130,90,0.5)');
+      if (golpe && !RM) for (var po = 0; po < 5; po++) circ(-60 + po * 10, -6 - (po % 2) * 5, 6 + (po % 3), 'rgba(160,130,90,0.55)');
       // cabeça pequena afundada nos ombros, com um olho só no meio da testa
       var hy = by - 60;
       peloTufos(-4, hy + 2, 20, 18, 10, 0, gradR(-10, hy - 6, 2, 22, [cl, pelo, esc]), CONT, 3, 19);
       elip(-6, hy + 2, 14, 12, 0, F('#a0603a'));
       olho.iris = '#d8a020';
-      olho(-6, hy, 9.5, -1, 0, !!m);
+      olho(-6, hy - 1, 9.5, -1, 0, !!m);
       olho.iris = null;
-      if (est >= 2 && !m) { ctx.beginPath(); ctx.arc(-6, hy, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = '#6a2c91'; ctx.lineWidth = 3; ctx.stroke(); }
-      // sobrancelha única, grossa e brava
-      if (!m) { ctx.beginPath(); ctx.moveTo(-20, hy - 12); ctx.quadraticCurveTo(-6, hy - 6, 8, hy - 13); ctx.strokeStyle = CONT; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); }
-      // narinas de bicho
-      circ(-10, hy + 11, 1.4, CONT); circ(-4, hy + 11, 1.4, CONT);
+      if (est >= 2 && !m) { ctx.beginPath(); ctx.arc(-6, hy - 1, 12, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = '#6a2c91'; ctx.lineWidth = 3; ctx.stroke(); }
+      // sobrancelha única, grossa e brava (desce no tapão e no rugido)
+      if (!m) { var fr = golpe || ruge || prep > 0.4 ? 3 : 0; ctx.beginPath(); ctx.moveTo(-20, hy - 13 + fr); ctx.quadraticCurveTo(-6, hy - 7 + fr, 8, hy - 14 + fr * 0.5); ctx.strokeStyle = CONT; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke(); }
+      // focinho e boquinha da cara (abre no rugido)
+      circ(-10, hy + 10, 1.4, CONT); circ(-4, hy + 10, 1.4, CONT);
+      if (ruge) { elip(-7, hy + 15, 4, 3, 0, '#4a0d0d', CONT, 1.6); if (!RM) for (var o = 0; o < 3; o++) { var ko = (t * 2 + o / 3) % 1; ctx.beginPath(); ctx.arc(-10, hy + 14, 14 + ko * 28, Math.PI * 0.8, Math.PI * 1.2); ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - ko)) + ')'; ctx.lineWidth = 3; ctx.stroke(); } }
       brilho(-18, by - 30, 10, 6, -0.6, 0.16);
       // o fedor: fiapos verdes subindo do pelo
       if (!RM && !BRANCO && !m) for (var f = 0; f < 3; f++) {
-        var kf = (t * 0.5 + f / 3) % 1, fx = 24 + f * 8 + Math.sin(t * 3 + f) * 4;
-        ctx.beginPath(); ctx.moveTo(fx, by - 40 - kf * 40); ctx.quadraticCurveTo(fx + 6, by - 48 - kf * 40, fx, by - 56 - kf * 40);
+        var kf = (t * 0.5 + f / 3) % 1, fx2 = 24 + f * 8 + Math.sin(t * 3 + f) * 4;
+        ctx.beginPath(); ctx.moveTo(fx2, by - 40 - kf * 40); ctx.quadraticCurveTo(fx2 + 6, by - 48 - kf * 40, fx2, by - 56 - kf * 40);
         ctx.strokeStyle = 'rgba(140,190,60,' + (0.5 * (1 - kf)) + ')'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
       }
     });
