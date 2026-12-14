@@ -421,6 +421,7 @@
     return (LOJA_IMG[ch] = c);
   }
   function nomeItem(it) { return it.nome || L.PLANTAS[it.planta].nome; }
+  var DESC_LOJA = {}; // descrição já quebrada em linhas, por item e largura
   function descricaoItem(it) { return it.descricao || L.PLANTAS[it.planta].descricao; }
   function abrirLoja() { Som.tocar('abrir'); irPara('loja'); ui.loja = { t0: ui.tempo, msg: null }; }
   function compraLoja(it) {
@@ -478,8 +479,16 @@
     var ln = quebrarTexto(nome, w - 166, '900 21px ' + FONTE);
     for (var n = 0; n < Math.min(2, ln.length); n++) texto(ln[n], x + 152, y + 26 + n * 24, 21, liberado ? '#1e6e35' : '#5a5450', { fonte: FONTE, peso: '900', alinhar: 'left' });
     var y0 = y + 30 + Math.min(2, ln.length) * 24;
-    var desc = quebrarTexto(descricaoItem(it), w - 166, '700 14px ' + FONTE);
-    for (var d = 0; d < Math.min(6, desc.length); d++) texto(desc[d] + (d === 5 && desc.length > 6 ? '…' : ''), x + 152, y0 + d * 17, 14, liberado ? '#4a3020' : '#6a6460', { fonte: FONTE, peso: '700', alinhar: 'left' });
+    // texto inteiro: diminui a letra até caber no espaço de 6 linhas (nada de cortar com reticências)
+    var chaveD = it.id + '|' + w, cd = DESC_LOJA[chaveD];
+    if (!cd) {
+      var tam0 = 14, d0 = quebrarTexto(descricaoItem(it), w - 166, '700 14px ' + FONTE);
+      while (d0.length * Math.round(tam0 * 1.2) > 104 && tam0 > 11) { tam0 -= 0.5; d0 = quebrarTexto(descricaoItem(it), w - 166, '700 ' + tam0 + 'px ' + FONTE); }
+      cd = DESC_LOJA[chaveD] = { tam: tam0, linhas: d0 };
+    }
+    var tam = cd.tam, desc = cd.linhas;
+    var lh = Math.round(tam * 1.2);
+    for (var d = 0; d < Math.min(Math.floor(104 / lh) + 1, desc.length); d++) texto(desc[d], x + 152, y0 + d * lh, tam, liberado ? '#4a3020' : '#6a6460', { fonte: FONTE, peso: '700', alinhar: 'left' });
     // preço
     moedinha(x + 30, y + 190, 13);
     texto(formatarMoedas(it.preco), x + 48, y + 191, 22, '#5a3415', { fonte: FONTE, peso: '900', alinhar: 'left' });
