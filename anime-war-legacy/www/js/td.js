@@ -420,6 +420,7 @@
       if (e.morto) return;
       if (this.corrupcao) dano *= 1 + this.corrupcao.vuln; // Corrupção Temporal: inimigos levam mais dano
       dano = Math.max(1, Math.round(dano * U.alea(0.92, 1.08)));
+      if (this.fonte) this.fonte.danoTot = (this.fonte.danoTot || 0) + Math.min(dano, Math.max(0, e.vida)); // Unit Manager: dano por unidade
       e.vida -= dano; e.piscar = 0.08;
       this.numero(e.x + U.alea(-4, 4), e.y - 16 - (e.chefe ? 10 : 0), U.fmt(dano), grande ? '#ffeb3b' : cor, grande);
       if (e.vida <= 0) this.matar(e);
@@ -593,6 +594,8 @@
       // unidades
       for (const u of this.unidades) {
         if (u.espCd > 0) u.espCd -= dt;
+        if (u.destaque > 0) u.destaque -= dt;
+        if (u.autoEsp && u.espCd <= 0 && !this.cutin && this.podeEspecialAuto(u)) this.usarEspecial(u);
         if (u.animT > 0) { u.animT -= dt; if (u.animT <= 0) u.anim = 'parado'; }
         if (this.t % 24 === 0) u.f++;
         if (u.surgir > 0) { u.surgir -= dt; if (u.surgir <= 0) this.buffsSujos = true; continue; } // ainda saindo do chão
@@ -603,7 +606,37 @@
           if (alvo) { this.atacar(u, alvo); u.cd = u.a.recarga; } else u.cd = 0.1;
         }
       }
+      if (this.t % 15 === 0) this.autoUpgrade();
       this.passoEfeitos(dt);
+    },
+    /* ---------------- Unit Manager: auto upgrade / auto especial ---------------- */
+    /** ordem de prioridade dos personagens (arrastável no Unit Manager); quem não está na lista vem depois */
+    ordemPrioridade() {
+      const ids = [...new Set(this.unidades.filter((u) => !u.sombra).map((u) => u.d.id))];
+      const p = this.prioridade || [];
+      return ids.sort((a, b) => { const ia = p.indexOf(a), ib = p.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
+    },
+    /** compra upgrades em ordem de prioridade: se a 1ª da fila não dá, espera juntar ¥ (não pula) */
+    autoUpgrade() {
+      if (this.estado === 'fim' || !this.ativa) return;
+      for (const id of this.ordemPrioridade()) {
+        const fila = this.unidades.filter((u) => u.autoUp && !u.sombra && u.d.id === id && this.custoEvo(u) != null).sort((a, b) => this.custoEvo(a) - this.custoEvo(b));
+        for (const u of fila) { if (this.yen < this.custoEvo(u)) return; this.evoluir(u); }
+      }
+    },
+    /** só solta o especial automático se ele tiver em quem acertar (não fica avisando "sem inimigos") */
+    podeEspecialAuto(u) {
+      if (u.sombra || this.estado === 'fim') return false;
+      const esp = u.d.especial;
+      if (esp.tipo === 'bonus' || esp.tipo === 'despertar') return this.inimigos.some((e) => !e.morto) || esp.tipo === 'bonus';
+      if (esp.aoe === 'full' && esp.mapaTodo) return this.inimigos.some((e) => !e.morto);
+      return this.noAlcance(u, 1.7).length > 0;
+    },
+    /** câmera vai até a unidade e ela pisca */
+    focar(u) {
+      const k = this.cam; k.z = Math.max(k.z, 1.8);
+      k.x = u.x - 240 / k.z; k.y = u.y - 136 / k.z; this.limitarCam();
+      u.destaque = 1.6;
     },
     passoEfeitos(dt) {
       for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.vida -= dt; }
@@ -898,6 +931,7 @@
           return;
         }
         AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado);
+        if (u.destaque > 0 && Math.floor(u.destaque * 8) % 2 === 0) { c.strokeStyle = '#ffeb3b'; c.lineWidth = 2; c.beginPath(); c.ellipse(u.x, u.y + 7, 13, 5, 0, 0, 7); c.stroke(); }
         if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 7, 10, 4, 0, 0, 7); c.stroke(); }
         if (u.extraS && u.extraS.alcance > 1) { const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5; c.fillStyle = '#4dd0ff'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 3); }
         return;

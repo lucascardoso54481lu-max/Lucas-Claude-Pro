@@ -462,12 +462,16 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const bAuto = UI.btn('AUTO', () => { td.autoSkip = !td.autoSkip; S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
       bAuto.title = 'Auto skip: começa a próxima wave sozinho'; bAuto.classList.toggle('on', td.autoSkip);
       const autos = T.botoesAuto();
+      // Unit Manager (Tab no PC): painel com todas as unidades em campo
+      const um = AWL.unitManager(td, { depois: () => { redesenharPainel(); barra(); }, mudou: (on) => { raiz.classList.toggle('um-on', on); bUM.classList.toggle('on', on); } });
+      const bUM = UI.btn('UNIDADES', () => um.alternar(), 'peq um-abrir');
+      bUM.title = 'Unit Manager (Tab)';
       const topo = el('div', { class: 'hud-topo' },
         UI.btn('II', () => T.pausar(), 'peq'),
         el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
         el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
         el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
-        bVel, bAuto, ...autos, bOnda);
+        bVel, bAuto, ...autos, bUM, bOnda);
 
       // ----- barra de unidades -----
       const slots = el('div', { class: 'hud-unidades' });
@@ -502,6 +506,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         esp: () => { if (td.sel && !bEsp.disabled) bEsp.click(); },
         vender: () => { if (td.sel && bVend) bVend.click(); },
         vel: () => bVel.click(),
+        um: () => um.alternar(),
         cancelar() {
           if (td.colocando != null) { td.colocando = null; td.fantasma = null; barra(); return true; }
           if (td.sel) { td.sel = null; redesenharPainel(); return true; }
@@ -578,7 +583,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (dica.textContent !== d) { dica.textContent = d; dica.style.color = d[0] === '✖' ? '#ff8a80' : ''; }
       }
       painel.style.display = 'none';
-      raiz.append(topo, slots, dica, painel);
+      raiz.append(topo, slots, dica, painel, um.raiz);
       let ultimo = '';
       return {
         raiz,
@@ -599,6 +604,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           if (td.sel !== painelDe || (td.sel && td.sel.evo !== painelEvo)) redesenharPainel();
           else atualizarPainel();
           if (td.colocando != null) barra();
+          um.atualizar();
         },
       };
     },
