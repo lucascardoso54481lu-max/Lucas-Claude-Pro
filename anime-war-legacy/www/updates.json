@@ -1,0 +1,40 @@
+[
+  { "versao": "2.1", "nome": "Os Secretos", "data": "2026-12-15", "novidades": [
+    "5 personagens Secretos no Legend Stage: Kaguya, Kaido, Yamamoto, Janemba e Thomas Andre",
+    "Secreto final escondido: a Sombra",
+    "Cena de revelação ao zerar todo o Legend Stage",
+    "Novas falas da Sombra na introdução e no Legend Stage",
+    "Nova tela de Atualizações"
+  ] },
+  { "versao": "2.0", "nome": "Solo Leveling", "data": "2026-12-14", "novidades": [
+    "Novo anime: Solo Leveling, com 7 personagens (Sung Jin-Woo, Igris, Tank, Beru, Tusk, Cha Hae-In e Choi Jong-In)",
+    "Nova fase no Modo História",
+    "Nova Raid \"Gate do Monarca\", com 3 atos e drop do Sung Jin-Woo",
+    "Nova raridade: Warlord",
+    "Orbe do Monarca e Adagas do Monarca",
+    "Evolução para todos os Míticos",
+    "Estrelas (amarela, azul, vermelha e rosa) e Máquina de Craft",
+    "Novo modo Challenge (a cada 15 minutos, diário e semanal)"
+  ] },
+  { "versao": "1.2", "nome": "Qualidade de vida", "data": "2026-12-13", "novidades": [
+    "Interface separada para PC e celular",
+    "Atalhos de teclado no PC",
+    "Fuse e Feed inteligentes: usam só o necessário para chegar ao nível máximo",
+    "Posicionamento livre das unidades no mapa"
+  ] },
+  { "versao": "1.1", "nome": "Balanceamento", "data": "2026-12-12", "novidades": [
+    "Equipe de 6 unidades",
+    "Limite de unidades em campo por raridade",
+    "Partidas começam com 500 ¥",
+    "Farms: Nami (Épico) e Bulma (Lendário)"
+  ] },
+  { "versao": "1.0", "nome": "Lançamento", "data": "2026-12-11", "novidades": [
+    "Tower defense com Naruto, One Piece, Bleach e Dragon Ball Z",
+    "Modo História com 4 fases, 5 atos e 20 waves cada",
+    "Legend Stage",
+    "Summon, raridades, traits e Máquina de Traits",
+    "Níveis (até LV 60), Feed e Fuse",
+    "Inventário, Loja, Missões e bundle do Herói do Tempo",
+    "Introdução da Sombra"
+  ] }
+]

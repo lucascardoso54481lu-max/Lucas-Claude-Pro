@@ -40,7 +40,8 @@
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'), el('h2', null, ''), UI.moedas()),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'),
+          (() => { const b = UI.btn('📰 Atualizações', () => T.atualizacoes(), 'peq btn-upd'); if (T.updateNova()) b.append(el('i', { class: 'ponto-verm' })); return b; })(), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
@@ -59,7 +60,8 @@
           el('div', { class: 'rodape' }, 'versão ' + AWL.VERSAO)));
       UI.mostrar('menu', tela, null);
       // avisos que aparecem uma vez
-      if (s.migrado != null && !s.avisos.migracao) {
+      if (T.updateNova()) T.novidades();
+      else if (s.migrado != null && !s.avisos.migracao) {
         s.avisos.migracao = true; AWL.save.salvar();
         UI.caixa('Atualização 0.3!', el('div', { class: 'col' },
           el('p', null, 'Anime War Legacy agora é um TOWER DEFENSE!'),
@@ -140,6 +142,36 @@
           el('span', { class: 't-secreto' }, secretos.length ? 'Única fonte de personagens SECRETOS (' + Math.round(AWL.RECOMPENSA.chanceSecreto * 100) + '% por vitória)' : 'Personagens SECRETOS: chegam numa próxima atualização'), el('br'),
           el('span', { class: 'ouro-t' }, 'TÍTULOS: cada mundo dá um título com buff (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória) — equipe no Perfil')),
         lista)), () => T.menu());
+    },
+
+    /* =================== ATUALIZAÇÕES (Update Log) =================== */
+    updateNova: () => !!(AWL.UPDATES && AWL.UPDATES.length && S().updateVista !== AWL.UPDATES[0].versao),
+    marcarUpdateLida() { if (AWL.UPDATES && AWL.UPDATES.length) { S().updateVista = AWL.UPDATES[0].versao; AWL.save.salvar(); } },
+    dataBR: (iso) => iso.split('-').reverse().join('/'),
+    /** um bloco de atualização (aberto ou fechado) */
+    blocoUpdate(u, aberto, atual) {
+      const lista = el('ul', { class: 'upd-lista' }, u.novidades.map((n) => el('li', null, n)));
+      const box = el('div', { class: 'upd' + (aberto ? ' aberto' : '') + (atual ? ' atual' : '') },
+        el('div', { class: 'upd-cab', onclick: () => { AWL.som('clique'); box.classList.toggle('aberto'); } },
+          el('b', { class: 'upd-ver' }, 'v' + u.versao), el('span', { class: 'upd-nome' }, u.nome), atual ? el('span', { class: 'upd-selo' }, 'ATUAL') : null,
+          el('span', { class: 'fraco upd-data' }, T.dataBR(u.data)), el('span', { class: 'upd-seta' }, '▼')),
+        lista);
+      return box;
+    },
+    atualizacoes() {
+      AWL.cena = cenaFundo();
+      T.marcarUpdateLida();
+      const lista = el('div', { class: 'col', style: 'gap:6px;max-width:720px;margin:0 auto' }, AWL.UPDATES.map((u, i) => T.blocoUpdate(u, i === 0, i === 0)));
+      UI.mostrar('atualizacoes', UI.tela('Atualizações', () => T.menu(), el('div', { class: 'conteudo' }, lista)), () => T.menu());
+    },
+    /** pop-up "Novidades" com a atualização mais recente (1x por update) */
+    novidades() {
+      const u = AWL.UPDATES[0];
+      T.marcarUpdateLida();
+      UI.caixa('NOVIDADES!', el('div', { class: 'col', style: 'text-align:left;max-width:520px' },
+        el('div', { class: 'linha', style: 'gap:8px;align-items:baseline' }, el('b', { class: 'ouro-t', style: 'font-size:13px' }, 'v' + u.versao + ' — ' + u.nome), el('span', { class: 'fraco', style: 'font-size:8px' }, T.dataBR(u.data))),
+        el('ul', { class: 'upd-lista' }, u.novidades.map((n) => el('li', null, n)))),
+        [{ txt: 'Ver todas', acao: () => T.atualizacoes() }, { txt: 'Jogar!', classe: 'prim', acao: () => T.menu() }]);
     },
 
     /* =================== ORBE DO MONARCA =================== */

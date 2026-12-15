@@ -19,3 +19,11 @@ const saida = path.join(__dirname, '..', 'www', 'js', 'lista_personagens.js');
 fs.writeFileSync(saida, '// GERADO por ferramentas/gerar_lista.js — não edite; edite os personagem.json.\n' +
   'window.AWL = window.AWL || {};\nAWL.LISTA_PERSONAGENS = ' + JSON.stringify(lista) + ';\n');
 console.log(lista.length + ' personagens em js/lista_personagens.js');
+
+// histórico de atualizações: www/updates.json → www/js/updates.js (para adicionar uma update, edite o updates.json)
+const upd = path.join(__dirname, '..', 'www', 'updates.json');
+let ups;
+try { ups = JSON.parse(fs.readFileSync(upd, 'utf8')); } catch (e) { console.error('updates.json com erro:', e.message); process.exit(1); }
+fs.writeFileSync(path.join(__dirname, '..', 'www', 'js', 'updates.js'), '// GERADO por ferramentas/gerar_lista.js — não edite; edite o www/updates.json.\n' +
+  'window.AWL = window.AWL || {};\nAWL.UPDATES = ' + JSON.stringify(ups) + ';\n');
+console.log(ups.length + ' atualizações em js/updates.js');

@@ -13,6 +13,7 @@
     return {
       versao: VERSAO,
       introVista: false,
+      updateVista: '', // última atualização lida no Update Log (pop-up "Novidades")
       tutorialSummon: false,
       gemas: 0,
       ouro: 0,

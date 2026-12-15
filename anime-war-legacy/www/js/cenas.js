@@ -85,7 +85,7 @@
       }
       function terminar() {
         if (fim) return; fim = true;
-        if (!S().introVista) { S().introVista = true; S().gemas += 500; AWL.save.salvar(); }
+        if (!S().introVista) { S().introVista = true; S().gemas += 500; if (AWL.UPDATES) S().updateVista = AWL.UPDATES[0].versao; AWL.save.salvar(); } // jogador novo não vê o pop-up de novidades
         if (rever && S().tutorialSummon) { AWL.telas.opcoes(); return; }
         AWL.som('moeda');
         C.telaSummon(!S().tutorialSummon);
