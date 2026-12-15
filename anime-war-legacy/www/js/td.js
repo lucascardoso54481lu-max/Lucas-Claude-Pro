@@ -656,6 +656,19 @@
         c.globalAlpha = 0.6 + Math.sin(this.t / 10) * 0.3; c.beginPath(); c.ellipse(u.x, u.y + 6, 8, 3.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
       }
       if (u.evo >= 3 && this.t % 6 === 0) this.particula(u.x + U.alea(-6, 6), u.y + 4, 0, U.alea(-30, -15), u.evo >= 4 ? '#ffd54f' : '#ff8a1f', 0.5, 1, 0);
+      // WARLORD: aura sombria violeta com partículas azuis subindo
+      if (u.d.raridade === 'warlord') {
+        const pul = Math.sin(this.t / 9) * 1.5;
+        c.globalAlpha = 0.3; c.fillStyle = '#1a0b3d'; c.beginPath(); c.ellipse(u.x, u.y - 6, 15 + pul, 21 + pul, 0, 0, 7); c.fill();
+        c.globalAlpha = 0.35; c.fillStyle = '#5b3df0'; c.beginPath(); c.ellipse(u.x, u.y - 6, 11 + pul, 17 + pul, 0, 0, 7); c.fill();
+        for (let q = 0; q < 10; q++) {
+          const ph = ((this.t * 0.8 + q * 9) % 30) / 30, lx = (q % 2 ? 1 : -1) * (8 + (q % 4) * 2 - ph * 4);
+          c.globalAlpha = (1 - ph) * 0.85; c.fillStyle = q % 3 ? '#4dd0ff' : '#7c4dff';
+          c.fillRect(Math.round(u.x + lx), Math.round(u.y + 4 - ph * 34), 2, 2);
+        }
+        c.globalAlpha = 0.9; c.strokeStyle = '#8fd8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 6, 12 + pul, 4.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+        if (this.t % 3 === 0) this.particula(u.x + U.alea(-10, 10), u.y + U.alea(-10, 6), U.alea(-6, 6), U.alea(-50, -20), U.escolher(['#4dd0ff', '#7c4dff', '#b39dff']), 0.8, 2, -10);
+      }
       // aura das traits raras: Herói do Tempo (roxo/dourado) e Lenda Viva (vermelha)
       const tr = u.inst.trait;
       if (tr === 'heroi_tempo' || tr === 'lenda_viva') {

@@ -179,6 +179,23 @@
           });
           break;
         }
+        case 'arise': { // Sung Jin-Woo: sombras saem do chão perto dos inimigos e atacam por alguns segundos
+          const r = (esp.raio || 1.4) * T, perto = td.noAlcance(u, 1.5).slice(0, 5);
+          const pts = perto.map((e) => ({ x: e.x, y: e.y }));
+          const b0 = alvo ? { x: alvo.x, y: alvo.y } : { x: ox + 20, y: oy };
+          while (pts.length < 5) { const p = pts.length ? pts[pts.length % Math.max(1, perto.length)] : b0; pts.push({ x: p.x + U.alea(-22, 22), y: p.y + U.alea(-12, 12) }); }
+          push({ tipo: 'sombras', pts, r, cor, cor2, dur: 2.6 });
+          td.numero(u.x, u.y - 34, 'ARISE!', cor2, true); td.flash = { cor: '#1a0b3d', a: 0.35 }; AWL.som('especial'); AWL.vibrar(120);
+          for (let i = 0; i < 4; i++) td.agendar(0.5 + i * 0.5, () => { for (const p of pts) danoForma(td, u, { tipo: 'circulo', x: p.x, y: p.y, r }, dano / 10, cor); td.tremor = Math.max(td.tremor, 3); AWL.som('vento'); });
+          break;
+        }
+        case 'monarca': { // Sung Jin-Woo WARLORD: o exército de sombras ataca o mapa inteiro
+          push({ tipo: 'monarca', x: ox, y: oy, cor, cor2, dur: 2.8, escurece: true, soldados: Array.from({ length: 28 }, () => ({ x: U.alea(10, 470), y: U.alea(56, 226), d: U.alea(0, 0.7) })) });
+          td.escuro = 0.78; AWL.som('suspense'); AWL.vibrar(200);
+          td.numero(240, 64, 'DOMÍNIO DO MONARCA', cor2, true);
+          for (let i = 0; i < 3; i++) td.agendar(1.0 + i * 0.45, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 3, cor2, true); td.tremor = 12; td.flash = { cor: '#3d1a78', a: 0.4 }; AWL.som('ko'); });
+          break;
+        }
         case 'despertar': { // Velho Kaioshin: desperta o potencial de TODAS as unidades por alguns segundos
           td.despertar = { t: esp.duracao || 8, poder: esp.poder || 0.25 };
           td.buffsSujos = true;
@@ -336,6 +353,33 @@
             c.globalAlpha = 1;
           }
           return;
+        }
+        case 'sombras': { // soldados de sombra subindo do chão (Arise)
+          for (const p of e.pts) {
+            const sub = Math.min(1, e.t / 0.45), al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : 1;
+            c.globalAlpha = 0.5 * al; c.fillStyle = '#0d0618'; c.beginPath(); c.ellipse(p.x, p.y + 6, 9, 3.5, 0, 0, 7); c.fill();
+            c.globalAlpha = 0.9 * al; c.fillStyle = '#1a0b3d';
+            const h = 18 * sub, y0 = p.y + 6 - h;
+            c.fillRect(p.x - 4, y0 + 5, 8, h - 5); c.beginPath(); c.arc(p.x, y0 + 3, 4, 0, 7); c.fill();
+            c.fillStyle = e.cor; c.fillRect(p.x - 5, y0 + 6, 1, Math.max(0, h - 7)); c.fillRect(p.x + 4, y0 + 6, 1, Math.max(0, h - 7));
+            c.fillStyle = e.cor2; c.fillRect(p.x + 1, y0 + 2, 2, 1); c.fillRect(p.x - 2, y0 + 2, 1, 1);
+            if (e.t > 0.5 && Math.floor(e.t * 4) % 2) { c.globalAlpha = 0.6 * al; c.strokeStyle = e.cor2; c.lineWidth = 1; c.beginPath(); c.arc(p.x, p.y, e.r * 0.8, -0.8, 0.8); c.stroke(); }
+          }
+          c.globalAlpha = 1; return;
+        }
+        case 'monarca': { // névoa roxa + exército de sombras no mapa todo
+          const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.4);
+          for (const s of e.soldados) {
+            const kk = U.lim((e.t - s.d) / 0.5, 0, 1); if (kk <= 0) continue;
+            const h = 16 * kk, y0 = s.y - h;
+            c.globalAlpha = 0.85 * al; c.fillStyle = '#12072a'; c.fillRect(s.x - 3, y0 + 4, 6, h - 4); c.beginPath(); c.arc(s.x, y0 + 2, 3.5, 0, 7); c.fill();
+            c.fillStyle = e.cor2; c.fillRect(s.x, y0 + 1, 2, 1);
+            if (e.t > 1.0 && Math.floor(e.t * 8 + s.x) % 3 === 0) { c.fillStyle = e.cor; c.fillRect(s.x + 3, y0 + 5, 6, 1); }
+          }
+          c.globalAlpha = 0.25 * al; c.fillStyle = e.cor; c.fillRect(0, 200, 480, 72);
+          c.globalAlpha = al; c.font = '10px "Press Start 2P", monospace'; c.textAlign = 'center';
+          if (e.t < 1.2) { c.fillStyle = '#000'; c.fillText('ARISE', 241, 141); c.fillStyle = e.cor2; c.fillText('ARISE', 240, 140); }
+          c.globalAlpha = 1; return;
         }
         case 'susanoo': { // o guerreiro de chakra roxo aparece atrás e atira flechas em todos
           const kk = Math.min(1, e.t / 0.5), al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : kk;

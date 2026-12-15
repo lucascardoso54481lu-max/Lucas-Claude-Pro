@@ -1,0 +1,71 @@
+{
+  "id": "choi_jongin",
+  "nome": "Choi Jong-In",
+  "anime": "sololeveling",
+  "raridade": "lendario",
+  "estilo": "ki",
+  "aparencia": {
+    "acessorios": [
+      "oculos"
+    ],
+    "pele": "#f3c9a4",
+    "cabelo": "penteado_tras",
+    "corCabelo": "#1b1b1b",
+    "roupa": "#2c2c54",
+    "calca": "#1e1e3a",
+    "faixa": "#ff7043",
+    "sapato": "#111",
+    "camisa": "#f5f5f5"
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 54,
+    "alcance": 3.8,
+    "recarga": 1.05,
+    "custo": 580
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.4
+  },
+  "evolucoes": [
+    {
+      "custo": 377,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 580,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 870,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1276,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Chuva de Meteoros",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 9,
+    "raio": 2.6,
+    "cor": "#ff5722",
+    "cor2": "#ffcc80",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

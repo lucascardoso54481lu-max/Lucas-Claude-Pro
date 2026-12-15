@@ -1,0 +1,72 @@
+{
+  "id": "tank",
+  "nome": "Tank",
+  "anime": "sololeveling",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "acessorios": [
+      "bracos_grandes"
+    ],
+    "pele": "#2b2a3d",
+    "cabelo": "arrepiado",
+    "corCabelo": "#15141f",
+    "roupa": "#232235",
+    "calca": "#1a1928",
+    "faixa": "#4b2ad8",
+    "sapato": "#111",
+    "olhos": "#8fd8ff",
+    "escala": 1.25
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 125,
+    "alcance": 3.2,
+    "recarga": 1.35,
+    "custo": 850
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.5
+  },
+  "evolucoes": [
+    {
+      "custo": 552,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 850,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1275,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1870,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Pancada Sísmica",
+    "tipo": "gura_gura",
+    "aoe": "circulo",
+    "poder": 10,
+    "raio": 3,
+    "cor": "#5b3df0",
+    "cor2": "#b39dff",
+    "unico": true,
+    "recarga": 50
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,70 @@
+{
+  "id": "beru",
+  "nome": "Beru",
+  "anime": "sololeveling",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "acessorios": [
+      "mascara"
+    ],
+    "pele": "#1f1a2e",
+    "cabelo": "espetado_tras",
+    "corCabelo": "#2d1f4a",
+    "roupa": "#2a1f3d",
+    "calca": "#1a1428",
+    "faixa": "#7c4dff",
+    "sapato": "#120e1c",
+    "olhos": "#8fd8ff"
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 86,
+    "alcance": 3.8,
+    "recarga": 0.85,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 12
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Investida da Formiga Rei",
+    "tipo": "getsuga",
+    "aoe": "reta",
+    "poder": 11,
+    "cor": "#7c4dff",
+    "cor2": "#e1d5ff",
+    "unico": true,
+    "recarga": 45
+  },
+  "spritesheet": null,
+  "retrato": null
+}

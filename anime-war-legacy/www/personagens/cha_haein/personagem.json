@@ -1,0 +1,69 @@
+{
+  "id": "cha_haein",
+  "nome": "Cha Hae-In",
+  "anime": "sololeveling",
+  "raridade": "lendario",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada"
+    ],
+    "pele": "#f6dac4",
+    "cabelo": "longo",
+    "corCabelo": "#f2d675",
+    "roupa": "#e9e9f2",
+    "calca": "#34345a",
+    "faixa": "#ff8fb1",
+    "sapato": "#2a2a3a"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 62,
+    "alcance": 3.3,
+    "recarga": 0.85,
+    "custo": 560
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 11
+  },
+  "evolucoes": [
+    {
+      "custo": 364,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 560,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 840,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1232,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Dança da Espada",
+    "tipo": "getsuga",
+    "aoe": "reta",
+    "poder": 9,
+    "cor": "#ff8fb1",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

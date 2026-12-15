@@ -116,7 +116,7 @@ img.px, canvas.px { image-rendering: pixelated; }
 .lista-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 
 /* ---------- história ---------- */
-.fases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.fases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .fase { border: 3px solid var(--borda); background: var(--painel); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .fase.bloq { opacity: 0.45; filter: grayscale(1); }
 .fase h4 { margin: 0; font-size: 9px; }
@@ -226,3 +226,10 @@ body.cel .hud-painel .btn.fechar { min-height: 30px; min-width: 34px; }
 body.cel .btn.peq { min-height: 30px; }
 .modo-ui { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 body.pc .lista-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* ---------- WARLORD (acima do Secreto): violeta sombrio, aura e partículas azuis, moldura animada ---------- */
+@keyframes warlord-moldura { 0%,100% { box-shadow: 0 0 8px 2px #5b3df0, 0 0 16px 4px rgba(77,208,255,0.35), inset 0 0 12px #12072a; border-color: #7c4dff; } 50% { box-shadow: 0 0 14px 4px #7c4dff, 0 0 24px 8px rgba(77,208,255,0.55), inset 0 0 16px #1a0b3d; border-color: #4dd0ff; } }
+@keyframes warlord-texto { 0%,100% { text-shadow: 0 0 6px #5b3df0, 0 0 2px #4dd0ff; } 50% { text-shadow: 0 0 10px #7c4dff, 0 0 6px #4dd0ff; } }
+.r-warlord { border-color: #7c4dff !important; background: radial-gradient(circle at 50% 30%, #241052 0%, #0b0518 70%) !important; animation: warlord-moldura 1.6s ease-in-out infinite; }
+.r-warlord::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#4dd0ff 1px, transparent 1px); background-size: 14px 14px; opacity: 0.25; animation: warlord-part 3s linear infinite; }
+@keyframes warlord-part { from { background-position: 0 14px; } to { background-position: 0 -14px; } }
+.t-warlord { color: #b39dff; animation: warlord-texto 1.6s ease-in-out infinite; }

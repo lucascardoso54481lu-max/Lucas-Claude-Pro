@@ -15,7 +15,9 @@
   AWL.personagens = {
     lista,
     porId: (id) => porId[id],
-    daRaridade: (r) => lista.filter((d) => d.raridade === r),
+    // inimigos (monstros dos Gates) não são colecionáveis; exclusivos (Raid/Orbe) não saem no summon
+    daRaridade: (r) => lista.filter((d) => d.raridade === r && !d.inimigo),
+    colecionaveis: () => lista.filter((d) => !d.inimigo),
     doAnime: (a) => lista.filter((d) => d.anime === a),
 
     /** efeito da trait (objeto vazio se não tiver) */

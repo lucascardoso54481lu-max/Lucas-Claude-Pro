@@ -147,7 +147,7 @@
         UI.topo(tutorial ? 'Summon — seu primeiro x10!' : 'Summon', tutorial ? null : () => AWL.telas.menu()), abas,
         el('div', { class: 'conteudo', style: 'display:flex;flex-direction:column;justify-content:flex-end;gap:8px' }, destaque,
           el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
-            el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
+            el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto' && k !== 'warlord').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
             el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
               el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - s.pity) + ' summons'),
               sorte ? el('span', { class: 'verde-t' }, '🧪 Sorte ativa' + (s.sorte.summons ? ' (' + s.sorte.summons + ' summons)' : '') + (s.sorte.ate > Date.now() ? ' ' + Math.ceil((s.sorte.ate - Date.now()) / 60000) + 'min' : ''))

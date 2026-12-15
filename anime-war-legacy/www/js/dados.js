@@ -15,16 +15,20 @@
     lendario: { nome: 'Lendário', cor: '#ffc93c', ordem: 3, limite: 3, xpFuse: 9000,  chance: 4 },
     mitico:   { nome: 'Mítico',   cor: 'arco',    ordem: 4, limite: 3, xpFuse: 25000, chance: 1 },
     secreto:  { nome: 'Secreto',  cor: '#000000', ordem: 5, limite: 1, xpFuse: 60000, chance: 0 },
+    // WARLORD: acima de tudo (hoje só o Sung Jin-Woo evoluído pela Orbe do Monarca)
+    warlord:  { nome: 'Warlord',  cor: '#5b3df0', ordem: 6, limite: 1, xpFuse: 150000, chance: 0 },
   };
-  AWL.ORDEM_RARIDADE = ['comum', 'raro', 'epico', 'lendario', 'mitico', 'secreto'];
+  AWL.ORDEM_RARIDADE = ['comum', 'raro', 'epico', 'lendario', 'mitico', 'secreto', 'warlord'];
   AWL.corRaridade = (r, t = performance.now()) =>
-    r === 'mitico' ? `hsl(${(t / 6) % 360},100%,62%)` : r === 'secreto' ? '#c03cff' : AWL.RARIDADES[r].cor;
+    r === 'mitico' ? `hsl(${(t / 6) % 360},100%,62%)` : r === 'secreto' ? '#c03cff'
+      : r === 'warlord' ? `hsl(${255 + Math.sin(t / 300) * 12},90%,${62 + Math.sin(t / 180) * 8}%)` : AWL.RARIDADES[r].cor;
 
   AWL.ANIMES = {
     naruto:   { nome: 'Naruto',        cor: '#ff8a1f' },
     onepiece: { nome: 'One Piece',     cor: '#e8332a' },
     bleach:   { nome: 'Bleach',        cor: '#9e9e9e' },
     dbz:      { nome: 'Dragon Ball Z', cor: '#ff9f1a' },
+    sololeveling: { nome: 'Solo Leveling', cor: '#7c4dff' },
   };
 
   AWL.AOE = {
@@ -54,6 +58,7 @@
     hokage:      { nome: 'Hokage',              fase: 'naruto',   desc: '+15% de dano em todas as unidades',                   efeito: { dano: 0.15 } },
     capitao:     { nome: 'Capitão do Gotei 13', fase: 'bleach',   desc: '+10% de alcance • especiais recarregam 20% mais rápido', efeito: { alcance: 0.10, especial: 0.20 } },
     saiyajin:    { nome: 'Saiyajin Lendário',   fase: 'dbz',      desc: '+15% de velocidade de ataque • +5% de dano',          efeito: { vel: 0.15, dano: 0.05 } },
+    cacador_s:   { nome: 'Caçador Rank S',      fase: 'sololeveling', desc: '+10% de dano • +10% de alcance',                 efeito: { dano: 0.10, alcance: 0.10 } },
   };
   AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
 
@@ -142,6 +147,8 @@
       inimigos: { normal: ['hollow'], rapido: ['uryu', 'orihime'], tanque: ['chad', 'renji'], voador: ['rukia'], chefe: ['renji', 'toshiro', 'ichigo', 'byakuya'], final: 'aizen' } },
     { id: 'dbz', nome: 'Namekusei', anime: 'dbz', mapas: ['namekusei_a', 'namekusei_b'],
       inimigos: { normal: ['soldado_freeza'], rapido: ['kuririn', 'yamcha'], tanque: ['tenshinhan', 'piccolo'], voador: ['gohan'], chefe: ['trunks', 'piccolo', 'goku', 'vegeta'], final: 'vegetto' } },
+    { id: 'sololeveling', nome: 'Gate de Jeju', anime: 'sololeveling', mapas: ['gate_a', 'gate_b'],
+      inimigos: { normal: ['goblin_gate'], rapido: ['formiga_soldado'], tanque: ['cavaleiro_gate', 'alto_orc'], voador: ['formiga_alada'], chefe: ['baran', 'cha_haein', 'igris', 'tank'], final: 'beru' } },
   ];
   // recompensas de um ato vencido
   AWL.RECOMPENSA = {
@@ -175,6 +182,7 @@
       { id: 'c_onepiece', nome: 'Conclua a Grand Line', evento: 'fase_onepiece', alvo: 1, gemas: 500 },
       { id: 'c_bleach', nome: 'Conclua a Soul Society', evento: 'fase_bleach', alvo: 1, gemas: 500 },
       { id: 'c_dbz', nome: 'Conclua Namekusei', evento: 'fase_dbz', alvo: 1, gemas: 1000 },
+      { id: 'c_sololeveling', nome: 'Conclua o Gate de Jeju', evento: 'fase_sololeveling', alvo: 1, gemas: 1500 },
       { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
       { id: 'c_secreto', nome: 'Consiga um personagem Secreto', evento: 'secreto', alvo: 1, gemas: 2000 },

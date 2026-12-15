@@ -1,0 +1,74 @@
+{
+  "id": "sung_jinwoo",
+  "nome": "Sung Jin-Woo",
+  "anime": "sololeveling",
+  "raridade": "mitico",
+  "exclusivo": "raid",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada",
+      "cachecol"
+    ],
+    "pele": "#f0cdb0",
+    "cabelo": "curto_volumoso",
+    "corCabelo": "#15131f",
+    "roupa": "#1b1a29",
+    "calca": "#121119",
+    "faixa": "#4b2ad8",
+    "sapato": "#0d0c12",
+    "camisa": "#232238"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 96,
+    "alcance": 3.7,
+    "recarga": 0.95,
+    "custo": 950
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.3
+  },
+  "evolucoes": [
+    {
+      "custo": 618,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 950,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1425,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2090,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Arise!",
+    "tipo": "arise",
+    "aoe": "circulo",
+    "poder": 11,
+    "raio": 1.4,
+    "cor": "#5b3df0",
+    "cor2": "#8fd8ff",
+    "unico": true,
+    "recarga": 55
+  },
+  "spritesheet": null,
+  "retrato": null,
+  "warlord": "sung_jinwoo_warlord"
+}

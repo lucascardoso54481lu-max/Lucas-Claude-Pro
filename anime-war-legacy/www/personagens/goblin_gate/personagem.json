@@ -1,0 +1,70 @@
+{
+  "id": "goblin_gate",
+  "nome": "Goblin do Gate",
+  "anime": "sololeveling",
+  "raridade": "comum",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#6f9a3c",
+    "cabelo": "careca",
+    "corCabelo": "#000",
+    "roupa": "#5a3d22",
+    "calca": "#3d2a16",
+    "faixa": "#2b2b2b",
+    "sapato": "#2b2b2b",
+    "acessorios": [
+      "nariz"
+    ]
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 10,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Garra",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#7c4dff",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

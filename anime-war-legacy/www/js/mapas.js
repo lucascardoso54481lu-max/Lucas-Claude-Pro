@@ -42,6 +42,12 @@
     namekusei_b: { nome: 'Nave do Freeza', tema: 'namekusei', seed: 29,
       caminhos: [[[-1, 3], [7, 3], [7, 8], [19, 8], [19, 12], [28, 12]],
                  [[-1, 13], [12, 13], [12, 8], [19, 8], [19, 12], [28, 12]]] },
+    // Solo Leveling: dungeon do Gate (atos 1-3) e Ilha de Jeju (atos 4-5)
+    gate_a: { nome: 'Dungeon do Gate Duplo', tema: 'gate', seed: 17,
+      caminhos: [[[-1, 4], [5, 4], [5, 12], [11, 12], [11, 4], [17, 4], [17, 12], [23, 12], [23, 6], [28, 6]]] },
+    gate_b: { nome: 'Ilha de Jeju', tema: 'jeju', seed: 47,
+      caminhos: [[[-1, 3], [6, 3], [6, 9], [14, 9], [14, 4], [22, 4], [22, 11], [28, 11]],
+                 [[-1, 13], [9, 13], [9, 9], [14, 9], [14, 4], [22, 4], [22, 11], [28, 11]]] },
   };
 
   /* ---------------- temas (cores) ---------------- */
@@ -50,6 +56,8 @@
     grandline:   { chao: ['#e3c98a', '#dcc080', '#e9d39a'], det: '#f3e3b5', cam: '#8f5d34', camB: '#5e3a1f', camD: '#a87043', vaga: '#fff6d6', base: '#e8332a', agua: '#2f8fd8' },
     soulsociety: { chao: ['#d7d1c3', '#cfc8b8', '#ded9cc'], det: '#bdb5a3', cam: '#6c6862', camB: '#46433f', camD: '#827d76', vaga: '#ffffff', base: '#f5f5f5' },
     namekusei:   { chao: ['#68b98d', '#5fb084', '#74c497'], det: '#93dbb1', cam: '#d4dc8e', camB: '#a2ab5e', camD: '#e4eaa6', vaga: '#eafff0', base: '#5cbf6a', agua: '#33c3b5' },
+    gate:        { chao: ['#2c2a3c', '#282637', '#312e43'], det: '#423d5e', cam: '#4d4766', camB: '#363150', camD: '#5d567a', vaga: '#b39dff', base: '#5b3df0' },
+    jeju:        { chao: ['#3d4a3e', '#384538', '#435244'], det: '#56664f', cam: '#6f6458', camB: '#4e463d', camD: '#857a6c', vaga: '#d7ccff', base: '#5b3df0', agua: '#1d3550' },
   };
 
   /* ---------------- semente fixa ---------------- */
@@ -101,7 +109,7 @@
     }
     /* posicionamento LIVRE: não há mais vagas fixas. Obstáculos (árvores, pedras, casas...) bloqueiam
      * unidades do chão; perto do caminho fica quase limpo para as curvas e retas longas serem disputadas. */
-    const BLOQUEIA = new Set(['arvore', 'casa', 'pedra', 'palmeira', 'barril', 'caixote', 'cerejeira', 'casa_s', 'lanterna', 'arvore_n', 'domo', 'pedra_n']);
+    const BLOQUEIA = new Set(['arvore', 'casa', 'pedra', 'palmeira', 'barril', 'caixote', 'cerejeira', 'casa_s', 'lanterna', 'arvore_n', 'domo', 'pedra_n', 'cristal', 'pilar', 'tocha', 'casulo']);
     const bloqueio = new Set(), proibido = new Set();
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) if (pertoBase(c, l)) proibido.add(c + ',' + l);
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
@@ -111,7 +119,7 @@
       const dens = dd <= 1 ? 0.06 : dd <= 2 ? 0.14 : dd <= 4 ? 0.3 : 0.55;
       if (y >= dens) continue;
       let tipo = decoTema(def.tema, r());
-      if (dd <= 1 && BLOQUEIA.has(tipo)) tipo = def.tema === 'grandline' ? 'concha' : def.tema === 'namekusei' ? 'arbusto_n' : 'arbusto'; // colado no caminho: só enfeite baixo
+      if (dd <= 1 && BLOQUEIA.has(tipo)) tipo = def.tema === 'grandline' ? 'concha' : def.tema === 'namekusei' ? 'arbusto_n' : def.tema === 'gate' || def.tema === 'jeju' ? 'osso' : 'arbusto'; // colado no caminho: só enfeite baixo
       deco.push({ c, l, tipo, v: r() });
       if (BLOQUEIA.has(tipo)) bloqueio.add(k);
     }
@@ -124,6 +132,8 @@
       grandline: [['palmeira', 0.35], ['barril', 0.55], ['pedra', 0.72], ['caixote', 0.86], ['concha', 1]],
       soulsociety: [['cerejeira', 0.3], ['casa_s', 0.55], ['lanterna', 0.68], ['pedra', 0.8], ['arbusto', 1]],
       namekusei: [['arvore_n', 0.42], ['domo', 0.55], ['pedra_n', 0.75], ['arbusto_n', 1]],
+      gate: [['cristal', 0.3], ['pilar', 0.48], ['pedra', 0.66], ['osso', 0.86], ['tocha', 1]],
+      jeju: [['casulo', 0.3], ['pedra', 0.55], ['cristal', 0.7], ['osso', 1]],
     }[tema];
     return L.find(([, p]) => x <= p)[0];
   }
@@ -264,6 +274,21 @@
         bola(8, 0, 5, '#2f8f7a'); bola(8, -1, 4, '#3fb59a'); bola(7, -2, 2, '#7fe0c8');
         break;
       }
+      case 'cristal': { // cristal de mana azul/roxo
+        sombra(5, 3); const g = v < 0.5 ? '#4dd0ff' : '#9c7cff';
+        c.fillStyle = U.tom(g, 0.6); c.beginPath(); c.moveTo(x + 4, y + 13); c.lineTo(x + 6, y + 3); c.lineTo(x + 9, y + 13); c.fill();
+        c.fillStyle = g; c.beginPath(); c.moveTo(x + 7, y + 13); c.lineTo(x + 9, y - 1); c.lineTo(x + 12, y + 13); c.fill();
+        px(9, 2, 1, 6, U.tom(g, 1.4)); px(5, 6, 1, 3, U.tom(g, 1.3));
+        break;
+      }
+      case 'pilar': { sombra(6, 3); px(4, 1, 8, 13, '#4a4560'); px(4, 1, 2, 13, '#5d567a'); px(3, 0, 10, 2, '#5d567a'); px(3, 12, 10, 2, '#363150'); px(7, 5, 2, 3, '#7c4dff'); break; }
+      case 'osso': { px(3, 10, 7, 2, '#d9d4c7'); px(2, 9, 2, 2, '#ece8dd'); px(9, 9, 2, 2, '#ece8dd'); px(11, 5, 3, 3, '#d9d4c7'); px(12, 6, 1, 1, '#3a3a3a'); break; }
+      case 'tocha': { sombra(4, 2); px(7, 5, 2, 9, '#5b3a22'); px(6, 4, 4, 2, '#3a3a3a'); bola(8, 2, 2.5, '#5b3df0'); bola(8, 1, 1.5, '#8fd8ff'); break; }
+      case 'casulo': { // ninho de formiga de Jeju
+        sombra(7, 3); c.fillStyle = '#5a4b3a'; c.beginPath(); c.ellipse(x + 8, y + 8, 6, 7, 0, 0, 7); c.fill();
+        px(5, 4, 6, 1, '#7a6852'); px(4, 8, 8, 1, '#7a6852'); px(5, 12, 6, 1, '#3f3428'); px(7, 6, 2, 2, '#1a1428');
+        break;
+      }
       case 'domo': {
         sombra(8, 3, 15); c.fillStyle = '#dfe9e4'; c.beginPath(); c.arc(x + 8, y + 12, 7, Math.PI, 0); c.fill();
         px(1, 12, 14, 3, '#c5d3cc'); px(6, 9, 3, 3, '#3d5a50'); px(4, 6, 2, 2, '#ffffff');
@@ -289,6 +314,13 @@
       case 'soulsociety': // portão de Seireitei
         px(-15, -20, 30, 28, '#f5f2ea'); px(-15, -22, 30, 3, '#3b3f4a'); px(-17, -24, 34, 3, '#545a68');
         px(-8, -12, 16, 20, '#3a3a3a'); px(-1, -12, 2, 20, '#555'); px(-13, -17, 4, 3, '#c0392b'); px(9, -17, 4, 3, '#c0392b'); break;
+      case 'gate': case 'jeju': { // portal azul do Gate (é ele que os monstros querem fechar)
+        c.fillStyle = '#12072a'; c.beginPath(); c.ellipse(x, y - 6, 13, 16, 0, 0, 7); c.fill();
+        c.fillStyle = '#3d1a9e'; c.beginPath(); c.ellipse(x, y - 6, 10, 13, 0, 0, 7); c.fill();
+        c.fillStyle = '#4dd0ff'; c.beginPath(); c.ellipse(x, y - 6, 6, 9, 0, 0, 7); c.fill();
+        c.fillStyle = '#e1f5ff'; c.beginPath(); c.ellipse(x, y - 6, 2, 4, 0, 0, 7); c.fill();
+        px(-16, 6, 32, 3, '#363150'); px(-14, 4, 4, 4, '#5d567a'); px(10, 4, 4, 4, '#5d567a'); break;
+      }
       case 'namekusei': // casa-domo namekuseijin
         c.fillStyle = '#e8f1ec'; c.beginPath(); c.arc(x, y + 2, 15, Math.PI, 0); c.fill();
         px(-15, 2, 30, 6, '#c5d3cc'); px(-5, -6, 10, 14, '#3d5a50'); px(-10, -8, 3, 3, '#7fe0c8'); px(7, -8, 3, 3, '#7fe0c8');

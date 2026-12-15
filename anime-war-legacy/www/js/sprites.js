@@ -88,7 +88,7 @@
     px(hx + 3, hy + hh, hw - 6, 1, escuro(pele, 0.8));                        // pescoço
     // olhos de anime (3/4, olhando para a direita)
     const oy = hy + 6;
-    const olho = (x, w) => { px(x, oy, w, 3, '#1b1430'); px(x, oy, 1, 1, '#ffffff'); px(x, oy + 3, w, 1, escuro(pele, 0.85)); };
+    const olho = (x, w) => { px(x, oy, w, 3, a.olhos || '#1b1430'); px(x, oy, 1, 1, '#ffffff'); px(x, oy + 3, w, 1, escuro(pele, 0.85)); };
     if (a.cabelo !== 'mascara_hollow') {
       olho(hx + 9, 3); olho(hx + 4, 2);
       px(hx + 8, hy + 10, 2, 1, '#8d4a3a');                                    // boca

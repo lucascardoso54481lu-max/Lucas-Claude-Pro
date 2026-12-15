@@ -1,0 +1,72 @@
+{
+  "id": "alto_orc",
+  "nome": "Alto Orc",
+  "anime": "sololeveling",
+  "raridade": "epico",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#4d6b3a",
+    "cabelo": "rabo",
+    "corCabelo": "#1b1b1b",
+    "roupa": "#6b4423",
+    "calca": "#4a2e16",
+    "faixa": "#c62828",
+    "sapato": "#2b2b2b",
+    "acessorios": [
+      "bracos_grandes",
+      "colar"
+    ],
+    "escala": 1.2
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 30,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 350
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 228,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 350,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 525,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 770,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Garra",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#7c4dff",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,71 @@
+{
+  "id": "formiga_soldado",
+  "nome": "Formiga Soldado",
+  "anime": "sololeveling",
+  "raridade": "raro",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#2a2236",
+    "cabelo": "espetado_tras",
+    "corCabelo": "#120e1c",
+    "roupa": "#3b2d52",
+    "calca": "#251c35",
+    "faixa": "#5b3df0",
+    "sapato": "#120e1c",
+    "acessorios": [
+      "mascara"
+    ],
+    "escala": 0.92
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 20,
+    "alcance": 3,
+    "recarga": 1.1,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Garra",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#7c4dff",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

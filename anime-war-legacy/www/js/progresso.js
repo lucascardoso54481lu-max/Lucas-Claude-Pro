@@ -203,7 +203,7 @@
         s.pity++;
         if (s.pity >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
         if (ord(r) >= 3) s.pity = 0;
-        const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner);
+        const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo);
         const d = U.escolher(lista);
         res.push({ d, r });
         if (s.sorte.summons > 0) s.sorte.summons--;
@@ -368,7 +368,7 @@
           P.evento('legend');
           rec.ouro += R.ouroFase;
           // única fonte de SECRETOS (chance baixa)
-          const secretos = AWL.personagens.daRaridade('secreto').filter((x) => !x.banner); // secretos de banner não caem aqui
+          const secretos = AWL.personagens.daRaridade('secreto').filter((x) => !x.banner && !x.exclusivo); // secretos de banner não caem aqui
           if (secretos.length && Math.random() < R.chanceSecreto) {
             const d = U.escolher(secretos); rec.secreto = P.adicionar(d.id);
           }

@@ -1,0 +1,73 @@
+{
+  "id": "tusk",
+  "nome": "Tusk",
+  "anime": "sololeveling",
+  "raridade": "mitico",
+  "estilo": "ki",
+  "aparencia": {
+    "acessorios": [
+      "bastao",
+      "colar"
+    ],
+    "pele": "#2d3a35",
+    "cabelo": "careca",
+    "corCabelo": "#000",
+    "roupa": "#3a2a50",
+    "calca": "#251b33",
+    "faixa": "#ff7043",
+    "sapato": "#151515",
+    "olhos": "#8fd8ff",
+    "escala": 1.18
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 78,
+    "alcance": 4.0,
+    "recarga": 1.15,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.9
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Chuva de Fogo",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 12,
+    "raio": 3.2,
+    "cor": "#ff6d00",
+    "cor2": "#ffd180",
+    "unico": true,
+    "recarga": 50
+  },
+  "spritesheet": null,
+  "retrato": null
+}

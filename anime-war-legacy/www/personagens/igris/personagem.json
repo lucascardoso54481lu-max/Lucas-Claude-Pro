@@ -1,0 +1,73 @@
+{
+  "id": "igris",
+  "nome": "Igris",
+  "anime": "sololeveling",
+  "raridade": "mitico",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada",
+      "armadura",
+      "capa_branca"
+    ],
+    "pele": "#2a2638",
+    "cabelo": "curto",
+    "corCabelo": "#c62828",
+    "roupa": "#8b1a1a",
+    "calca": "#3a1010",
+    "faixa": "#c62828",
+    "sapato": "#1a1a1a",
+    "olhos": "#8fd8ff"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 90,
+    "alcance": 3.6,
+    "recarga": 1.0,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 80
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Corte do Cavaleiro Vermelho",
+    "tipo": "corte",
+    "aoe": "cone",
+    "poder": 11,
+    "angulo": 120,
+    "cor": "#ff5252",
+    "cor2": "#ffcdd2",
+    "unico": true,
+    "recarga": 45
+  },
+  "spritesheet": null,
+  "retrato": null
+}

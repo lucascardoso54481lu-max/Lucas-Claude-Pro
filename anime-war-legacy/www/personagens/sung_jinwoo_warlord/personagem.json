@@ -1,0 +1,75 @@
+{
+  "id": "sung_jinwoo_warlord",
+  "nome": "Sung Jin-Woo (Monarca)",
+  "anime": "sololeveling",
+  "raridade": "warlord",
+  "exclusivo": "warlord",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada",
+      "cachecol",
+      "capa_branca"
+    ],
+    "pele": "#e9c6aa",
+    "cabelo": "espetado_tras",
+    "corCabelo": "#0b0a12",
+    "roupa": "#120f22",
+    "calca": "#0b0a14",
+    "faixa": "#7c4dff",
+    "sapato": "#07060b",
+    "camisa": "#1d1640",
+    "olhos": "#4dd0ff",
+    "aura": "monarca",
+    "escala": 1.08
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 160,
+    "alcance": 4.6,
+    "recarga": 1.0,
+    "custo": 1500
+  },
+  "aoe": {
+    "tipo": "full"
+  },
+  "evolucoes": [
+    {
+      "custo": 975,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1500,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 2250,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 3300,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Domínio do Monarca",
+    "tipo": "monarca",
+    "aoe": "full",
+    "poder": 20,
+    "cor": "#5b3df0",
+    "cor2": "#8fd8ff",
+    "unico": true,
+    "recarga": 80
+  },
+  "spritesheet": null,
+  "retrato": null
+}
