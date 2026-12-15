@@ -107,7 +107,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const chefe = AWL.personagens.porId(final ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
       const mini = AWL.mapas.miniatura(mapaId, 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
       const R = AWL.RECOMPENSA, mult = modo.legend ? R.legend : 1;
-      UI.caixa((modo.legend ? 'LEGEND — ' : '') + 'Ato ' + (modo.ai + 1) + ' — ' + f.nome,
+      const cxPre = UI.caixa((modo.legend ? 'LEGEND — ' : '') + 'Ato ' + (modo.ai + 1) + ' — ' + f.nome,
         el('div', { class: 'col' },
           el('div', { class: 'linha', style: 'justify-content:center;align-items:flex-start' }, mini,
             el('div', { class: 'col', style: 'text-align:left;font-size:8px;max-width:180px' },
@@ -121,6 +121,44 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               modo.legend ? el('span', { class: 'ouro-t' }, 'Chance de TÍTULO: ' + Math.round(AWL.CHANCE_TITULO * 100) + '%') : null)),
           el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i, { classe: 'mini' }); c.style.width = '56px'; return c; }))),
         [{ txt: 'Equipe', acao: () => T.equipe() }, { txt: 'Voltar' }, { txt: 'Jogar!', classe: 'prim', acao: () => T.jogar(modo) }]);
+      const bts = cxPre.modal.querySelector('.botoes');
+      if (bts) bts.before(el('div', { class: 'linha', style: 'justify-content:center;margin-top:4px' }, T.botaoMacro(modo)));
+    },
+    /* =================== MACRO: escolher / salvar =================== */
+    /** macro que vai rodar neste mapa: a escolhida na pré-partida ou a padrão do mapa */
+    macroEscolhida(modo) {
+      const k = AWL.macro.chave(modo), sel = T._macroSel || (T._macroSel = {});
+      const id = k in sel ? sel[k] : AWL.macro.dados().padrao[k];
+      return id ? AWL.macro.porId(id) : null;
+    },
+    /** botão "Macro: nome" que abre a escolha das macros deste mapa */
+    botaoMacro(modo) {
+      const k = AWL.macro.chave(modo);
+      const b = UI.btn('', () => {
+        const lista = AWL.macro.doMapa(k), atual = T.macroEscolhida(modo), pad = AWL.macro.dados().padrao[k];
+        let cx = null;
+        const escolher = (id) => { (T._macroSel || (T._macroSel = {}))[k] = id; txt(); cx.fechar(); };
+        const item = (m) => el('button', { class: 'btn macro-op' + (atual === m ? ' verde' : ''), onclick: () => { AWL.som('clique'); escolher(m ? m.id : null); } },
+          m ? el('div', { class: 'col', style: 'gap:2px;text-align:left' }, el('b', null, m.nome + (m.id === pad ? ' ★' : '')), el('span', { class: 'fraco', style: 'font-size:6px' }, m.passos.length + ' passos • ' + new Date(m.criado).toLocaleDateString('pt-BR')))
+            : el('b', null, 'Nenhuma (jogar normal)'));
+        cx = UI.caixa('Macro — ' + AWL.macro.nomeMapa(modo), el('div', { class: 'col macro-escolha' },
+          lista.length ? null : el('p', { class: 'fraco', style: 'font-size:8px' }, 'Nenhuma macro para este mapa. Grave uma na partida com o botão ● (Gravar Macro).'),
+          item(null), ...lista.map(item),
+          el('p', { class: 'fraco', style: 'font-size:6px' }, '★ = padrão do mapa • Gerencie em Menu → Macros')), [{ txt: 'Fechar' }]);
+      }, 'peq macro-btn');
+      const txt = () => { const m = T.macroEscolhida(modo); b.textContent = '▶ Macro: ' + (m ? m.nome : 'Nenhuma'); b.classList.toggle('verde', !!m); };
+      txt();
+      return b;
+    },
+    /** pergunta o nome e salva a gravação */
+    salvarGravacao(g) {
+      const campo = el('input', { type: 'text', class: 'campo', maxlength: '40', autocomplete: 'off', spellcheck: 'false' });
+      campo.value = AWL.macro.nomeSugerido(g.modo);
+      const cx = UI.caixa('Salvar macro?', el('div', { class: 'col', style: 'font-size:8px' },
+        el('p', null, g.passos.length + ' passos gravados em ' + AWL.macro.nomeMapa(g.modo) + ' (' + AWL.macro.modoNome(g.modo) + ')'), campo),
+        [{ txt: 'Descartar', classe: 'perigo' }, { txt: 'Salvar', classe: 'prim', acao: () => { const m = AWL.macro.salvar(g, campo.value); UI.aviso('Macro "' + m.nome + '" salva!', '#69f0ae'); } }], false);
+      T._perguntaMacro = cx.modal;
+      setTimeout(() => { try { campo.focus(); campo.select(); } catch (e) { /* ok */ } }, 50);
     },
 
     /* =================== LEGEND STAGE =================== */
@@ -288,6 +326,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             el('span', { class: 'estrela-qtd' }, el('i', { class: 'ico-ouro' }), ' ' + U.fmt(A.ouro)), el('span', { class: 'estrela-qtd' }, el('i', { class: 'ico-gema' }), ' ' + A.gemas),
             el('span', { class: 'estrela-qtd' }, UI.estrela('amarela', 11), ' ' + E.amarela), el('span', { class: 'estrela-qtd' }, UI.estrela('azul', 11), UI.estrela('vermelha', 11), UI.estrela('rosa', 11), ' ' + E.coloridas)),
           el('div', { class: 'fraco', style: 'font-size:7px' }, s.raid.vezes[i] ? 'Vencido ' + s.raid.vezes[i] + 'x' : 'Nunca vencido'),
+          lib ? T.botaoMacro({ raid: i }) : null,
           lib ? UI.btn('Entrar no Gate', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar({ raid: i }); }, 'prim')
             : el('div', { class: 'fraco', style: 'text-align:center;font-size:8px' }, '🔒 Vença o Ato ' + i)));
       });
@@ -321,7 +360,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             el('span', { class: 'estrela-qtd' }, UI.estrela('azul', 11), UI.estrela('vermelha', 11), UI.estrela('rosa', 11), ' ' + E.coloridas + (E.minCada ? ' (mín. ' + E.minCada + ' de cada)' : ' aleatórias')),
             el('span', { class: 'fraco', style: 'font-size:7px' }, '+ recompensas do ato')),
           c.feito ? el('div', { class: 'verde-t', style: 'text-align:center;font-size:9px' }, '✔ CONCLUÍDO — volte no próximo reset')
-            : UI.btn('Jogar!', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar(modo); }, 'prim')));
+            : el('div', { class: 'col', style: 'gap:4px' }, T.botaoMacro(modo), UI.btn('Jogar!', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar(modo); }, 'prim'))));
       }
       const raiz = UI.tela('Challenge', () => T.menu(), el('div', { class: 'conteudo' },
         el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
@@ -338,6 +377,17 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     jogar(modo) {
       const eq = P.equipe();
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
+      const macro = T.macroEscolhida(modo);
+      if (macro) {
+        const falta = AWL.macro.faltando(macro, eq);
+        if (falta.length && !S().opcoes.macroPular) {
+          UI.caixa('Falta unidade', el('div', { class: 'col', style: 'font-size:8px;line-height:1.8' },
+            el('p', null, 'A macro "' + macro.nome + '" usa: ', el('b', { class: 'verm-t' }, falta.map(AWL.macro.nomeDe).join(', ')), ' — que não está na sua equipe.'),
+            el('p', { class: 'fraco' }, 'Coloque na equipe, escolha outra macro, ou ligue "Pular passos de unidades que faltam" nas Opções.')),
+            [{ txt: 'OK' }, { txt: 'Equipe', acao: () => T.equipe() }]);
+          return false;
+        }
+      }
       T._modo = modo;
       const td = TD();
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend, mods: A.mods, mapaRaid: A.mapa }); }
@@ -346,6 +396,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
       td.vel = S().opcoes.vel || 1;
       if (td.vel === 3 && !P.temGamepass('vel3')) td.vel = 2;
+      if (macro) { AWL.macro.iniciar(td, macro, S().opcoes.macroPular); td.aviso = { txt: '▶ MACRO: ' + macro.nome, t: 0, cor: '#69f0ae' }; }
       const hud = T.montarHUD(td);
       AWL.cena = {
         passo() { if (AWL.entrada.apertou('pausa')) T.pausar(); td.passo(); hud.atualizar(); },
@@ -454,7 +505,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (td.vel === 1) td.vel = 2;
         else if (td.vel === 2 && P.temGamepass('vel3')) td.vel = 3;
         else { if (td.vel === 2) UI.aviso('3x é gamepass — compre na Loja com esmeraldas', '#2ee87a'); td.vel = 1; }
-        S().opcoes.vel = td.vel; AWL.save.salvar(); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
+        S().opcoes.vel = td.vel; AWL.save.salvar(); td.registrar('vel', null, { vel: td.vel }); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
       }, 'peq');
       bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
       const bOnda = UI.btn('▶ Começar', () => td.pularEspera(), 'peq prim');
@@ -466,12 +517,31 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const um = AWL.unitManager(td, { depois: () => { redesenharPainel(); barra(); }, mudou: (on) => { raiz.classList.toggle('um-on', on); bUM.classList.toggle('on', on); } });
       const bUM = UI.btn('UNIDADES', () => um.alternar(), 'peq um-abrir');
       bUM.title = 'Unit Manager (Tab)';
+      // MACRO: gravar (círculo vermelho) e indicador da reprodução
+      const MC = AWL.macro;
+      const bRec = UI.btn('', () => {
+        if (td.estado === 'fim') return;
+        if (td.macro && !td.macro.fim) { UI.aviso('Pare a macro antes de gravar', '#ff5252'); return; }
+        if (!td.gravacao) {
+          MC.comecarGravacao(td, T._modo);
+          UI.aviso(td.gravacao.depois ? 'Gravando! (unidades já colocadas não entram na macro)' : 'Gravando macro...', '#ff5252');
+        } else {
+          const g = td.gravacao;
+          UI.confirmar('Parar gravação', g.passos.length + ' passos gravados. Parar agora?', () => { td.gravacao = null; if (g.passos.length) T.salvarGravacao(g); });
+        }
+      }, 'peq rec-btn');
+      bRec.title = 'Gravar Macro'; bRec.append(el('i', { class: 'rec-bola' }));
+      const recInd = el('div', { class: 'rec-ind' });
+      const mTxt = el('div', { class: 'macro-prox' }), mNome = el('b');
+      const bMPausa = UI.btn('Pausar', () => { const R = td.macro; if (!R) return; R.pausado = !R.pausado; UI.aviso(R.pausado ? 'Macro pausada — jogue à vontade' : 'Macro continuando', '#ffd54f'); }, 'peq');
+      const macroInd = el('div', { class: 'macro-ind' }, el('div', { class: 'linha', style: 'gap:4px;flex-wrap:nowrap' }, el('span', { class: 'macro-play' }, '▶ MACRO'), mNome), mTxt,
+        el('div', { class: 'linha', style: 'gap:3px' }, bMPausa, UI.btn('Parar', () => { td.macro = null; UI.aviso('Macro parada', '#ff5252'); }, 'peq perigo')));
       const topo = el('div', { class: 'hud-topo' },
         UI.btn('II', () => T.pausar(), 'peq'),
         el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
         el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
         el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
-        bVel, bAuto, ...autos, bUM, bOnda);
+        bVel, bAuto, ...autos, bUM, bRec, bOnda);
 
       // ----- barra de unidades -----
       const slots = el('div', { class: 'hud-unidades' });
@@ -583,7 +653,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (dica.textContent !== d) { dica.textContent = d; dica.style.color = d[0] === '✖' ? '#ff8a80' : ''; }
       }
       painel.style.display = 'none';
-      raiz.append(topo, slots, dica, painel, um.raiz);
+      raiz.append(topo, slots, dica, painel, um.raiz, recInd, macroInd);
       let ultimo = '';
       return {
         raiz,
@@ -605,6 +675,20 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           else atualizarPainel();
           if (td.colocando != null) barra();
           um.atualizar();
+          // macro / gravação
+          const g = td.gravacao;
+          recInd.style.display = g ? '' : 'none'; bRec.classList.toggle('on', !!g);
+          if (g) { const t = '● REC ' + g.passos.length; if (recInd.textContent !== t) recInd.textContent = t; }
+          const R = td.macro;
+          macroInd.style.display = R ? '' : 'none';
+          if (R) {
+            if (mNome.textContent !== R.m.nome) mNome.textContent = R.m.nome;
+            const t = (R.pausado ? '⏸ PAUSADA • ' : '') + MC.textoProximo(td);
+            if (mTxt.textContent !== t) mTxt.textContent = t;
+            const tb = R.pausado ? 'Continuar' : 'Pausar';
+            if (bMPausa.textContent !== tb) bMPausa.textContent = tb;
+            bMPausa.style.display = R.fim ? 'none' : '';
+          }
         },
       };
     },
@@ -669,6 +753,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     },
     fimPartida(modo, r) {
       if (modo.desafio) r.desafio = modo.desafio;
+      const grav = TD().gravacao; TD().gravacao = null;
+      if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
       const rec = modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
       const est = modo.desafio && r.venceu ? P.concluirDesafio(modo.desafio, modo.periodo) : rec.estrelas || null;
       const lista = el('div', { class: 'recompensas' });
@@ -758,6 +844,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         caixa.append(el('div', { class: 'linha', style: 'justify-content:center;gap:8px;margin-top:6px;align-items:center' }, txt, UI.btn('Cancelar', () => { clearInterval(timer); caixa.querySelector('.linha + .linha').remove(); }, 'peq perigo')));
         timer = setInterval(() => {
           if (!caixa.isConnected) { clearInterval(timer); return; } // saiu da tela
+          if (T._perguntaMacro && T._perguntaMacro.isConnected) return; // esperando salvar a macro
           if (--n > 0) { conta(); return; }
           clearInterval(timer); T.jogar(Object.assign({}, alvo));
         }, 1000);
@@ -1435,6 +1522,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const alterna = (txt, chave) => UI.btn(txt + ': ' + (o[chave] ? 'SIM' : 'NÃO'), () => { o[chave] = !o[chave]; AWL.save.salvar(); T.opcoes(); }, o[chave] ? 'verde' : '');
       const c = el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:540px;margin:0 auto' },
         alterna('Som', 'som'), alterna('Vibração', 'vibrar'),
+        alterna('Macro: pular passos de unidades que faltam', 'macroPular'),
         el('div', { class: 'painel' }, T.botoesModo(() => T.opcoes())),
         el('div', { class: 'painel fraco', style: 'font-size:8px;line-height:2' },
           el('b', { class: 'ouro-t' }, 'COMO JOGAR'), el('br'),
@@ -1445,7 +1533,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           '5. ▲ TERRESTRES ficam no chão e só acertam inimigos do chão. ✈ AÉREOS podem ficar até sobre árvores, pedras e água, e acertam voadores e chão. ◆ HÍBRIDOS ficam no chão e acertam tudo. Curvas do caminho são ótimas para círculos; retas longas, para cones e retas (a mira é automática).', el('br'),
           '6. Inimigos VOADORES só morrem para aéreos e híbridos!', el('br'),
           '7. AUTO (barra de cima) pula a espera entre as waves sozinho, e você ainda ganha o bônus de ¥ por pular.', el('br'),
-          'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F velocidade • Esc cancela/pausa • F11 tela cheia.'),
+          '8. MACRO: na partida, ● grava suas ações; na pré-partida, escolha a macro para repetir sozinho. UNIDADES (Tab) abre o Unit Manager.', el('br'),
+          'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F velocidade • Tab Unit Manager • Esc cancela/pausa • F11 tela cheia.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),
         el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Anime War Legacy versão ' + AWL.VERSAO + ' • jogo de fã, sem fins lucrativos')));

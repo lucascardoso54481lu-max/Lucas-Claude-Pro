@@ -36,7 +36,8 @@
       historia: {},          // faseId → { atos: n concluídos, vezes: n }
       legend: {},            // faseId → { vezes: n }
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
-      opcoes: { som: true, vibrar: true, vel: 1, autoSell: {}, autoFuse: { alvo: null, raridades: {} }, umPrioridade: [], umAberto: false },
+      opcoes: { som: true, vibrar: true, vel: 1, autoSell: {}, autoFuse: { alvo: null, raridades: {} }, umPrioridade: [], umAberto: false, macroPular: false },
+      macros: { versao: 1, lista: [], padrao: {} }, // MACRO: partidas gravadas
       codigos: {},
       esmeraldas: 0,         // moeda premium (códigos)
       gamepass: {},          // gamepasses comprados { vel3: data }

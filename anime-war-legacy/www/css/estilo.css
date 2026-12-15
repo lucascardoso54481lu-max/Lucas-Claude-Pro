@@ -409,3 +409,18 @@ body.cel .um-chip { min-height: 26px; font-size: 7px; } body.cel .um .btn.peq.um
 body.cel .um-topo .btn.peq { min-height: 30px; }
 .hud-topo .btn.um-abrir { font-size: 7px; }
 .um-ic { font-family: system-ui, sans-serif; font-size: 11px; line-height: 1; }
+
+/* ---------- MACRO ---------- */
+@keyframes rec-pisca { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+.btn.rec-btn { display: inline-flex; align-items: center; justify-content: center; }
+.rec-bola { display: block; width: 10px; height: 10px; border-radius: 50%; background: #ff1744; box-shadow: 0 0 0 2px #000; }
+.btn.rec-btn.on { background: #4a0d0d; border-color: #ff5252; } .btn.rec-btn.on .rec-bola { animation: rec-pisca 1s infinite; }
+.rec-ind { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); color: #ff5252; background: rgba(0,0,0,0.7); border: 2px solid #ff1744; padding: 3px 8px; font-size: 8px; animation: rec-pisca 1s infinite; pointer-events: none; z-index: 3; }
+.macro-ind { position: absolute; bottom: 4px; left: 4px; z-index: 3; background: rgba(8,30,18,0.92); border: 2px solid var(--verde); padding: 4px 6px; display: flex; flex-direction: column; gap: 3px; font-size: 7px; max-width: 240px; }
+.macro-play { color: var(--verde); font-weight: bold; } .macro-ind b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.macro-prox { color: #c8ffe0; font-size: 6px; line-height: 1.5; }
+.macro-ind .btn.peq { padding: 3px 6px; font-size: 7px; min-height: 0; }
+body.cel .macro-ind { max-width: 200px; } body.cel .macro-ind .btn.peq { min-height: 28px; }
+.btn.macro-btn { font-size: 7px; }
+.macro-escolha { gap: 4px; max-height: 50vh; overflow-y: auto; min-width: 240px; }
+.btn.macro-op { text-align: left; padding: 6px 8px; font-size: 8px; }
