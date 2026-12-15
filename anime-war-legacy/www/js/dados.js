@@ -184,6 +184,7 @@
   /* ---------------- códigos (aba Códigos; o nome não diferencia maiúsculas) ---------------- */
   AWL.CODIGOS = {
     devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000, esmeraldas: 5000 },
+    traits5000: { nome: 'Traits5000', tokens: 5000 },
   };
 
   /* ---------------- esmeraldas, gamepasses e battle pass ----------------
