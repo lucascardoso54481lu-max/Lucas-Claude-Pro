@@ -116,6 +116,11 @@
       { nome: 'Trono do Monarca',  mapa: 'gate_b', legend: true,  mods: {},                         chance: 0.15, ouro: 12000, gemas: 300, estrelas: { amarela: 25, coloridas: 8, minCada: 2 } },
     ],
   };
+  /* ---------- ORBE DO MONARCA ----------
+   * aparece ao conseguir o Sung. Sacrifique as 4 sombras EVOLUÍDAS → Adagas do Monarca.
+   * Adagas no Sung (Mítico) → Sung Jin-Woo (Monarca), Warlord. */
+  AWL.ORBE = { sombras: ['igris', 'tank', 'beru', 'tusk'], sung: 'sung_jinwoo', warlord: 'sung_jinwoo_warlord',
+    recusa: 'Esta sombra ainda não despertou seu verdadeiro poder.' };
   AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
 
   /* ---------------- evolução dos Míticos (uma vez por personagem) ----------------

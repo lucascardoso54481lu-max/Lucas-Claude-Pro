@@ -26,7 +26,8 @@
       },
       estrelas: { amarela: 0, azul: 0, vermelha: 0, rosa: 0 },
       desafios: { comum: -1, diario: -1, semanal: -1 },
-      raid: { atos: 0, vezes: [0, 0, 0], sung: 0 }, // Gate do Monarca // período da última vitória em cada Challenge // moeda de evolução (Challenge)
+      raid: { atos: 0, vezes: [0, 0, 0], sung: 0 }, // Gate do Monarca
+      orbe: { igris: false, tank: false, beru: false, tusk: false, adagas: 0, forjadas: 0 }, // Orbe do Monarca // período da última vitória em cada Challenge // moeda de evolução (Challenge)
       sorte: { summons: 0, ate: 0 }, // poção ativa
       pity: 0,
       totalSummons: 0,

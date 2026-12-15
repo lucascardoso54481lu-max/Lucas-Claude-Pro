@@ -142,6 +142,72 @@
         lista)), () => T.menu());
     },
 
+    /* =================== ORBE DO MONARCA =================== */
+    orbe() {
+      AWL.cena = cenaFundo();
+      const s = S(), o = s.orbe, O = AWL.ORBE;
+      const centro = el('div', { class: 'orbe-centro' + (O.sombras.every((k) => o[k]) ? ' cheia' : '') }, el('div', { class: 'orbe-bola' }));
+      const slots = O.sombras.map((k, i) => {
+        const dEvo = AWL.personagens.porId(k + '_evo') || AWL.personagens.porId(k), d0 = AWL.personagens.porId(k);
+        return el('div', { class: 'orbe-slot s' + i + (o[k] ? ' aceso' : ''), onclick: () => { if (o[k]) { UI.aviso(d0.nome + ' já está na Orbe', '#b39dff'); return; } AWL.som('clique'); T.escolherSombra(k); } },
+          el('img', { src: AWL.sprites.retratoURL(dEvo, 48), class: 'px' }), el('b', null, dEvo.nome), el('small', null, o[k] ? '✔ ACESO' : 'vazio — toque'));
+      });
+      const sungs = s.colecao.filter((c) => c.id === O.sung).sort((a, b) => b.nivel - a.nivel);
+      const adagas = el('div', { class: 'painel adagas' },
+        el('div', { class: 'linha', style: 'gap:8px;align-items:center' }, el('span', { style: 'font-size:26px;font-family:system-ui' }, '🗡️'),
+          el('div', { class: 'col', style: 'gap:3px;text-align:left;flex:1' }, el('b', { class: 't-warlord', style: 'font-size:11px' }, 'ADAGAS DO MONARCA x' + o.adagas),
+            el('span', { class: 'fraco', style: 'font-size:7px;line-height:1.7' }, 'Acenda as 4 sombras para forjar as Adagas. Use no Sung Jin-Woo (Mítico) para ele virar o Monarca das Sombras (WARLORD), mantendo nível, XP e trait.')),
+          o.adagas ? (sungs.length ? UI.btn('Usar no Sung', () => T.usarAdagas(sungs[0].uid, () => T.orbe()), 'prim') : el('span', { class: 'fraco', style: 'font-size:7px' }, 'Você não tem o Sung (Mítico)')) : null));
+      UI.mostrar('orbe', UI.tela('Orbe do Monarca', () => T.inventario('itens'), el('div', { class: 'conteudo' },
+        el('div', { class: 'orbe-arena' }, centro, slots), adagas)), () => T.inventario('itens'));
+    },
+    /** lista as cópias da sombra para sacrificar (só evoluídas são aceitas) */
+    escolherSombra(k) {
+      const s = S(), d0 = AWL.personagens.porId(k), copias = s.colecao.filter((c) => c.id === k).sort((a, b) => (b.evoluido ? 1 : 0) - (a.evoluido ? 1 : 0) || b.nivel - a.nivel);
+      if (!copias.length) { AWL.som('erro'); UI.aviso('Você não tem o ' + d0.nome, '#ff5252'); return; }
+      const grade = el('div', { class: 'grade', style: 'max-height:50vh;overflow:auto' });
+      let caixa;
+      copias.forEach((c) => grade.append(UI.carta(c, { aoClicar: () => {
+        const ch = P.checarSombra(c, k);
+        if (ch.erro) { AWL.som('erro'); UI.aviso(ch.erro, '#ff5252'); return; }
+        caixa.fechar();
+        UI.confirmar('Sacrificar ' + P.dados(c).nome + '?', P.dados(c).nome + ' LV' + c.nivel + ' será consumido pela Orbe para sempre. Não dá para desfazer.', () => {
+          const r = P.sacrificarSombra(c.uid, k);
+          if (r.erro) { UI.aviso(r.erro, '#ff5252'); return; }
+          AWL.som('revelar', 4); AWL.vibrar(120);
+          T.orbe();
+          if (r.adagas) UI.caixa('ADAGAS DO MONARCA!', el('div', { class: 'col', style: 'align-items:center' }, el('span', { style: 'font-size:46px;font-family:system-ui' }, '🗡️🗡️'),
+            el('p', null, 'As 4 sombras se uniram na Orbe e forjaram as Adagas do Monarca. Use no Sung Jin-Woo!')), [{ txt: 'Incrível!', classe: 'prim' }]);
+        }, 'Sacrificar', 'perigo');
+      } })));
+      caixa = UI.caixa('Escolha o ' + d0.nome + ' (precisa estar EVOLUÍDO ★)', grade, [{ txt: 'Fechar' }]);
+    },
+    usarAdagas(uid, depois) {
+      const inst = P.inst(uid);
+      UI.confirmar('Despertar o Monarca?', 'Usa 1 Adagas do Monarca. Sung Jin-Woo LV' + inst.nivel + ' vira Sung Jin-Woo (Monarca) — raridade WARLORD. Mantém nível, XP e trait.', () => {
+        const r = P.despertarMonarca(uid);
+        if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
+        T.arise(inst, depois);
+      }, 'ARISE!', 'roxo');
+    },
+    /** animação: tela escurece, sombras sobem do chão, ARISE, revela o Warlord */
+    arise(inst, depois) {
+      const d = P.dados(inst), O = AWL.ORBE;
+      const camada = el('div', { class: 'arise' });
+      for (let i = 0; i < 18; i++) {
+        const sd = AWL.personagens.porId(O.sombras[i % 4] + (i % 3 ? '' : '_evo')) || AWL.personagens.porId(O.sombras[i % 4]);
+        camada.append(el('img', { src: AWL.sprites.retratoURL(sd, 48), class: 'px arise-sombra', style: 'left:' + (4 + (i * 53) % 92) + '%;animation-delay:' + (0.5 + (i % 6) * 0.18 + Math.floor(i / 6) * 0.12).toFixed(2) + 's;--esc:' + (0.8 + (i % 3) * 0.25) }));
+      }
+      camada.append(el('div', { class: 'arise-txt' }, 'ARISE'));
+      const rev = el('div', { class: 'arise-rev' }, UI.carta(inst), el('b', { class: 't-warlord', style: 'font-size:14px' }, d.nome.toUpperCase()), el('div', { class: 't-warlord', style: 'font-size:10px' }, 'WARLORD'),
+        el('p', { class: 'fraco', style: 'font-size:8px' }, 'LV' + inst.nivel + ' • nível, XP e trait mantidos'), UI.btn('Continuar', () => { camada.remove(); (depois || T.menu)(); }, 'prim'));
+      camada.append(rev);
+      document.getElementById('ui').append(camada);
+      AWL.som('suspense');
+      setTimeout(() => { AWL.som('ko'); AWL.vibrar(200); }, 1700);
+      setTimeout(() => { AWL.som('revelar', 6); AWL.vibrar(300); }, 3300);
+    },
+
     /* =================== RAID: GATE DO MONARCA =================== */
     raid() {
       AWL.cena = cenaFundo();
@@ -591,6 +657,12 @@
     listaItens(redesenhar) {
       const s = S(), box = el('div', { class: 'col' });
       const grupo = (titulo, itens) => { box.append(el('h4', { style: 'margin:6px 0 0;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); if (!itens.length) l.append(el('div', { class: 'fraco' }, 'nenhum')); box.append(l); };
+      if (P.temOrbe()) {
+        const o = s.orbe, acesos = AWL.ORBE.sombras.filter((k) => o[k]).length;
+        grupo('Orbe do Monarca', [el('div', { class: 'item item-orbe' }, el('i', { class: 'mini-orbe' }), el('div', { class: 'info' }, el('span', { class: 't-warlord' }, 'Orbe do Monarca'), el('small', null, acesos + '/4 sombras • sacrifique Igris, Tank, Beru e Tusk EVOLUÍDOS')),
+            UI.btn('Abrir', () => T.orbe(), 'peq roxo'))].concat(o.adagas ? [el('div', { class: 'item item-orbe' }, el('div', { class: 'ico', style: 'border:2px solid #5b3df0' }, '🗡️'),
+            el('div', { class: 'info' }, el('span', { class: 't-warlord' }, 'Adagas do Monarca'), el('small', null, 'Use no Sung Jin-Woo para despertar o Monarca (Warlord)')), el('b', null, 'x' + o.adagas), UI.btn('Usar', () => T.orbe(), 'peq roxo'))] : []));
+      }
       grupo('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, P.maquinaLiberada() ? 'Use na Máquina de Traits (lobby)' : 'Máquina libera ao concluir a Vila da Folha')), el('b', null, 'x' + s.itens.tokens),
         P.maquinaLiberada() ? UI.btn('Máquina', () => T.maquina(), 'peq azul') : null)]);
       grupo('Comidas (para Feed)', Object.keys(AWL.COMIDAS).filter((k) => s.itens.comidas[k]).map((k) =>
@@ -652,7 +724,8 @@
               UI.btn('🍙 Feed', () => T.feed(uid, voltarAqui), 'verde'),
               UI.btn('🔥 Fuse', () => T.fuse(uid, voltarAqui), 'perigo'),
               P.maquinaLiberada() ? UI.btn('🎰 Trait', () => T.maquina(uid, voltarAqui), 'azul') : null,
-              P.podeEvoluirMitico(inst) ? UI.btn('★ Evoluir', () => T.evoluirMitico(uid, voltarAqui), 'roxo') : null),
+              P.podeEvoluirMitico(inst) ? UI.btn('★ Evoluir', () => T.evoluirMitico(uid, voltarAqui), 'roxo') : null,
+              inst.id === AWL.ORBE.sung && S().orbe.adagas ? UI.btn('🗡️ Adagas', () => T.usarAdagas(uid, voltarAqui), 'roxo') : null),
             inst.evoluido ? el('div', { class: 'selo-evo' }, '★ EVOLUÍDO') : null))));
       UI.mostrar('personagem', tela, voltar);
     },

@@ -252,3 +252,28 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .raid-topo { display: flex; gap: 10px; align-items: center; background: linear-gradient(90deg, rgba(40,10,80,0.95), rgba(10,10,30,0.95)); border-color: #7c4dff; }
 .raid-ato.bloq { opacity: 0.55; }
 .btn.raid-btn { background: linear-gradient(135deg, #1a0b3d, #4a148c); border-color: #7c4dff; box-shadow: 0 0 8px #5b3df0; }
+/* ---------- Orbe do Monarca ---------- */
+.mini-orbe { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b8f0ff, #4dd0ff 25%, #5b3df0 60%, #12052e); box-shadow: 0 0 8px #5b3df0; flex-shrink: 0; }
+.orbe-arena { position: relative; height: 300px; max-width: 560px; margin: 0 auto 10px; }
+.orbe-centro { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); }
+.orbe-bola { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9f6ff, #4dd0ff 18%, #5b3df0 55%, #12052e 80%); box-shadow: 0 0 24px #5b3df0, inset 0 0 20px #000; animation: orbe-pulso 2.4s ease-in-out infinite; }
+.orbe-centro.cheia .orbe-bola { box-shadow: 0 0 50px #4dd0ff, inset 0 0 20px #000; }
+@keyframes orbe-pulso { 50% { transform: scale(1.06); filter: brightness(1.25); } }
+.orbe-slot { position: absolute; width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px; background: rgba(10, 5, 25, 0.92); border: 2px solid #2b2550; cursor: pointer; font-size: 7px; text-align: center; }
+.orbe-slot img { width: 44px; height: 44px; filter: grayscale(1) brightness(0.45); }
+.orbe-slot small { color: #888; }
+.orbe-slot.aceso { border-color: #4dd0ff; box-shadow: 0 0 14px #4dd0ff, inset 0 0 10px #5b3df0; }
+.orbe-slot.aceso img { filter: drop-shadow(0 0 4px #4dd0ff); }
+.orbe-slot.aceso small { color: #4dd0ff; }
+.orbe-slot.s0 { left: 0; top: 0; } .orbe-slot.s1 { right: 0; top: 0; } .orbe-slot.s2 { left: 0; bottom: 0; } .orbe-slot.s3 { right: 0; bottom: 0; }
+.painel.adagas { max-width: 560px; margin: 0 auto; border-color: #5b3df0; }
+/* ARISE */
+.arise { position: fixed; inset: 0; z-index: 90; background: #000; overflow: hidden; animation: arise-escuro 0.6s ease-out both; }
+@keyframes arise-escuro { from { background: rgba(0,0,0,0); } to { background: #000; } }
+.arise-sombra { position: absolute; bottom: -80px; width: 64px; height: 64px; filter: brightness(0) drop-shadow(0 0 5px #4dd0ff) drop-shadow(0 0 2px #7c4dff); opacity: 0; transform: scale(var(--esc)); animation: arise-sobe 1.4s ease-out both; }
+@keyframes arise-sobe { 0% { opacity: 0; bottom: -80px; } 40% { opacity: 1; } 100% { opacity: 0.9; bottom: 18%; } }
+.arise-txt { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 64px; color: #dff6ff; letter-spacing: 8px; text-shadow: 0 0 12px #4dd0ff, 0 0 30px #5b3df0, 4px 4px 0 #000; opacity: 0; animation: arise-grita 1.4s 1.6s ease-out both; }
+@keyframes arise-grita { 0% { opacity: 0; transform: scale(3); } 30% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+.arise-rev { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: radial-gradient(circle, rgba(91,61,240,0.55), rgba(0,0,0,0.92) 60%); opacity: 0; animation: arise-rev 0.8s 3.2s ease-out both; }
+.arise-rev .carta { width: 120px; flex: none; box-shadow: 0 0 24px #5b3df0; }
+@keyframes arise-rev { 0% { opacity: 0; filter: brightness(4); } 100% { opacity: 1; filter: none; } }

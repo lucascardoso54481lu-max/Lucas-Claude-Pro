@@ -433,6 +433,37 @@
       P.evento('desafio'); salvar();
       return e;
     },
+    /* ---------- ORBE DO MONARCA ---------- */
+    temOrbe: () => S().raid.sung > 0 || S().colecao.some((c) => c.id === AWL.ORBE.sung || c.id === AWL.ORBE.warlord),
+    /** pode sacrificar esta cópia na Orbe? (só a sombra certa, evoluída) */
+    checarSombra(inst, slot) {
+      if (!inst || inst.id !== slot) return { erro: 'Esse personagem não é ' + AWL.personagens.porId(slot).nome };
+      if (!inst.evoluido) return { erro: AWL.ORBE.recusa };
+      if (S().orbe[slot]) return { erro: 'Esse espaço já está aceso' };
+      return { ok: true };
+    },
+    sacrificarSombra(uid, slot) {
+      const s = S(), inst = P.inst(uid), c = P.checarSombra(inst, slot);
+      if (c.erro) return c;
+      s.colecao = s.colecao.filter((x) => x.uid !== uid); s.equipe = s.equipe.filter((u) => u !== uid);
+      s.orbe[slot] = true;
+      let adagas = false;
+      if (AWL.ORBE.sombras.every((k) => s.orbe[k])) { // as 4 acesas: forja as Adagas
+        for (const k of AWL.ORBE.sombras) s.orbe[k] = false;
+        s.orbe.adagas++; s.orbe.forjadas++; adagas = true;
+      }
+      P.arrumarEquipe(false); salvar();
+      return { ok: true, adagas };
+    },
+    /** usa as Adagas no Sung (Mítico): vira Warlord mantendo nível, XP e trait */
+    despertarMonarca(uid) {
+      const s = S(), inst = P.inst(uid);
+      if (!inst || inst.id !== AWL.ORBE.sung) return { erro: 'As Adagas só funcionam no Sung Jin-Woo' };
+      if (!s.orbe.adagas) return { erro: 'Você não tem as Adagas do Monarca' };
+      s.orbe.adagas--; inst.id = AWL.ORBE.warlord;
+      P.evento('warlord'); salvar(); return { ok: true };
+    },
+
     /* ---------- RAID ---------- */
     raidLiberada: () => P.faseInfo(AWL.RAID.fase).vezes > 0,
     raidAtoLiberado: (i) => P.raidLiberada() && i <= S().raid.atos,
