@@ -197,10 +197,14 @@
   // banner do secreto (Broly): chance por summon; a garantia não aparece em nenhuma tela
   AWL.BANNERS = {
     normal: { nome: 'Banner Standard', destaques: { lendario: 1, mitico: 1 } },
-    // Banner Mítico: Broly fixo + 3 Míticos em destaque; ao sair um Mítico: 50% Broly, 50% um dos 3
-    broly:  { nome: 'Banner Mítico', secreto: 'broly', chance: 0.0005, garantia: 100000, destaques: { mitico: 3 }, brolyMitico: 0.5 },
+    // Banner Mítico: 3 Míticos em destaque (Mítico garantido a cada 400 giros) + o Broly escondido:
+    // só a silhueta aparece; chance e garantia (200 mil gemas = 4000 giros) NÃO aparecem em nenhuma tela
+    broly:  { nome: 'Banner Mítico', secreto: 'broly', chance: 0.0005, garantia: 200000, destaques: { mitico: 3 }, pityMitico: 400 },
   };
-  AWL.BANNER_ROTACAO = 15 * 60 * 1000; // os destaques trocam a cada 15 minutos
+  AWL.BANNER_ROTACAO = 15 * 60 * 1000;
+  // Auto Sell: ouro recebido por personagem vendido (por raridade)
+  AWL.VENDA_RARIDADE = { comum: 150, raro: 400, epico: 1200, lendario: 4000, mitico: 12000 };
+  AWL.RARIDADES_AUTO = ['comum', 'raro', 'epico', 'lendario', 'mitico']; // os destaques trocam a cada 15 minutos
 
   /* ---------------- partida ---------------- */
   AWL.TAM_EQUIPE = 6;          // vagas na equipe (farms contam)

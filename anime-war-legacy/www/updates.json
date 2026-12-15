@@ -1,6 +1,18 @@
 [
+  { "versao": "2.4", "nome": "Summon Automático", "data": "2026-12-15", "novidades": [
+    "Auto Sell: escolha as raridades que são vendidas sozinhas depois do summon",
+    "Auto Fuse: escolha um personagem e as raridades que ele absorve sozinho depois do summon",
+    "Banner Mítico: o Secreto agora fica escondido, só a silhueta aparece",
+    "Banner Mítico: Mítico em destaque garantido a cada 400 summons",
+    "Vegetto com a roupa certa (azul e laranja)",
+    "Partidas mais leves: raios, chamas, partículas e números gastam menos do aparelho",
+    "Correção: letras maiúsculas com acento (É, Í, Ó, Ê, Ô, Õ) apareciam como minúsculas",
+    "Correção: o selo NOVO! cobria o preço no resultado do summon",
+    "Correção: cartas cortadas no banner e antes da partida no celular",
+    "Correção: o Feed sem comida agora leva direto para a Loja"
+  ] },
   { "versao": "2.3", "nome": "Exército das Sombras", "data": "2026-12-15", "novidades": [
-    "Novo Banner Mítico com o Broly e 3 Míticos em destaque que trocam a cada 15 minutos",
+    "Novo Banner Mítico com um Secreto escondido e 3 Míticos em destaque que trocam a cada 15 minutos",
     "Banner Standard agora mostra 1 Lendário e 1 Mítico em destaque",
     "Nova passiva do Sung: inimigos derrotados por ele voltam como sombras",
     "Igris, Tank, Tusk e Beru agora surgem a cada upgrade do Sung e ficam mais fortes junto com ele",

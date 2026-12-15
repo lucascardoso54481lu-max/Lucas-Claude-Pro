@@ -31,12 +31,12 @@
       raid: { atos: 0, vezes: [0, 0, 0], sung: 0 }, // Gate do Monarca
       orbe: { igris: false, tank: false, beru: false, tusk: false, adagas: 0, forjadas: 0 }, // Orbe do Monarca // período da última vitória em cada Challenge // moeda de evolução (Challenge)
       sorte: { summons: 0, ate: 0 }, // poção ativa
-      pity: 0, pityMitico: 0, // pity separado de cada banner
+      pity: 0, pityMitico: 0, pityMitBanner: 0, // pity separado de cada banner
       totalSummons: 0,
       historia: {},          // faseId → { atos: n concluídos, vezes: n }
       legend: {},            // faseId → { vezes: n }
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
-      opcoes: { som: true, vibrar: true, vel: 1 },
+      opcoes: { som: true, vibrar: true, vel: 1, autoSell: {}, autoFuse: { alvo: null, raridades: {} } },
       codigos: {},
       esmeraldas: 0,         // moeda premium (códigos)
       gamepass: {},          // gamepasses comprados { vel3: data }

@@ -734,10 +734,12 @@
       // colocando: escurece de leve onde NÃO dá (caminho, obstáculos, base) e marca o espaço das unidades
       if (this.colocando != null) {
         const voa = this.tipoColocando() === 'aereo', M = this.M, L = AWL.mapas.LIM;
-        c.fillStyle = 'rgba(255,40,40,0.16)';
-        for (const k of M.noCaminho) { const [a, b] = k.split(',').map(Number); c.fillRect(a * T, b * T, T, T); }
-        for (const k of M.proibido) { const [a, b] = k.split(',').map(Number); c.fillRect(a * T, b * T, T, T); }
-        if (!voa) { c.fillStyle = 'rgba(255,40,40,0.22)'; for (const k of M.bloqueio) { const [a, b] = k.split(',').map(Number); c.fillRect(a * T + 1, b * T + 1, T - 2, T - 2); } }
+        const cel = (set) => [...set].map((k) => k.split(',').map(Number));
+        if (!M._proib) M._proib = { cam: cel(M.noCaminho).concat(cel(M.proibido)), bloq: cel(M.bloqueio) }; // lê uma vez só
+        c.fillStyle = 'rgba(255,40,40,0.16)'; c.beginPath();
+        for (const [a, b] of M._proib.cam) c.rect(a * T, b * T, T, T);
+        c.fill();
+        if (!voa) { c.fillStyle = 'rgba(255,40,40,0.22)'; c.beginPath(); for (const [a, b] of M._proib.bloq) c.rect(a * T + 1, b * T + 1, T - 2, T - 2); c.fill(); }
         c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0, 480, L.y0 - 4); c.fillRect(0, L.y1 + 8, 480, 272 - L.y1 - 8);
         c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1;
         for (const u of this.unidades) { c.beginPath(); c.arc(u.x, u.y + 2, this.ESPACO / 2 + 1, 0, 7); c.stroke(); }
@@ -765,18 +767,28 @@
       for (const o of lista) o.u ? this.desenharUnidade(c, o.u) : o.a ? this.desenharAliado(c, o.a) : this.desenharInimigo(c, o.e);
       // efeitos
       for (const e of this.efeitos) AWL.especiais.desenhar(c, e, this);
-      for (const p of this.parts) { c.globalAlpha = Math.min(1, p.vida / p.max * 1.5); c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), p.tam, p.tam); }
+      { // partículas agrupadas por cor e transparência: poucas trocas de estado (bem mais leve no celular)
+        const g = new Map();
+        for (const p of this.parts) {
+          const a = Math.min(1, p.vida / p.max * 1.5), q = a > 0.8 ? 1 : a > 0.55 ? 0.7 : a > 0.3 ? 0.45 : 0.2, k = p.cor + q;
+          let l = g.get(k); if (!l) { l = { q, cor: p.cor, ps: [] }; g.set(k, l); } l.ps.push(p);
+        }
+        for (const l of g.values()) { c.globalAlpha = l.q; c.fillStyle = l.cor; c.beginPath(); for (const p of l.ps) c.rect(Math.round(p.x), Math.round(p.y), p.tam, p.tam); c.fill(); }
+      }
       c.globalAlpha = 1;
       // botões de especial
       for (const u of this.unidades) if (!u.sombra) this.desenharBotaoEsp(c, u);
       if (this.arrasto) this.desenharArrasto(c);
       // números de dano
       c.textAlign = 'center';
-      for (const nn of this.numeros) {
-        const k = nn.t / 0.8, yy = nn.y - k * 14;
-        c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-        c.font = (nn.grande ? 8 : 6) + 'px "Press Start 2P", monospace';
-        c.fillStyle = '#000'; c.fillText(nn.txt, nn.x + 1, yy + 1); c.fillStyle = nn.cor; c.fillText(nn.txt, nn.x, yy);
+      for (const grande of [false, true]) { // troca a fonte só 2 vezes por quadro
+        c.font = (grande ? 8 : 6) + 'px "Press Start 2P", monospace';
+        for (const nn of this.numeros) {
+          if (!!nn.grande !== grande) continue;
+          const k = nn.t / 0.8, yy = nn.y - k * 14;
+          c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+          c.fillStyle = '#000'; c.fillText(nn.txt, nn.x + 1, yy + 1); c.fillStyle = nn.cor; c.fillText(nn.txt, nn.x, yy);
+        }
       }
       c.globalAlpha = 1;
       c.restore();

@@ -354,11 +354,11 @@
       ctx.drawImage(M.fundo, 0, 0);
       // brilhos na água
       if (M.agua.size) {
+        if (!M._agua) M._agua = [...M.agua].map((k) => k.split(',').map(Number)); // lê uma vez só
         let i = 0;
-        for (const k of M.agua) {
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        for (const [ci, l] of M._agua) {
           i++; if ((i * 7 + Math.floor(t / 20)) % 9) continue;
-          const [ci, l] = k.split(',').map(Number);
-          ctx.fillStyle = 'rgba(255,255,255,0.55)';
           ctx.fillRect(ci * T + ((i * 5 + t / 6) % 12), l * T + (i * 3) % 13, 3, 1);
         }
       }

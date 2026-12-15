@@ -506,15 +506,14 @@
           const abre = Math.min(1, kb / 0.08), fecha = kb > 0.82 ? Math.max(0, 1 - (kb - 0.82) / 0.18) : 1;
           const w = e.larg * abre * fecha * (1 + Math.sin(e.t * 45) * 0.07), L = e.len * Math.min(1, kb / 0.1);
           c.save(); c.translate(e.x, e.y); c.rotate(e.ang);
-          const seg = 8;
-          for (let x = 0; x < L; x += seg) { // ondula por segmento
-            const ww = w * (1 + Math.sin(x * 0.09 - e.t * 30) * 0.08) * Math.min(1, 0.55 + x / 40);
-            const sl = Math.min(seg, L - x) + 1;
-            c.fillStyle = P[0]; c.fillRect(x, -ww * 0.62 | 0, sl, (ww * 1.24) | 0);
-            c.fillStyle = P[1]; c.fillRect(x, -ww * 0.5 | 0, sl, ww | 0);
-            c.fillStyle = P[2]; c.fillRect(x, -ww * 0.34 | 0, sl, (ww * 0.68) | 0);
-            c.fillStyle = P[3]; c.fillRect(x, -ww * 0.24 | 0, sl, (ww * 0.48) | 0);
-            c.fillStyle = '#ffffff'; c.fillRect(x, -ww * 0.14 | 0, sl, (ww * 0.28) | 0);
+          const seg = 8, CAM = [[P[0], 0.62], [P[1], 0.5], [P[2], 0.34], [P[3], 0.24], ['#ffffff', 0.14]];
+          for (const [cc, f] of CAM) { // ondula por segmento; uma pintura por camada (mais leve)
+            c.fillStyle = cc; c.beginPath();
+            for (let x = 0; x < L; x += seg) {
+              const ww = w * (1 + Math.sin(x * 0.09 - e.t * 30) * 0.08) * Math.min(1, 0.55 + x / 40);
+              c.rect(x, -ww * f | 0, Math.min(seg, L - x) + 1, (ww * f * 2) | 0);
+            }
+            c.fill();
           }
           c.globalAlpha = 0.22; c.fillStyle = P[1]; c.fillRect(0, -w * 0.95, L, w * 1.9); c.globalAlpha = 1;
           for (let i = 0; i < 14; i++) { const px = (Math.random() * L) | 0, py = U.alea(-w * 0.45, w * 0.45) | 0; c.fillStyle = i % 3 ? '#ffffff' : P[2]; c.fillRect(px, py, U.escolher([4, 7, 10]), 1); }
@@ -670,11 +669,15 @@
         case 'zanka': {
           const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.3);
           c.globalAlpha = 0.28 * al; c.fillStyle = '#ff3d00'; c.fillRect(0, 0, 480, 272);
-          for (const f of e.chamas) {
-            const kk = U.lim((e.t - f.d) / 0.4, 0, 1); if (kk <= 0) continue;
-            const h = f.h * kk * (0.8 + Math.sin(e.t * 20 + f.x) * 0.2);
-            c.globalAlpha = 0.9 * al; c.fillStyle = '#ff3d00'; c.fillRect(f.x - 2, f.y - h, 5, h);
-            c.fillStyle = '#ffab00'; c.fillRect(f.x - 1, f.y - h * 0.7, 3, h * 0.7); c.fillStyle = '#fff59d'; c.fillRect(f.x, f.y - h * 0.35, 1, h * 0.35);
+          c.globalAlpha = 0.9 * al;
+          for (const [cor, dx, lw, fh] of [['#ff3d00', -2, 5, 1], ['#ffab00', -1, 3, 0.7], ['#fff59d', 0, 1, 0.35]]) { // uma pintura por cor
+            c.fillStyle = cor; c.beginPath();
+            for (const f of e.chamas) {
+              const kk = U.lim((e.t - f.d) / 0.4, 0, 1); if (kk <= 0) continue;
+              const h = f.h * kk * (0.8 + Math.sin(e.t * 20 + f.x) * 0.2);
+              c.rect(f.x + dx, f.y - h * fh, lw, h * fh);
+            }
+            c.fill();
           }
           c.globalAlpha = 1; return;
         }

@@ -119,7 +119,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
               modo.legend && P.secretoDoMapa(modo.fi) ? el('span', { class: 't-secreto' }, 'Chance de SECRETO (' + (S().colecao.some((c) => c.id === P.secretoDoMapa(modo.fi).id) ? P.secretoDoMapa(modo.fi).nome : '???') + '): ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[modo.ai] * 100) + '%') : null,
               modo.legend ? el('span', { class: 'ouro-t' }, 'Chance de TÍTULO: ' + Math.round(AWL.CHANCE_TITULO * 100) + '%') : null)),
-          el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i); c.style.width = '56px'; return c; }))),
+          el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i, { classe: 'mini' }); c.style.width = '56px'; return c; }))),
         [{ txt: 'Equipe', acao: () => T.equipe() }, { txt: 'Voltar' }, { txt: 'Jogar!', classe: 'prim', acao: () => T.jogar(modo) }]);
     },
 
@@ -1001,9 +1001,10 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       }
       if (comidas.length) linhas.append(UI.btn('⚡ Auto: só o necessário para LV ' + AWL.NIVEL_MAX, () => { const q = P.comidaNecessaria(inst); for (const k in qtd) qtd[k] = q[k] || 0; atualizar(); }, 'peq verde'));
       atualizar();
-      UI.caixa('Feed — ' + P.dados(inst).nome, el('div', { class: 'col' }, linhas, prev), [
+      UI.caixa('Feed — ' + P.dados(inst).nome, el('div', { class: 'col' }, linhas, prev), !comidas.length ? [{ txt: 'Fechar' }, { txt: 'Ir à Loja', classe: 'prim', acao: () => T.loja() }] : [
         { txt: 'Cancelar' },
         { txt: 'Alimentar', classe: 'verde', acao: () => {
+          if (!Object.values(qtd).some((v) => v > 0)) { AWL.som('erro'); UI.aviso('Escolha alguma comida', '#ffd54f'); return; }
           const subiu = P.feed(uid, qtd);
           if (subiu > 0) { AWL.som('revelar', 2); UI.aviso('Subiu ' + subiu + ' nível(is)! LV ' + inst.nivel, '#69f0ae'); } else AWL.som('moeda');
           voltar();

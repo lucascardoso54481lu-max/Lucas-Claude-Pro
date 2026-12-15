@@ -205,19 +205,62 @@
           el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
             el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto' && k !== 'warlord').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
             el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
-              el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - (B.brolyMitico ? s.pityMitico || 0 : s.pity)) + ' summons (pity deste banner)'),
+              el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - (B.pityMitico ? s.pityMitico || 0 : s.pity)) + (B.pityMitico ? ' • Mítico em ' + (B.pityMitico - (s.pityMitBanner || 0)) : ' summons (pity deste banner)')),
               sorte ? el('span', { class: 'verde-t' }, '🧪 Sorte ativa' + (s.sorte.summons ? ' (' + s.sorte.summons + ' summons)' : '') + (s.sorte.ate > Date.now() ? ' ' + Math.ceil((s.sorte.ate - Date.now()) / 60000) + 'min' : ''))
                 : pocoes.length && !tutorial ? UI.btn('Usar poção de sorte', () => {
                   UI.caixa('Poção de sorte', el('div', { class: 'col' }, pocoes.map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info', style: 'text-align:left' }, AWL.POCOES[k].nome + ' x' + s.itens.pocoes[k], el('small', null, AWL.POCOES[k].desc)),
                     UI.btn('Usar', () => { P.usarPocao(k); AWL.som('revelar', 2); C.telaSummon(); }, 'peq verde')))), [{ txt: 'Fechar' }]);
-                }, 'peq verde') : el('span', { class: 't-secreto' }, sec ? sec.nome + ' só neste banner' : 'Secretos: só no Legend Stage e banners'))),
+                }, 'peq verde') : el('span', { class: 't-secreto' }, sec ? 'Um Secreto se esconde neste banner...' : 'Secretos: só no Legend Stage e banners'))),
           el('div', { class: 'linha', style: 'justify-content:center' },
             tutorial ? null : UI.btn('Summon x1  •  ' + AWL.SUMMON.preco1, () => fazer(1), 'azul'),
             UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'),
-            tutorial ? null : UI.btn('Ver chances', () => C.verChances(banner), 'peq'))));
+            tutorial ? null : UI.btn('Ver chances', () => C.verChances(banner), 'peq'),
+            tutorial ? null : UI.btn('Auto Sell / Fuse' + (C.autoLigado() ? ' ●' : ''), () => C.configAuto(), 'peq' + (C.autoLigado() ? ' verde' : '')))));
       UI.mostrar('summon', tela, tutorial ? () => 'nada' : () => AWL.telas.menu());
     },
 
+    autoLigado() { const o = S().opcoes; return Object.values(o.autoSell || {}).some(Boolean) || !!(o.autoFuse && o.autoFuse.alvo && P.inst(o.autoFuse.alvo) && Object.values(o.autoFuse.raridades || {}).some(Boolean)); },
+    /** configuração do Auto Sell e do Auto Fuse */
+    configAuto() {
+      const s = S(), o = s.opcoes;
+      o.autoSell = o.autoSell || {}; o.autoFuse = o.autoFuse || { alvo: null, raridades: {} }; o.autoFuse.raridades = o.autoFuse.raridades || {};
+      if (o.autoFuse.alvo && !P.inst(o.autoFuse.alvo)) o.autoFuse.alvo = null;
+      const corpo = el('div', { class: 'col config-auto' });
+      const chips = (mapa, extra) => el('div', { class: 'filtros auto-chips' }, AWL.RARIDADES_AUTO.map((r) => {
+        const b = UI.btn(AWL.RARIDADES[r].nome + (extra ? extra(r) : ''), () => { mapa[r] = !mapa[r]; AWL.save.salvar(); b.classList.toggle('on', !!mapa[r]); }, 'peq t-' + r);
+        b.classList.toggle('on', !!mapa[r]); return b;
+      }));
+      const desenhar = () => {
+        corpo.innerHTML = '';
+        const alvo = o.autoFuse.alvo && P.inst(o.autoFuse.alvo);
+        corpo.append(
+          el('b', { class: 'ouro-t' }, 'Auto Sell'),
+          el('small', { class: 'fraco' }, 'Vende sozinho, depois do summon, as raridades marcadas (ouro por personagem):'),
+          chips(o.autoSell, (r) => ' ' + U.fmt(AWL.VENDA_RARIDADE[r])),
+          el('b', { class: 'ouro-t', style: 'margin-top:8px' }, 'Auto Fuse'),
+          el('small', { class: 'fraco' }, 'Funde no personagem escolhido tudo o que sair das raridades marcadas (até ele chegar no LV ' + AWL.NIVEL_MAX + ').'),
+          el('div', { class: 'linha', style: 'gap:6px;align-items:center' },
+            alvo ? UI.carta(alvo, { classe: 'mini' }) : el('span', { class: 'fraco' }, 'Nenhum personagem escolhido'),
+            UI.btn(alvo ? 'Trocar' : 'Escolher personagem', () => escolher(), 'peq azul'),
+            alvo ? UI.btn('Remover', () => { o.autoFuse.alvo = null; AWL.save.salvar(); desenhar(); }, 'peq perigo') : null),
+          chips(o.autoFuse.raridades),
+          el('small', { class: 'fraco', style: 'margin-top:6px' }, 'A primeira cópia de um personagem e os Secretos nunca são vendidos nem fundidos. Se a mesma raridade estiver nos dois, o Fuse vem primeiro e o que sobrar é vendido.'));
+      };
+      const escolher = () => {
+        const ord = (r) => AWL.RARIDADES[r].ordem, lista = [...s.colecao].sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || b.nivel - a.nivel);
+        const cx = UI.caixa('Escolha quem recebe o Auto Fuse', el('div', { class: 'grade auto-grade' }, lista.map((c) => UI.carta(c, { aoClicar: () => { o.autoFuse.alvo = c.uid; AWL.save.salvar(); cx.fechar(); desenhar(); } }))), [{ txt: 'Cancelar' }]);
+      };
+      desenhar();
+      UI.caixa('Auto Sell / Auto Fuse', corpo, [{ txt: 'Pronto', classe: 'prim', acao: () => { if (AWL.ui.atual && AWL.ui.atual.nome === 'summon') C.telaSummon(); } }]);
+    },
+    /** silhueta preta com brilho (personagem escondido) */
+    silhueta(d, k = 4) {
+      const cv = C.figura(d, k), c = cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#07020f'; c.fillRect(0, 0, cv.width, cv.height);
+      c.globalCompositeOperation = 'source-over';
+      cv.style.filter = 'drop-shadow(0 0 ' + k + 'px #7dff3a)';
+      return cv;
+    },
     /** personagem de corpo inteiro grande (pixel art nítida) */
     figura(d, k = 4) {
       const cv = document.createElement('canvas'); cv.width = 44 * k; cv.height = 44 * k; cv.className = 'px';
@@ -227,11 +270,11 @@
     },
     /** estampa do banner no estilo dos TD do Roblox: destaques grandes, nome e raridade, cores fortes, contador da troca */
     estampaBanner(banner) {
-      const B = AWL.BANNERS[banner], dst = P.destaques(banner), mit = !!B.brolyMitico;
-      const card = (d, grande, rotulo) => el('div', { class: 'ban-card r-' + d.raridade + (grande ? ' grande' : '') },
+      const B = AWL.BANNERS[banner], dst = P.destaques(banner), mit = !!B.pityMitico;
+      const card = (d, grande, rotulo, oculto) => el('div', { class: 'ban-card r-' + d.raridade + (grande ? ' grande' : '') + (oculto ? ' oculto' : '') },
         rotulo ? el('span', { class: 'ban-rot' }, rotulo) : null,
-        C.figura(d, grande ? 4 : 3),
-        el('b', { class: 't-' + d.raridade }, d.nome),
+        oculto ? C.silhueta(d, grande ? 4 : 3) : C.figura(d, grande ? 4 : 3),
+        el('b', { class: 't-' + d.raridade }, oculto ? '???' : d.nome),
         el('small', { class: 't-' + d.raridade }, AWL.RARIDADES[d.raridade].nome.toUpperCase()));
       const relogio = el('span', { class: 'ban-relogio' });
       const atualizar = () => {
@@ -247,10 +290,10 @@
       }, 1000);
       const sec = AWL.personagens.porId(B.secreto);
       const cards = mit
-        ? [card(dst.mitico[0], false, 'DESTAQUE'), card(dst.mitico[1], false, 'DESTAQUE'), card(sec, true, '★ 50% DOS MÍTICOS'), card(dst.mitico[2], false, 'DESTAQUE')]
+        ? [card(dst.mitico[0], false, 'DESTAQUE'), card(dst.mitico[1], false, 'DESTAQUE'), card(sec, true, '★ SECRETO', true), card(dst.mitico[2], false, 'DESTAQUE')]
         : [card(dst.lendario[0], false, 'DESTAQUE'), card(dst.mitico[0], true, 'DESTAQUE')];
       return el('div', { class: 'banner-estampa ' + (mit ? 'mitico' : 'standard') },
-        el('div', { class: 'ban-titulo' }, el('b', null, mit ? 'BANNER MÍTICO' : 'BANNER STANDARD'), el('small', null, mit ? 'Broly + 3 Míticos em destaque' : 'Todos os personagens do Summon')),
+        el('div', { class: 'ban-titulo' }, el('b', null, mit ? 'BANNER MÍTICO' : 'BANNER STANDARD'), el('small', null, mit ? '3 Míticos em destaque + um Secreto escondido' : 'Todos os personagens do Summon')),
         el('div', { class: 'ban-cards' }, cards), relogio);
     },
     /** chance de cada raridade e de cada destaque */
@@ -258,10 +301,9 @@
       const B = AWL.BANNERS[banner], ch = P.chances(), dst = P.destaques(banner), f = (v) => (Math.round(v * 1000) / 1000).toString().replace('.', ',') + '%';
       const linhas = AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto' && k !== 'warlord').map((k) => el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', null, f(ch[k]))));
       const dl = [];
-      if (B.brolyMitico) {
-        const sec = AWL.personagens.porId(B.secreto);
-        dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-secreto' }, sec.nome + ' (50% dos Míticos)'), el('b', null, f(ch.mitico * B.brolyMitico))));
-        for (const d of dst.mitico) dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-mitico' }, d.nome), el('b', null, f(ch.mitico * (1 - B.brolyMitico) / dst.mitico.length))));
+      if (B.pityMitico) {
+        for (const d of dst.mitico) dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-mitico' }, d.nome), el('b', null, f(ch.mitico / dst.mitico.length))));
+        dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-secreto' }, '??? (Secreto)'), el('b', null, '???')));
       } else for (const r in dst) for (const d of dst[r]) {
         const n = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo).length;
         dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-' + r }, d.nome + ' (destaque)'), el('b', null, f(ch[r] / n))));
@@ -269,7 +311,7 @@
       UI.caixa('Chances — ' + B.nome, el('div', { class: 'col', style: 'gap:4px;font-size:8px;min-width:240px' },
         el('b', { class: 'ouro-t' }, 'Por raridade'), ...linhas, el('b', { class: 'ouro-t', style: 'margin-top:6px' }, 'Destaques (agora)'), ...dl,
         P.sorteAtiva() ? el('small', { class: 'verde-t' }, 'Poção de Sorte ativa (já contada)') : null,
-        el('small', { class: 'fraco' }, 'Pity: Lendário ou melhor a cada ' + AWL.SUMMON.pity + ' summons, separado por banner.')), [{ txt: 'Fechar' }]);
+        el('small', { class: 'fraco' }, 'Pity: Lendário ou melhor a cada ' + AWL.SUMMON.pity + ' summons, separado por banner.' + (B.pityMitico ? ' Mítico em destaque garantido a cada ' + B.pityMitico + ' summons.' : ''))), [{ txt: 'Fechar' }]);
     },
 
     /* =================== ANIMAÇÃO DO SUMMON ===================
@@ -325,8 +367,14 @@
         const grade = el('div', { class: 'resultado-summon' }, res.map((x, k) => {
           const c = UI.carta(x.inst); c.style.animationDelay = (k * 0.06) + 's';
           if (x.novo) c.append(el('div', { class: 'novo' }, 'NOVO!'));
+          if (x.vendido) { c.classList.add('auto-feito'); c.append(el('div', { class: 'auto-selo venda' }, 'VENDIDO +' + x.vendido)); }
+          if (x.fundido) { c.classList.add('auto-feito'); c.append(el('div', { class: 'auto-selo fuse' }, 'FUNDIDO')); }
           return c;
         }));
+        const au = res.auto;
+        const resAuto = au && (au.vendidos || au.fundidos) ? el('div', { class: 'auto-resumo' },
+          au.fundidos ? el('span', { class: 'verde-t' }, 'Auto Fuse: ' + au.fundidos + ' → ' + au.alvo + ' (LV ' + au.nivel + (au.subiu ? ', +' + au.subiu + ' nível' : '') + ')') : null,
+          au.vendidos ? el('span', { class: 'ouro-t' }, 'Auto Sell: ' + au.vendidos + ' vendido(s) • +' + U.fmt(au.ouro) + ' ouro') : null) : null;
         const botoes = el('div', { class: 'botoes' });
         if (tutorial) botoes.append(UI.btn('Continuar ▶', () => { UI.caixa('Equipe pronta!', 'A Sombra montou sua equipe de 6 com os mais fortes (e uma farm, se você tirou). Agora vá ao MODO HISTÓRIA e defenda a Vila da Folha!', [{ txt: 'Vamos!', classe: 'prim', acao: () => AWL.telas.menu() }]); }, 'prim'));
         else {
@@ -335,7 +383,7 @@
           botoes.append(UI.btn('Summon x10 • ' + AWL.SUMMON.preco10, () => repetir(10), 'prim'));
         }
         UI.mostrar('summonRes', el('div', { class: 'tela', style: 'background:rgba(5,0,12,0.75)' }, UI.topo('Resultado', tutorial ? null : () => C.telaSummon()),
-          el('div', { class: 'conteudo' }, grade, botoes)), () => (tutorial ? 'nada' : C.telaSummon()));
+          el('div', { class: 'conteudo' }, grade, resAuto, botoes)), () => (tutorial ? 'nada' : C.telaSummon()));
         void pulou;
       }
       function repetir(n) {

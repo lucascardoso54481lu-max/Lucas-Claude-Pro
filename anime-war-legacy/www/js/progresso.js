@@ -213,15 +213,18 @@
             continue;
           }
         }
-        const ch = P.chances(), kp = B.brolyMitico ? 'pityMitico' : 'pity'; // pity separado por banner
+        const ch = P.chances(), kp = B.pityMitico ? 'pityMitico' : 'pity'; // pity separado por banner
         let r = P.sortearPeso(ch);
         s[kp] = (s[kp] || 0) + 1;
         if (s[kp] >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
         if (ord(r) >= 3) s[kp] = 0;
-        if (r === 'mitico' && B.brolyMitico) { // Banner Mítico: 50% Broly • 50% um dos 3 em destaque
-          if (Math.random() < B.brolyMitico) res.push({ d: AWL.personagens.porId(B.secreto), r: 'secreto' });
-          else res.push({ d: U.escolher(P.destaques(banner).mitico), r });
-        } else {
+        if (B.pityMitico) { // Banner Mítico: Mítico em destaque garantido a cada 400 giros
+          s.pityMitBanner = (s.pityMitBanner || 0) + 1;
+          if (s.pityMitBanner >= B.pityMitico) r = 'mitico';
+          if (r === 'mitico') s.pityMitBanner = 0;
+        }
+        if (r === 'mitico' && B.pityMitico) res.push({ d: U.escolher(P.destaques(banner).mitico), r }); // sempre um dos 3 em destaque
+        else {
           const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo);
           res.push({ d: U.escolher(lista), r });
         }
@@ -240,9 +243,34 @@
       saida.sort((a, b) => ord(a.d.raridade) - ord(b.d.raridade));
       s.totalSummons += n;
       P.evento('summon', n);
+      if (!tutorial) saida.auto = P.autoProcessar(saida);
       P.arrumarEquipe(true);
       salvar();
       return saida;
+    },
+
+    /** Auto Fuse e Auto Sell depois do summon. A 1ª cópia de um personagem e os Secretos nunca entram. */
+    autoProcessar(saida) {
+      const s = S(), o = s.opcoes, venda = o.autoSell || {}, af = o.autoFuse || {};
+      const alvo = af.alvo ? P.inst(af.alvo) : null, fr = (alvo && af.raridades) || {};
+      const r = { ouro: 0, vendidos: 0, fundidos: 0, subiu: 0 }, fundir = [];
+      let falta = alvo ? P.xpFaltando(alvo) : 0;
+      for (const x of saida) {
+        const rr = x.d.raridade;
+        if (x.novo || !AWL.RARIDADES_AUTO.includes(rr)) continue;
+        if (fr[rr] && falta > 0 && P.podeSacrificar(x.inst, alvo.uid)) { fundir.push(x); falta -= P.xpDeUm(alvo, x.inst); continue; }
+        if (venda[rr]) {
+          s.colecao = s.colecao.filter((c) => c.uid !== x.inst.uid);
+          const v = AWL.VENDA_RARIDADE[rr] || 0;
+          s.ouro += v; r.ouro += v; r.vendidos++; x.vendido = v;
+        }
+      }
+      if (fundir.length) {
+        r.subiu = P.fuse(alvo.uid, fundir.map((x) => x.inst.uid)) || 0;
+        r.fundidos = fundir.length; r.alvo = P.dados(alvo).nome; r.nivel = alvo.nivel;
+        for (const x of fundir) x.fundido = true;
+      }
+      return r;
     },
 
     /* ---------------- loja (só ouro) ---------------- */

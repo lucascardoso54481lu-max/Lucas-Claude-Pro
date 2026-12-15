@@ -11,11 +11,11 @@
     "pele": "#f3c9a4",
     "cabelo": "espetado",
     "corCabelo": "#1b1b1b",
-    "roupa": "#ff7a1a",
-    "calca": "#1e3a8a",
+    "roupa": "#1e40af",
+    "calca": "#ff7a1a",
     "faixa": "#1e40af",
     "sapato": "#f5c518",
-    "camisa": "#1e3a8a"
+    "camisa": "#ff7a1a"
   },
   "farm": false,
   "tipo": "aereo",

@@ -186,7 +186,7 @@ img.px, canvas.px { image-rendering: pixelated; }
 .pular { position: absolute; top: 10px; right: 10px; }
 .resultado-summon { display: grid; grid-template-columns: repeat(5, minmax(0, 84px)); gap: 8px; justify-content: center; margin: 0 auto 6px; }
 .resultado-summon .carta { animation: entra 0.4s backwards; }
-.resultado-summon .carta .novo { position: absolute; bottom: 22px; left: 0; right: 0; font-size: 7px; color: var(--verde); text-shadow: 1px 1px 0 #000; }
+.resultado-summon .carta .novo { position: absolute; top: 40%; left: -2px; right: -2px; font-size: 7px; padding: 2px 0; color: #000; background: var(--verde); transform: rotate(-8deg); text-shadow: none; }
 @keyframes entra { from { transform: scale(0.3) rotate(-10deg); opacity: 0; } }
 .chances { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: 7px; text-align: center; }
 .chances div { background: #120b20; padding: 4px 2px; border: 2px solid #2d2045; }
@@ -337,3 +337,27 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .sung-sb { display: flex; flex-direction: column; align-items: center; opacity: 0.3; filter: grayscale(1); }
 .sung-sb.on { opacity: 1; filter: drop-shadow(0 0 3px #7c4dff); }
 .sung-sb img { width: 18px; height: 18px; } .sung-sb small { font-size: 5px; color: #b39dff; }
+/* Auto Sell / Auto Fuse */
+.config-auto { gap: 4px; font-size: 8px; min-width: 300px; max-width: 520px; text-align: left; }
+.auto-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.auto-chips .btn { font-size: 7px; }
+.config-auto .carta.mini { width: 64px; padding: 2px; font-size: 6px; }
+.config-auto .carta.mini img { width: 40px; height: 40px; }
+.auto-grade { max-height: 55vh; overflow: auto; min-width: 300px; }
+.carta.auto-feito img { opacity: 0.45; }
+.auto-selo { position: absolute; top: 40%; left: -2px; right: -2px; font-size: 6px; padding: 2px 0; color: #000; text-shadow: none; transform: rotate(-8deg); }
+.auto-selo.venda { background: var(--ouro); }
+.auto-selo.fuse { background: var(--verde); }
+.auto-resumo { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 8px; margin-bottom: 6px; }
+.ban-card.oculto b { letter-spacing: 2px; }
+.resultado-summon ~ .botoes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+/* cartas pequenas (pré-jogo, auto fuse): sem selos em cima do retrato */
+.carta.mini .tags, .carta.mini .custo-selo, .carta.mini .aoe-selo { display: none; }
+.carta.mini .nv { top: auto; bottom: 16px; left: 2px; font-size: 6px; }
+.carta.mini .nome { font-size: 6px; }
+.banner-estampa { flex-shrink: 0; }
+@media (max-height: 520px) {
+  .ban-card canvas { width: 60px; height: 60px; }
+  .ban-card.grande canvas { width: 80px; height: 80px; }
+  .ban-titulo b { font-size: 10px; }
+}
