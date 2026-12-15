@@ -20,6 +20,12 @@
 
     /** efeito da trait (objeto vazio se não tiver) */
     efeitoTrait: (traitId) => (traitId && AWL.TRAITS[traitId] && AWL.TRAITS[traitId].efeito) || {},
+    /** efeito do título equipado no perfil (vale para todas as unidades) */
+    efeitoTitulo() {
+      const s = AWL.save && AWL.save.dados, t = s && s.titulo && AWL.TITULOS[s.titulo];
+      return (t && t.efeito) || {};
+    },
+    tipo: (d) => d.tipo || 'terrestre',
 
     /**
      * atributos na partida.
@@ -27,11 +33,11 @@
      * renda (farms) por wave • espRecarga em segundos
      */
     atributos(id, nivel = 1, traitId = null, evo = 0) {
-      const d = porId[id], a = d.atributos, e = this.efeitoTrait(traitId);
-      let dano = a.dano * AWL.bonusNivel(nivel) * (1 + (e.dano || 0));
-      let alcance = a.alcance * (1 + (e.alcance || 0));
-      let vel = 1 + (e.vel || 0);
-      let renda = (d.renda || 0) * (1 + (nivel - 1) * 0.01) * (1 + (e.renda || 0));
+      const d = porId[id], a = d.atributos, e = this.efeitoTrait(traitId), t = this.efeitoTitulo();
+      let dano = a.dano * AWL.bonusNivel(nivel) * (1 + (e.dano || 0) + (t.dano || 0));
+      let alcance = a.alcance * (1 + (e.alcance || 0) + (t.alcance || 0));
+      let vel = 1 + (e.vel || 0) + (t.vel || 0);
+      let renda = (d.renda || 0) * (1 + (nivel - 1) * 0.01) * (1 + (e.renda || 0) + (t.renda || 0));
       for (let i = 0; i < evo && i < d.evolucoes.length; i++) {
         const v = d.evolucoes[i];
         if (v.dano) dano *= v.dano;
@@ -39,14 +45,15 @@
         if (v.vel) vel *= v.vel;
         if (v.renda) renda *= v.renda;
       }
-      const custo = Math.round(a.custo * (1 - (d.farm ? 0 : e.custo || 0)));
+      const custo = Math.round(a.custo * (1 - (d.farm ? 0 : e.custo || 0)) * (1 - (t.custo || 0)));
       return {
         dano: Math.round(dano),
         alcance: Math.round(alcance * 100) / 100,
         recarga: a.recarga ? a.recarga / vel : 0,
         custo,
         renda: Math.round(renda),
-        espRecarga: d.especial.recarga * (1 - (e.especial || 0)),
+        espRecarga: d.especial.recarga * (1 - (e.especial || 0)) * (1 - (t.especial || 0)),
+        tipo: this.tipo(d),
         aoe: d.aoe,
         farm: !!d.farm,
       };
@@ -55,14 +62,14 @@
     custoEvolucao(id, evo, traitId) {
       const d = porId[id], v = d.evolucoes[evo];
       if (!v) return null;
-      const e = this.efeitoTrait(traitId);
-      return Math.round(v.custo * (1 - (d.farm ? 0 : e.custo || 0)));
+      const e = this.efeitoTrait(traitId), t = this.efeitoTitulo();
+      return Math.round(v.custo * (1 - (d.farm ? 0 : e.custo || 0)) * (1 - (t.custo || 0)));
     },
     /** número que resume a força (para ordenar e mostrar) */
     poder(id, nivel, traitId) {
       const d = porId[id], a = this.atributos(id, nivel, traitId);
       if (d.farm) return Math.round(a.renda * 6 + AWL.RARIDADES[d.raridade].ordem * 40);
-      const area = d.aoe ? (d.aoe.tipo === 'circulo' ? 1.3 : d.aoe.tipo === 'cone' ? 1.25 : 1.2) : 1;
+      const area = d.aoe ? (d.aoe.tipo === 'full' ? 3 : d.aoe.tipo === 'circulo' ? 1.3 : d.aoe.tipo === 'cone' ? 1.25 : 1.2) : 1;
       return Math.round((a.dano / a.recarga) * area * (0.6 + a.alcance * 0.15) * 10);
     },
   };

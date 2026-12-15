@@ -16,6 +16,7 @@
     "camisa": "#4a6fa5"
   },
   "farm": false,
+  "tipo": "terrestre",
   "atributos": {
     "dano": 32,
     "alcance": 3,

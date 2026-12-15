@@ -30,7 +30,11 @@
       legend: {},            // faseId → { vezes: n }
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
       opcoes: { som: true, vibrar: true, vel: 1 },
-      codigos: {},           // códigos já usados → quando
+      codigos: {},
+      titulos: [],           // títulos ganhos no Legend Stage
+      titulo: null,          // título equipado
+      stats: { tempo: 0, traits: 0, gemasGastas: 0, secretos: 0, summons: 0 }, // perfil (tempo em segundos)
+      banner: { gastas: 0 }, // gemas no banner do secreto           // códigos já usados → quando
       avisos: {},            // avisos que já apareceram (ex.: máquina liberada)
     };
   }

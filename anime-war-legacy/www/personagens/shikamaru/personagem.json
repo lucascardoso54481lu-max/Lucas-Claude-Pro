@@ -17,10 +17,11 @@
     "sapato": "#334"
   },
   "farm": false,
+  "tipo": "terrestre",
   "atributos": {
-    "dano": 18,
+    "dano": 24,
     "alcance": 3.2,
-    "recarga": 1.1,
+    "recarga": 1.43,
     "custo": 250
   },
   "aoe": {

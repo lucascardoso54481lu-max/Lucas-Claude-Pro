@@ -1,0 +1,72 @@
+{
+  "id": "broly",
+  "nome": "Broly",
+  "anime": "dbz",
+  "raridade": "secreto",
+  "banner": true,
+  "estilo": "ki",
+  "aparencia": {
+    "acessorios": [
+      "colar",
+      "bracos_grandes",
+      "brincos"
+    ],
+    "pele": "#d9a57a",
+    "cabelo": "espetado_alto",
+    "corCabelo": "#c6ff3d",
+    "roupa": "#d9a57a",
+    "calca": "#f5f5f5",
+    "faixa": "#c62828",
+    "sapato": "#c9a227",
+    "escala": 1.15
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 175,
+    "alcance": 5,
+    "recarga": 2.4,
+    "custo": 1500
+  },
+  "aoe": {
+    "tipo": "full"
+  },
+  "evolucoes": [
+    {
+      "custo": 975,
+      "dano": 1.35,
+      "alcance": 1.0,
+      "vel": 1.05
+    },
+    {
+      "custo": 1500,
+      "dano": 1.35,
+      "alcance": 1.0,
+      "vel": 1.05
+    },
+    {
+      "custo": 2250,
+      "dano": 1.4,
+      "alcance": 1.0,
+      "vel": 1.08
+    },
+    {
+      "custo": 3300,
+      "dano": 1.6,
+      "alcance": 1.0,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Meteoro Gigante",
+    "tipo": "meteoro",
+    "aoe": "full",
+    "poder": 30,
+    "recarga": 75,
+    "cor": "#7dff3a",
+    "cor2": "#eaffd0",
+    "unico": true
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -21,6 +21,7 @@
       S().colecao.push(inst);
       const d = AWL.personagens.porId(id);
       if (d.raridade === 'mitico') P.evento('mitico');
+      if (d.raridade === 'secreto') { S().stats.secretos++; P.evento('secreto'); }
       return inst;
     },
     naEquipe: (uid) => S().equipe.includes(uid),
@@ -106,14 +107,15 @@
      * gasta 1 trait token e sorteia uma trait pelas chances de AWL.TRAITS.
      * Cada personagem tem 1 trait: sortear de novo substitui. */
     maquinaLiberada: () => P.faseInfo('naruto').atos >= 5,
-    rolarTrait(uid) {
+    rolarTrait(uid, semSalvar = false) {
       const inst = P.inst(uid), it = S().itens;
       if (!inst || it.tokens < 1) return null;
       it.tokens--;
       const pesos = {}; for (const k in AWL.TRAITS) pesos[k] = AWL.TRAITS[k].chance;
       const t = P.sortearPeso(pesos);
       inst.trait = t;
-      P.evento('trait'); salvar();
+      S().stats.traits++;
+      P.evento('trait'); if (!semSalvar) salvar();
       return t;
     },
     sortearPeso(pesos) {
@@ -141,18 +143,29 @@
       return c;
     },
     /** faz n summons; devolve [{ inst, d, novo }] ou null se faltar gema */
-    summon(n, tutorial = false) {
+    summon(n, tutorial = false, banner = 'normal') {
       const s = S(), preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1 * n;
       if (s.gemas < preco) return null;
       s.gemas -= preco;
+      s.stats.gemasGastas += preco;
+      s.stats.summons += n;
+      const B = AWL.BANNERS[banner] || AWL.BANNERS.normal;
       const res = [];
       for (let i = 0; i < n; i++) {
+        if (B.secreto) { // banner do secreto: chance pequena + garantia escondida (por gemas gastas no banner)
+          s.banner.gastas += preco / n;
+          if (Math.random() < B.chance || s.banner.gastas >= B.garantia) {
+            s.banner.gastas = 0;
+            res.push({ d: AWL.personagens.porId(B.secreto), r: 'secreto' });
+            continue;
+          }
+        }
         const ch = P.chances();
         let r = P.sortearPeso(ch);
         s.pity++;
         if (s.pity >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
         if (ord(r) >= 3) s.pity = 0;
-        const lista = AWL.personagens.daRaridade(r);
+        const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner);
         const d = U.escolher(lista);
         res.push({ d, r });
         if (s.sorte.summons > 0) s.sorte.summons--;
@@ -160,8 +173,14 @@
       if (tutorial && !res.some((x) => ord(x.r) >= 2)) { // o primeiro x10 garante um épico
         const d = U.escolher(AWL.personagens.daRaridade('epico')); res[res.length - 1] = { d, r: 'epico' };
       }
+      if (tutorial && !res.some((x) => !x.d.farm && AWL.acertaAr(x.d.tipo))) { // e alguém que acerta voadores
+        const ar = AWL.personagens.daRaridade('comum').filter((x) => !x.farm && AWL.acertaAr(x.tipo));
+        if (ar.length) { const i = res.findIndex((x) => x.r === 'comum'); if (i >= 0) res[i] = { d: U.escolher(ar), r: 'comum' }; }
+      }
       const tinha = new Set(s.colecao.map((c) => c.id));
       const saida = res.map(({ d }) => { const novo = !tinha.has(d.id); tinha.add(d.id); return { inst: P.adicionar(d.id), d, novo }; });
+      // revela os mais raros por último (suspense)
+      saida.sort((a, b) => ord(a.d.raridade) - ord(b.d.raridade));
       s.totalSummons += n;
       P.evento('summon', n);
       P.arrumarEquipe(true);
@@ -256,10 +275,13 @@
           P.evento('legend');
           rec.ouro += R.ouroFase;
           // única fonte de SECRETOS (chance baixa)
-          const secretos = AWL.personagens.daRaridade('secreto');
+          const secretos = AWL.personagens.daRaridade('secreto').filter((x) => !x.banner); // secretos de banner não caem aqui
           if (secretos.length && Math.random() < R.chanceSecreto) {
-            const d = U.escolher(secretos); rec.secreto = P.adicionar(d.id); P.evento('secreto');
+            const d = U.escolher(secretos); rec.secreto = P.adicionar(d.id);
           }
+          // título do mundo
+          const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === fase.id);
+          if (tid && !s.titulos.includes(tid) && Math.random() < AWL.CHANCE_TITULO) { s.titulos.push(tid); rec.titulo = tid; if (!s.titulo) s.titulo = tid; }
         } else {
           const info = P.faseInfo(fase.id);
           rec.primeira = ai >= info.atos;

@@ -19,6 +19,7 @@
     "escala": 1.1
   },
   "farm": false,
+  "tipo": "hibrido",
   "atributos": {
     "dano": 20,
     "alcance": 4,

@@ -18,6 +18,7 @@
     "camisa": "#1e3a8a"
   },
   "farm": false,
+  "tipo": "aereo",
   "atributos": {
     "dano": 92,
     "alcance": 3.7,

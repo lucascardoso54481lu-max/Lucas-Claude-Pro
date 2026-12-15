@@ -19,10 +19,11 @@
     "camisa": "#1e2a3a"
   },
   "farm": false,
+  "tipo": "terrestre",
   "atributos": {
-    "dano": 53,
+    "dano": 72,
     "alcance": 3.8,
-    "recarga": 1,
+    "recarga": 1.3,
     "custo": 600
   },
   "aoe": {

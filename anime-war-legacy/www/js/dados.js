@@ -34,6 +34,29 @@
     full:    { nome: 'Full AoE', icone: '✸', desc: 'o mapa inteiro' },
   };
 
+  /* tipos de unidade:
+   *  terrestre: fica nas vagas do chão e só acerta inimigos do chão (costuma ter dano alto e SPA alto)
+   *  aereo:     fica nas COLINAS e acerta voadores e inimigos do chão
+   *  hibrido:   fica em qualquer vaga e acerta tudo
+   * inimigos voadores só morrem para aéreos e híbridos. */
+  AWL.TIPOS_UNIDADE = {
+    terrestre: { nome: 'Terrestre', icone: '▲', desc: 'vagas do chão • só acerta inimigos do chão' },
+    aereo:     { nome: 'Aéreo',     icone: '✈', desc: 'só nas colinas • acerta voadores e chão' },
+    hibrido:   { nome: 'Híbrido',   icone: '◆', desc: 'qualquer vaga • acerta voadores e chão' },
+  };
+  AWL.acertaAr = (tipo) => tipo === 'aereo' || tipo === 'hibrido';
+
+  /* ---------------- títulos (perfil) ----------------
+   * caem nas vitórias do Legend Stage (um por mundo); só um fica equipado.
+   * efeito: renda (farms), custo (desconto de TODAS as unidades, farms também), dano, alcance, vel, especial */
+  AWL.TITULOS = {
+    rei_piratas: { nome: 'Rei dos Piratas',     fase: 'onepiece', desc: 'Farms +30% de ¥ • todas as unidades custam 20% menos', efeito: { renda: 0.30, custo: 0.20 } },
+    hokage:      { nome: 'Hokage',              fase: 'naruto',   desc: '+15% de dano em todas as unidades',                   efeito: { dano: 0.15 } },
+    capitao:     { nome: 'Capitão do Gotei 13', fase: 'bleach',   desc: '+10% de alcance • especiais recarregam 20% mais rápido', efeito: { alcance: 0.10, especial: 0.20 } },
+    saiyajin:    { nome: 'Saiyajin Lendário',   fase: 'dbz',      desc: '+15% de velocidade de ataque • +5% de dano',          efeito: { vel: 0.15, dano: 0.05 } },
+  };
+  AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
+
   // Nível
   AWL.NIVEL_MAX = 60;
   AWL.xpParaSubir = (nv) => Math.round(120 + nv * nv * 9);
@@ -50,7 +73,7 @@
     ki_infinito: { nome: 'Ki Infinito', raridade: 'lendario', chance: 8.5, desc: 'Especial recarrega 35% mais rápido',  efeito: { especial: 0.35 } },
     lenda_viva:  { nome: 'Lenda Viva',  raridade: 'mitico',   chance: 1.5, desc: '+15% em tudo (dano, alcance, velocidade, especial)', efeito: { dano: 0.15, alcance: 0.15, vel: 0.15, especial: 0.15, renda: 0.15 } },
     // SECRETA: +100% de dano, metade do tempo entre ataques (SPA) e o dobro do alcance
-    heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
+    heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2 • só 1 em campo', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
   };
 
   /* ---------------- comidas (Feed) ---------------- */
@@ -68,6 +91,11 @@
   };
 
   AWL.SUMMON = { preco1: 50, preco10: 500, pity: 60 }; // lendário (ou melhor) garantido a cada 60
+  // banner do secreto (Broly): chance por summon; a garantia não aparece em nenhuma tela
+  AWL.BANNERS = {
+    normal: { nome: 'Banner Normal' },
+    broly:  { nome: 'Banner do Broly', secreto: 'broly', chance: 0.0005, garantia: 100000 },
+  };
 
   /* ---------------- partida ---------------- */
   AWL.TAM_EQUIPE = 6;          // vagas na equipe (farms contam)
@@ -97,7 +125,7 @@
     final:   { nome: 'Chefe Final', vida: 32, vel: 10, dano: 50, yen: 30, escala: 1.7, chefe: true },
   };
   // vida base de um inimigo normal numa onda (índice = fase*5 + ato, 0 a 19)
-  AWL.vidaOnda = (onda, indice, legend) => 30 * Math.pow(1.13, onda - 1) * (1 + indice * 0.38) * (legend ? 1.8 : 1);
+  AWL.vidaOnda = (onda, indice, legend) => 30 * Math.pow(1.13, onda - 1) * (1 + indice * 0.48) * (legend ? 1.8 : 1);
 
   /* ---------------- modo história ----------------
    * inimigos por fase: quem aparece como cada tipo. mapas: [atos 1-3, atos 4-5]. */

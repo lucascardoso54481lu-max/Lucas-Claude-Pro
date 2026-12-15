@@ -46,6 +46,18 @@
     if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa)) AWL.voltar();
   });
 
+  // tempo de jogo (perfil): conta enquanto o app está aberto e visível; salva a cada 30s
+  let ultimoTempo = Date.now(), desdeSalvar = 0;
+  setInterval(() => {
+    const agora = Date.now(), dt = Math.min(5, (agora - ultimoTempo) / 1000);
+    ultimoTempo = agora;
+    const d = AWL.save.dados;
+    if (!d || !d.stats || document.hidden) return;
+    d.stats.tempo += dt; desdeSalvar += dt;
+    if (desdeSalvar >= 30) { desdeSalvar = 0; AWL.save.salvar(); }
+  }, 1000);
+  addEventListener('visibilitychange', () => { if (document.hidden && AWL.save.dados) AWL.save.salvar(); });
+
   AWL.iniciarJogo = function () {
     AWL.save.carregar();
     AWL.prog.renovarMissoes();

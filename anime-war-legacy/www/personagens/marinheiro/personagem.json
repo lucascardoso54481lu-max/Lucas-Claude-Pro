@@ -15,6 +15,7 @@
     "sapato": "#111"
   },
   "farm": false,
+  "tipo": "hibrido",
   "atributos": {
     "dano": 12,
     "alcance": 3.8,

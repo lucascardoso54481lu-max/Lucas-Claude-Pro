@@ -18,6 +18,7 @@
     "escala": 1.1
   },
   "farm": false,
+  "tipo": "aereo",
   "atributos": {
     "dano": 30,
     "alcance": 3.5,

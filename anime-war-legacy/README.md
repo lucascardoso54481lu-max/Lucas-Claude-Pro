@@ -19,7 +19,10 @@ o save antigo é migrado sozinho).
   (raridade, anime, `atributos` {dano, alcance, recarga, custo}, `aoe` {tipo: circulo/cone/reta, raio/angulo/largura},
   `evolucoes`, `farm`/`renda`, `especial` {nome, tipo, aoe, poder, recarga, cores} e, opcionalmente,
   `spritesheet` e `retrato` PNG — o formato está no começo de `sprites.js`).
-  Personagens SECRETOS: crie a pasta com `"raridade": "secreto"` e eles passam a cair no Legend Stage.
+  `tipo`: `terrestre` (vagas do chão, só acerta inimigos do chão), `aereo` (só nas colinas, acerta voadores) ou `hibrido` (qualquer vaga, acerta tudo).
+  Personagens SECRETOS: crie a pasta com `"raridade": "secreto"` e eles passam a cair no Legend Stage
+  (com `"banner": true` ficam só no banner próprio — ver `AWL.BANNERS` em `dados.js`).
+- Títulos (perfil) em `AWL.TITULOS` (`dados.js`): caem nas vitórias do Legend Stage.
   Depois de criar/editar uma pasta, rode `node anime-war-legacy/ferramentas/gerar_lista.js` (o build já roda)
 - APKs: `releases/AnimeWarLegacy_<versão>.apk`
 - Atualizar: aumente `versionCode`/`versionName` em `android/versao.json` e rode

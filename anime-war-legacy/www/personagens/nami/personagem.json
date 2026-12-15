@@ -17,6 +17,7 @@
     "sapato": "#ff7a1a"
   },
   "farm": true,
+  "tipo": "terrestre",
   "atributos": {
     "dano": 0,
     "alcance": 0,

@@ -15,6 +15,7 @@
     "sapato": "#795548"
   },
   "farm": false,
+  "tipo": "hibrido",
   "atributos": {
     "dano": 18,
     "alcance": 3.2,

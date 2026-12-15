@@ -55,9 +55,17 @@
 
     /* ---------------- consultas ---------------- */
     copias(id) { return this.unidades.filter((u) => u.d.id === id).length; },
-    limite(d) { return AWL.RARIDADES[d.raridade].limite; },
+    /** cópias permitidas em campo (Herói do Tempo: só uma) */
+    limite(d, inst) { return inst && inst.trait === 'heroi_tempo' ? 1 : AWL.RARIDADES[d.raridade].limite; },
     custo(slot) { return AWL.personagens.atributos(slot.d.id, slot.inst.nivel, slot.inst.trait, 0).custo; },
-    livre(c, l) { return this.M.vagas.has(c + ',' + l) && !this.unidades.some((u) => u.c === c && u.l === l); },
+    /** a vaga serve para esse tipo de unidade? terrestre: chão • aéreo: colinas • híbrido: os dois */
+    vagaServe(tipo, k) {
+      if (tipo === 'aereo') return this.M.colinas.has(k);
+      if (tipo === 'hibrido') return this.M.colinas.has(k) || this.M.vagas.has(k);
+      return this.M.vagas.has(k);
+    },
+    tipoColocando() { const s = this.colocando != null && this.equipe[this.colocando]; return s ? AWL.personagens.tipo(s.d) : 'terrestre'; },
+    livre(c, l, tipo = this.tipoColocando()) { return this.vagaServe(tipo, c + ',' + l) && !this.unidades.some((u) => u.c === c && u.l === l); },
     unidadeEm(c, l) { return this.unidades.find((u) => u.c === c && u.l === l); },
 
     /* =================================================================
@@ -137,13 +145,13 @@
     podeColocar(i) {
       const s = this.equipe[i];
       if (!s) return 'vazio';
-      if (this.copias(s.d.id) >= this.limite(s.d)) return 'limite';
+      if (this.copias(s.d.id) >= this.limite(s.d, s.inst)) return 'limite';
       if (this.yen < this.custo(s)) return 'yen';
       return 'ok';
     },
     colocar(i, c, l) {
       const s = this.equipe[i];
-      if (!s || !this.livre(c, l) || this.podeColocar(i) !== 'ok') return null;
+      if (!s || !this.livre(c, l, AWL.personagens.tipo(s.d)) || this.podeColocar(i) !== 'ok') return null;
       const custo = this.custo(s);
       this.yen -= custo;
       const u = {
@@ -184,8 +192,9 @@
      * combate
      * ================================================================= */
     noAlcance(u, extra = 1) {
-      const r = u.a.alcance * T * extra + 4;
-      return this.inimigos.filter((e) => !e.morto && (e.x - u.x) ** 2 + (e.y - u.y) ** 2 <= r * r);
+      const r = u.a.alcance * T * extra + 4, ar = AWL.acertaAr(u.a.tipo);
+      if (u.a.aoe && u.a.aoe.tipo === 'full') return this.inimigos.filter((e) => !e.morto && (ar || !e.voa)); // mapa todo
+      return this.inimigos.filter((e) => !e.morto && (ar || !e.voa) && (e.x - u.x) ** 2 + (e.y - u.y) ** 2 <= r * r);
     },
     escolherAlvo(u, lista) {
       if (!lista.length) return null;
@@ -225,7 +234,8 @@
     },
     /** inimigos dentro de uma forma de AoE */
     naArea(forma) {
-      const vivos = this.inimigos.filter((e) => !e.morto);
+      const ar = !forma.u || AWL.acertaAr(forma.u.a.tipo); // do chão não acerta voador
+      const vivos = this.inimigos.filter((e) => !e.morto && (ar || !e.voa));
       if (forma.tipo === 'full') return vivos;
       if (forma.tipo === 'circulo') return vivos.filter((e) => (e.x - forma.x) ** 2 + (e.y - forma.y) ** 2 <= (forma.r + 4) ** 2);
       if (forma.tipo === 'cone') return vivos.filter((e) => {
@@ -247,19 +257,23 @@
       const ao = u.a.aoe || { tipo: 'circulo', raio: 0.8 };
       const ang = Math.atan2(alvo.y - u.y, alvo.x - u.x);
       const alc = u.a.alcance * T;
+      if (ao.tipo === 'full') return { tipo: 'full', x: u.x, y: u.y, u };
       if (ao.tipo === 'cone') return { tipo: 'cone', x: u.x, y: u.y, ang, meia: (ao.angulo || 75) * Math.PI / 360, r: alc + 6 };
       if (ao.tipo === 'reta') return { tipo: 'reta', x: u.x, y: u.y, ang, len: alc * 1.15, larg: ao.largura || 10 };
       return { tipo: 'circulo', x: alvo.x, y: alvo.y, r: (ao.raio || 1) * T };
     },
     atacar(u, alvo) {
       const forma = this.formaAtaque(u, alvo);
+      forma.u = u;
       const alvos = this.naArea(forma);
       if (!alvos.includes(alvo)) alvos.push(alvo);
       u.lado = alvo.x >= u.x ? 1 : -1;
       u.anim = 'ataque'; u.animT = 0.28;
       const cor = (u.d.especial && u.d.especial.cor) || '#fff';
       for (const e of alvos) this.acertar(e, u.a.dano, '#ffffff');
-      this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, dur: 0.22 });
+      const full = forma.tipo === 'full';
+      this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, dur: full ? 0.5 : 0.22, alvos: full ? alvos.map((e) => ({ x: e.x, y: e.y })) : null });
+      if (full) this.tremor = Math.max(this.tremor, 2);
       const som = { ki: 'raio', tiro: 'chute', espada: 'vento', ninja: 'vento' }[u.d.estilo] || 'soco';
       if (Math.random() < 0.5) AWL.som(som);
     },
@@ -274,8 +288,8 @@
       if (esp.tipo !== 'bonus' && esp.aoe !== 'full') {
         alvo = this.escolherAlvo(u, this.noAlcance(u, 1.7));
         if (!alvo) {
-          if (!this.inimigos.some((e) => !e.morto)) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
-          alvo = this.escolherAlvo({ alvo: 'primeiro' }, this.inimigos.filter((e) => !e.morto));
+          if (!this.inimigos.some((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa))) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
+          alvo = this.escolherAlvo({ alvo: 'primeiro' }, this.inimigos.filter((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa)));
         }
       } else if (esp.aoe === 'full' && !this.inimigos.some((e) => !e.morto)) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
       u.espCd = u.a.espRecarga;
@@ -465,7 +479,10 @@
       if (this.colocando != null) {
         const pisca = 0.25 + Math.abs(Math.sin(this.t / 20)) * 0.25;
         c.fillStyle = 'rgba(105,240,174,' + pisca + ')';
-        for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl)) c.fillRect(vc * T + 2, vl * T + 2, 12, 12); }
+        const tipo = this.tipoColocando();
+        if (tipo !== 'aereo') for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) c.fillRect(vc * T + 2, vl * T + 2, 12, 12); }
+        c.fillStyle = 'rgba(128,216,255,' + (pisca + 0.1) + ')';
+        if (tipo !== 'terrestre') for (const k of this.M.colinas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) c.fillRect(vc * T + 2, vl * T + 1, 12, 11); }
       }
       // alcance da unidade selecionada / prévia
       if (this.sel) this.desenharAlcance(c, this.sel.x, this.sel.y, this.sel.a, this.sel.d);
@@ -506,6 +523,12 @@
     },
     desenharAlcance(c, x, y, a, d) {
       if (a.farm) { c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.strokeRect(x - 8, y - 8, 16, 16); return; }
+      if (a.aoe && a.aoe.tipo === 'full') { // mapa inteiro
+        c.fillStyle = 'rgba(125,255,58,0.10)'; c.fillRect(0, 0, 480, 272);
+        c.strokeStyle = 'rgba(125,255,58,0.8)'; c.lineWidth = 2; c.strokeRect(1, 1, 478, 270);
+        c.strokeStyle = 'rgba(125,255,58,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 12, 0, 7); c.stroke();
+        return;
+      }
       const r = a.alcance * T;
       c.fillStyle = 'rgba(77,208,255,0.13)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
       c.strokeStyle = 'rgba(77,208,255,0.75)'; c.lineWidth = 1; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.setLineDash([]);

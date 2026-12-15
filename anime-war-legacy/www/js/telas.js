@@ -40,7 +40,7 @@
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), el('h2', null, ''), UI.moedas()),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
@@ -111,7 +111,8 @@
               el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (modo.ai === 4 || modo.legend ? R.ouroFase : 0)) + ' ouro + drops'),
               el('span', { class: 'gema-t' }, '+' + Math.round(R.gemas(modo.fi, modo.ai) * mult) + ' gemas'),
               el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
-              modo.legend ? el('span', { class: 't-secreto' }, 'Chance de SECRETO: ' + Math.round(R.chanceSecreto * 100) + '%') : null)),
+              modo.legend ? el('span', { class: 't-secreto' }, 'Chance de SECRETO: ' + Math.round(R.chanceSecreto * 100) + '%') : null,
+              modo.legend ? el('span', { class: 'ouro-t' }, 'Chance de TÍTULO: ' + Math.round(AWL.CHANCE_TITULO * 100) + '%') : null)),
           el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i); c.style.width = '56px'; return c; }))),
         [{ txt: 'Equipe', acao: () => T.equipe() }, { txt: 'Voltar' }, { txt: 'Jogar!', classe: 'prim', acao: () => T.jogar(modo) }]);
     },
@@ -119,20 +120,23 @@
     /* =================== LEGEND STAGE =================== */
     legend() {
       AWL.cena = cenaFundo();
-      const secretos = AWL.personagens.daRaridade('secreto');
+      const secretos = AWL.personagens.daRaridade('secreto').filter((d) => !d.banner);
       const lista = el('div', { class: 'fases' });
       AWL.FASES.forEach((f, fi) => {
         const info = P.legendInfo(f.id);
         const mini = AWL.mapas.miniatura(f.mapas[1], 160, 54); mini.className = 'cen';
         const fin = AWL.personagens.porId(f.inimigos.final);
+        const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === f.id), tem = tid && S().titulos.includes(tid);
         lista.append(el('div', { class: 'fase legend', style: 'border-color:#c03cff', onclick: () => { AWL.som('clique'); T.preJogo({ fi, ai: 4, legend: true }); } },
           el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + (info.vezes ? ' • vencido ' + info.vezes + 'x' : '')), mini,
-          el('div', { class: 'ato chefe' }, el('img', { src: AWL.sprites.retratoURL(fin, 32) }), el('div', null, el('div', null, '20 waves'), el('div', { class: 't-' + fin.raridade }, fin.nome)))));
+          el('div', { class: 'ato chefe' }, el('img', { src: AWL.sprites.retratoURL(fin, 32) }), el('div', null, el('div', null, '20 waves'), el('div', { class: 't-' + fin.raridade }, fin.nome))),
+          tid ? el('div', { class: tem ? 'verde-t' : 'ouro-t', style: 'font-size:6px;margin-top:4px' }, (tem ? '✔ ' : '🏅 ') + 'Título: ' + AWL.TITULOS[tid].nome) : null));
       });
       UI.mostrar('legend', UI.tela('Legend Stage', () => T.menu(), el('div', { class: 'conteudo' },
         el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
           'Mais difícil: inimigos com mais vida e velocidade e chefes extras. Recompensas ×' + num(AWL.RECOMPENSA.legend) + '.', el('br'),
-          el('span', { class: 't-secreto' }, secretos.length ? 'Única fonte de personagens SECRETOS (' + Math.round(AWL.RECOMPENSA.chanceSecreto * 100) + '% por vitória)' : 'Personagens SECRETOS: chegam numa próxima atualização')),
+          el('span', { class: 't-secreto' }, secretos.length ? 'Única fonte de personagens SECRETOS (' + Math.round(AWL.RECOMPENSA.chanceSecreto * 100) + '% por vitória)' : 'Personagens SECRETOS: chegam numa próxima atualização'), el('br'),
+          el('span', { class: 'ouro-t' }, 'TÍTULOS: cada mundo dá um título com buff (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória) — equipe no Perfil')),
         lista)), () => T.menu());
     },
 
@@ -191,14 +195,15 @@
           if (td.colocando === i) { td.colocando = null; td.fantasma = null; }
           else {
             const st = td.podeColocar(i);
-            if (st === 'limite') { UI.aviso('Limite: ' + td.limite(s.d) + ' em campo (' + AWL.RARIDADES[s.d.raridade].nome + ')', '#ff5252'); return; }
+            if (st === 'limite') { UI.aviso('Limite: ' + td.limite(s.d, s.inst) + ' em campo (' + (s.inst.trait === 'heroi_tempo' ? 'Herói do Tempo' : AWL.RARIDADES[s.d.raridade].nome) + ')', '#ff5252'); return; }
             td.colocando = i; td.fantasma = null;
           }
           redesenharPainel(); barra();
         } },
         el('img', { src: AWL.sprites.retratoURL(s.d, 48) }),
         el('span', { class: 'custo' }, '¥' + custo), cont,
-        el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone));
+        el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone),
+        s.d.tipo && s.d.tipo !== 'terrestre' ? el('span', { class: 'tipo-mini' }, AWL.TIPOS_UNIDADE[s.d.tipo].icone) : null);
         b._cont = cont; b._custo = custo;
         slots.append(b);
         return b;
@@ -222,7 +227,7 @@
         const t = u.inst.trait && AWL.TRAITS[u.inst.trait];
         painel.append(...[
           el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px', style: 'width:28px;height:28px' }),
-            el('div', { style: 'flex:1;min-width:0' }, el('div', { class: 't-' + d.raridade, style: 'font-size:8px' }, d.nome), el('div', { class: 'fraco', style: 'font-size:6px' }, 'LV' + u.inst.nivel + ' • EVO ' + u.evo + '/' + d.evolucoes.length)),
+            el('div', { style: 'flex:1;min-width:0' }, el('div', { class: 't-' + d.raridade, style: 'font-size:8px' }, d.nome), el('div', { class: 'fraco', style: 'font-size:6px' }, 'LV' + u.inst.nivel + ' • EVO ' + u.evo + '/' + d.evolucoes.length + (a.farm ? '' : ' • ' + AWL.TIPOS_UNIDADE[a.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[a.tipo].nome))),
             el('button', { class: 'btn peq fechar', onclick: () => { td.sel = null; redesenharPainel(); } }, '✖')),
           a.farm
             ? el('div', { class: 'atrib mini' }, el('span', { class: 'fraco' }, 'Renda'), el('span', { class: 'ouro-t' }, '+' + a.renda + '¥/wave'), el('span', { class: 'fraco' }, 'Já rendeu'), el('span', null, u.renda + '¥'))
@@ -252,13 +257,15 @@
       }
       function barra() {
         slotEls.forEach((b, i) => {
-          const s = td.equipe[i], n = td.copias(s.d.id), lim = td.limite(s.d);
+          const s = td.equipe[i], n = td.copias(s.d.id), lim = td.limite(s.d, s.inst);
           const txt = n + '/' + lim;
           if (b._cont.textContent !== txt) b._cont.textContent = txt;
           b.classList.toggle('sem', td.yen < b._custo || n >= lim);
           b.classList.toggle('on', td.colocando === i);
         });
-        const d = td.colocando != null ? 'Toque numa vaga verde' + (td.fantasma ? ' — toque de novo para confirmar' : '') : '';
+        const tp = td.tipoColocando();
+        const onde = tp === 'aereo' ? 'numa COLINA azul' : tp === 'hibrido' ? 'numa vaga verde ou colina azul' : 'numa vaga verde';
+        const d = td.colocando != null ? 'Toque ' + onde + (td.fantasma ? ' — toque de novo para confirmar' : '') : '';
         if (dica.textContent !== d) dica.textContent = d;
       }
       painel.style.display = 'none';
@@ -303,6 +310,7 @@
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
+      if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait token' + (rec.tokens > 1 ? 's' : ''));
@@ -432,8 +440,9 @@
         ['Vel. ataque', el('span', null, num(1 / at.recarga) + '/s', diff(1 / at.recarga, 1 / base.recarga, num))],
         ['AoE', el('span', null, UI.textoAoe(d))],
         ['Custo', el('span', null, '¥' + at.custo, at.custo < base.custo ? el('span', { class: 'verde-t' }, ' -' + (base.custo - at.custo)) : '')],
-        ['Limite', el('span', null, AWL.RARIDADES[d.raridade].limite + ' em campo')],
+        ['Limite', el('span', null, (inst.trait === 'heroi_tempo' ? 1 : AWL.RARIDADES[d.raridade].limite) + ' em campo' + (inst.trait === 'heroi_tempo' ? ' (Herói do Tempo)' : ''))],
       ];
+      if (!d.farm) linhas.unshift(['Tipo', el('span', { class: 'tipo-t' }, AWL.TIPOS_UNIDADE[at.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[at.tipo].nome + ' — ' + AWL.TIPOS_UNIDADE[at.tipo].desc)]);
       linhas.push(['Especial', el('span', { class: esp.unico ? 't-' + d.raridade : '' }, esp.nome + (esp.unico ? ' ★' : '') + (esp.aoe ? ' • ' + AWL.AOE[esp.aoe].nome : '') + ' • ' + Math.round(at.espRecarga) + 's')]);
       linhas.push(['Trait', t ? el('span', { class: 't-' + t.raridade }, t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
       linhas.push(['Poder', el('span', { class: 'ouro-t' }, U.fmt(P.poder(inst)))]);
@@ -536,6 +545,62 @@
       const info = el('div', { class: 'col', style: 'align-items:center' });
       const tokens = el('b', { class: 't-epico' });
       const bGirar = UI.btn('GIRAR  •  1 token', () => girar(), 'prim');
+      let auto = null; // { alvos:Set, n } quando o AUTO está rodando
+      const bAuto = UI.btn('⚡ AUTO', () => (auto ? pararAuto('Auto parado') : escolherAuto()), 'azul');
+      const txtAuto = el('div', { class: 'fraco', style: 'font-size:6px;min-height:8px' });
+      /* AUTO trait: gira sozinho, bem rápido, até cair uma das traits escolhidas (cada giro gasta 1 token) */
+      function escolherAuto() {
+        if (girando) return;
+        const inst = uid && P.inst(uid);
+        if (!inst) { UI.aviso('Escolha um personagem'); return; }
+        const marc = new Set(s.opcoes.autoAlvos || ['lenda_viva', 'heroi_tempo']);
+        const lista = el('div', { class: 'auto-lista' }, Object.keys(AWL.TRAITS).map((k) => {
+          const cb = el('input', { type: 'checkbox' }); cb.checked = marc.has(k);
+          cb.onchange = () => { if (cb.checked) marc.add(k); else marc.delete(k); };
+          return el('label', null, cb, el('span', { class: 't-' + AWL.TRAITS[k].raridade }, AWL.TRAITS[k].nome));
+        }));
+        UI.caixa('Auto Trait', el('div', { class: 'col' }, el('p', { class: 'fraco', style: 'font-size:7px' }, 'Para quando cair uma destas (cada giro gasta 1 token):'), lista,
+          el('b', { class: 't-epico', style: 'font-size:8px' }, 'Tokens: ' + s.itens.tokens)), [
+          { txt: 'Cancelar' },
+          { txt: 'Iniciar', classe: 'prim', acao: () => {
+            if (!marc.size) { UI.aviso('Marque pelo menos uma trait'); return; }
+            s.opcoes.autoAlvos = [...marc];
+            if (inst.trait && marc.has(inst.trait)) { UI.aviso('Já tem ' + AWL.TRAITS[inst.trait].nome + '!', '#69f0ae'); return; }
+            if (s.itens.tokens < 1) { AWL.som('erro'); UI.aviso('Sem trait tokens', '#ff5252'); return; }
+            auto = { alvos: marc, n: 0 }; girando = true; bGirar.disabled = true; bAuto.textContent = '■ PARAR';
+            passoAuto();
+          } }]);
+      }
+      function passoAuto() {
+        if (!auto) return;
+        if (!document.contains(visor)) { pararAuto(null); return; } // saiu da tela
+        if (s.itens.tokens < 1) { pararAuto('Tokens acabaram (' + auto.n + ' giros)'); return; }
+        const res = P.rolarTrait(uid, true);
+        auto.n++;
+        const t = AWL.TRAITS[res];
+        visor.textContent = t.nome; visor.className = 'maq-visor girando r-' + t.raridade + ' t-' + t.raridade;
+        tokens.textContent = 'Tokens: ' + s.itens.tokens;
+        txtAuto.textContent = 'AUTO: ' + auto.n + ' giros';
+        if (auto.n % 4 === 0) AWL.som('letra');
+        if (!auto.alvos.has(res) && auto.n % 5 !== 0) { passoAuto(); return; } // 5 giros por quadro: bem rápido
+        if (auto.alvos.has(res)) {
+          const o = ord(t.raridade);
+          pararAuto(null);
+          visor.className = 'maq-visor ganhou r-' + t.raridade + ' t-' + t.raridade;
+          AWL.som('revelar', o + 1); if (o >= 3) AWL.vibrar(200);
+          UI.aviso(t.nome + '! (' + txtAuto.textContent.replace('AUTO: ', '') + ')', AWL.corRaridade(t.raridade));
+          return;
+        }
+        setTimeout(passoAuto, 16);
+      }
+      function pararAuto(msg) {
+        auto = null; girando = false; bGirar.disabled = false; bAuto.textContent = '⚡ AUTO';
+        AWL.save.salvar();
+        if (!document.contains(visor)) return;
+        if (msg) UI.aviso(msg, '#ffd54f');
+        listar(); mostrarInfo();
+        const m = document.querySelector('#ui .topo .moedas'); if (m) m.replaceWith(UI.moedas());
+      }
       const chances = el('div', { class: 'maq-chances' }, Object.keys(AWL.TRAITS).map((k) => {
         const t = AWL.TRAITS[k];
         return el('div', null, el('span', { class: 't-' + t.raridade }, t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
@@ -594,13 +659,14 @@
         else fazer();
       }
       listar(); mostrarInfo();
-      const tela = UI.tela('Máquina de Traits', sair, el('div', { class: 'conteudo' },
+      const sairMaq = () => { if (auto) pararAuto(null); sair(); };
+      const tela = UI.tela('Máquina de Traits', sairMaq, el('div', { class: 'conteudo' },
         el('div', { class: 'maq' },
-          el('div', { class: 'painel col maq-caixa' }, info, visor, tokens, bGirar,
+          el('div', { class: 'painel col maq-caixa' }, info, visor, tokens, el('div', { class: 'linha', style: 'justify-content:center;flex-wrap:nowrap' }, bGirar, bAuto), txtAuto,
             el('div', { class: 'fraco', style: 'font-size:6px' }, '1 trait por personagem • girar de novo substitui')),
           el('div', { class: 'painel' }, el('b', { style: 'font-size:8px' }, 'Chances'), chances)),
         el('h4', { style: 'font-size:9px;margin:10px 0 6px' }, 'Escolha o personagem'), grade));
-      UI.mostrar('maquina', tela, sair);
+      UI.mostrar('maquina', tela, sairMaq);
     },
 
     /* =================== LOJA (só ouro) =================== */
@@ -631,6 +697,36 @@
         UI.btn(U.fmt(AWL.PRECO_POCAO[k]), () => comprar('pocao', k, AWL.POCOES[k].nome), 'peq'))));
       c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Tudo em ouro. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
       UI.mostrar('loja', UI.tela('Loja', () => T.menu(), c), () => T.menu());
+    },
+
+    /* =================== PERFIL =================== */
+    perfil() {
+      AWL.cena = cenaFundo();
+      const s = S(), st = s.stats;
+      const h = Math.floor(st.tempo / 3600), m = Math.floor((st.tempo % 3600) / 60);
+      const stat = (ic, v, txt, cls = '') => el('div', { class: 'painel stat' }, el('span', { style: 'font-size:16px;font-family:system-ui' }, ic), el('b', { class: cls }, v), txt);
+      const titulos = el('div', { class: 'col' });
+      for (const k in AWL.TITULOS) {
+        const t = AWL.TITULOS[k], tem = s.titulos.includes(k), on = s.titulo === k;
+        titulos.append(el('div', { class: 'item titulo-item' + (on ? ' on' : ''), style: tem ? '' : 'opacity:0.45' },
+          el('span', { style: 'font-size:20px;font-family:system-ui' }, tem ? '🏅' : '🔒'),
+          el('div', { class: 'info' }, el('span', { class: tem ? 'ouro-t' : 'fraco' }, t.nome), el('small', null, tem ? t.desc : 'Vença o Legend Stage de ' + AWL.ANIMES[t.fase].nome + ' (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória)')),
+          tem ? UI.btn(on ? 'Tirar' : 'Equipar', () => { s.titulo = on ? null : k; AWL.save.salvar(); AWL.som('clique'); T.perfil(); }, on ? 'peq' : 'peq prim') : null));
+      }
+      const eq = s.titulo && AWL.TITULOS[s.titulo];
+      const tela = UI.tela('Perfil', () => T.menu(), el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:620px;margin:0 auto' },
+        el('div', { class: 'painel', style: 'text-align:center;font-size:9px' }, 'Título: ', eq ? el('b', { class: 'ouro-t' }, eq.nome) : el('span', { class: 'fraco' }, 'nenhum')),
+        el('div', { class: 'perfil-grade' },
+          stat('⏱', h + 'h ' + String(m).padStart(2, '0') + 'm', 'de jogo'),
+          stat('✨', U.fmt(st.summons || 0), 'summons feitos', 'gema-t'),
+          stat('🎰', U.fmt(st.traits), 'traits roletadas', 't-epico'),
+          stat('💎', U.fmt(st.gemasGastas), 'gemas gastas', 'gema-t'),
+          stat('🌟', U.fmt(st.secretos), 'secretos obtidos', 't-secreto'),
+          stat('📚', s.colecao.length, 'personagens')),
+        el('h4', { style: 'font-size:10px;margin:6px 0 0' }, 'Títulos'),
+        el('p', { class: 'fraco', style: 'font-size:7px;margin:0' }, 'Só um fica equipado. O buff vale para todas as unidades em todas as partidas.'),
+        titulos)));
+      UI.mostrar('perfil', tela, () => T.menu());
     },
 
     /* =================== CÓDIGOS =================== */
@@ -694,6 +790,8 @@
           '2. Toque numa unidade para EVOLUIR, VENDER ou trocar o ALVO (primeiro, último, mais forte, mais fraco).', el('br'),
           '3. O botão redondo em cima da unidade é o ESPECIAL — brilha quando está pronto.', el('br'),
           '4. FARMS não atacam, mas dão ¥ no fim de cada wave.', el('br'),
+          '5. ▲ TERRESTRES ficam nas vagas do chão e só acertam inimigos do chão. ✈ AÉREOS ficam só nas COLINAS e acertam voadores e chão. ◆ HÍBRIDOS ficam em qualquer vaga e acertam tudo.', el('br'),
+          '6. Inimigos VOADORES só morrem para aéreos e híbridos!', el('br'),
           'Teclado: Esc pausa.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),

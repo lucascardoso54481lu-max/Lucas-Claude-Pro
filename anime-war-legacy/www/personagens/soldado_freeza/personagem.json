@@ -18,6 +18,7 @@
     "sapato": "#f5f5f5"
   },
   "farm": false,
+  "tipo": "aereo",
   "atributos": {
     "dano": 11,
     "alcance": 3,

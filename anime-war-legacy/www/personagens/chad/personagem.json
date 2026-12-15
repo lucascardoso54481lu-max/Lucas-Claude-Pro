@@ -18,10 +18,11 @@
     "escala": 1.18
   },
   "farm": false,
+  "tipo": "terrestre",
   "atributos": {
-    "dano": 23,
+    "dano": 31,
     "alcance": 2.3,
-    "recarga": 0.83,
+    "recarga": 1.08,
     "custo": 250
   },
   "aoe": {

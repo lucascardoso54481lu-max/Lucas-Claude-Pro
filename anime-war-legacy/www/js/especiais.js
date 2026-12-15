@@ -40,7 +40,8 @@
   }
 
   /** dano numa forma agora */
-  function danoForma(td, forma, dano, cor, extra) {
+  function danoForma(td, u, forma, dano, cor, extra) {
+    forma.u = u; // unidades do chão não acertam voadores
     const alvos = td.naArea(forma);
     for (const e of alvos) { td.acertar(e, dano, cor, true); if (extra) extra(e); }
     return alvos.length;
@@ -57,11 +58,12 @@
       const ang = alvo ? angulo(u, alvo) : 0;
       const alc = u.a.alcance * T;
       const push = (ef) => { ef.t = 0; td.efeitos.push(ef); return ef; };
+      const ar = AWL.acertaAr(u.a.tipo);
       switch (esp.tipo) {
         /* ---------- genéricos ---------- */
         case 'rajada': {
           push({ tipo: 'feixe', x: ox, y: oy, ang, len: alc * 2.2, larg: 12, cor, cor2: '#fff', carga: 0.25, dur: 0.7 });
-          td.agendar(0.25, () => { danoForma(td, { tipo: 'reta', x: ox, y: oy, ang, len: alc * 2.2, larg: 14 }, dano, cor); td.tremor = 3; });
+          td.agendar(0.25, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len: alc * 2.2, larg: 14 }, dano, cor); td.tremor = 3; });
           break;
         }
         case 'explosao': {
@@ -69,7 +71,7 @@
           push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, dur: 0.25, tam: 4 });
           td.agendar(0.25, () => {
             push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.5 });
-            danoForma(td, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor);
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor);
             td.tremor = 4; AWL.som('soco3');
             for (let k = 0; k < 20; k++) td.particula(ax, ay, U.alea(-90, 90), U.alea(-90, 40), k % 2 ? cor : '#fff', 0.5, 2);
           });
@@ -78,21 +80,21 @@
         case 'corte': {
           const meia = (esp.angulo || 110) * Math.PI / 360, r = alc * 1.6;
           push({ tipo: 'corte', x: ox, y: oy, ang, meia, r, cor, dur: 0.35 });
-          td.agendar(0.08, () => { danoForma(td, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor); td.tremor = 3; AWL.som('vento'); });
+          td.agendar(0.08, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor); td.tremor = 3; AWL.som('vento'); });
           break;
         }
         /* ---------- reta ---------- */
         case 'kamehameha': case 'final_flash': {
           const larg = esp.tipo === 'final_flash' ? 28 : 22, len = 560;
           push({ tipo: 'feixe', x: ox, y: oy, ang, len, larg, cor, cor2, carga: 0.6, dur: 1.6, grande: true });
-          for (let i = 0; i < 3; i++) td.agendar(0.6 + i * 0.3, () => { danoForma(td, { tipo: 'reta', x: ox, y: oy, ang, len, larg }, dano / 3, cor); td.tremor = 7; });
+          for (let i = 0; i < 3; i++) td.agendar(0.6 + i * 0.3, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg }, dano / 3, cor); td.tremor = 7; });
           td.agendar(0.6, () => { AWL.som('especial'); AWL.vibrar(200); td.flash = { cor: cor2, a: 0.4 }; });
           break;
         }
         case 'espada_ki': {
           const len = 300;
           push({ tipo: 'espadaKi', x: ox, y: oy, ang, len, cor, cor2, dur: 1.1 });
-          for (let i = 0; i < 2; i++) td.agendar(0.35 + i * 0.35, () => { danoForma(td, { tipo: 'reta', x: ox, y: oy, ang, len, larg: 26 }, dano / 2, cor); td.tremor = 8; AWL.som('vento'); });
+          for (let i = 0; i < 2; i++) td.agendar(0.35 + i * 0.35, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg: 26 }, dano / 2, cor); td.tremor = 8; AWL.som('vento'); });
           td.agendar(0.35, () => { td.flash = { cor: '#bbdefb', a: 0.35 }; AWL.vibrar(150); });
           break;
         }
@@ -102,7 +104,7 @@
             passo(e, dt, td2) {
               const d = e.t * e.vel, px = e.x + Math.cos(e.ang) * d, py = e.y + Math.sin(e.ang) * d;
               e.px = px; e.py = py;
-              for (const x of td2.inimigos) if (!x.morto && !e.acertou.has(x) && (x.x - px) ** 2 + (x.y - 6 - py) ** 2 <= (e.larg / 2 + 6) ** 2) {
+              for (const x of td2.inimigos) if (!x.morto && (ar || !x.voa) && !e.acertou.has(x) && (x.x - px) ** 2 + (x.y - 6 - py) ** 2 <= (e.larg / 2 + 6) ** 2) {
                 e.acertou.add(x); td2.acertar(x, dano, cor, true); td2.tremor = Math.max(td2.tremor, 4);
                 for (let k = 0; k < 8; k++) td2.particula(x.x, x.y - 6, U.alea(-60, 60), U.alea(-60, 20), k % 2 ? cor : cor2, 0.4, 2);
               }
@@ -117,7 +119,7 @@
           push({ tipo: 'esfera', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.35, tam: 6 });
           td.agendar(0.35, () => {
             push({ tipo: 'espiral', x: ax, y: ay, r, cor, cor2, dur: 0.8 });
-            danoForma(td, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.chefe) e.dist = Math.max(0, e.dist - 12); });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.chefe) e.dist = Math.max(0, e.dist - 12); });
             td.tremor = 8; td.flash = { cor: cor2, a: 0.3 }; AWL.som('soco3'); AWL.vibrar(150);
           });
           break;
@@ -126,7 +128,7 @@
           const r = (esp.raio || 4) * T, ax = alvo.x, ay = alvo.y - 6;
           push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 1.1, linhas: Array.from({ length: 9 }, (_, i) => i * 0.7 + U.alea(0, 0.5)) });
           td.agendar(0.2, () => {
-            danoForma(td, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { e.lento = 2; });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { e.lento = 2; });
             td.tremor = 14; td.flash = { cor: '#ffffff', a: 0.35 }; AWL.som('ko'); AWL.vibrar(300);
           });
           break;
@@ -134,35 +136,47 @@
         case 'senbonzakura': {
           const r = (esp.raio || 3) * T, ax = alvo.x, ay = alvo.y - 6;
           push({ tipo: 'petalas', x: ax, y: ay, r, cor, cor2, dur: 2.4, ps: Array.from({ length: 60 }, () => ({ a: U.alea(0, 7), d: U.alea(0.2, 1), v: U.alea(2, 5) })) });
-          for (let i = 0; i < 6; i++) td.agendar(0.2 + i * 0.35, () => { danoForma(td, { tipo: 'circulo', x: ax, y: ay, r }, dano / 6, cor); AWL.som('vento'); });
+          for (let i = 0; i < 6; i++) td.agendar(0.2 + i * 0.35, () => { danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano / 6, cor); AWL.som('vento'); });
           break;
         }
         /* ---------- cone ---------- */
         case 'chidori': {
           const meia = (esp.angulo || 80) * Math.PI / 360, r = alc * 1.9;
           push({ tipo: 'chidori', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 0.7 });
-          td.agendar(0.15, () => { danoForma(td, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => { e.lento = 1.5; }); td.tremor = 7; td.flash = { cor: '#b3e5fc', a: 0.45 }; AWL.som('raio'); AWL.vibrar(120); });
+          td.agendar(0.15, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => { e.lento = 1.5; }); td.tremor = 7; td.flash = { cor: '#b3e5fc', a: 0.45 }; AWL.som('raio'); AWL.vibrar(120); });
           break;
         }
         case 'jet_gatling': {
           const meia = (esp.angulo || 70) * Math.PI / 360, r = alc * 1.8;
           push({ tipo: 'gatling', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 1.3 });
-          for (let i = 0; i < 8; i++) td.agendar(0.1 + i * 0.13, () => { danoForma(td, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano / 8, cor); td.tremor = Math.max(td.tremor, 3); AWL.som('soco'); });
+          for (let i = 0; i < 8; i++) td.agendar(0.1 + i * 0.13, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano / 8, cor); td.tremor = Math.max(td.tremor, 3); AWL.som('soco'); });
           break;
         }
         /* ---------- full (mapa inteiro) ---------- */
         case 'kurohitsugi': {
-          const alvos = td.inimigos.filter((e) => !e.morto);
+          const alvos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa));
           push({ tipo: 'kurohitsugi', alvos, cor, cor2, dur: 1.6, escurece: true });
           td.escuro = 0.7;
           td.agendar(1.0, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: '#4a148c', a: 0.5 }; AWL.som('ko'); AWL.vibrar(250); });
           break;
         }
         case 'susanoo': {
-          const alvos = td.inimigos.filter((e) => !e.morto);
+          const alvos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa));
           push({ tipo: 'susanoo', x: ox, y: oy, alvos, cor, cor2, dur: 1.9, escurece: true });
           td.escuro = 0.55;
           td.agendar(1.15, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: cor, a: 0.45 }; AWL.som('especial'); AWL.vibrar(250); });
+          break;
+        }
+        case 'meteoro': { // Broly: esfera verde gigante cai no meio do mapa e explode tudo
+          const ax = 240, ay = 140;
+          push({ tipo: 'meteoro', x: ox, y: oy, ax, ay, cor, cor2, dur: 2.4, escurece: true });
+          td.escuro = 0.6; AWL.som('carga');
+          td.agendar(0.5, () => { AWL.som('especial'); td.tremor = 6; });
+          td.agendar(1.3, () => {
+            for (const e of td.inimigos) if (!e.morto && (ar || !e.voa)) td.acertar(e, dano, cor, true);
+            td.tremor = 22; td.flash = { cor: cor2, a: 0.55 }; AWL.som('ko'); AWL.vibrar(500);
+            for (let k = 0; k < 80; k++) td.particula(ax, ay, U.alea(-260, 260), U.alea(-220, 120), k % 3 ? cor : cor2, 1.0, 3);
+          });
           break;
         }
         /* ---------- farm ---------- */
@@ -280,6 +294,24 @@
           }
           return;
         }
+        case 'meteoro': {
+          // 0-0.5: Broly ergue a esfera • 0.5-1.3: cai no centro • 1.3+: explosão enorme
+          const t = e.t;
+          if (t < 1.3) {
+            const sobe = Math.min(1, t / 0.5), cai = Math.max(0, (t - 0.5) / 0.8);
+            const sx = e.x + (e.ax - e.x) * cai, sy = (e.y - 30 - 50 * sobe) + (e.ay - (e.y - 80)) * cai * cai;
+            const r = 8 + 26 * sobe + 8 * cai;
+            circ(c, sx, sy, r * 1.5, e.cor, 0.3);
+            circ(c, sx, sy, r, e.cor); circ(c, sx - r * 0.2, sy - r * 0.2, r * 0.55, e.cor2);
+            for (let i = 0; i < 6; i++) { const a = td.t / 5 + i; c.fillStyle = e.cor2; c.fillRect(sx + Math.cos(a) * r * 1.2, sy + Math.sin(a) * r * 1.2, 2, 2); }
+          } else {
+            const kk = (t - 1.3) / (e.dur - 1.3);
+            circ(c, e.ax, e.ay, 60 + kk * 360, e.cor, Math.max(0, 0.6 * (1 - kk)));
+            anel(c, e.ax, e.ay, 30 + kk * 420, e.cor2, 4, 1 - kk);
+            anel(c, e.ax, e.ay, 10 + kk * 260, e.cor, 3, 1 - kk);
+          }
+          return;
+        }
         case 'kurohitsugi': {
           for (const x of e.alvos) {
             if (x.morto && e.t > 1.05) continue;
@@ -314,6 +346,12 @@
     /** visual dos ataques normais (rápidos) */
     golpe(c, e, k) {
       const f = e.forma, est = e.estilo;
+      if (f.tipo === 'full') { // onda que cobre o mapa todo (Broly)
+        anel(c, e.x, e.y + 4, 10 + k * 340, e.cor, 3, (1 - k) * 0.8);
+        anel(c, e.x, e.y + 4, 4 + k * 200, '#ffffff', 1, (1 - k) * 0.6);
+        if (e.alvos) for (const a of e.alvos) { circ(c, a.x, a.y - 6, 4 * (1 - k) + 1, e.cor, 1 - k); }
+        return;
+      }
       if (f.tipo === 'reta') {
         const len = f.len;
         c.globalAlpha = 1 - k;

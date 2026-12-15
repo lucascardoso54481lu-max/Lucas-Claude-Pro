@@ -104,7 +104,31 @@
       const dens = dd <= 2 ? 0.3 : 0.55;
       if (y < dens) deco.push({ c, l, tipo: decoTema(def.tema, r()), v: r() });
     }
-    return { id, def, tem, caminhos, noCaminho, vagas, deco, agua, base, fundo: null, t: 0 };
+    // colinas: vagas elevadas, só para unidades aéreas e híbridas (grupinhos de 2-3 tiles a 2-3 do caminho)
+    const colinas = new Set();
+    const cand = [];
+    for (let l = LIN_MIN; l <= LIN_MAX; l++) for (let c = 1; c < COLS - 1; c++) {
+      const k = c + ',' + l;
+      if (noCaminho.has(k) || vagas.has(k) || agua.has(k)) continue;
+      if (c >= base.c - 3 && c <= base.c + 1 && l >= base.l - 3 && l <= base.l + 1) continue;
+      const dd = dist(c, l);
+      if (dd >= 2 && dd <= 3) cand.push([c, l]);
+    }
+    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const centros = [];
+    for (const [c, l] of cand) {
+      if (centros.length >= 6) break;
+      if (centros.some(([a, b]) => Math.abs(a - c) + Math.abs(b - l) < 6)) continue;
+      centros.push([c, l]);
+      const grupo = [[c, l], [c + 1, l], [c, l + 1], [c - 1, l], [c, l - 1]];
+      let n = 0;
+      for (const [x, y] of grupo) {
+        if (n >= 3) break;
+        if (cand.some(([a, b]) => a === x && b === y)) { colinas.add(x + ',' + y); n++; }
+      }
+    }
+    for (let i = deco.length - 1; i >= 0; i--) if (colinas.has(deco[i].c + ',' + deco[i].l)) deco.splice(i, 1);
+    return { id, def, tem, caminhos, noCaminho, vagas, colinas, deco, agua, base, fundo: null, t: 0 };
   }
   function decoTema(tema, x) {
     const L = {
@@ -169,6 +193,19 @@
       px(x + 11, y + 1, 4, 1, tem.vaga); px(x + 14, y + 1, 1, 4, tem.vaga);
       px(x + 1, y + 14, 4, 1, tem.vaga); px(x + 1, y + 11, 1, 4, tem.vaga);
       px(x + 11, y + 14, 4, 1, tem.vaga); px(x + 14, y + 11, 1, 4, tem.vaga);
+      c.globalAlpha = 1;
+    }
+    // colinas (morrinhos de pedra com topo de grama e marquinha de asa)
+    for (const k of M.colinas) {
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
+      const viz = (dc, dl) => M.colinas.has((ci + dc) + ',' + (l + dl));
+      c.globalAlpha = 0.3; px(x, y + 13, T, 4, '#000'); c.globalAlpha = 1;
+      px(x + (viz(-1, 0) ? 0 : 1), y + 4, T - (viz(-1, 0) ? 0 : 1) - (viz(1, 0) ? 0 : 1), 11, '#7a6a55');
+      px(x + (viz(-1, 0) ? 0 : 1), y + 11, T - (viz(-1, 0) ? 0 : 1) - (viz(1, 0) ? 0 : 1), 4, '#5a4c3c');
+      px(x + (viz(-1, 0) ? 0 : 2), y + (viz(0, -1) ? 0 : 1), T - (viz(-1, 0) ? 0 : 2) - (viz(1, 0) ? 0 : 2), (viz(0, -1) ? 11 : 10), U.tom(tem.chao[0], 1.15));
+      px(x + 3, y + 2 + (viz(0, -1) ? 0 : 1), 3, 1, 'rgba(255,255,255,0.35)');
+      c.globalAlpha = 0.45; // marquinha de asa
+      px(x + 5, y + 6, 6, 1, '#bfe8ff'); px(x + 4, y + 5, 2, 1, '#bfe8ff'); px(x + 10, y + 5, 2, 1, '#bfe8ff'); px(x + 7, y + 7, 2, 1, '#bfe8ff');
       c.globalAlpha = 1;
     }
     // decoração (de cima para baixo, para a de baixo ficar na frente)

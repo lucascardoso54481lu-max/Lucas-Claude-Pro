@@ -115,23 +115,37 @@
     },
 
     /* =================== TELA DE SUMMON =================== */
-    telaSummon(tutorial = false) {
+    telaSummon(tutorial = false, banner = C._banner || 'normal') {
       const s = S();
+      if (tutorial) banner = 'normal';
+      C._banner = banner;
+      const B = AWL.BANNERS[banner], sec = B.secreto && AWL.personagens.porId(B.secreto);
       const ch = P.chances();
       const sorte = P.sorteAtiva();
       let fundoT = 0;
-      AWL.cena = { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 110, fundoT, 0.6, '#7c4dff'); } };
+      AWL.cena = sec
+        ? { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#0c2a06'); portal(c, W() / 2, 110, fundoT, 0.7, '#7dff3a'); } }
+        : { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 110, fundoT, 0.6, '#7c4dff'); } };
+      const abas = tutorial ? null : el('div', { class: 'abas' }, Object.keys(AWL.BANNERS).map((k) =>
+        el('div', { class: 'aba' + (k === banner ? ' on' : ''), onclick: () => { AWL.som('clique'); C.telaSummon(false, k); } }, AWL.BANNERS[k].nome)));
+      // banner do secreto: mostra o personagem e a chance (a garantia por gemas fica escondida)
+      const destaque = sec ? el('div', { class: 'painel linha', style: 'background:rgba(8,30,4,0.88);border-color:#7dff3a;flex-wrap:nowrap' },
+        el('img', { src: AWL.sprites.retratoURL(sec, 64), class: 'px', style: 'width:56px;height:56px;border:3px solid #7dff3a' }),
+        el('div', { class: 'col', style: 'gap:4px;text-align:left' },
+          el('b', { class: 't-secreto', style: 'font-size:11px' }, sec.nome.toUpperCase() + ' — SECRETO'),
+          el('span', { style: 'font-size:7px' }, 'Ataque normal FULL AoE (mapa todo) • Ultimate: ' + sec.especial.nome),
+          el('span', { class: 'verde-t', style: 'font-size:8px' }, 'Chance por summon: ' + String(B.chance * 100).replace('.', ',') + '%'))) : null;
       const fazer = (n) => {
         const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
         if (s.gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
-        const res = P.summon(n, tutorial);
+        const res = P.summon(n, tutorial, banner);
         if (tutorial) { s.tutorialSummon = true; AWL.save.salvar(); }
         C.animarSummon(res, tutorial);
       };
       const pocoes = Object.keys(AWL.POCOES).filter((k) => s.itens.pocoes[k]);
       const tela = el('div', { class: 'tela', style: 'background:transparent' },
-        UI.topo(tutorial ? 'Summon — seu primeiro x10!' : 'Summon', tutorial ? null : () => AWL.telas.menu()),
-        el('div', { class: 'conteudo', style: 'display:flex;flex-direction:column;justify-content:flex-end;gap:8px' },
+        UI.topo(tutorial ? 'Summon — seu primeiro x10!' : 'Summon', tutorial ? null : () => AWL.telas.menu()), abas,
+        el('div', { class: 'conteudo', style: 'display:flex;flex-direction:column;justify-content:flex-end;gap:8px' }, destaque,
           el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
             el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
             el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
@@ -140,7 +154,7 @@
                 : pocoes.length && !tutorial ? UI.btn('Usar poção de sorte', () => {
                   UI.caixa('Poção de sorte', el('div', { class: 'col' }, pocoes.map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info', style: 'text-align:left' }, AWL.POCOES[k].nome + ' x' + s.itens.pocoes[k], el('small', null, AWL.POCOES[k].desc)),
                     UI.btn('Usar', () => { P.usarPocao(k); AWL.som('revelar', 2); C.telaSummon(); }, 'peq verde')))), [{ txt: 'Fechar' }]);
-                }, 'peq verde') : el('span', { class: 't-secreto' }, 'Secretos: só no Legend Stage'))),
+                }, 'peq verde') : el('span', { class: 't-secreto' }, sec ? sec.nome + ' só neste banner' : 'Secretos: só no Legend Stage e banners'))),
           el('div', { class: 'linha', style: 'justify-content:center' },
             tutorial ? null : UI.btn('Summon x1  •  ' + AWL.SUMMON.preco1, () => fazer(1), 'azul'),
             UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'))));
