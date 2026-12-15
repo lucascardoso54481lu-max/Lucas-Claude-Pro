@@ -2,7 +2,7 @@
 /* =====================================================================
  * td.js — o motor do TOWER DEFENSE.
  *
- *  - inimigos andam pelo caminho (voadores vão em linha reta até a base)
+ *  - inimigos andam pelo caminho (voadores também seguem o caminho, só que no ar)
  *  - unidades ficam nas vagas e atacam com AoE: círculo, cone ou reta
  *  - modo de alvo: primeiro / último / mais forte / mais fraco
  *  - evolução (4 níveis), venda, farms (¥ por wave), especiais com recarga
@@ -67,6 +67,18 @@
     tipoColocando() { const s = this.colocando != null && this.equipe[this.colocando]; return s ? AWL.personagens.tipo(s.d) : 'terrestre'; },
     livre(c, l, tipo = this.tipoColocando()) { return this.vagaServe(tipo, c + ',' + l) && !this.unidades.some((u) => u.c === c && u.l === l); },
     unidadeEm(c, l) { return this.unidades.find((u) => u.c === c && u.l === l); },
+    /** vaga livre mais perto do toque (dedo não precisa acertar o quadradinho exato) */
+    vagaPerto(x, y, raio = 15) {
+      const tipo = this.tipoColocando();
+      let m = null, md = raio * raio;
+      const c0 = Math.floor(x / T), l0 = Math.floor(y / T);
+      for (let l = l0 - 2; l <= l0 + 2; l++) for (let c = c0 - 2; c <= c0 + 2; c++) {
+        if (!this.livre(c, l, tipo)) continue;
+        const dd = (c * T + 8 - x) ** 2 + (l * T + 8 - y) ** 2;
+        if (dd <= md) { md = dd; m = { c, l }; }
+      }
+      return m;
+    },
 
     /* =================================================================
      * waves: monta a fila de inimigos de uma onda
@@ -121,24 +133,15 @@
         voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : U.alea(-6, 6), // desvio para os lados dentro do caminho largo
         lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
       };
-      if (e.voa) { // voa em linha reta do portal até a base
-        const p0 = cam.px[0], b = this.M.base;
-        e.reta = { x0: Math.max(0, p0.x), y0: U.lim(p0.y, 0, 272), total: Math.hypot(b.x - Math.max(0, p0.x), b.y - U.lim(p0.y, 0, 272)) };
-      }
       this.posicionar(e);
       this.inimigos.push(e);
       if (e.chefe) { AWL.vibrar(80); this.tremor = Math.max(this.tremor, 3); }
     },
     posicionar(e) {
-      if (e.voa) {
-        const r = e.reta, k = Math.min(1, e.dist / r.total), b = this.M.base;
-        e.x = r.x0 + (b.x - r.x0) * k; e.y = r.y0 + (b.y - r.y0) * k; e.lado = b.x >= r.x0 ? 1 : -1;
-      } else {
-        const p = AWL.mapas.posicao(e.cam, e.dist);
-        e.x = p.x - p.dy * e.faixa; e.y = p.y + p.dx * e.faixa; if (p.dx) e.lado = p.dx;
-      }
+      const p = AWL.mapas.posicao(e.cam, e.dist);
+      e.x = p.x - p.dy * e.faixa; e.y = p.y + p.dx * e.faixa; if (p.dx) e.lado = p.dx;
     },
-    progresso(e) { return e.voa ? e.dist / e.reta.total : e.dist / e.cam.total; },
+    progresso(e) { return e.dist / e.cam.total; },
 
     /* =================================================================
      * colocar, evoluir, vender
@@ -487,25 +490,30 @@
       }
       // 2) colocando uma unidade
       if (this.colocando != null) {
-        if (this.livre(c, l)) {
-          if (mouse || (this.fantasma && this.fantasma.c === c && this.fantasma.l === l)) {
+        const f = this.fantasma;
+        // 2º toque perto da prévia confirma (área de toque maior que o quadradinho)
+        const naPrevia = f && (f.c * T + 8 - x) ** 2 + (f.l * T + 8 - y) ** 2 <= 18 * 18 && this.livre(f.c, f.l);
+        const v = naPrevia ? f : (this.livre(c, l) ? { c, l } : this.vagaPerto(x, y));
+        if (v) {
+          if (mouse || naPrevia) {
             const st = this.podeColocar(this.colocando);
-            if (st === 'ok') { this.colocar(this.colocando, c, l); this.fantasma = null; if (this.podeColocar(this.colocando) !== 'ok') this.colocando = null; return 'colocou'; }
+            if (st === 'ok') { this.colocar(this.colocando, v.c, v.l); this.fantasma = null; if (this.podeColocar(this.colocando) !== 'ok') this.colocando = null; return 'colocou'; }
             AWL.som('erro'); return st;
           }
-          this.fantasma = { c, l }; AWL.som('clique'); return 'fantasma';
+          this.fantasma = { c: v.c, l: v.l }; AWL.som('clique'); return 'fantasma';
         }
         const u = this.unidadeEm(c, l);
         if (u) { this.colocando = null; this.fantasma = null; this.sel = u; return 'sel'; }
         this.fantasma = null; return 'fora';
       }
-      // 3) selecionar unidade
-      const u = this.unidadeEm(c, l);
+      // 3) selecionar unidade (toque perto já serve)
+      let u = this.unidadeEm(c, l);
+      if (!u) { let md = 13 * 13; for (const w of this.unidades) { const dd = (w.x - x) ** 2 + (w.y - y) ** 2; if (dd < md) { md = dd; u = w; } } }
       this.sel = u || null;
       if (u) AWL.som('clique');
       return u ? 'sel' : 'nada';
     },
-    mover(x, y) { this.mouse = { x, y }; if (this.colocando != null) { const { c, l } = AWL.mapas.tileEm(x, y); this.fantasma = this.livre(c, l) ? { c, l } : null; } },
+    mover(x, y) { this.mouse = { x, y }; if (this.colocando != null) { const { c, l } = AWL.mapas.tileEm(x, y); this.fantasma = this.livre(c, l) ? { c, l } : this.vagaPerto(x, y); } },
     botaoEsp(u) { return { x: u.x + 9, y: u.y - 26 }; },
 
     /* =================================================================
@@ -522,9 +530,9 @@
         const pisca = 0.25 + Math.abs(Math.sin(this.t / 20)) * 0.25;
         c.fillStyle = 'rgba(105,240,174,' + pisca + ')';
         const tipo = this.tipoColocando();
-        if (tipo !== 'aereo') for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) c.fillRect(vc * T + 2, vl * T + 2, 12, 12); }
+        if (tipo !== 'aereo') for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T, vl * T, 16, 16); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.strokeRect(vc * T + 0.5, vl * T + 0.5, 15, 15); } }
         c.fillStyle = 'rgba(128,216,255,' + (pisca + 0.1) + ')';
-        if (tipo !== 'terrestre') for (const k of this.M.colinas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) c.fillRect(vc * T + 2, vl * T + 1, 12, 11); }
+        if (tipo !== 'terrestre') for (const k of this.M.colinas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T, vl * T, 16, 16); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.strokeRect(vc * T + 0.5, vl * T + 0.5, 15, 15); } }
       }
       // alcance da unidade selecionada / prévia
       if (this.sel) this.desenharAlcance(c, this.sel.x, this.sel.y, this.sel.a, this.sel.d);
@@ -605,6 +613,23 @@
         c.globalAlpha = 0.6 + Math.sin(this.t / 10) * 0.3; c.beginPath(); c.ellipse(u.x, u.y + 6, 8, 3.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
       }
       if (u.evo >= 3 && this.t % 6 === 0) this.particula(u.x + U.alea(-6, 6), u.y + 4, 0, U.alea(-30, -15), u.evo >= 4 ? '#ffd54f' : '#ff8a1f', 0.5, 1, 0);
+      // aura das traits raras: Herói do Tempo (roxo/dourado) e Lenda Viva (vermelha)
+      const tr = u.inst.trait;
+      if (tr === 'heroi_tempo' || tr === 'lenda_viva') {
+        const ht = tr === 'heroi_tempo', cores = ht ? ['#c03cff', '#ffd54f', '#e1bee7'] : ['#ff5252', '#ff8a80', '#ffd54f'];
+        const pul = Math.sin(this.t / 9);
+        c.globalAlpha = 0.32 + pul * 0.08; c.fillStyle = cores[0];
+        c.beginPath(); c.ellipse(u.x, u.y - 6, 13 + pul, 19 + pul, 0, 0, 7); c.fill();
+        // chamas da aura subindo pelas laterais
+        for (let q = 0; q < 8; q++) {
+          const ph = ((this.t * 0.9 + q * 11) % 26) / 26, lx = (q % 2 ? 1 : -1) * (9 + (q % 3) * 2 - ph * 3);
+          c.globalAlpha = (1 - ph) * 0.8; c.fillStyle = cores[q % 3];
+          c.fillRect(Math.round(u.x + lx), Math.round(u.y + 4 - ph * 30), 2, 3);
+        }
+        c.globalAlpha = 0.8; c.strokeStyle = cores[1]; c.lineWidth = 1;
+        c.beginPath(); c.ellipse(u.x, u.y + 6, 11 + pul, 4, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+        if (this.t % (ht ? 2 : 4) === 0) this.particula(u.x + U.alea(-9, 9), u.y + U.alea(-8, 6), U.alea(-5, 5), U.alea(-45, -20), U.escolher(cores), 0.7, 2, -10);
+      }
       const escala = 1 + u.evo * 0.04;
       AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
       if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(u.c * T + 0.5, u.l * T + 0.5, 15, 15); }
