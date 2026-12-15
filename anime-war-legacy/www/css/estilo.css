@@ -317,3 +317,4 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .craft-formas .evo { display: flex; flex-direction: column; align-items: center; }
 .craft-formas .evo img { width: 28px; height: 28px; border: 1px solid #ffd54f; border-radius: 3px; background: #1a1030; }
 .craft-formas .evo small { font-size: 5px; color: #ffd54f; white-space: nowrap; }
+.auto-res .btn.on { background: var(--verde); color: #000; }

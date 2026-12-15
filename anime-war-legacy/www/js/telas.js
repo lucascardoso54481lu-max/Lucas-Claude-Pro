@@ -101,9 +101,10 @@
     preJogo(modo) {
       const f = AWL.FASES[modo.fi], eq = P.equipe();
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
-      const mapa = AWL.MAPAS[f.mapas[modo.ai < 3 ? 0 : 1]];
-      const chefe = AWL.personagens.porId(modo.ai === 4 ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
-      const mini = AWL.mapas.miniatura(f.mapas[modo.ai < 3 ? 0 : 1], 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
+      const final = AWL.atoFinal(modo.legend, modo.ai), mapaId = f.mapas[(modo.legend ? final : modo.ai >= 3) ? 1 : 0];
+      const mapa = AWL.MAPAS[mapaId];
+      const chefe = AWL.personagens.porId(final ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
+      const mini = AWL.mapas.miniatura(mapaId, 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
       const R = AWL.RECOMPENSA, mult = modo.legend ? R.legend : 1;
       UI.caixa((modo.legend ? 'LEGEND — ' : '') + 'Ato ' + (modo.ai + 1) + ' — ' + f.nome,
         el('div', { class: 'col' },
@@ -112,7 +113,7 @@
               el('b', null, mapa.nome), el('span', { class: 'fraco' }, AWL.ondasDe(modo.legend, modo.ai) + ' waves • ' + mapa.caminhos.length + (mapa.caminhos.length > 1 ? ' caminhos' : ' caminho')),
               el('span', null, 'Chefe final: ', el('span', { class: 't-' + chefe.raridade }, chefe.nome)),
               modo.legend ? el('span', { class: 'verm-t' }, 'Inimigos mais fortes e rápidos, mais chefes!') : null,
-              el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (modo.ai === 4 ? R.ouroFase : 0)) + ' ouro + drops'),
+              el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (final ? R.ouroFase : 0)) + ' ouro + drops'),
               el('span', { class: 'gema-t' }, '+' + Math.round(R.gemas(modo.fi, modo.ai) * mult) + ' gemas'),
               el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
               modo.legend && P.secretoDoMapa(modo.fi) ? el('span', { class: 't-secreto' }, 'Chance de SECRETO (' + (S().colecao.some((c) => c.id === P.secretoDoMapa(modo.fi).id) ? P.secretoDoMapa(modo.fi).nome : '???') + '): ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[modo.ai] * 100) + '%') : null,
@@ -123,6 +124,9 @@
 
     /* =================== LEGEND STAGE =================== */
     legend() {
+      if (P.legendCompleto() && !S().sombraRevelada && !T._revelandoSombra) { // save antigo (5 atos) que já conta como zerado: a Sombra aparece agora
+        T._revelandoSombra = true; AWL.cenas.falaLegend(AWL.FASES.length, () => { T._revelandoSombra = false; T.legend(); }); return;
+      }
       AWL.cena = cenaFundo();
       const lista = el('div', { class: 'fases' });
       AWL.FASES.forEach((f, fi) => {
@@ -131,14 +135,14 @@
         const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === f.id), tem = tid && S().titulos.includes(tid);
         const temSec = sec && S().colecao.some((c) => c.id === sec.id);
         const box = el('div', { class: 'fase legend' + (lib ? '' : ' bloq'), style: 'border-color:#c03cff' },
-          el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + ' • ' + info.atos + '/5 atos' + (info.vezes ? ' • ' + info.vezes + ' vitórias' : '')), mini,
+          el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + ' • ' + info.atos + '/' + AWL.LEGEND_ATOS + ' atos' + (info.vezes ? ' • ' + info.vezes + ' vitórias' : '')), mini,
           sec ? el('div', { class: 'linha sec-drop', style: 'gap:4px;align-items:center' }, el('img', { src: AWL.sprites.retratoURL(sec, 32), class: 'px' + (temSec ? '' : ' silhueta'), style: 'width:22px;height:22px' }),
-            el('div', { style: 'font-size:6px;line-height:1.6' }, el('div', { class: 't-secreto' }, 'SECRETO: ' + (temSec ? sec.nome : '???')), el('div', { class: 'fraco' }, 'Atos 1–4: 1% • Ato 5: 3%'))) : null);
-        for (let ai = 0; ai < 5; ai++) {
-          const ok = P.legendAtoLiberado(fi, ai), feito = ai < info.atos;
-          const chefe = AWL.personagens.porId(ai === 4 ? f.inimigos.final : f.inimigos.chefe[ai % f.inimigos.chefe.length]);
+            el('div', { style: 'font-size:6px;line-height:1.6' }, el('div', { class: 't-secreto' }, 'SECRETO: ' + (temSec ? sec.nome : '???')), el('div', { class: 'fraco' }, 'Atos 1 e 2: 1% • Ato 3: 3%'))) : null);
+        for (let ai = 0; ai < AWL.LEGEND_ATOS; ai++) {
+          const ok = P.legendAtoLiberado(fi, ai), feito = ai < info.atos, fim = AWL.atoFinal(true, ai);
+          const chefe = AWL.personagens.porId(fim ? f.inimigos.final : f.inimigos.chefe[ai % f.inimigos.chefe.length]);
           box.append(el('div', {
-            class: 'ato' + (feito ? ' feito' : '') + (ok ? '' : ' trava') + (ai === 4 ? ' chefe' : ''),
+            class: 'ato' + (feito ? ' feito' : '') + (ok ? '' : ' trava') + (fim ? ' chefe' : ''),
             onclick: () => { if (!lib) { AWL.som('erro'); UI.aviso('Conclua o Ato 5 de ' + f.nome + ' no Modo História'); return; } if (!ok) { AWL.som('erro'); UI.aviso('Vença o Ato ' + ai + ' do Legend primeiro'); return; } AWL.som('clique'); T.preJogo({ fi, ai, legend: true }); },
           }, el('img', { src: AWL.sprites.retratoURL(chefe, 32) }),
           el('div', null, el('div', null, 'Ato ' + (ai + 1) + ' • ' + AWL.ondasDe(true, ai) + 'w'), el('div', { class: 't-secreto', style: 'font-size:6px' }, 'Secreto ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[ai] * 100) + '%'))));
@@ -148,8 +152,8 @@
       });
       UI.mostrar('legend', UI.tela('Legend Stage', () => T.menu(), el('div', { class: 'conteudo' },
         el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
-          'Mais difícil: inimigos com mais vida e velocidade e chefes extras. Recompensas ×' + num(AWL.RECOMPENSA.legend) + '. 5 atos por mapa (o Ato 5 tem 30 waves).', el('br'),
-          el('span', { class: 't-secreto' }, 'Cada mapa dropa o seu personagem SECRETO (Atos 1–4: 1% • Ato 5: 3%). Secretos NÃO saem no Summon.'), el('br'),
+          'Mais difícil: inimigos com mais vida e velocidade e chefes extras. Recompensas ×' + num(AWL.RECOMPENSA.legend) + '. ' + AWL.LEGEND_ATOS + ' atos por mapa (' + AWL.LEGEND_ONDAS.join(', ') + ' waves).', el('br'),
+          el('span', { class: 't-secreto' }, 'Cada mapa dropa o seu personagem SECRETO (Atos 1 e 2: 1% • Ato 3: 3%). Secretos NÃO saem no Summon.'), el('br'),
           el('span', { class: 'ouro-t' }, 'TÍTULOS: cada mundo dá um título com buff (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória) — equipe no Perfil')),
         lista)), () => T.menu());
     },
@@ -456,12 +460,13 @@
       td.autoSkip = !!S().opcoes.autoSkip;
       const bAuto = UI.btn('AUTO', () => { td.autoSkip = !td.autoSkip; S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
       bAuto.title = 'Auto skip: começa a próxima wave sozinho'; bAuto.classList.toggle('on', td.autoSkip);
+      const autos = T.botoesAuto();
       const topo = el('div', { class: 'hud-topo' },
         UI.btn('II', () => T.pausar(), 'peq'),
         el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
         el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
         el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
-        bVel, bAuto, bOnda);
+        bVel, bAuto, ...autos, bOnda);
 
       // ----- barra de unidades -----
       const slots = el('div', { class: 'hud-unidades' });
@@ -668,10 +673,10 @@
       if (rec.legendNovo) botoes.push(UI.btn('🏆 Legend', () => T.legend(), 'roxo'));
       if (modo.raid != null) { botoes.push(UI.btn('👁️ Raid', () => T.raid())); if (rec.raidNovo) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ raid: rec.raidNovo }), 'prim')); }
       else if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
-      else if (modo.legend && rec.legendAtoNovo === 5) { // zerou um mapa do Legend: a Sombra tem algo a dizer
+      else if (modo.legend && rec.legendAtoNovo === AWL.LEGEND_ATOS) { // zerou um mapa do Legend: a Sombra tem algo a dizer
         const n = P.mapasLegendZerados(), rev = n >= AWL.FASES.length && !S().sombraRevelada;
         botoes.push(UI.btn(rev ? '👁 ...' : 'Continuar', () => AWL.cenas.falaLegend(rev ? AWL.FASES.length : Math.min(n, AWL.FASES.length - 1), () => T.legend()), 'prim'));
-      } else if (modo.legend) { botoes.push(UI.btn('Legend', () => T.legend())); if (r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.preJogo({ fi: modo.fi, ai: modo.ai + 1, legend: true }), 'prim')); }
+      } else if (modo.legend) { botoes.push(UI.btn('Legend', () => T.legend())); if (r.venceu && modo.ai < AWL.LEGEND_ATOS - 1) botoes.push(UI.btn('Próximo ato ▶', () => T.preJogo({ fi: modo.fi, ai: modo.ai + 1, legend: true }), 'prim')); }
       else botoes.push(UI.btn('Mapa', () => T.historia()));
       if (!(modo.desafio && r.venceu)) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
       if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
@@ -685,9 +690,65 @@
         rec.fase ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + f.nome + ' restaurada!') : null,
         rec.legendNovo ? el('p', { class: 't-secreto' }, '🏆 LEGEND STAGE de ' + f.nome + ' liberado!') : null,
         rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +' + AWL.RECOMPENSA.gemasPrimeira + ' gemas de bônus!') : null,
-        lista, el('div', { class: 'botoes' }, botoes)));
+        lista, el('div', { class: 'botoes' }, botoes), T.blocoAuto(modo, r, rec)));
       if (rec.secreto && P.dados(rec.secreto).raridade === 'secreto') setTimeout(() => T.revelarSecreto(rec.secreto), 400);
       UI.mostrar('resultado', box, () => (modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
+    },
+
+    /* =================== AUTO RETRY / AUTO NEXT =================== */
+    /** botões liga/desliga (só um ligado por vez; a escolha fica salva) */
+    botoesAuto(mudou) {
+      const o = S().opcoes;
+      const b = [['autoRetry', '↻ Retry', 'Auto Retry: recomeça o mesmo ato ao terminar'], ['autoNext', '⏭ Next', 'Auto Next: vai para o próximo ato ao vencer']].map(([k, txt, dica]) => {
+        const x = UI.btn(txt, () => {
+          o[k] = !o[k]; if (o[k]) o[k === 'autoRetry' ? 'autoNext' : 'autoRetry'] = false;
+          AWL.save.salvar(); sinc(); UI.aviso(dica.split(':')[0] + (o[k] ? ' ligado' : ' desligado'), o[k] ? '#69f0ae' : '#ffd54f'); if (mudou) mudou();
+        }, 'peq'); x.title = dica; x._k = k; return x;
+      });
+      const sinc = () => b.forEach((x) => x.classList.toggle('on', !!o[x._k]));
+      sinc();
+      return b;
+    },
+    /** próximo ato liberado depois de vencer (null se não tem) */
+    proximoAto(modo) {
+      if (modo.raid != null) return modo.raid + 1 < AWL.RAID.atos.length && P.raidAtoLiberado(modo.raid + 1) ? { raid: modo.raid + 1 } : null;
+      if (modo.desafio) return null;
+      if (modo.legend) return modo.ai + 1 < AWL.LEGEND_ATOS && P.legendAtoLiberado(modo.fi, modo.ai + 1) ? { fi: modo.fi, ai: modo.ai + 1, legend: true } : null;
+      if (modo.ai < 4) return { fi: modo.fi, ai: modo.ai + 1 };
+      return modo.fi + 1 < AWL.FASES.length && P.faseLiberada(modo.fi + 1) ? { fi: modo.fi + 1, ai: 0 } : null;
+    },
+    /** contagem de 5s na tela de resultado + botão Cancelar */
+    blocoAuto(modo, r, rec) {
+      const caixa = el('div', { class: 'auto-res' });
+      let timer = null;
+      const montar = () => {
+        clearInterval(timer); caixa.innerHTML = '';
+        const o = S().opcoes, tipo = o.autoRetry ? 'retry' : o.autoNext ? 'next' : null;
+        let alvo = null, motivo = '';
+        if (tipo === 'retry') {
+          alvo = modo;
+          if (modo.desafio && (r.venceu || S().desafios[modo.desafio] === modo.periodo || P.periodo(modo.desafio) !== modo.periodo)) { alvo = null; motivo = 'Challenge já concluído neste reset'; }
+        } else if (tipo === 'next') {
+          alvo = r.venceu ? T.proximoAto(modo) : null;
+          if (!alvo) motivo = r.venceu ? 'Não há próximo ato liberado' : 'Derrota: Auto Next parado';
+        }
+        if (alvo && (rec.secreto || rec.sung || rec.legendAtoNovo === AWL.LEGEND_ATOS && modo.legend)) { alvo = null; motivo = 'Parado: drop especial!'; }
+        caixa.append(el('div', { class: 'linha', style: 'justify-content:center;gap:4px;margin-top:6px' }, ...T.botoesAuto(montar)));
+        if (!tipo) return;
+        if (!alvo) { caixa.append(el('div', { class: 'fraco', style: 'font-size:7px;margin-top:4px' }, motivo)); return; }
+        let n = 5;
+        const txt = el('b', { class: 'verde-t' });
+        const conta = () => { txt.textContent = (tipo === 'retry' ? 'Auto Retry' : 'Auto Next') + ' em ' + n + 's...'; };
+        conta();
+        caixa.append(el('div', { class: 'linha', style: 'justify-content:center;gap:8px;margin-top:6px;align-items:center' }, txt, UI.btn('Cancelar', () => { clearInterval(timer); caixa.querySelector('.linha + .linha').remove(); }, 'peq perigo')));
+        timer = setInterval(() => {
+          if (!caixa.isConnected) { clearInterval(timer); return; } // saiu da tela
+          if (--n > 0) { conta(); return; }
+          clearInterval(timer); T.jogar(Object.assign({}, alvo));
+        }, 1000);
+      };
+      montar();
+      return caixa;
     },
 
     /* =================== EQUIPE (6) =================== */

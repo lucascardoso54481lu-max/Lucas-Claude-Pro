@@ -380,11 +380,11 @@
     /** o Legend de cada mapa libera assim que o Ato 5 dele é concluído */
     legendDoMapa: (fi) => P.faseInfo(AWL.FASES[fi].id).atos >= 5,
     legendLiberado: () => AWL.FASES.some((f, fi) => P.legendDoMapa(fi)),
-    legendInfo(id) { const h = S().legend, x = h[id] || (h[id] = { vezes: 0 }); if (x.atos == null) x.atos = 0; return x; }, // atos: quantos atos do Legend já vencidos (em ordem)
+    legendInfo(id) { const h = S().legend, x = h[id] || (h[id] = { vezes: 0 }); if (x.atos == null) x.atos = 0; if (x.atos > AWL.LEGEND_ATOS) x.atos = AWL.LEGEND_ATOS; return x; }, // (saves com 5 atos: quem passou do ato 3 já conta o mapa como zerado) // atos: quantos atos do Legend já vencidos (em ordem)
     legendAtoLiberado: (fi, ai) => P.legendDoMapa(fi) && ai <= P.legendInfo(AWL.FASES[fi].id).atos,
     /** zerou todos os atos do Legend de todos os mapas? */
-    legendCompleto: () => AWL.FASES.every((f) => P.legendInfo(f.id).atos >= 5),
-    mapasLegendZerados: () => AWL.FASES.filter((f) => P.legendInfo(f.id).atos >= 5).length,
+    legendCompleto: () => AWL.FASES.every((f) => P.legendInfo(f.id).atos >= AWL.LEGEND_ATOS),
+    mapasLegendZerados: () => AWL.FASES.filter((f) => P.legendInfo(f.id).atos >= AWL.LEGEND_ATOS).length,
     /** a Sombra entra na coleção (só na primeira vez que zera todo o Legend) */
     revelarSombra() {
       const s = S();
@@ -516,10 +516,10 @@
         if (r.legend) {
           P.legendInfo(fase.id).vezes++;
           P.evento('legend');
-          if (ai === 4) rec.ouro += R.ouroFase;
-          // cada mapa dropa o SEU secreto (Atos 1–4: 1% • Ato 5: 3%)
+          if (ai === AWL.LEGEND_ATOS - 1) rec.ouro += R.ouroFase;
+          // cada mapa dropa o SEU secreto (Atos 1 e 2: 1% • Ato 3: 3%)
           const info = P.legendInfo(fase.id);
-          if (ai >= info.atos && ai < 5) { info.atos = ai + 1; rec.legendAtoNovo = ai + 1; }
+          if (ai >= info.atos && ai < AWL.LEGEND_ATOS) { info.atos = ai + 1; rec.legendAtoNovo = ai + 1; }
           const sec = P.secretoDoMapa(fi);
           if (sec && Math.random() < AWL.CHANCE_SECRETO_LEGEND[ai]) { rec.secreto = P.adicionar(sec.id); }
           // título do mundo

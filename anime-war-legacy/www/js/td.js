@@ -27,10 +27,10 @@
      * ================================================================= */
     iniciar(op) {
       const fase = op.fase || AWL.FASES[op.fi]; // a Raid passa uma fase própria
-      const mapaId = op.mapa || fase.mapas[op.ai < 3 ? 0 : 1];
+      const mapaId = op.mapa || fase.mapas[(op.legend ? op.ai >= AWL.LEGEND_ATOS - 1 : op.ai >= 3) ? 1 : 0];
       this.op = op;
       this.fase = fase;
-      this.indice = op.fi * 5 + op.ai;
+      this.indice = op.fi * 5 + (op.legend && !op.fase ? Math.min(4, op.ai * 2) : op.ai); // Legend: atos 1-3 valem como 1, 3 e 5
       this.legend = !!op.legend;
       this.mods = Object.assign({ vida: 1, vel: 1, yen: 1, alcance: 1, espRecarga: 1 }, op.mods); // modificadores do Challenge
       this.M = AWL.mapas.montar(mapaId);
@@ -130,7 +130,7 @@
       const chefes = [];
       if (n === 10 || n === 15) chefes.push('chefe');
       if (L && (n === 5 || n === 12 || n === 18 || n === 20 || n === 25)) chefes.push('chefe');
-      if (n === this.ondas) chefes.push(this.op.ai === 4 ? 'final' : 'chefe');
+      if (n === this.ondas) chefes.push(AWL.atoFinal(this.legend, this.op.ai, !!this.op.fase) ? 'final' : 'chefe');
       if (n === this.ondas && L) chefes.push('chefe');
       chefes.forEach((tipo, k) => {
         const id = tipo === 'final' ? ini.final : ini.chefe[Math.min(ini.chefe.length - 1, this.op.ai % ini.chefe.length + k)];

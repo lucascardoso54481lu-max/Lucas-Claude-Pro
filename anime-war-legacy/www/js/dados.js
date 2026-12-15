@@ -63,9 +63,12 @@
   };
   // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
   AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre' };
-  AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.01, 0.01, 0.03];
+  AWL.LEGEND_ATOS = 3;                          // Legend Stage: 3 atos por mapa
+  AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
+  AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
   /** waves de uma partida: Legend atos 1–4 têm 20, o Ato 5 do Legend tem 30 */
-  AWL.ondasDe = (legend, ai) => (legend && ai === 4 ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas);
+  AWL.ondasDe = (legend, ai) => (legend ? AWL.LEGEND_ONDAS[ai] || AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas); // (a Raid usa legend no ato 4: 30 waves)
+  AWL.atoFinal = (legend, ai, raid) => (legend && !raid ? ai === AWL.LEGEND_ATOS - 1 : ai === 4);
   AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
 
   // Nível
