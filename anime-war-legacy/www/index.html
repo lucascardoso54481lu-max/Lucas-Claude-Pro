@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Anime War Legacy</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0814; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<script>
+'use strict';
+// Anime War Legacy — versão 0.1 (prévia). Guarda o progresso em localStorage['anime-war-legacy:progresso'].
+const VERSAO = '0.1';
+const CHAVE_SAVE = 'anime-war-legacy:progresso';
+const AWL = window.AWL = {};
+const cv = document.getElementById('tela');
+const ctx = cv.getContext('2d');
+let L = 0, A = 0, t0 = performance.now();
+
+function ajustar() {
+  const r = window.devicePixelRatio || 1;
+  L = innerWidth; A = innerHeight;
+  cv.width = L * r; cv.height = A * r;
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+}
+addEventListener('resize', ajustar);
+ajustar();
+
+const save = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_SAVE)) || {}; } catch (e) { return {}; } })();
+save.aberturas = (save.aberturas || 0) + 1;
+try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(save)); } catch (e) {}
+
+// Faíscas de energia subindo
+const faiscas = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.08, r: 1 + Math.random() * 2.5, c: Math.random() < 0.5 ? '#ff4d6d' : '#4dc3ff' }));
+
+// Duas espadas cruzadas (símbolo do jogo)
+function espada(c, ang, cor, s) {
+  c.save(); c.rotate(ang);
+  c.fillStyle = cor; c.strokeStyle = '#0a0814'; c.lineWidth = s * 0.02;
+  c.beginPath(); c.moveTo(0, -s * 0.48); c.lineTo(s * 0.045, -s * 0.4); c.lineTo(s * 0.045, s * 0.12); c.lineTo(-s * 0.045, s * 0.12); c.lineTo(-s * 0.045, -s * 0.4); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#e8c35a'; c.fillRect(-s * 0.14, s * 0.12, s * 0.28, s * 0.045); c.strokeRect(-s * 0.14, s * 0.12, s * 0.28, s * 0.045);
+  c.fillStyle = '#2b2240'; c.fillRect(-s * 0.035, s * 0.165, s * 0.07, s * 0.2);
+  c.fillStyle = '#e8c35a'; c.beginPath(); c.arc(0, s * 0.385, s * 0.04, 0, 7); c.fill();
+  c.restore();
+}
+
+function emblema(c, x, y, s, brilho) {
+  c.save(); c.translate(x, y);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 0.6);
+  g.addColorStop(0, `rgba(255,255,255,${0.25 + brilho * 0.2})`); g.addColorStop(0.4, 'rgba(160,80,255,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 0.6, 0, 7); c.fill();
+  espada(c, -0.75, '#ff6b81', s); espada(c, 0.75, '#6bd0ff', s);
+  c.restore();
+}
+
+AWL.desenharIcone = (canvas) => {
+  const c = canvas.getContext('2d'), s = canvas.width;
+  const g = c.createLinearGradient(0, 0, s, s); g.addColorStop(0, '#2a0d3d'); g.addColorStop(1, '#0a1838');
+  c.fillStyle = g; c.fillRect(0, 0, s, s);
+  emblema(c, s / 2, s / 2, s * 0.95, 0.5);
+};
+
+AWL.voltar = () => 'sair';
+
+function quadro(agora) {
+  const tt = (agora - t0) / 1000;
+  const g = ctx.createLinearGradient(0, 0, 0, A); g.addColorStop(0, '#1b0a2e'); g.addColorStop(1, '#05101f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, L, A);
+  for (const f of faiscas) {
+    f.y -= f.v / 60; if (f.y < -0.02) { f.y = 1.02; f.x = Math.random(); }
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(tt * 3 + f.x * 20);
+    ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x * L, f.y * A, f.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const m = Math.min(L, A);
+  emblema(ctx, L / 2, A * 0.36, m * 0.45, 0.5 + 0.5 * Math.sin(tt * 2));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `900 ${m * 0.11}px system-ui, sans-serif`;
+  ctx.lineWidth = m * 0.012; ctx.strokeStyle = '#0a0814'; ctx.strokeText('ANIME WAR', L / 2, A * 0.66);
+  const tg = ctx.createLinearGradient(0, A * 0.6, 0, A * 0.72); tg.addColorStop(0, '#fff'); tg.addColorStop(1, '#ffb347');
+  ctx.fillStyle = tg; ctx.fillText('ANIME WAR', L / 2, A * 0.66);
+  ctx.font = `700 ${m * 0.055}px system-ui, sans-serif`; ctx.letterSpacing = `${m * 0.02}px`;
+  ctx.fillStyle = '#c9a7ff'; ctx.fillText('LEGACY', L / 2, A * 0.76); ctx.letterSpacing = '0px';
+  ctx.font = `600 ${m * 0.035}px system-ui, sans-serif`;
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(tt * 2.5);
+  ctx.fillStyle = '#fff'; ctx.fillText('Prévia — a batalha chega na próxima atualização', L / 2, A * 0.87);
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'right'; ctx.font = `${m * 0.03}px system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillText('versão ' + VERSAO, L - 12, A - 16);
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
