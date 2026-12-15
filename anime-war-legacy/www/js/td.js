@@ -43,7 +43,8 @@
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
       this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
-      this.t = 0; this.tempo = 0;
+      this.t = 0; this.tempo = 0; this.tOnda = 0;
+      this.gravacao = null; this.macro = null; this.auto = false; // MACRO: gravação / reprodução (auto = ação automática, não grava)
       this.sel = null;            // unidade selecionada (painel)
       this.colocando = null;      // índice da equipe escolhido na barra
       this.fantasma = null;       // { c, l } prévia antes de confirmar
@@ -143,7 +144,7 @@
       this.onda++;
       if (this.onda === 1) { this.pagarFarms(); AWL.som('moeda'); } // farms colocados antes da wave 1 já rendem na largada
       this.fila = this.montarOnda(this.onda);
-      this.timer = 0;
+      this.timer = 0; this.tOnda = 0;
       this.estado = 'onda';
       const chefe = this.fila.find((x) => x.tipo === 'chefe' || x.tipo === 'final');
       this.aviso = { txt: chefe ? 'WAVE ' + this.onda + ' — CHEFE!' : 'WAVE ' + this.onda, t: 0, cor: chefe ? '#ff5252' : '#ffd54f' };
@@ -194,6 +195,7 @@
       this.recalcular(u);
       u.espCd = u.a.espRecarga * 0.5;
       this.unidades.push(u);
+      this.registrar('colocar', u);
       AWL.som('clique');
       for (let k = 0; k < 10; k++) this.particula(u.x, u.y + 4, U.alea(-30, 30), U.alea(-50, -10), AWL.corRaridade(u.d.raridade), 0.5, 2);
       // Sung Warlord entra SOZINHO: as sombras chegam com os upgrades dele
@@ -371,6 +373,7 @@
       if (u.sombra) return false; // Sombra do Monarca: não evolui
       const c = this.custoEvo(u);
       if (c == null || this.yen < c) return false;
+      this.registrar('upgrade', u, { yen: c });
       this.yen -= c; u.gasto += c; u.evo++;
       this.recalcular(u);
       if (u.d.id === AWL.ORBE.warlord) {
@@ -386,6 +389,7 @@
     valorVenda(u) { return Math.floor(u.gasto * AWL.PARTIDA.venda); },
     vender(u) {
       if (u.sombra) return false; // Sombra do Monarca: não vende
+      this.registrar('vender', u);
       this.yen += this.valorVenda(u);
       const somem = this.sombrasDe(u); // vendeu o Sung → as sombras somem
       for (const v of somem) for (let q = 0; q < 12; q++) this.particula(v.x + U.alea(-6, 6), v.y + U.alea(-10, 6), U.alea(-10, 10), U.alea(-40, -10), U.escolher(['#05000a', '#1d1040', '#4dd0ff']), 0.8, 2, -15);
@@ -396,7 +400,13 @@
       AWL.som('moeda');
       this.numero(u.x, u.y - 14, '+' + this.valorVenda(u) + '¥', '#ffd54f');
     },
-    trocarAlvo(u) { u.alvo = MODOS_ALVO[(MODOS_ALVO.indexOf(u.alvo) + 1) % MODOS_ALVO.length]; },
+    trocarAlvo(u) { u.alvo = MODOS_ALVO[(MODOS_ALVO.indexOf(u.alvo) + 1) % MODOS_ALVO.length]; this.registrar('alvo', u); },
+    /** MACRO: toda ação do jogador passa aqui (grava; e se uma macro estiver rodando, ela pausa: o jogador assumiu) */
+    registrar(tipo, u, extra) {
+      if (this.auto) return;
+      if (this.macro && !this.macro.pausado && !this.macro.fim) { this.macro.pausado = true; this.aviso = { txt: 'MACRO PAUSADA — você assumiu', t: 0, cor: '#ffd54f', curto: true }; }
+      if (this.gravacao) AWL.macro.gravarPasso(this, tipo, u, extra);
+    },
 
     /* =================================================================
      * combate
@@ -512,6 +522,7 @@
           alvo = this.escolherAlvo({ alvo: 'primeiro' }, this.inimigos.filter((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa)));
         }
       } else if (esp.aoe === 'full' && !esp.mapaTodo && !this.noAlcance(u, 1.7).length) { this.aviso = { txt: 'Nenhum inimigo no alcance!', t: 0, cor: '#ff5252', curto: true }; return false; }
+      this.registrar('especial', u);
       u.espCd = u.a.espRecarga;
       this.stats.especiais++;
       u.anim = 'especial'; u.animT = 1.0;
@@ -553,7 +564,8 @@
         return;
       }
       if (this.estado === 'fim') { this.passoEfeitos(dt); return; }
-      this.tempo += dt;
+      this.tempo += dt; this.tOnda += dt;
+      if (this.macro) AWL.macro.passo(this);
 
       // agendados (danos dos especiais em etapas)
       for (const a of this.agendados) a.t -= dt;
@@ -595,7 +607,7 @@
       for (const u of this.unidades) {
         if (u.espCd > 0) u.espCd -= dt;
         if (u.destaque > 0) u.destaque -= dt;
-        if (u.autoEsp && u.espCd <= 0 && !this.cutin && this.podeEspecialAuto(u)) this.usarEspecial(u);
+        if (u.autoEsp && u.espCd <= 0 && !this.cutin && this.podeEspecialAuto(u)) { this.auto = true; this.usarEspecial(u); this.auto = false; }
         if (u.animT > 0) { u.animT -= dt; if (u.animT <= 0) u.anim = 'parado'; }
         if (this.t % 24 === 0) u.f++;
         if (u.surgir > 0) { u.surgir -= dt; if (u.surgir <= 0) this.buffsSujos = true; continue; } // ainda saindo do chão
@@ -621,7 +633,7 @@
       if (this.estado === 'fim' || !this.ativa) return;
       for (const id of this.ordemPrioridade()) {
         const fila = this.unidades.filter((u) => u.autoUp && !u.sombra && u.d.id === id && this.custoEvo(u) != null).sort((a, b) => this.custoEvo(a) - this.custoEvo(b));
-        for (const u of fila) { if (this.yen < this.custoEvo(u)) return; this.evoluir(u); }
+        for (const u of fila) { if (this.yen < this.custoEvo(u)) return; this.auto = true; this.evoluir(u); this.auto = false; }
       }
     },
     /** só solta o especial automático se ele tiver em quem acertar (não fica avisando "sem inimigos") */
