@@ -5,7 +5,7 @@
  *
  * Genéricos (Raro/Épico): rajada (reta), explosao (círculo), corte (cone)
  * Únicos (Lendário+), com cut-in:
- *   reta:    kamehameha, final_flash, getsuga, hiken, espada_ki
+ *   reta:    final_kamehameha, kamehameha, final_flash, getsuga, hiken, espada_ki
  *   círculo: rasengan, gura_gura, senbonzakura
  *   cone:    chidori, jet_gatling
  *   full:    kurohitsugi, susanoo   (o mapa inteiro, recarga longa)
@@ -89,6 +89,42 @@
           push({ tipo: 'feixe', x: ox, y: oy, ang, len, larg, cor, cor2, carga: 0.6, dur: 1.6, grande: true });
           for (let i = 0; i < 3; i++) td.agendar(0.6 + i * 0.3, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg }, dano / 3, cor); td.tremor = 7; });
           td.agendar(0.6, () => { AWL.som('especial'); AWL.vibrar(200); td.flash = { cor: cor2, a: 0.4 }; });
+          break;
+        }
+        case 'final_kamehameha': { // Vegetto: carga azul+dourada -> raio enorme -> explosão no fim
+          const CARGA = 0.9, FIM = 2.3, larg = 30;
+          const mx = ox + Math.cos(ang) * 7, my = oy + Math.sin(ang) * 7; // entre as mãos
+          // até onde o raio vai: 3x o alcance, sem passar da borda do mapa
+          const cx = Math.cos(ang), cy = Math.sin(ang);
+          let len = Math.max(150, alc * 3);
+          if (cx > 0.01) len = Math.min(len, (480 - mx) / cx); else if (cx < -0.01) len = Math.min(len, -mx / cx);
+          if (cy > 0.01) len = Math.min(len, (272 - my) / cy); else if (cy < -0.01) len = Math.min(len, -my / cy);
+          len = Math.max(40, len - 6);
+          const ex = mx + cx * len, ey = my + cy * len;
+          u.anim = 'especial'; u.animT = FIM + 0.1;
+          td.escuro = 0.45;
+          push({ tipo: 'finalKame', x: mx, y: my, ang, len, larg, ex, ey, carga: CARGA, dur: FIM + 0.7, fimRaio: FIM, escurece: true,
+            passo(e, dt, td2) { // partículas sendo puxadas pra dentro durante a carga
+              if (e.t < e.carga) {
+                for (let i = 0; i < 2; i++) { const a = Math.random() * 7, d = U.alea(18, 30); td2.particula(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, -Math.cos(a) * d * 2.6, -Math.sin(a) * d * 2.6, Math.random() < 0.5 ? '#ffd54f' : '#4dd0ff', 0.32, 2, 0); }
+              } else if (e.t < e.fimRaio) { // faíscas soltas ao longo do raio
+                const p = Math.random() * e.len; td2.particula(e.x + Math.cos(e.ang) * p, e.y + Math.sin(e.ang) * p + U.alea(-e.larg / 2, e.larg / 2), U.alea(-30, 30), U.alea(-40, 10), U.escolher(['#ffffff', '#ffe082', '#80deea']), 0.3, 1, 30);
+              }
+            } });
+          td.agendar(0.3, () => AWL.som('vento'));
+          td.agendar(CARGA, () => { AWL.som('especial'); AWL.vibrar(250); td.flash = { cor: '#e1f5fe', a: 0.55 }; td.tremor = 10; });
+          const faisca = (x) => { for (let q = 0; q < 5; q++) td.particula(x.x, x.y - 6, U.alea(-50, 50), U.alea(-60, 10), q % 2 ? '#ffd54f' : '#ffffff', 0.35, 2); };
+          for (let i = 0; i < 4; i++) td.agendar(CARGA + 0.1 + i * 0.3, () => { danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.7 / 4, cor, faisca); td.tremor = Math.max(td.tremor, 7); });
+          td.agendar(CARGA + 0.12, () => { push({ tipo: 'impactoKame', x: ex, y: ey, r: 34, dur: 0.6 }); }); // o raio bate no fim
+          td.agendar(FIM - 0.05, () => { // explosão final grande
+            push({ tipo: 'impactoKame', x: ex, y: ey, r: 70, dur: 1.0, grande: true });
+            danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.1, cor2, faisca);
+            danoForma(td, u, { tipo: 'circulo', x: ex, y: ey, r: 62 }, dano * 0.2, cor2, faisca);
+            for (let q = 0; q < 26; q++) { const a = Math.random() * 7, v = U.alea(40, 130); td.particula(ex, ey, Math.cos(a) * v, Math.sin(a) * v - 30, U.escolher(['#ffffff', '#ffd54f', '#4dd0ff', '#1e88e5']), U.alea(0.4, 0.8), U.escolher([2, 3]), 60); }
+            for (let q = 0; q < 14; q++) td.particula(ex + U.alea(-20, 20), ey + U.alea(-10, 10), U.alea(-15, 15), U.alea(-35, -10), U.escolher(['#546e7a', '#78909c', '#37474f']), U.alea(0.8, 1.3), 4, -15);
+            td.tremor = 20; td.flash = { cor: '#ffffff', a: 0.7 }; AWL.som('ko'); AWL.vibrar(450);
+            td.numero(u.x, u.y - 34, 'FINAL KAMEHAMEHA!', '#ffd54f', true);
+          });
           break;
         }
         case 'espada_ki': {
@@ -332,6 +368,57 @@
           const larg = kb < 0.15 ? kb / 0.15 : kb > 0.75 ? Math.max(0, 1 - (kb - 0.75) / 0.25) : 1 + Math.sin(e.t * 40) * 0.08;
           feixe(c, e.x + Math.cos(e.ang) * 6, e.y + Math.sin(e.ang) * 6, e.ang, e.len * Math.min(1, kb * 5), e.larg, e.cor, e.cor2, larg);
           return;
+        }
+        case 'finalKame': {
+          const ca = Math.cos(e.ang), sa = Math.sin(e.ang);
+          if (e.t < e.carga) { // CARGA: aura + esfera azul/dourada crescendo entre as mãos
+            const kc = e.t / e.carga, pis = (e.t * 20 | 0) % 2;
+            const ux = e.x - ca * 7, uy = e.y - sa * 7 + 6;
+            circ(c, ux, uy - 4, 14 + kc * 6 + pis, '#4dd0ff', 0.18 + kc * 0.15); circ(c, ux, uy - 4, 10 + kc * 4, '#ffd54f', 0.12 + kc * 0.12);
+            for (let i = 0; i < 4; i++) { const ax = ux + U.alea(-10, 10) | 0, ay = uy + 4 - ((e.t * 60 + i * 9) % 26); c.fillStyle = i % 2 ? '#ffd54f' : '#80deea'; c.fillRect(ax, ay | 0, 1, 3); }
+            const r = 2 + kc * 9;
+            circ(c, e.x, e.y, r + 3 + pis, '#1565c0', 0.5); circ(c, e.x, e.y, r + 1.5, '#4dd0ff'); circ(c, e.x, e.y, r, '#ffd54f', 0.85); circ(c, e.x, e.y, r * 0.6, '#ffffff');
+            for (let i = 0; i < 6; i++) { const a = i * 1.047 + e.t * 7, d = (r + 10) * (1 - ((e.t * 3 + i / 6) % 1)); c.fillStyle = i % 2 ? '#ffd54f' : '#e1f5fe'; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
+            if (kc > 0.6) for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, e.x, e.y, e.x + U.alea(-18, 18), e.y + U.alea(-18, 18), i ? '#ffd54f' : '#e1f5fe', 3, 3); }
+            return;
+          }
+          if (e.t >= e.fimRaio) return; // o raio acabou (só a explosão continua)
+          // DISPARO: raio largo — borda escura, azul, faixas douradas, núcleo branco, com tremida
+          const kb = (e.t - e.carga) / (e.fimRaio - e.carga);
+          const abre = Math.min(1, kb / 0.08), fecha = kb > 0.82 ? Math.max(0, 1 - (kb - 0.82) / 0.18) : 1;
+          const w = e.larg * abre * fecha * (1 + Math.sin(e.t * 45) * 0.07), L = e.len * Math.min(1, kb / 0.1);
+          c.save(); c.translate(e.x, e.y); c.rotate(e.ang);
+          const seg = 8;
+          for (let x = 0; x < L; x += seg) { // ondula por segmento
+            const ww = w * (1 + Math.sin(x * 0.09 - e.t * 30) * 0.08) * Math.min(1, 0.55 + x / 40);
+            const sl = Math.min(seg, L - x) + 1;
+            c.fillStyle = '#0d47a1'; c.fillRect(x, -ww * 0.62 | 0, sl, (ww * 1.24) | 0);
+            c.fillStyle = '#29b6f6'; c.fillRect(x, -ww * 0.5 | 0, sl, ww | 0);
+            c.fillStyle = '#ffd54f'; c.fillRect(x, -ww * 0.34 | 0, sl, (ww * 0.68) | 0);
+            c.fillStyle = '#e1f5fe'; c.fillRect(x, -ww * 0.24 | 0, sl, (ww * 0.48) | 0);
+            c.fillStyle = '#ffffff'; c.fillRect(x, -ww * 0.14 | 0, sl, (ww * 0.28) | 0);
+          }
+          c.globalAlpha = 0.22; c.fillStyle = '#4dd0ff'; c.fillRect(0, -w * 0.95, L, w * 1.9); c.globalAlpha = 1;
+          for (let i = 0; i < 14; i++) { const px = (Math.random() * L) | 0, py = U.alea(-w * 0.45, w * 0.45) | 0; c.fillStyle = i % 3 ? '#ffffff' : '#ffd54f'; c.fillRect(px, py, U.escolher([4, 7, 10]), 1); }
+          for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, (Math.random() * L) | 0, -w * 0.6, (Math.random() * L) | 0, w * 0.6, '#fff59d', 4, 6); }
+          c.restore();
+          // boca do raio nas mãos
+          const pb = (e.t * 30 | 0) % 2;
+          circ(c, e.x, e.y, w * 0.45 + pb, '#0d47a1', 0.8); circ(c, e.x, e.y, w * 0.38, '#29b6f6'); circ(c, e.x, e.y, w * 0.28, '#ffd54f'); circ(c, e.x, e.y, w * 0.18, '#ffffff');
+          if (L >= e.len) { circ(c, e.ex, e.ey, w * 0.9 + pb * 2, '#4dd0ff', 0.6); circ(c, e.ex, e.ey, w * 0.6, '#ffffff', 0.9); }
+          return;
+        }
+        case 'impactoKame': { // IMPACTO: clarão, anéis de choque, bola de fogo azul/dourada
+          const r = e.r;
+          if (k < 0.15) circ(c, e.x, e.y, r * 1.1 * (k / 0.15), '#ffffff', 0.9);
+          circ(c, e.x, e.y, r * (0.35 + k * 0.65), '#1565c0', 0.55 * (1 - k));
+          circ(c, e.x, e.y, r * (0.25 + k * 0.5), '#4dd0ff', 0.7 * (1 - k));
+          circ(c, e.x, e.y, r * (0.2 + k * 0.3) * (1 - k * 0.5), '#ffd54f', 0.85 * (1 - k));
+          circ(c, e.x, e.y, r * 0.25 * (1 - k), '#ffffff');
+          anel(c, e.x, e.y, r * (0.4 + k), '#ffffff', 3, 1 - k);
+          if (e.grande) { anel(c, e.x, e.y, r * k * 1.6, '#ffd54f', 2, (1 - k) * 0.8); anel(c, e.x, e.y, r * Math.max(0, k - 0.2) * 2, '#80deea', 1, (1 - k) * 0.6); }
+          for (let i = 0; i < 10; i++) { const a = i * 0.628 + e.x, d = r * (0.3 + k * 1.1); c.globalAlpha = 1 - k; c.fillStyle = i % 2 ? '#ffd54f' : '#fff'; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
+          c.globalAlpha = 1; return;
         }
         case 'espadaKi': {
           const kb = k;

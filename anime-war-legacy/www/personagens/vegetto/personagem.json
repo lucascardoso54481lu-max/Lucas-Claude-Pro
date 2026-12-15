@@ -56,12 +56,12 @@
     }
   ],
   "especial": {
-    "nome": "Espada Final de Ki",
-    "tipo": "espada_ki",
+    "nome": "Final Kamehameha",
+    "tipo": "final_kamehameha",
     "aoe": "reta",
     "poder": 12,
     "cor": "#4dd0ff",
-    "cor2": "#e6fbff",
+    "cor2": "#ffd54f",
     "unico": true,
     "recarga": 55
   },
