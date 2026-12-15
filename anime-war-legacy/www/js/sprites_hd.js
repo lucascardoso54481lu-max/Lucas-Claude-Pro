@@ -111,261 +111,248 @@
   }
 
   /* =================================================================
-   * SUNG JIN-WOO — sobretudo preto longo, capuz abaixado, uma adaga em
-   * cada mão (lâmina escura com brilho roxo), olhos azuis/roxos.
-   * Warlord: casaco esvoaçante, fumaça e olhos mais fortes.
+   * Todos em proporção CHIBI (igual aos outros personagens do jogo):
+   * cabeça grande (~metade da altura), corpo curto, olhos grandes.
    * ================================================================= */
+
+  /* SUNG JIN-WOO — cabelo preto bagunçado, sobretudo preto longo com capuz
+   * abaixado, uma adaga em cada mão (brilho roxo), olhos azuis brilhando.
+   * Warlord: casaco esvoaçante, forro roxo, fumaça e olhos mais fortes. */
   function sung(P, q, v) {
-    const wl = v.warlord, b = q.bob, lean = 1;
-    const casaco = '#1c1b26', forro = wl ? '#3b2a7a' : '#2a2638', calca = '#191822', bota = '#0f0e14', pele = '#e8c4a6', cabelo = '#121018';
-    const olho = wl ? '#c8f0ff' : '#7fd4ff', brilho = wl ? '#ffffff' : '#bfe9ff';
-    const lam = '#2b2340', fio = wl ? '#d6b8ff' : '#b388ff';
-    // fumaça do Warlord nos pés (atrás)
-    if (wl) { P.el(24, 60, 9, 3, '#160d2e', { liso: true }); P.el(40, 60, 8, 3, '#1e1240', { liso: true }); }
-    // braço de trás + adaga (atrás do corpo)
-    const tb = q.atk === 2 ? [[26, 32 + b], [20, 40], [17, 44]] : q.esp ? [[26, 32 + b], [19, 34], [13, 31]] : [[26, 32 + b], [23, 40 + b], [22, 45 + b]];
-    P.li(tb[0][0], tb[0][1], tb[1][0], tb[1][1], 4, casaco).li(tb[1][0], tb[1][1], tb[2][0], tb[2][1], 3, casaco);
-    P.el(tb[2][0], tb[2][1], 2, 2, pele);
-    const lb = q.esp ? [tb[2][0] - 1, tb[2][1] - 2, tb[2][0] - 6, tb[2][1] - 9] : [tb[2][0], tb[2][1] + 1, tb[2][0] - 2, tb[2][1] + 9];
+    const wl = v.warlord, b = q.bob;
+    const casaco = '#1c1b26', forro = wl ? '#4a32a0' : '#2a2638', calca = '#191822', bota = '#0f0e14', pele = '#efcdb0', cabelo = '#121018';
+    const olho = wl ? '#a8ecff' : '#5cc8ff', brilho = '#ffffff';
+    const lam = '#2b2340', fio = wl ? '#e0c8ff' : '#b388ff';
+    if (wl) { P.el(22, 60, 10, 3, '#160d2e', { liso: true }); P.el(42, 60, 9, 3, '#1e1240', { liso: true }); }
+    // braço de trás + adaga
+    const hb = q.atk === 2 ? [18, 44] : q.esp ? [17, 36] : [22, 48 + b];
+    P.li(26, 39 + b, hb[0], hb[1], 5, casaco);
+    P.el(hb[0], hb[1], 2.5, 2.5, pele);
+    const lb = q.esp ? [hb[0] - 2, hb[1] - 2, hb[0] - 6, hb[1] - 9] : [hb[0], hb[1] + 1, hb[0] - 2, hb[1] + 8];
     P.li(lb[0], lb[1], lb[2], lb[3], 2, lam, { liso: true }); P.p(lb[2], lb[3], fio, 1);
-    // sobretudo: aba de trás (esvoaça no Warlord)
-    const vento = wl ? [2, 4, 1, 3][(q.f + (q.anim === 'parado' ? 0 : 1)) % 4] : 0;
-    P.po([[24, 31 + b], [33, 31 + b], [34, 50], [30, 60], [20 - vento, 60 - (wl ? 1 : 0)], [16 - vento, 57], [22, 42]], casaco);
-    if (wl) P.po([[18 - vento, 57], [14 - vento * 1.5, 61], [22, 60]], forro);
-    // pernas
+    // aba de trás do sobretudo (esvoaça no Warlord)
+    const vento = wl ? [2, 4, 1, 3][q.f % 4] : 0;
+    P.po([[25, 38 + b], [33, 38 + b], [33, 52], [27, 60], [18 - vento, 60], [15 - vento, 57], [22, 48]], casaco);
+    if (wl) P.po([[17 - vento, 57], [12 - vento * 1.5, 61], [22, 60]], forro);
+    // pernas curtas
     const pl = q.passo;
-    P.li(29, 46, 27 - pl, 57, 4, calca).li(34, 46, 37 + pl, 57, 4, calca);
-    P.re(24 - pl, 56, 6, 5, bota).re(35 + pl, 56, 7, 5, bota);
+    P.li(29, 50, 28 - pl, 56, 5, calca).li(35, 50, 36 + pl, 56, 5, calca);
+    P.re(24 - pl, 55, 7, 6, bota).re(34 + pl, 55, 8, 6, bota);
     // tronco + frente do sobretudo
-    P.po([[25, 30 + b], [39, 30 + b], [40, 44], [37, 50], [27, 50], [24, 44]], casaco);
-    P.re(30, 31 + b, 3, 14, '#2e2c3c'); // camisa por dentro
-    P.po([[36, 32 + b], [41, 44], [40, 58], [35, 52]], casaco); // aba da frente
-    P.li(37, 33 + b, 40, 56, 1, forro, { liso: true });
-    // capuz abaixado na nuca
-    P.el(27, 30 + b, 6, 3, '#15141d');
-    // cabeça (levemente à frente: pose de ataque)
-    const hx = 33 + lean, hy = 21 + b;
-    P.el(hx, hy, 7, 8, pele);
-    // cabelo preto curto e bagunçado
-    P.el(hx - 1, hy - 4, 8, 6, cabelo);
-    P.po([[hx - 9, hy - 2], [hx - 6, hy - 10], [hx - 1, hy - 12], [hx + 4, hy - 11], [hx + 8, hy - 7], [hx + 9, hy - 2], [hx + 6, hy - 5], [hx + 4, hy - 1], [hx + 1, hy - 4], [hx - 2, hy], [hx - 5, hy - 3], [hx - 8, hy + 3]], cabelo);
-    P.po([[hx + 3, hy - 7], [hx + 9, hy - 4], [hx + 7, hy + 1]], cabelo); // franja caindo
-    P.po([[hx - 8, hy - 4], [hx - 12, hy - 6], [hx - 9, hy]], cabelo);  // mecha de trás
-    // orelha e olhos brilhando
-    P.re(hx - 2, hy, 2, 3, tom(pele, 0.8), { liso: true });
-    P.re(hx + 2, hy, 2, 2, olho, { liso: true }).re(hx + 5, hy, 2, 2, olho, { liso: true });
-    P.p(hx + 2, hy, brilho, 1).p(hx + 5, hy, brilho, 1);
-    if (wl || q.esp) { P.p(hx + 7, hy, olho, 1).p(hx + 8, hy - 1, olho, 1); }
-    P.re(hx + 3, hy + 4, 3, 1, tom(pele, 0.7), { liso: true }); // boca séria
+    P.po([[24, 37 + b], [41, 37 + b], [42, 48], [39, 53], [26, 53], [23, 47]], casaco);
+    P.re(31, 38 + b, 3, 12, '#2e2c3c');
+    P.po([[37, 39 + b], [43, 48], [42, 58], [36, 53]], casaco);
+    P.li(38, 40 + b, 42, 57, 1, forro, { liso: true });
+    P.el(26, 37 + b, 7, 3, '#15141d'); // capuz abaixado
+    // cabeça grande
+    const hx = 33, hy = 23 + b;
+    P.el(hx + 1, hy + 2, 11, 10, pele);
+    // cabelo preto bagunçado (cobre o topo e a nuca)
+    P.el(hx - 1, hy - 3, 13, 10, cabelo);
+    P.po([[hx - 13, hy + 2], [hx - 12, hy - 8], [hx - 6, hy - 14], [hx + 1, hy - 15], [hx + 8, hy - 13], [hx + 13, hy - 8], [hx + 14, hy - 2], [hx + 12, hy - 5], [hx + 10, hy - 2], [hx + 7, hy - 5], [hx + 4, hy - 2], [hx + 1, hy - 5], [hx - 3, hy], [hx - 8, hy], [hx - 10, hy + 9]], cabelo);
+    P.po([[hx + 8, hy - 7], [hx + 15, hy - 4], [hx + 13, hy + 2]], cabelo); // franja
+    P.po([[hx - 11, hy - 5], [hx - 17, hy - 7], [hx - 12, hy + 1]], cabelo); // mecha de trás
+    P.po([[hx - 4, hy - 13], [hx - 6, hy - 18], [hx, hy - 14]], cabelo);
+    P.li(hx - 6, hy - 9, hx + 6, hy - 11, 1, '#2c2a3e', { liso: true }); // brilho do cabelo
+    // orelha
+    P.el(hx - 5, hy + 3, 2, 2.5, tom(pele, 0.9));
+    // olhos grandes brilhando
+    for (const ox of [hx + 3, hx + 9]) { P.re(ox - 1, hy + 1, 4, 1, '#0c0a14', { liso: true }); P.re(ox, hy + 2, 3, 4, olho, { liso: true }); P.re(ox + 1, hy + 3, 1, 3, '#1a3a6a', { liso: true }); P.p(ox, hy + 2, brilho, 1); }
+    P.li(hx + 2, hy - 1, hx + 6, hy, 1, cabelo, { liso: true }).li(hx + 9, hy, hx + 12, hy - 1, 1, cabelo, { liso: true }); // sobrancelhas sérias
+    if (wl || q.esp) { P.p(hx + 13, hy + 3, olho, 1).p(hx + 14, hy + 2, olho, 1).p(hx + 6, hy + 3, olho, 1); }
+    P.re(hx + 6, hy + 9, 3, 1, tom(pele, 0.65), { liso: true }); // boca séria
     // braço da frente + adaga
-    const tf = q.atk === 1 ? [[38, 32 + b], [42, 36], [40, 30]] : q.atk === 2 ? [[38, 32 + b], [45, 36], [52, 35]] : q.esp ? [[38, 32 + b], [45, 31], [50, 26]] : [[38, 32 + b], [42, 39 + b], [45, 43 + b]];
-    P.li(tf[0][0], tf[0][1], tf[1][0], tf[1][1], 4, casaco).li(tf[1][0], tf[1][1], tf[2][0], tf[2][1], 3, casaco);
-    P.el(tf[2][0], tf[2][1], 2, 2, pele);
-    const ang = q.atk === 2 ? 0 : q.atk === 1 ? -2.3 : q.esp ? -1.1 : 0.6;
-    const ex = tf[2][0] + Math.cos(ang) * 10, ey = tf[2][1] + Math.sin(ang) * 10;
-    P.li(tf[2][0] + Math.cos(ang) * 2, tf[2][1] + Math.sin(ang) * 2, ex, ey, 2, lam, { liso: true });
-    P.li(tf[2][0] + Math.cos(ang) * 3, tf[2][1] + Math.sin(ang) * 3 - 1, ex, ey - 1, 1, fio, { liso: true }); // brilho roxo do fio
-    P.li(tf[2][0] - 1, tf[2][1] - 1, tf[2][0] + 1, tf[2][1] + 1, 2, '#3a3348', { liso: true }); // guarda
-    if (q.atk === 2) for (let i = 0; i < 7; i++) P.p(44 + i * 2, 28 + Math.round(Math.sin(i / 2) * 3) + (i > 4 ? 6 : 0), i % 2 ? fio : '#e6d6ff', 1); // rastro do corte
+    const hf = q.atk === 1 ? [42, 34] : q.atk === 2 ? [50, 42] : q.esp ? [47, 33] : [44, 47 + b];
+    P.li(39, 39 + b, hf[0], hf[1], 5, casaco);
+    P.el(hf[0], hf[1], 2.5, 2.5, pele);
+    const ang = q.atk === 2 ? 0 : q.atk === 1 ? -2.3 : q.esp ? -1.1 : 0.7;
+    const ex = hf[0] + Math.cos(ang) * 10, ey = hf[1] + Math.sin(ang) * 10;
+    P.li(hf[0] + Math.cos(ang) * 2, hf[1] + Math.sin(ang) * 2, ex, ey, 2, lam, { liso: true });
+    P.li(hf[0] + Math.cos(ang) * 3, hf[1] + Math.sin(ang) * 3 - 1, ex, ey - 1, 1, fio, { liso: true });
+    if (q.atk === 2) for (let i = 0; i < 6; i++) P.p(48 + i * 2, 32 + Math.round(Math.sin(i / 2) * 3) + (i > 3 ? 6 : 0), i % 2 ? fio : '#e6d6ff', 1);
     if (q.esp) for (let i = 0; i < 6; i++) { P.p(ex + Math.cos(i) * 3, ey + Math.sin(i) * 3, fio, 1); P.p(lb[2] + Math.cos(i) * 3, lb[3] + Math.sin(i) * 3, fio, 1); }
   }
 
-  /* =================================================================
-   * IGRIS — cavaleiro de armadura completa vermelho-escura, elmo
-   * fechado com a fenda dos olhos brilhando, pluma vermelha, espada
-   * longa e capa rasgada. Postura reta e nobre.
-   * ================================================================= */
+  /* IGRIS — elmo fechado grande (cabeça chibi) com fenda dos olhos brilhando,
+   * pluma vermelha, armadura vermelho-escura, espada longa e capa rasgada. */
   function igris(P, q, v) {
     const b = q.bob, arm = '#7a1520', armE = '#4a0c14', metal = '#3a3446', capa = '#2a0d14', pluma = v.evo ? '#ff6a1f' : '#e8283a';
     const fenda = v.sombra ? '#8fd8ff' : v.evo ? '#ffd54f' : '#ff4040';
-    // capa rasgada atrás
-    P.po([[22, 26 + b], [32, 26 + b], [30, 50], [27, 59], [24, 55], [21, 60], [18, 54], [15, 58], [16, 44]], capa);
-    // pluma/crina do elmo caindo para trás
-    { const hx = 32, hy = 17 + b, on = q.f % 2; // pluma/crina saindo do topo do elmo e caindo para trás
-      P.po([[hx - 1, hy - 8], [hx + 1, hy - 13], [hx - 3, hy - 15], [hx - 9, hy - 13], [hx - 14, hy - 8], [hx - 17 - on, hy], [hx - 19, hy + 7], [hx - 15, hy + 3], [hx - 12, hy - 2], [hx - 8, hy - 6], [hx - 4, hy - 8]], pluma);
-      P.li(hx - 3, hy - 13, hx - 15, hy - 2, 1, tom(pluma, 1.4), { liso: true }).li(hx - 6, hy - 10, hx - 17, hy + 4, 1, tom(pluma, 0.6), { liso: true });
-      if (v.evo) for (let i = 0; i < 6; i++) P.p(hx - 4 - i * 3, hy - 14 + i * 3 - on * 2, i % 2 ? '#ffd54f' : '#ff6a1f', 1); }
-    // braço de trás (escudo do antebraço)
-    P.li(25, 28 + b, 22, 38, 5, armE).li(22, 38, 23, 46, 4, armE);
-    // pernas com grevas
+    const hx = 33, hy = 22 + b, on = q.f % 2;
+    // capa rasgada
+    P.po([[23, 36 + b], [33, 36 + b], [31, 52], [28, 60], [25, 56], [22, 61], [19, 55], [16, 59], [18, 46]], capa);
+    // pluma saindo do topo do elmo e caindo para trás
+    P.po([[hx - 1, hy - 11], [hx + 2, hy - 17], [hx - 3, hy - 19], [hx - 10, hy - 17], [hx - 16, hy - 11], [hx - 20 - on, hy - 2], [hx - 22, hy + 6], [hx - 17, hy + 2], [hx - 14, hy - 4], [hx - 9, hy - 9], [hx - 4, hy - 11]], pluma);
+    P.li(hx - 3, hy - 17, hx - 18, hy - 3, 1, tom(pluma, 1.4), { liso: true }).li(hx - 7, hy - 13, hx - 19, hy + 3, 1, tom(pluma, 0.6), { liso: true });
+    if (v.evo) for (let i = 0; i < 6; i++) P.p(hx - 4 - i * 3, hy - 18 + i * 3 - on * 2, i % 2 ? '#ffd54f' : '#ff6a1f', 1);
+    // braço de trás
+    P.li(26, 39 + b, 22, 49 + b, 5, armE);
+    // pernas curtas com grevas
     const pl = q.passo;
-    P.li(28, 45, 26 - pl, 57, 5, armE).li(35, 45, 37 + pl, 57, 5, arm);
-    P.re(23 - pl, 56, 7, 5, metal).re(35 + pl, 56, 8, 5, metal);
-    P.re(26 - pl, 50, 4, 2, metal, { liso: true }).re(36 + pl, 50, 4, 2, metal, { liso: true }); // joelheiras
-    // tronco: peitoral, cintura e saiote de placas
-    P.po([[23, 27 + b], [41, 27 + b], [40, 38 + b], [36, 43], [28, 43], [24, 38 + b]], arm);
-    P.po([[26, 42], [39, 42], [41, 49], [24, 49]], armE);
-    P.re(26, 41, 13, 2, metal, { liso: true }); // cinto
-    P.li(32, 29 + b, 32, 40 + b, 1, tom(arm, 1.45), { liso: true }); // quilha do peitoral
-    // ombreiras grandes
-    P.el(24, 28 + b, 5, 4, arm).el(40, 28 + b, 5, 4, arm);
-    P.re(20, 29 + b, 9, 1, armE, { liso: true }).re(36, 29 + b, 9, 1, armE, { liso: true });
-    // elmo fechado
-    const hx = 32, hy = 17 + b;
-    P.po([[hx - 7, hy + 7], [hx - 7, hy - 5], [hx - 5, hy - 8], [hx + 5, hy - 8], [hx + 8, hy - 5], [hx + 8, hy + 5], [hx + 5, hy + 8], [hx - 4, hy + 8]], arm);
-    P.re(hx - 7, hy + 5, 15, 2, armE, { liso: true }); // gorjal
-    P.re(hx + 2, hy - 8, 2, 15, tom(arm, 1.35), { liso: true }); // aresta da viseira
-    P.po([[hx + 1, hy - 1], [hx + 8, hy - 2], [hx + 8, hy + 1], [hx + 1, hy + 1]], '#0a0508', { liso: true }); // fenda dos olhos
-    P.re(hx + 3, hy - 1, 2, 1, fenda, { liso: true }).re(hx + 6, hy - 1, 2, 1, fenda, { liso: true });
-    P.p(hx + 3, hy, fenda, 1).p(hx + 7, hy, fenda, 1);
-    for (let i = 0; i < 3; i++) P.p(hx + 4 + i, hy + 4, '#0a0508', 1); // respiro
+    P.li(29, 50, 28 - pl, 56, 6, armE).li(36, 50, 37 + pl, 56, 6, arm);
+    P.re(24 - pl, 55, 8, 6, metal).re(34 + pl, 55, 9, 6, metal);
+    // tronco: peitoral e saiote de placas
+    P.po([[24, 36 + b], [42, 36 + b], [41, 45 + b], [37, 49], [28, 49], [25, 45 + b]], arm);
+    P.po([[26, 47], [40, 47], [42, 53], [24, 53]], armE);
+    P.re(26, 46, 15, 2, metal, { liso: true });
+    P.li(33, 38 + b, 33, 46 + b, 1, tom(arm, 1.45), { liso: true });
+    P.el(24, 37 + b, 5, 4, arm).el(42, 37 + b, 5, 4, arm); // ombreiras
+    // elmo grande
+    P.po([[hx - 11, hy + 10], [hx - 11, hy - 6], [hx - 8, hy - 11], [hx + 7, hy - 11], [hx + 11, hy - 6], [hx + 11, hy + 7], [hx + 7, hy + 11], [hx - 7, hy + 11]], arm);
+    P.re(hx + 3, hy - 11, 2, 21, tom(arm, 1.35), { liso: true }); // aresta
+    P.re(hx - 11, hy + 8, 22, 2, armE, { liso: true }); // gorjal
+    P.po([[hx + 1, hy - 1], [hx + 11, hy - 2], [hx + 11, hy + 2], [hx + 1, hy + 2]], '#0a0508', { liso: true }); // fenda
+    P.re(hx + 4, hy - 1, 3, 2, fenda, { liso: true }).re(hx + 8, hy - 1, 3, 2, fenda, { liso: true });
+    P.p(hx + 4, hy - 1, '#ffffff', 1).p(hx + 8, hy - 1, '#ffffff', 1);
+    for (let i = 0; i < 3; i++) P.p(hx + 6 + i * 2, hy + 5, '#0a0508', 1); // respiros
+    for (const [rx, ry] of [[hx - 8, hy - 8], [hx - 8, hy + 6]]) P.p(rx, ry, tom(arm, 1.6), 1); // rebites
     // braço da frente + espada longa
-    const sw = q.atk === 1 ? { m: [41, 22], a: -2.2 } : q.atk === 2 ? { m: [46, 34], a: 0.35 } : q.esp ? { m: [42, 20], a: -1.57 } : { m: [42, 40 + b], a: -1.45 };
-    P.li(40, 28 + b, (40 + sw.m[0]) / 2 + 1, (28 + b + sw.m[1]) / 2, 5, arm).li((40 + sw.m[0]) / 2 + 1, (28 + b + sw.m[1]) / 2, sw.m[0], sw.m[1], 4, arm);
-    const L = 22, ex = sw.m[0] + Math.cos(sw.a) * L, ey = sw.m[1] + Math.sin(sw.a) * L;
+    const sw = q.atk === 1 ? { m: [42, 30], a: -2.2 } : q.atk === 2 ? { m: [48, 42], a: 0.35 } : q.esp ? { m: [43, 28], a: -1.57 } : { m: [44, 47 + b], a: -1.45 };
+    P.li(41, 38 + b, sw.m[0], sw.m[1], 5, arm);
+    const L = 20, ex = sw.m[0] + Math.cos(sw.a) * L, ey = sw.m[1] + Math.sin(sw.a) * L;
     P.li(sw.m[0] + Math.cos(sw.a) * 3, sw.m[1] + Math.sin(sw.a) * 3, ex, ey, 3, v.sombra ? '#5b5f78' : '#9aa3b5');
     P.li(sw.m[0] + Math.cos(sw.a) * 4, sw.m[1] + Math.sin(sw.a) * 4, ex, ey, 1, v.evo ? '#ffb74d' : '#e6ecf5', { liso: true });
     const gx = Math.cos(sw.a + 1.57) * 4, gy = Math.sin(sw.a + 1.57) * 4;
-    P.li(sw.m[0] + Math.cos(sw.a) * 2 - gx, sw.m[1] + Math.sin(sw.a) * 2 - gy, sw.m[0] + Math.cos(sw.a) * 2 + gx, sw.m[1] + Math.sin(sw.a) * 2 + gy, 2, '#c9a227'); // guarda dourada
-    P.el(sw.m[0], sw.m[1], 2.5, 2.5, metal); // manopla
+    P.li(sw.m[0] + Math.cos(sw.a) * 2 - gx, sw.m[1] + Math.sin(sw.a) * 2 - gy, sw.m[0] + Math.cos(sw.a) * 2 + gx, sw.m[1] + Math.sin(sw.a) * 2 + gy, 2, '#c9a227');
+    P.el(sw.m[0], sw.m[1], 2.5, 2.5, metal);
     if (v.evo) for (let i = 0; i < 6; i++) P.p(sw.m[0] + Math.cos(sw.a) * (6 + i * 3) + ((i + q.f) % 2 ? 1 : -1), sw.m[1] + Math.sin(sw.a) * (6 + i * 3) - 1, i % 2 ? '#ff6a1f' : '#ffd54f', 1);
-    if (q.atk === 2) for (let i = 0; i < 8; i++) P.p(46 + i * 2, 20 + i * 3, '#ffe0e0', 1);
+    if (q.atk === 2) for (let i = 0; i < 7; i++) P.p(49 + i * 2, 28 + i * 3, '#ffe0e0', 1);
   }
 
-  /* =================================================================
-   * BERU — formiga humanoide: carapaça preta/roxa segmentada, cabeça
-   * de formiga com antenas e mandíbulas, garras, asas de inseto.
-   * Postura curvada de predador.
-   * ================================================================= */
+  /* BERU — formiga: cabeça grande de formiga com antenas, mandíbulas e olho
+   * composto, corpo pequeno de carapaça segmentada preta/roxa, gáster atrás,
+   * asas de inseto e garras. Curvado, de predador. */
   function beru(P, q, v) {
     const b = q.bob, cara = '#2a1a3c', cara2 = '#4b2a72', asa = v.evo ? '#cdb8ff' : '#9d8ccf', garra = '#d9d0ea';
     const olho = v.sombra ? '#8fd8ff' : '#c03cff';
-    const alto = v.evo ? -3 : 0;
-    // asas (atrás de tudo), batendo
-    const ab = q.f % 2 ? 3 : 0;
-    P.po([[26, 26 + b + alto], [10, 12 - ab + alto], [6, 18 - ab + alto], [12, 30 + alto], [24, 33 + b + alto]], asa, { luz: 1.2 });
-    P.po([[27, 29 + b + alto], [8, 28 + ab + alto], [7, 34 + ab + alto], [16, 38 + alto], [25, 35 + b + alto]], tom(asa, 0.85), { luz: 1.2 });
-    P.li(24, 28 + alto, 11, 16 - ab + alto, 1, tom(asa, 0.6), { liso: true }).li(24, 31 + alto, 10, 31 + ab + alto, 1, tom(asa, 0.6), { liso: true }); // nervuras
-    // abdômen (gáster) segmentado atrás
-    P.el(18, 42 + b, 8, 6, cara);
-    for (let i = 0; i < 3; i++) P.li(13 + i * 4, 37 + b, 12 + i * 4, 47 + b, 1, cara2, { liso: true });
-    // pernas digitígradas com espinhos
+    const alto = v.evo ? -2 : 0, ab = q.f % 2 ? 3 : 0;
+    // asas atrás
+    P.po([[26, 37 + b + alto], [11, 25 - ab + alto], [7, 31 - ab + alto], [13, 41 + alto], [25, 43 + b + alto]], asa, { luz: 1.2 });
+    P.po([[26, 40 + b + alto], [10, 41 + ab + alto], [10, 46 + ab + alto], [18, 48 + alto], [26, 45 + b + alto]], tom(asa, 0.85), { luz: 1.2 });
+    P.li(24, 38 + alto, 11, 29 - ab + alto, 1, tom(asa, 0.6), { liso: true });
+    // gáster segmentado atrás
+    P.el(18, 49 + b, 8, 6, cara);
+    for (let i = 0; i < 3; i++) P.li(13 + i * 4, 44 + b, 12 + i * 4, 54 + b, 1, cara2, { liso: true });
+    // pernas curtas com esporões
     const pl = q.passo;
-    P.li(27, 44, 24 - pl, 51, 4, cara).li(24 - pl, 51, 27 - pl, 59, 3, cara);
-    P.li(33, 44, 36 + pl, 51, 4, cara).li(36 + pl, 51, 38 + pl, 59, 3, cara);
-    P.po([[25 - pl, 58], [31 - pl, 58], [29 - pl, 61], [23 - pl, 61]], cara2).po([[36 + pl, 58], [43 + pl, 58], [42 + pl, 61], [35 + pl, 61]], cara2);
-    // tórax curvado (placas)
-    P.po([[24, 27 + b + alto], [36, 25 + b + alto], [40, 33 + b], [36, 44], [27, 45], [24, 36]], cara);
-    for (let i = 0; i < 3; i++) P.li(26, 30 + i * 5 + b + alto / 2, 37, 28 + i * 5 + b + alto / 2, 1, cara2, { liso: true });
-    P.el(30, 45, 5, 2, cara2); // cintura fina
+    P.li(28, 51, 26 - pl, 57, 4, cara).li(35, 51, 37 + pl, 57, 4, cara);
+    P.po([[22 - pl, 56], [30 - pl, 56], [29 - pl, 61], [21 - pl, 61]], cara2).po([[35 + pl, 56], [43 + pl, 56], [42 + pl, 61], [34 + pl, 61]], cara2);
+    // tórax segmentado
+    P.po([[24, 38 + b], [39, 37 + b], [41, 44 + b], [37, 52], [27, 52], [24, 45]], cara);
+    for (let i = 0; i < 3; i++) P.li(26, 41 + i * 4 + b, 39, 40 + i * 4 + b, 1, cara2, { liso: true });
     // braço de trás com garra
-    const gb = q.atk === 2 ? [[27, 30 + b], [22, 36], [18, 33]] : [[27, 30 + b], [24, 38 + b], [26, 45 + b]];
-    P.li(gb[0][0], gb[0][1], gb[1][0], gb[1][1], 3, cara).li(gb[1][0], gb[1][1], gb[2][0], gb[2][1], 3, cara);
-    P.po([[gb[2][0] - 1, gb[2][1]], [gb[2][0] + 2, gb[2][1] + 1], [gb[2][0] - 2, gb[2][1] + 5]], garra, { liso: true });
-    // cabeça de formiga (projetada para frente)
-    const hx = 40, hy = 20 + b + alto;
-    P.po([[hx - 7, hy - 2], [hx - 3, hy - 7], [hx + 4, hy - 7], [hx + 8, hy - 2], [hx + 6, hy + 5], [hx, hy + 7], [hx - 6, hy + 4]], cara);
-    P.el(hx - 2, hy - 4, 4, 2, cara2, { liso: true });
+    const gb = q.atk === 2 ? [18, 42] : [22, 49 + b];
+    P.li(27, 40 + b, gb[0], gb[1], 4, cara);
+    P.po([[gb[0] - 1, gb[1]], [gb[0] + 2, gb[1] + 1], [gb[0] - 2, gb[1] + 6]], garra, { liso: true });
+    // cabeça grande de formiga
+    const hx = 35, hy = 23 + b + alto;
+    P.po([[hx - 12, hy - 1], [hx - 8, hy - 10], [hx, hy - 12], [hx + 8, hy - 10], [hx + 12, hy - 3], [hx + 11, hy + 6], [hx + 4, hy + 11], [hx - 5, hy + 11], [hx - 11, hy + 6]], cara);
+    P.el(hx - 3, hy - 6, 6, 3, cara2, { liso: true }); // reflexo da carapaça
+    P.li(hx - 8, hy + 2, hx + 2, hy + 9, 1, cara2, { liso: true }); // sutura
     // antenas curvas
-    P.li(hx - 1, hy - 7, hx - 3, hy - 13, 1, cara2, { liso: true }).li(hx - 3, hy - 13, hx + 2, hy - 18, 1, cara2, { liso: true });
-    P.li(hx + 3, hy - 7, hx + 5, hy - 13, 1, cara2, { liso: true }).li(hx + 5, hy - 13, hx + 10, hy - 16, 1, cara2, { liso: true });
-    P.p(hx + 2, hy - 18, cara2).p(hx + 10, hy - 16, cara2);
-    // olhos compostos brilhando
-    P.el(hx + 3, hy - 2, 2.2, 2, olho, { liso: true }); P.p(hx + 3, hy - 3, '#ffffff', 1);
-    P.el(hx - 3, hy - 2, 1.5, 1.5, tom(olho, 0.7), { liso: true });
+    P.li(hx - 2, hy - 11, hx - 5, hy - 17, 2, cara2).li(hx - 5, hy - 17, hx + 1, hy - 23, 1, cara2, { liso: true });
+    P.li(hx + 4, hy - 11, hx + 6, hy - 17, 2, cara2).li(hx + 6, hy - 17, hx + 13, hy - 21, 1, cara2, { liso: true });
+    // olho composto grande brilhando
+    P.el(hx + 5, hy - 2, 4, 3.5, olho, { liso: true });
+    P.p(hx + 4, hy - 4, '#ffffff', 1).p(hx + 5, hy - 4, '#ffffff', 1);
+    for (const [ox, oy] of [[hx + 3, hy - 1], [hx + 6, hy], [hx + 7, hy - 3]]) P.p(ox, oy, tom(olho, 0.6), 1);
+    P.el(hx - 5, hy - 2, 2, 2, tom(olho, 0.7), { liso: true });
     // mandíbulas (abrem no ataque)
-    const ab2 = q.atk === 2 || q.esp ? 3 : 0;
-    P.po([[hx + 4, hy + 3], [hx + 11, hy + 2 - ab2], [hx + 12, hy + 4 - ab2], [hx + 7, hy + 6]], garra, { liso: true });
-    P.po([[hx + 2, hy + 5], [hx + 10, hy + 7 + ab2], [hx + 9, hy + 9 + ab2], [hx + 3, hy + 8]], tom(garra, 0.8), { liso: true });
+    const am = q.atk === 2 || q.esp ? 3 : 0;
+    P.po([[hx + 6, hy + 5], [hx + 15, hy + 3 - am], [hx + 16, hy + 6 - am], [hx + 9, hy + 8]], garra, { liso: true });
+    P.po([[hx + 4, hy + 8], [hx + 13, hy + 10 + am], [hx + 12, hy + 12 + am], [hx + 5, hy + 11]], tom(garra, 0.8), { liso: true });
     // braço da frente com garras longas
-    const gf = q.atk === 1 ? [[36, 29 + b], [41, 24], [45, 19]] : q.atk === 2 ? [[36, 29 + b], [44, 32], [52, 36]] : q.esp ? [[36, 29 + b], [43, 24], [48, 17]] : [[36, 29 + b], [42, 34 + b], [46, 38 + b]];
-    P.li(gf[0][0], gf[0][1], gf[1][0], gf[1][1], 3, cara).li(gf[1][0], gf[1][1], gf[2][0], gf[2][1], 3, cara);
-    const [gx, gy] = gf[2];
+    const gf = q.atk === 1 ? [44, 30] : q.atk === 2 ? [51, 43] : q.esp ? [47, 29] : [45, 47 + b];
+    P.li(38, 40 + b, gf[0], gf[1], 4, cara);
+    const [gx, gy] = gf;
     P.po([[gx - 1, gy - 1], [gx + 7, gy - 2], [gx + 1, gy + 1]], garra, { liso: true }).po([[gx - 1, gy + 1], [gx + 7, gy + 3], [gx + 1, gy + 3]], garra, { liso: true });
-    if (q.atk === 2) for (let i = 0; i < 3; i++) P.li(50, 30 + i * 3, 58, 34 + i * 3, 1, '#e0c8ff', { liso: true });
-    if (v.evo) for (let i = 0; i < 5; i++) P.p(20 + i * 5, 52 - (i * 7 + q.f * 3) % 30, '#b45cff', 1);
+    if (q.atk === 2) for (let i = 0; i < 3; i++) P.li(52, 36 + i * 3, 59, 40 + i * 3, 1, '#e0c8ff', { liso: true });
+    if (v.evo) for (let i = 0; i < 5; i++) P.p(20 + i * 5, 56 - (i * 7 + q.f * 3) % 30, '#b45cff', 1);
   }
 
-  /* =================================================================
-   * TANK — urso gigante de gelo: pesado e largo, pelagem azul-clara/
-   * branca, cristais de gelo nos ombros, garras grandes, olhos brilhando.
-   * O maior das 4 sombras (de quatro patas).
-   * ================================================================= */
+  /* TANK — urso de gelo chibi: cabeçona, corpo largo e baixo, patas curtas,
+   * pelagem azul-clara/branca, cristais de gelo nas costas, olhos brilhando.
+   * Continua o maior das 4 sombras. */
   function tank(P, q, v) {
     const b = q.bob, pelo = '#cfe6f3', pelo2 = '#9cc3dc', gelo = '#7fe3ff', garra = '#f4f8ff';
     const olho = v.sombra ? '#8fd8ff' : '#ff3d3d';
-    const ev = v.evo ? 1.4 : 1;
-    const pl = q.passo, ergue = q.atk === 1 ? -5 : q.esp ? -3 : 0, bate = q.atk === 2 ? 3 : 0;
-    // pernas de trás
-    P.li(14, 46, 12 - pl, 58, 8, pelo2).li(22, 47, 23 + pl, 58, 7, pelo2);
-    // corpo enorme
-    P.el(26, 42 + b, 18, 12, pelo);
-    P.el(16, 40 + b, 9, 9, pelo);
-    // corcunda com cristais de gelo
-    const cx0 = 30, cy0 = 30 + b + ergue / 2;
-    P.po([[cx0 - 6, cy0 + 2], [cx0 - 4, cy0 - 8 * ev], [cx0 - 1, cy0 + 1]], gelo, { luz: 1.5 });
-    P.po([[cx0 - 1, cy0 + 1], [cx0 + 3, cy0 - 11 * ev], [cx0 + 5, cy0 + 1]], gelo, { luz: 1.5 });
-    P.po([[cx0 + 4, cy0 + 2], [cx0 + 9, cy0 - 7 * ev], [cx0 + 10, cy0 + 3]], gelo, { luz: 1.5 });
-    P.po([[cx0 - 12, cy0 + 4], [cx0 - 10, cy0 - 3 * ev], [cx0 - 7, cy0 + 4]], gelo, { luz: 1.5 });
-    // pernas da frente (grossas) com garras
-    P.li(36, 44 + ergue, 38 + pl + bate, 57, 9, pelo).li(43, 42 + ergue, 46 - pl + bate, 57 + (ergue ? ergue : 0), 8, pelo);
-    for (let i = 0; i < 3; i++) { P.po([[35 + pl + bate + i * 3, 59], [37 + pl + bate + i * 3, 59], [38 + pl + bate + i * 3, 62]], garra, { liso: true }); P.po([[43 - pl + bate + i * 3, 59 + ergue], [45 - pl + bate + i * 3, 59 + ergue], [46 - pl + bate + i * 3, 62 + ergue]], garra, { liso: true }); }
-    // cabeça grande baixa à frente
-    const hx = 50 + bate, hy = 36 + b + ergue;
-    P.el(hx, hy, 9, 8, pelo);
-    P.el(hx + 8, hy + 3, 5, 4, pelo2); // focinho
-    P.el(hx + 12, hy + 2, 1.8, 1.5, '#1a2230', { liso: true }); // nariz
-    P.el(hx - 5, hy - 7, 3, 3, pelo).el(hx + 2, hy - 8, 3, 3, pelo); // orelhas
-    P.el(hx - 5, hy - 7, 1.2, 1.2, pelo2, { liso: true }).el(hx + 2, hy - 8, 1.2, 1.2, pelo2, { liso: true });
-    P.re(hx + 1, hy - 2, 3, 2, olho, { liso: true }); P.p(hx + 2, hy - 2, '#ffffff', 1); // olho brilhando
-    P.li(hx - 1, hy - 4, hx + 4, hy - 3, 1, '#5a7d96', { liso: true }); // sobrancelha brava
-    if (q.atk || q.esp) { P.re(hx + 5, hy + 6, 8, 2, '#3a0e18', { liso: true }); P.p(hx + 6, hy + 5, garra).p(hx + 11, hy + 5, garra); } // boca rugindo
-    // pelagem: tufos
-    for (let i = 0; i < 6; i++) P.p(12 + i * 5, 52 + b - (i % 2), pelo2);
-    if (v.evo || q.esp) for (let i = 0; i < 8; i++) P.p(8 + i * 7, 26 + ((i * 5 + q.f * 4) % 12), '#e0fbff', 1); // névoa gelada
+    const ev = v.evo ? 1.4 : 1, pl = q.passo, ergue = q.atk === 1 ? -4 : q.esp ? -2 : 0, bate = q.atk === 2 ? 3 : 0;
+    // patas de trás
+    P.li(12, 50, 11 - pl, 57, 8, pelo2).li(21, 51, 22 + pl, 57, 8, pelo2);
+    // corpo largo
+    P.el(22, 47 + b, 16, 11, pelo);
+    // cristais de gelo nas costas
+    const cy0 = 38 + b;
+    P.po([[13, cy0 + 3], [15, cy0 - 6 * ev], [18, cy0 + 2]], gelo, { luz: 1.5 });
+    P.po([[18, cy0 + 1], [21, cy0 - 10 * ev], [24, cy0 + 1]], gelo, { luz: 1.5 });
+    P.po([[24, cy0 + 2], [28, cy0 - 7 * ev], [30, cy0 + 4]], gelo, { luz: 1.5 });
+    P.po([[8, cy0 + 7], [9, cy0 - 1 * ev], [12, cy0 + 6]], gelo, { luz: 1.5 });
+    // patas da frente com garras
+    P.li(30, 50 + ergue, 31 + pl + bate, 57, 9, pelo).li(36, 49 + ergue, 38 - pl + bate, 57 + ergue, 8, pelo);
+    for (let i = 0; i < 3; i++) { P.po([[27 + pl + bate + i * 3, 59], [29 + pl + bate + i * 3, 59], [30 + pl + bate + i * 3, 62]], garra, { liso: true }); P.po([[35 - pl + bate + i * 3, 59 + ergue], [37 - pl + bate + i * 3, 59 + ergue], [38 - pl + bate + i * 3, 62 + ergue]], garra, { liso: true }); }
+    // cabeçona
+    const hx = 43 + bate, hy = 33 + b + ergue;
+    P.el(hx - 7, hy - 11, 4.5, 4.5, pelo).el(hx + 6, hy - 12, 4.5, 4.5, pelo); // orelhas
+    P.el(hx - 7, hy - 11, 2, 2, '#e8a8b8', { liso: true }).el(hx + 6, hy - 12, 2, 2, '#e8a8b8', { liso: true });
+    P.el(hx, hy, 13, 12, pelo);
+    if (v.evo) { P.po([[hx - 4, hy - 10], [hx - 2, hy - 18], [hx + 1, hy - 10]], gelo, { luz: 1.5 }); }
+    P.el(hx + 9, hy + 5, 6, 5, pelo2); // focinho
+    P.el(hx + 13, hy + 3, 2.5, 2, '#1a2230', { liso: true }); P.p(hx + 12, hy + 2, '#8aa0b8', 1);
+    // olhos brilhando (bravo)
+    P.re(hx + 1, hy - 3, 4, 4, '#0c1428', { liso: true }); P.re(hx + 2, hy - 2, 2, 2, olho, { liso: true }); P.p(hx + 2, hy - 3, '#ffffff', 1);
+    P.re(hx + 8, hy - 3, 3, 4, '#0c1428', { liso: true }); P.re(hx + 8, hy - 2, 2, 2, olho, { liso: true });
+    P.li(hx, hy - 6, hx + 5, hy - 4, 1, '#5a7d96', { liso: true }).li(hx + 7, hy - 4, hx + 11, hy - 6, 1, '#5a7d96', { liso: true });
+    if (q.atk || q.esp) { P.re(hx + 6, hy + 9, 8, 3, '#3a0e18', { liso: true }); P.p(hx + 7, hy + 9, garra).p(hx + 12, hy + 9, garra); }
+    for (let i = 0; i < 5; i++) P.p(9 + i * 6, 56 + b - (i % 2), pelo2);
+    if (v.evo || q.esp) for (let i = 0; i < 8; i++) P.p(6 + i * 7, 22 + ((i * 5 + q.f * 4) % 12), '#e0fbff', 1);
   }
 
-  /* =================================================================
-   * TUSK — orc xamã alto: pele verde-escura, presas saindo da boca,
-   * roupa de xamã com colares de ossos, cajado com chama na ponta,
-   * fogo nas mãos. Postura de mago (cajado levantado).
-   * ================================================================= */
+  /* TUSK — orc xamã chibi: cabeçona verde careca com coque, presas saindo
+   * da boca, manto com colar de ossos, cajado erguido com chama, fogo na mão. */
   function tusk(P, q, v) {
     const b = q.bob, pele = '#3f6b3a', roupa = '#5a3826', roupa2 = '#7a2e2e', osso = '#efe6cc', pau = '#6d4c2f';
     const fogo = v.sombra ? '#7c4dff' : '#ff8a1f', fogo2 = v.sombra ? '#8fd8ff' : '#ffd54f';
     const olho = v.sombra ? '#8fd8ff' : '#ffb000';
-    // cajado (atrás do braço levantado)
-    const st = q.atk === 1 ? { x: 44, y: 6, m: [42, 24] } : q.atk === 2 ? { x: 56, y: 22, m: [44, 30] } : q.esp ? { x: 40, y: 2, m: [40, 18] } : { x: 46, y: 8, m: [43, 26 + b] };
-    P.li(st.m[0] + (st.m[0] - st.x) * 0.9, st.m[1] + (st.m[1] - st.y) * 0.9, st.x, st.y, 3, pau);
-    P.el(st.x, st.y, 3, 3, '#9c6bff', { luz: 1.6 }); // cristal
     const ch = [0, 2, 1, 3][q.f % 4];
+    // cajado (erguido)
+    const st = q.atk === 1 ? { x: 48, y: 8, m: [45, 34] } : q.atk === 2 ? { x: 59, y: 24, m: [47, 40] } : q.esp ? { x: 46, y: 5, m: [45, 30] } : { x: 50, y: 12, m: [46, 37 + b] };
+    P.li(st.m[0] + (st.m[0] - st.x) * 0.55, st.m[1] + (st.m[1] - st.y) * 0.55, st.x, st.y, 3, pau);
+    P.el(st.x, st.y, 3, 3, '#9c6bff', { luz: 1.6 });
     P.po([[st.x - 4, st.y - 1], [st.x - 2, st.y - 8 - ch], [st.x, st.y - 4], [st.x + 2, st.y - 10 + ch], [st.x + 4, st.y - 1]], fogo, { liso: true });
     P.po([[st.x - 2, st.y - 2], [st.x, st.y - 6], [st.x + 2, st.y - 2]], fogo2, { liso: true });
     if (v.evo) for (let i = 0; i < 6; i++) P.p(st.x + Math.cos(i + q.f) * 6, st.y - 3 + Math.sin(i + q.f) * 5, fogo2, 1);
-    // pernas
+    // pernas curtas
     const pl = q.passo;
-    P.li(28, 46, 26 - pl, 58, 5, '#3a2a1c').li(35, 46, 37 + pl, 58, 5, '#3a2a1c');
-    P.re(23 - pl, 57, 7, 4, '#2a1c12').re(35 + pl, 57, 8, 4, '#2a1c12');
-    // manto de xamã até os joelhos (com franja)
-    P.po([[23, 26 + b], [41, 26 + b], [43, 50], [21, 50]], roupa);
-    for (let i = 0; i < 6; i++) P.re(22 + i * 4, 49, 2, 3, roupa2, { liso: true });
-    P.po([[30, 26 + b], [34, 26 + b], [33, 50], [31, 50]], roupa2, { liso: true }); // faixa
+    P.li(29, 51, 28 - pl, 56, 5, '#3a2a1c').li(36, 51, 37 + pl, 56, 5, '#3a2a1c');
+    P.re(24 - pl, 56, 8, 5, '#2a1c12').re(34 + pl, 56, 9, 5, '#2a1c12');
+    // manto com franja
+    P.po([[24, 36 + b], [42, 36 + b], [44, 53], [22, 53]], roupa);
+    for (let i = 0; i < 6; i++) P.re(23 + i * 4, 52, 2, 3, roupa2, { liso: true });
+    P.po([[31, 36 + b], [35, 36 + b], [34, 53], [32, 53]], roupa2, { liso: true });
     // braço de trás com chama na mão
-    P.li(24, 29 + b, 20, 38 + b, 5, pele).li(20, 38 + b, 22, 45 + b, 4, pele);
-    P.el(22, 46 + b, 2.5, 2.5, pele);
-    P.po([[19, 46 + b], [21, 39 + b - ch], [23, 44 + b], [25, 40 + b + ch], [26, 47 + b]], fogo, { liso: true }); P.p(22, 45 + b, fogo2, 1);
-    // colares de ossos
-    for (let i = 0; i < 7; i++) P.el(25 + i * 2.3, 30 + b + Math.sin(i / 6 * Math.PI) * 4, 1.2, 1.5, osso, { liso: true });
-    P.el(32, 36 + b, 2, 2.5, osso); // caveirinha
-    P.p(31, 36 + b, '#2a1c12', 1).p(33, 36 + b, '#2a1c12', 1);
-    // cabeça careca com coque e presas
-    const hx = 33, hy = 17 + b;
-    P.el(hx, hy, 8, 8, pele);
-    P.el(hx - 3, hy - 9, 3, 2.5, '#1d140c'); // coque
-    P.li(hx - 5, hy - 8, hx - 9, hy - 2, 2, '#1d140c'); // trança
-    P.po([[hx + 3, hy + 1], [hx + 9, hy], [hx + 8, hy + 7], [hx + 2, hy + 7]], tom(pele, 0.9)); // mandíbula larga
-    P.re(hx + 2, hy - 3, 6, 1, tom(pele, 0.55), { liso: true }); // sobrancelha pesada
-    P.re(hx + 3, hy - 2, 2, 2, olho, { liso: true }).re(hx + 6, hy - 2, 2, 2, olho, { liso: true });
-    P.p(hx + 3, hy - 2, '#ffffff', 1);
-    P.po([[hx + 4, hy + 4], [hx + 5, hy - 1], [hx + 6, hy + 4]], osso, { liso: true }); // presas
-    P.po([[hx + 7, hy + 4], [hx + 8, hy], [hx + 9, hy + 4]], osso, { liso: true });
-    P.re(hx - 5, hy - 1, 2, 4, tom(pele, 0.8), { liso: true }); // orelha pontuda
-    P.po([[hx - 6, hy - 1], [hx - 10, hy - 5], [hx - 5, hy + 2]], pele);
-    // braço da frente segurando o cajado (levantado)
-    P.li(39, 28 + b, (39 + st.m[0]) / 2 + 1, (28 + b + st.m[1]) / 2 + 2, 5, pele).li((39 + st.m[0]) / 2 + 1, (28 + b + st.m[1]) / 2 + 2, st.m[0], st.m[1], 4, pele);
-    P.el(st.m[0], st.m[1], 2.8, 2.8, pele);
-    P.re(st.m[0] - 3, st.m[1] + 2, 6, 2, osso, { liso: true }); // bracelete
-    if (q.atk === 2) for (let i = 0; i < 6; i++) P.p(57 + (i % 2) * 2, 18 + i * 2, i % 2 ? fogo : fogo2, 1);
+    P.li(25, 39 + b, 20, 48 + b, 5, pele);
+    P.el(20, 49 + b, 2.8, 2.8, pele);
+    P.po([[16, 49 + b], [18, 42 + b - ch], [20, 47 + b], [22, 42 + b + ch], [24, 50 + b]], fogo, { liso: true }); P.p(20, 48 + b, fogo2, 1);
+    // colar de ossos + caveirinha
+    for (let i = 0; i < 7; i++) P.el(26 + i * 2.3, 39 + b + Math.sin(i / 6 * Math.PI) * 4, 1.2, 1.5, osso, { liso: true });
+    P.el(33, 45 + b, 2, 2.5, osso); P.p(32, 45 + b, '#2a1c12', 1).p(34, 45 + b, '#2a1c12', 1);
+    // cabeçona verde
+    const hx = 33, hy = 22 + b;
+    P.po([[hx - 13, hy - 2], [hx - 18, hy - 7], [hx - 12, hy + 3]], pele); // orelha pontuda
+    P.el(hx, hy, 12, 12, pele);
+    P.el(hx - 3, hy - 13, 4, 3, '#1d140c'); // coque
+    P.li(hx - 6, hy - 12, hx - 12, hy - 4, 2, '#1d140c');
+    P.po([[hx + 2, hy + 3], [hx + 12, hy + 2], [hx + 11, hy + 11], [hx + 2, hy + 11]], tom(pele, 0.9)); // mandíbula
+    P.re(hx + 2, hy - 4, 10, 2, tom(pele, 0.55), { liso: true }); // sobrancelha pesada
+    for (const ox of [hx + 3, hx + 8]) { P.re(ox, hy - 2, 3, 3, '#1a0c00', { liso: true }); P.re(ox, hy - 1, 3, 2, olho, { liso: true }); P.p(ox, hy - 2, '#ffffff', 1); }
+    P.re(hx + 4, hy + 8, 7, 1, '#1a2a18', { liso: true }); // boca
+    P.po([[hx + 4, hy + 8], [hx + 5, hy + 2], [hx + 7, hy + 8]], osso, { liso: true }); // presas
+    P.po([[hx + 9, hy + 8], [hx + 10, hy + 2], [hx + 12, hy + 8]], osso, { liso: true });
+    // braço da frente segurando o cajado
+    P.li(40, 39 + b, st.m[0], st.m[1], 5, pele);
+    P.el(st.m[0], st.m[1], 3, 3, pele);
+    P.re(st.m[0] - 3, st.m[1] + 2, 6, 2, osso, { liso: true });
+    if (q.atk === 2) for (let i = 0; i < 6; i++) P.p(58 + (i % 2) * 2, 30 + i * 2, i % 2 ? fogo : fogo2, 1);
   }
 
   /* ---------------- registro: id do personagem → desenho + variante ---------------- */
@@ -413,7 +400,7 @@
       const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
-      const recorte = { sung: [10, 6], igris: [8, 2], beru: [16, 2], tank: [16, 16], tusk: [9, 3] }[w.f];
+      const recorte = { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2] }[w.f];
       c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], 48, 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;
