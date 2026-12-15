@@ -99,37 +99,24 @@
       const lago = def.tema === 'grandline' || Math.sin(c * 0.45 + def.seed) + Math.cos(l * 0.6 + def.seed * 0.3) > 1.1; // lagos de Namek
       if (tem.agua && dist(c, l) >= 5 && lago) agua.add(k);
     }
-    const usados = new Set(), tileBloco = new Map();
-    const tiles = (c, l) => [[c, l], [c + 1, l], [c, l + 1], [c + 1, l + 1]];
-    const blocoOk = (c, l) => c >= 0 && c + 1 < COLS && l >= LIN_MIN && l + 1 <= LIN_MAX &&
-      tiles(c, l).every(([a, b]) => { const k = a + ',' + b; return !noCaminho.has(k) && !agua.has(k) && !usados.has(k) && !pertoBase(a, b); });
-    const distBloco = (c, l) => Math.min(...tiles(c, l).map(([a, b]) => dist(a, b)));
-    const marcar = (set, c, l) => { const k = c + ',' + l; set.add(k); for (const [a, b] of tiles(c, l)) { usados.add(a + ',' + b); tileBloco.set(a + ',' + b, k); } };
-    const vagas = new Set(), colinas = new Set();
-    // colinas: só aéreos e híbridos, um pouco mais longe do caminho
-    const cand = [];
-    for (let l = LIN_MIN; l <= LIN_MAX - 1; l++) for (let c = 0; c < COLS - 1; c++) if (blocoOk(c, l)) { const dd = distBloco(c, l); if (dd >= 1 && dd <= 4) cand.push([c, l, dd]); }
-    for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
-    const pri = { 2: 0, 3: 1, 4: 2, 1: 3 }; cand.sort((a, b) => pri[a[2]] - pri[b[2]]);
-    const centros = [];
-    for (const [c, l] of cand) {
-      if (centros.length >= 7) break;
-      if (!blocoOk(c, l) || centros.some(([a, b]) => Math.abs(a - c) + Math.abs(b - l) < 4)) continue;
-      centros.push([c, l]); marcar(colinas, c, l);
-    }
-    for (let l = LIN_MIN; l <= LIN_MAX - 1; l++) for (let c = 0; c < COLS - 1; c++) {
-      if (!blocoOk(c, l)) continue;
-      const dd = distBloco(c, l), x = r();
-      if ((dd === 1 && x < 0.9) || (dd === 2 && x < 0.5)) marcar(vagas, c, l);
-    }
-    // decoração fora do caminho, das vagas e da base
+    /* posicionamento LIVRE: não há mais vagas fixas. Obstáculos (árvores, pedras, casas...) bloqueiam
+     * unidades do chão; perto do caminho fica quase limpo para as curvas e retas longas serem disputadas. */
+    const BLOQUEIA = new Set(['arvore', 'casa', 'pedra', 'palmeira', 'barril', 'caixote', 'cerejeira', 'casa_s', 'lanterna', 'arvore_n', 'domo', 'pedra_n']);
+    const bloqueio = new Set(), proibido = new Set();
+    for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) if (pertoBase(c, l)) proibido.add(c + ',' + l);
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
       const k = c + ',' + l;
-      if (noCaminho.has(k) || agua.has(k) || usados.has(k) || pertoBase(c, l)) continue;
-      const y = r(), dens = dist(c, l) <= 2 ? 0.3 : 0.55;
-      if (y < dens) deco.push({ c, l, tipo: decoTema(def.tema, r()), v: r() });
+      if (noCaminho.has(k) || agua.has(k) || pertoBase(c, l)) continue;
+      const dd = dist(c, l), y = r();
+      const dens = dd <= 1 ? 0.06 : dd <= 2 ? 0.14 : dd <= 4 ? 0.3 : 0.55;
+      if (y >= dens) continue;
+      let tipo = decoTema(def.tema, r());
+      if (dd <= 1 && BLOQUEIA.has(tipo)) tipo = def.tema === 'grandline' ? 'concha' : def.tema === 'namekusei' ? 'arbusto_n' : 'arbusto'; // colado no caminho: só enfeite baixo
+      deco.push({ c, l, tipo, v: r() });
+      if (BLOQUEIA.has(tipo)) bloqueio.add(k);
     }
-    return { id, def, tem, caminhos, noCaminho, vagas, colinas, tileBloco, deco, agua, base, fundo: null, t: 0 };
+    const vagas = new Set(), colinas = new Set(), tileBloco = new Map(); // mantidos vazios (compatibilidade)
+    return { id, def, tem, caminhos, noCaminho, vagas, colinas, tileBloco, bloqueio, proibido, deco, agua, base, fundo: null, t: 0 };
   }
   function decoTema(tema, x) {
     const L = {
@@ -326,6 +313,8 @@
       return { x: u.x, y: u.y, dx: 0, dy: 0 };
     },
     tileEm: (x, y) => ({ c: Math.floor(x / T), l: Math.floor(y / T) }),
+    /** área onde dá para colocar unidades (fora das barras de cima e de baixo) */
+    LIM: { x0: 7, x1: COLS * T - 7, y0: LIN_MIN * T + 4, y1: (LIN_MAX + 1) * T - 2 },
     /** bloco de vaga/colina (2x2) que contém o ponto, ou null */
     blocoEm(M, x, y) { const k = M.tileBloco.get(Math.floor(x / T) + ',' + Math.floor(y / T)); if (!k) return null; const [c, l] = k.split(',').map(Number); return { c, l }; },
     /** desenha o fundo + animações (água, portais) */

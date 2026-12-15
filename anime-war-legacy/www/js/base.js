@@ -55,7 +55,7 @@ window.AWL = window.AWL || {};
     ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir', ArrowUp: 'cima', KeyW: 'cima', Space: 'cima',
     ArrowDown: 'baixo', KeyS: 'baixo',
     KeyJ: 'soco', KeyZ: 'soco', KeyK: 'chute', KeyX: 'chute', KeyL: 'especial', KeyC: 'especial',
-    Escape: 'pausa', KeyP: 'pausa', Enter: 'pausa',
+    KeyP: 'pausa', Enter: 'pausa', // Esc é tratado em principal.js (cancela/pausa na partida, volta nos menus)
   };
   const fontes = { teclado: {}, toque: {}, pad: {}, pulso: {} }; // pulso: toques rápidos que soltaram antes do quadro
   const atual = {}, anterior = {};

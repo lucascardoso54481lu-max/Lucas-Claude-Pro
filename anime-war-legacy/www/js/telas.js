@@ -164,14 +164,66 @@
         const r = document.getElementById('tela').getBoundingClientRect();
         return { x: (e.clientX - r.left) / r.width * AWL.LARG, y: (e.clientY - r.top) / r.height * AWL.ALT };
       };
-      raiz.addEventListener('pointerdown', (e) => {
-        if (e.target !== raiz) return;
-        const p = pos(e), r = td.tocar(p.x, p.y, e.pointerType === 'mouse');
+      const mundo = (e) => { const p = pos(e); return td.paraMundo(p.x, p.y); };
+      const tocar = (w, mouse) => {
+        const r = td.tocar(w.x, w.y, mouse);
         if (r === 'yen') UI.aviso('¥ insuficiente', '#ff5252');
         else if (r === 'limite') UI.aviso('Limite de cópias em campo', '#ff5252');
+        else if (mouse && r && r.startsWith('invalido:')) UI.aviso(td.TXT_MOTIVO[r.slice(9)] || 'Não dá para colocar aí', '#ff5252');
         redesenharPainel(); barra();
+      };
+      /* mouse: clica e age na hora. Dedo: age ao SOLTAR (se não arrastou). Arrastar com 1 dedo move a prévia
+       * (colocando) ou o mapa (com zoom); 2 dedos = pinça (zoom) + arrastar. */
+      const dedos = new Map();
+      let gesto = null; // { tipo: 'toque'|'arrasto'|'pinca', ... }
+      const distDedos = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      const meioDedos = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+      raiz.addEventListener('pointerdown', (e) => {
+        if (e.target !== raiz) return;
+        if (e.pointerType === 'mouse') {
+          if (e.button === 0) tocar(mundo(e), true);
+          else if (td.cam.z > 1) { gesto = { tipo: 'mouse-arrasto', ult: pos(e) }; try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } } // botão direito/meio arrasta o mapa
+          return;
+        }
+        try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
+        dedos.set(e.pointerId, pos(e));
+        if (dedos.size === 2) gesto = { tipo: 'pinca', d0: distDedos(), z0: td.cam.z, m: meioDedos() };
+        else if (dedos.size === 1) gesto = { tipo: 'toque', ini: pos(e), ult: pos(e) };
       });
-      raiz.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.target === raiz) { const p = pos(e); td.mover(p.x, p.y); } });
+      raiz.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse') {
+          if (gesto && gesto.tipo === 'mouse-arrasto') { const p = pos(e); td.arrastarCam(p.x - gesto.ult.x, p.y - gesto.ult.y); gesto.ult = p; return; }
+          if (e.target === raiz) { const w = mundo(e); td.mover(w.x, w.y); } return;
+        }
+        if (!dedos.has(e.pointerId) || !gesto) return;
+        const p = pos(e); dedos.set(e.pointerId, p);
+        if (gesto.tipo === 'pinca' && dedos.size >= 2) {
+          const m = meioDedos();
+          td.zoom(gesto.z0 * distDedos() / Math.max(1, gesto.d0), m.x, m.y);
+          td.arrastarCam(m.x - gesto.m.x, m.y - gesto.m.y); gesto.m = m;
+          return;
+        }
+        if (gesto.tipo === 'toque' && Math.hypot(p.x - gesto.ini.x, p.y - gesto.ini.y) > 6) gesto.tipo = 'arrasto';
+        if (gesto.tipo === 'arrasto') {
+          if (td.colocando != null) { const w = td.paraMundo(p.x, p.y); td.mover(w.x, w.y); barra(); } // prévia segue o dedo
+          else if (td.cam.z > 1) td.arrastarCam(p.x - gesto.ult.x, p.y - gesto.ult.y);
+        }
+        gesto.ult = p;
+      });
+      const soltar = (e) => {
+        if (e.pointerType === 'mouse') { if (gesto && gesto.tipo === 'mouse-arrasto') gesto = null; return; }
+        if (!dedos.has(e.pointerId)) return;
+        const p = dedos.get(e.pointerId); dedos.delete(e.pointerId);
+        if (gesto && gesto.tipo === 'toque' && dedos.size === 0 && e.type === 'pointerup') tocar(td.paraMundo(p.x, p.y), false);
+        if (dedos.size === 0) gesto = null; else if (gesto && gesto.tipo === 'pinca') gesto = { tipo: 'arrasto-fim', ult: [...dedos.values()][0] };
+      };
+      raiz.addEventListener('pointerup', soltar);
+      raiz.addEventListener('pointercancel', soltar);
+      raiz.addEventListener('contextmenu', (e) => e.preventDefault());
+      raiz.addEventListener('wheel', (e) => { // PC: roda do mouse dá zoom no ponto do cursor
+        if (e.target !== raiz) return;
+        e.preventDefault(); const p = pos(e); td.zoom(td.cam.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p.x, p.y);
+      }, { passive: false });
 
       // ----- barra de cima -----
       const txtOnda = el('b'), txtVida = el('b'), txtYen = el('b', { class: 'ouro-t' }), vidaBarra = el('i');
@@ -212,6 +264,7 @@
         } },
         el('img', { src: AWL.sprites.retratoURL(s.d, 48) }),
         el('span', { class: 'num-slot' }, String(i + 1)),
+        T.dicaSlot(s, i),
         el('span', { class: 'custo' }, '¥' + custo), cont,
         el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone),
         s.d.tipo && s.d.tipo !== 'terrestre' ? el('span', { class: 'tipo-mini' }, AWL.TIPOS_UNIDADE[s.d.tipo].icone) : null);
@@ -220,12 +273,24 @@
         return b;
       });
       AWL._slotsPartida = slotEls; // teclas 1..6 escolhem a unidade (principal.js)
+      // atalhos do PC (principal.js): Q evolui, E especial, X vende, F velocidade, Esc cancela
+      AWL._hud = {
+        evo: () => { if (td.sel) bEvo.click(); },
+        esp: () => { if (td.sel && !bEsp.disabled) bEsp.click(); },
+        vender: () => { if (td.sel && bVend) bVend.click(); },
+        vel: () => bVel.click(),
+        cancelar() {
+          if (td.colocando != null) { td.colocando = null; td.fantasma = null; barra(); return true; }
+          if (td.sel) { td.sel = null; redesenharPainel(); return true; }
+          return false;
+        },
+      };
       for (let i = td.equipe.length; i < AWL.TAM_EQUIPE; i++) slots.append(el('div', { class: 'hud-slot vazio' }));
       const dica = el('div', { class: 'hud-dica' });
 
       // ----- painel da unidade selecionada -----
       const painel = el('div', { class: 'hud-painel' });
-      let painelDe = null, painelEvo = -1;
+      let painelDe = null, painelEvo = -1, bVend = null;
       const bEsp = el('button', { class: 'btn peq azul' });
       const bEvo = el('button', { class: 'btn peq verde' });
       function redesenharPainel() {
@@ -253,7 +318,7 @@
           u.buffB && u.buffB.dano > 0 ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '▲ Recebendo +' + Math.round(u.buffB.dano * 100) + '% dano') : null,
           a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
           bEsp, bEvo,
-          UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
+          bVend = UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
         bEvo.onclick = () => { AWL.som('clique'); if (!td.evoluir(u)) { AWL.som('erro'); UI.aviso(prox == null ? 'Evolução máxima' : '¥ insuficiente', '#ff5252'); } redesenharPainel(); };
         bEsp.onclick = () => { AWL.som('clique'); td.usarEspecial(u); };
         atualizarPainel();
@@ -278,9 +343,10 @@
           b.classList.toggle('on', td.colocando === i);
         });
         const tp = td.tipoColocando();
-        const onde = tp === 'aereo' ? 'numa COLINA azul' : tp === 'hibrido' ? 'numa vaga verde ou colina azul' : 'numa vaga verde';
-        const d = td.colocando != null ? 'Toque ' + onde + (td.fantasma ? ' — toque de novo para confirmar' : '') : '';
-        if (dica.textContent !== d) dica.textContent = d;
+        const f = td.fantasma, pc = AWL.modoUI === 'pc';
+        const onde = tp === 'aereo' ? 'onde quiser (aéreo voa sobre obstáculos)' : 'fora do caminho e dos obstáculos';
+        const d = td.colocando != null ? (f && !f.ok ? '✖ ' + td.TXT_MOTIVO[f.motivo] : pc ? 'Clique ' + onde + ' • Esc cancela' : f ? 'Toque na prévia verde para confirmar' : 'Toque ou arraste no mapa') : '';
+        if (dica.textContent !== d) { dica.textContent = d; dica.style.color = d[0] === '✖' ? '#ff8a80' : ''; }
       }
       painel.style.display = 'none';
       raiz.append(topo, slots, dica, painel);
@@ -303,9 +369,33 @@
           }
           if (td.sel !== painelDe || (td.sel && td.sel.evo !== painelEvo)) redesenharPainel();
           else atualizarPainel();
-          if (td.colocando != null && dica.textContent.indexOf('confirmar') >= 0 !== !!td.fantasma) barra();
+          if (td.colocando != null) barra();
         },
       };
+    },
+    /** tooltip do PC (passar o mouse no slot): nome, nível, trait, dano, alcance, AoE */
+    dicaSlot(s, i) {
+      const a = AWL.personagens.atributos(s.d.id, s.inst.nivel, s.inst.trait, 0), t = s.inst.trait && AWL.TRAITS[s.inst.trait];
+      const lin = (k, v) => el('div', { class: 'linha', style: 'justify-content:space-between;flex-wrap:nowrap' }, el('span', { class: 'fraco' }, k), el('span', null, v));
+      return el('div', { class: 'dica-slot' },
+        el('b', { class: 't-' + s.d.raridade }, '[' + (i + 1) + '] ' + s.d.nome),
+        lin('Nível', 'LV ' + s.inst.nivel + ' • ' + AWL.RARIDADES[s.d.raridade].nome),
+        lin('Trait', t ? el('span', { class: 't-' + t.raridade }, t.nome) : '—'),
+        a.farm ? lin('Renda', '+' + a.renda + '¥/wave') : null,
+        a.farm ? null : lin('Dano', U.fmt(a.dano)),
+        a.farm ? null : lin('Alcance', String(Math.round(a.alcance * 10) / 10)),
+        a.farm ? null : lin('Vel.', (Math.round(10 / a.recarga) / 10) + '/s'),
+        a.farm ? null : lin('AoE', UI.textoAoe(s.d)),
+        a.farm ? null : lin('Tipo', AWL.TIPOS_UNIDADE[a.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[a.tipo].nome),
+        lin('Custo', '¥' + a.custo));
+    },
+    /** botões PC / Celular / Automático (Opções e pausa) */
+    botoesModo(depois) {
+      const atual = AWL.modoEscolhido();
+      const op = (id, txt) => UI.btn(txt, () => { AWL.definirModo(id); UI.aviso('Interface: ' + (AWL.modoUI === 'pc' ? 'PC' : 'Celular'), '#69f0ae'); depois(); }, 'peq' + (atual === id ? ' verde' : ''));
+      return el('div', { class: 'col', style: 'gap:4px' },
+        el('div', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Interface (agora: ' + (AWL.modoUI === 'pc' ? 'PC' : 'Celular') + ')'),
+        el('div', { class: 'modo-ui' }, op('auto', 'Automático'), op('pc', '🖥 PC'), op('cel', '📱 Celular')));
     },
     pausar() {
       const td = TD();
@@ -314,8 +404,9 @@
       const o = S().opcoes;
       const bSom = UI.btn('Som: ' + (o.som ? 'SIM' : 'NÃO'), () => { o.som = !o.som; AWL.save.salvar(); bSom.textContent = 'Som: ' + (o.som ? 'SIM' : 'NÃO'); }, 'peq');
       UI.caixa('PAUSA', el('div', { class: 'col' },
-        el('p', { class: 'fraco' }, 'Toque num personagem da barra e depois numa vaga verde para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. O botão redondo em cima dela solta o ESPECIAL.'),
-        el('div', { class: 'linha', style: 'justify-content:center' }, bSom)),
+        el('p', { class: 'fraco' }, AWL.modoUI === 'pc' ? 'Teclas: 1-6 escolhem a unidade • clique no mapa para colocar • Q evolui • E especial • X vende • F velocidade • Esc cancela/pausa.' : 'Toque num personagem da barra e depois no mapa (fora do caminho) para ver a prévia; toque nela de novo para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. Pinça dá zoom, arrastar move o mapa.'),
+        el('div', { class: 'linha', style: 'justify-content:center' }, bSom),
+        T.botoesModo(() => { document.querySelector('#ui .fundo-modal') && document.querySelector('#ui .fundo-modal').remove(); td.pausado = false; T.pausar(); })),
       [{ txt: 'Desistir', classe: 'perigo', acao: () => UI.confirmar('Desistir?', 'Você recebe só metade do ouro que caiu dos inimigos.', () => { td.pausado = false; td.terminar(false); }, 'Desistir', 'perigo') },
         { txt: 'Continuar', classe: 'prim', acao: () => { td.pausado = false; } }], false);
     },
@@ -482,27 +573,44 @@
     },
 
     /* ---------- FEED ---------- */
+    /** prévia: quantos, LV atual → final e barra de XP até o LV máx */
+    previaXP(inst, xp, qtd, nome) {
+      const falta = P.xpFaltando(inst), nv = P.preverNivel(inst, xp), cheio = xp >= falta;
+      const barra = el('div', { class: 'barra barra-xp' }, el('i', { style: 'width:' + Math.min(100, falta ? xp / falta * 100 : 100) + '%;background:' + (cheio ? 'var(--ouro)' : 'var(--verde)') }));
+      return el('div', { class: 'previa-xp' },
+        el('div', { class: 'linha', style: 'justify-content:space-between' },
+          el('span', null, qtd + ' ' + nome), el('b', { class: 'ouro-t' }, 'LV ' + inst.nivel + ' → LV ' + nv + (nv >= AWL.NIVEL_MAX ? ' (MÁX)' : ''))),
+        barra,
+        el('div', { class: 'fraco', style: 'font-size:7px' }, '+' + U.fmt(xp) + ' XP • faltam ' + U.fmt(falta) + ' XP para o LV ' + AWL.NIVEL_MAX + (xp > falta ? ' • sobra ' + U.fmt(xp - falta) : '')));
+    },
     feed(uid, voltar) {
       const inst = P.inst(uid), s = S();
-      if (inst.nivel >= AWL.NIVEL_MAX) { UI.aviso('Já está no nível máximo'); return; }
-      const qtd = {};
-      const prev = el('div', { class: 'ouro-t' });
+      if (inst.nivel >= AWL.NIVEL_MAX) { UI.aviso('Nível máximo'); return; }
+      const qtd = {}, nums = {};
+      const prev = el('div');
       const linhas = el('div', { class: 'col' });
+      const xpTotal = () => Object.keys(qtd).reduce((a, k) => a + AWL.COMIDAS[k].xp * qtd[k], 0);
       const atualizar = () => {
-        const xp = Object.keys(qtd).reduce((a, k) => a + AWL.COMIDAS[k].xp * qtd[k], 0);
-        const nv = P.preverNivel(inst, xp);
-        prev.textContent = '+' + U.fmt(xp) + ' XP → LV ' + inst.nivel + (nv > inst.nivel ? ' ▶ ' + nv : '');
+        prev.innerHTML = '';
+        prev.append(T.previaXP(inst, xpTotal(), Object.values(qtd).reduce((a, b) => a + b, 0), 'comida(s)'));
+        for (const k in nums) nums[k].textContent = qtd[k];
       };
       const comidas = Object.keys(AWL.COMIDAS).filter((k) => s.itens.comidas[k]);
       if (!comidas.length) linhas.append(el('p', { class: 'fraco' }, 'Sem comida. Ganhe no Modo História ou compre na Loja.'));
       for (const k of comidas) {
         qtd[k] = 0;
-        const n = el('b', { style: 'min-width:40px;text-align:center' }, '0');
-        const muda = (v) => { qtd[k] = U.lim(qtd[k] + v, 0, s.itens.comidas[k]); n.textContent = qtd[k]; atualizar(); };
+        const n = nums[k] = el('b', { style: 'min-width:40px;text-align:center' }, '0');
+        const xp = AWL.COMIDAS[k].xp;
+        const muda = (v) => {
+          if (v > 0 && xpTotal() >= P.xpFaltando(inst)) { UI.aviso('Já chega ao LV ' + AWL.NIVEL_MAX + ' — não precisa de mais'); return; }
+          const sobra = Math.max(0, Math.ceil((P.xpFaltando(inst) - xpTotal()) / xp)); // Máx = só o que falta
+          qtd[k] = U.lim(qtd[k] + Math.min(v, v > 0 ? sobra : v), 0, s.itens.comidas[k]); atualizar();
+        };
         linhas.append(el('div', { class: 'item' }, UI.iconeItem('comida', k),
-          el('div', { class: 'info' }, AWL.COMIDAS[k].nome, el('small', null, 'tem ' + s.itens.comidas[k] + ' • ' + U.fmt(AWL.COMIDAS[k].xp) + ' XP')),
+          el('div', { class: 'info' }, AWL.COMIDAS[k].nome, el('small', null, 'tem ' + s.itens.comidas[k] + ' • ' + U.fmt(xp) + ' XP')),
           UI.btn('-', () => muda(-1), 'peq'), n, UI.btn('+', () => muda(1), 'peq'), UI.btn('Máx', () => muda(999), 'peq')));
       }
+      if (comidas.length) linhas.append(UI.btn('⚡ Auto: só o necessário para LV ' + AWL.NIVEL_MAX, () => { const q = P.comidaNecessaria(inst); for (const k in qtd) qtd[k] = q[k] || 0; atualizar(); }, 'peq verde'));
       atualizar();
       UI.caixa('Feed — ' + P.dados(inst).nome, el('div', { class: 'col' }, linhas, prev), [
         { txt: 'Cancelar' },
@@ -516,14 +624,11 @@
     /* ---------- FUSE ---------- */
     fuse(uid, voltar) {
       const alvo = P.inst(uid), s = S();
-      if (alvo.nivel >= AWL.NIVEL_MAX) { UI.aviso('Já está no nível máximo'); return; }
+      if (alvo.nivel >= AWL.NIVEL_MAX) { UI.aviso('Nível máximo'); return; }
       const sel = new Set();
-      const prev = el('div', { class: 'ouro-t', style: 'text-align:center' });
+      const prev = el('div', { style: 'max-width:520px;margin:0 auto' });
       const grade = el('div', { class: 'grade' });
-      const atualizar = () => {
-        const xp = P.xpFuse(alvo, [...sel]);
-        prev.textContent = sel.size + ' selecionado(s) • +' + U.fmt(xp) + ' XP → LV ' + P.preverNivel(alvo, xp);
-      };
+      const atualizar = () => { prev.innerHTML = ''; prev.append(T.previaXP(alvo, P.xpFuse(alvo, [...sel]), sel.size, 'personagem(ns) serão usados')); };
       const ops = s.colecao.filter((c) => c.uid !== uid).sort((a, b) => (b.id === alvo.id) - (a.id === alvo.id) || ord(P.dados(a).raridade) - ord(P.dados(b).raridade) || a.nivel - b.nivel);
       let filtro = null; // raridade
       const visiveis = () => ops.filter((c) => !filtro || P.dados(c).raridade === filtro);
@@ -533,7 +638,9 @@
           const pode = P.podeSacrificar(c, uid);
           const carta = UI.carta(c, { classe: (pode ? '' : 'bloq') + (sel.has(c.uid) ? ' marcado' : ''), aoClicar: (e) => {
             if (!pode) { UI.aviso(c.fav ? 'Favorito (cadeado) não pode ser usado' : 'Personagem da equipe não pode ser usado'); return; }
-            if (sel.has(c.uid)) sel.delete(c.uid); else sel.add(c.uid);
+            if (sel.has(c.uid)) sel.delete(c.uid);
+            else if (P.xpFuse(alvo, [...sel]) >= P.xpFaltando(alvo)) { UI.aviso('Já chega ao LV ' + AWL.NIVEL_MAX + ' — não precisa de mais', '#ffd54f'); return; }
+            else sel.add(c.uid);
             e.classList.toggle('marcado', sel.has(c.uid)); atualizar();
           } });
           if (c.id === alvo.id) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:32px;left:4px;color:#69f0ae' }, 'CÓPIA +50%'));
@@ -541,7 +648,7 @@
         }
         if (!grade.children.length) grade.append(el('div', { class: 'vazio' }, filtro ? 'Nenhum ' + AWL.RARIDADES[filtro].nome + ' para fundir.' : 'Nenhum outro personagem.'));
       }
-      // filtro por raridade + selecionar todos da raridade (ex.: fundir todos os Raros de uma vez)
+      // filtro por raridade + "selecionar o necessário" (só o que falta para o LV máx, dos que dão menos XP primeiro)
       const chips = el('div', { class: 'filtros linha', style: 'justify-content:center;gap:4px' });
       const desenharChips = () => {
         chips.innerHTML = '';
@@ -551,10 +658,11 @@
           const b = UI.btn(AWL.RARIDADES[r].nome, () => { filtro = r; desenharChips(); desenharGrade(); }, 'peq' + (filtro === r ? ' on' : ''));
           b.classList.add('t-' + r); chips.append(b);
         }
-        chips.append(UI.btn('✔ Selecionar todos' + (filtro ? ' ' + AWL.RARIDADES[filtro].nome : ''), () => {
+        chips.append(UI.btn('✔ Selecionar o necessário' + (filtro ? ' (' + AWL.RARIDADES[filtro].nome + ')' : ''), () => {
           const lista = visiveis().filter((c) => P.podeSacrificar(c, uid));
-          const todos = lista.length && lista.every((c) => sel.has(c.uid));
-          for (const c of lista) { if (todos) sel.delete(c.uid); else sel.add(c.uid); }
+          sel.clear();
+          for (const c of P.escolherNecessario(alvo, lista)) sel.add(c.uid);
+          if (!sel.size) UI.aviso('Ninguém disponível nesse filtro');
           desenharGrade(); atualizar();
         }, 'peq verde'), UI.btn('Limpar', () => { sel.clear(); desenharGrade(); atualizar(); }, 'peq'));
       };
@@ -562,14 +670,14 @@
       atualizar();
       const tela = UI.tela('Fuse → ' + P.dados(alvo).nome, voltar,
         el('div', { class: 'conteudo' },
-          el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'Os personagens escolhidos SOMEM da coleção e viram XP. Cópias do mesmo personagem dão bônus. Favoritos (FAV) e a equipe (EQ) são protegidos.'),
+          el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'Os escolhidos SOMEM da coleção e viram XP. "Selecionar o necessário" pega só o que falta para o LV ' + AWL.NIVEL_MAX + ', começando por quem dá menos XP. Favoritos, equipe e o próprio alvo nunca entram.'),
           chips, prev, el('div', { class: 'linha', style: 'justify-content:center;margin:8px 0' },
             UI.btn('Fundir', () => {
               if (!sel.size) { UI.aviso('Escolha quem vai virar XP'); return; }
+              const xp = P.xpFuse(alvo, [...sel]);
               const fazer = () => { const subiu = P.fuse(uid, [...sel]); AWL.som('especial'); UI.aviso(subiu ? 'Subiu ' + subiu + ' nível(is)! LV ' + alvo.nivel : 'XP recebido!', '#69f0ae'); voltar(); };
               const caros = P.precisaConfirmar([...sel]);
-              if (caros.length) UI.confirmar('Tem certeza?', 'Você vai sacrificar ' + caros.map((c) => P.dados(c).nome + ' LV' + c.nivel + ' (' + AWL.RARIDADES[P.dados(c).raridade].nome + ')').join(', ') + '. Não dá para desfazer.', fazer, 'Sacrificar', 'perigo');
-              else fazer();
+              UI.confirmar('Confirmar Fuse?', sel.size + ' personagem(ns) serão usados • LV ' + alvo.nivel + ' → LV ' + P.preverNivel(alvo, xp) + '.' + (caros.length ? ' Inclui: ' + caros.slice(0, 6).map((c) => P.dados(c).nome + ' LV' + c.nivel + ' (' + AWL.RARIDADES[P.dados(c).raridade].nome + ')').join(', ') + (caros.length > 6 ? ' e mais ' + (caros.length - 6) : '') + '.' : '') + ' Não dá para desfazer.', fazer, 'Fundir', 'perigo');
             }, 'perigo')),
           grade));
       UI.mostrar('fuse', tela, voltar);
@@ -914,16 +1022,17 @@
       const alterna = (txt, chave) => UI.btn(txt + ': ' + (o[chave] ? 'SIM' : 'NÃO'), () => { o[chave] = !o[chave]; AWL.save.salvar(); T.opcoes(); }, o[chave] ? 'verde' : '');
       const c = el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:540px;margin:0 auto' },
         alterna('Som', 'som'), alterna('Vibração', 'vibrar'),
+        el('div', { class: 'painel' }, T.botoesModo(() => T.opcoes())),
         el('div', { class: 'painel fraco', style: 'font-size:8px;line-height:2' },
           el('b', { class: 'ouro-t' }, 'COMO JOGAR'), el('br'),
-          '1. Toque num personagem da barra de baixo e depois numa vaga verde (toque 2x para confirmar). No PC, clique direto.', el('br'),
+          '1. Escolha um personagem da barra de baixo e coloque ONDE QUISER no mapa — menos no caminho, em obstáculos ou em cima de outra unidade. A prévia fica verde (pode) ou vermelha (não pode). No celular toque 2x (ou arraste e toque na prévia); no PC, clique direto.', el('br'),
           '2. Toque numa unidade para EVOLUIR, VENDER ou trocar o ALVO (primeiro, último, mais forte, mais fraco).', el('br'),
           '3. O botão redondo em cima da unidade é o ESPECIAL — brilha quando está pronto.', el('br'),
           '4. FARMS não atacam, mas dão ¥ no fim de cada wave.', el('br'),
-          '5. ▲ TERRESTRES ficam nas vagas do chão e só acertam inimigos do chão. ✈ AÉREOS ficam só nas COLINAS e acertam voadores e chão. ◆ HÍBRIDOS ficam em qualquer vaga e acertam tudo.', el('br'),
+          '5. ▲ TERRESTRES ficam no chão e só acertam inimigos do chão. ✈ AÉREOS podem ficar até sobre árvores, pedras e água, e acertam voadores e chão. ◆ HÍBRIDOS ficam no chão e acertam tudo. Curvas do caminho são ótimas para círculos; retas longas, para cones e retas (a mira é automática).', el('br'),
           '6. Inimigos VOADORES só morrem para aéreos e híbridos!', el('br'),
           '7. AUTO (barra de cima) pula a espera entre as waves sozinho, e você ainda ganha o bônus de ¥ por pular.', el('br'),
-          'Teclado: Esc pausa.'),
+          'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F velocidade • Esc cancela/pausa • F11 tela cheia.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),
         el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Anime War Legacy versão ' + AWL.VERSAO + ' • jogo de fã, sem fins lucrativos')));

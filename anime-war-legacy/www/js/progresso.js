@@ -60,6 +60,41 @@
       while (nv < AWL.NIVEL_MAX && x >= AWL.xpParaSubir(nv)) { x -= AWL.xpParaSubir(nv); nv++; }
       return nv;
     },
+    /** XP que ainda falta para chegar ao nível máximo */
+    xpFaltando(inst) {
+      if (inst.nivel >= AWL.NIVEL_MAX) return 0;
+      let t = -inst.xp;
+      for (let n = inst.nivel; n < AWL.NIVEL_MAX; n++) t += AWL.xpParaSubir(n);
+      return Math.max(0, t);
+    },
+    /** XP que um personagem dá no fuse para esse alvo */
+    xpDeUm(alvo, c) { return P.xpFuse(alvo, [c.uid]); },
+    /** escolhe só o necessário para o LV máx: primeiro quem dá MENOS XP; o último pode passar um pouco */
+    escolherNecessario(alvo, lista) {
+      const falta = P.xpFaltando(alvo), r = [];
+      let soma = 0;
+      for (const c of [...lista].sort((a, b) => P.xpDeUm(alvo, a) - P.xpDeUm(alvo, b))) {
+        if (soma >= falta) break;
+        r.push(c); soma += P.xpDeUm(alvo, c);
+      }
+      return r;
+    },
+    /** comida só o necessário para o LV máx (das que dão menos XP primeiro) */
+    comidaNecessaria(inst) {
+      const it = S().itens.comidas, q = {};
+      let falta = P.xpFaltando(inst);
+      const ks = Object.keys(AWL.COMIDAS).filter((k) => it[k] > 0).sort((a, b) => AWL.COMIDAS[a].xp - AWL.COMIDAS[b].xp);
+      for (const k of ks) {
+        if (falta <= 0) break;
+        const xp = AWL.COMIDAS[k].xp;
+        // usa as pequenas até onde não sobra; a última pode passar um pouco
+        const n = Math.min(it[k], Math.ceil(falta / xp));
+        q[k] = n; falta -= n * xp;
+      }
+      // troca o excesso: tira comidas pequenas que sobraram depois de uma grande
+      for (const k of ks) while (q[k] > 0 && -falta >= AWL.COMIDAS[k].xp) { q[k]--; falta += AWL.COMIDAS[k].xp; }
+      return q;
+    },
     feed(uid, comidas) { // comidas: { onigiri: 2, ... }
       const inst = P.inst(uid), it = S().itens.comidas;
       if (!inst || inst.nivel >= AWL.NIVEL_MAX) return 0;

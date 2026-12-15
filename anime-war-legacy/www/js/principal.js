@@ -4,15 +4,37 @@
  * quadros por segundo (lógica fixa), botão voltar do Android e início.
  * ===================================================================== */
 (function (AWL) {
-  const tela = document.getElementById('tela');
+  const U = AWL.util, tela = document.getElementById('tela');
   const ctx = tela.getContext('2d');
   tela.width = AWL.LARG; tela.height = AWL.ALT;
   AWL.cena = null; // cena do canvas: partida, introdução, summon, fundo dos menus
 
-  function ajustar() { // ocupa a tela mantendo a proporção 480 x 272
-    const k = Math.min(innerWidth / AWL.LARG, innerHeight / AWL.ALT);
-    tela.style.width = Math.floor(AWL.LARG * k) + 'px';
-    tela.style.height = Math.floor(AWL.ALT * k) + 'px';
+  /* ---------- interface PC x celular ----------
+   * auto: celular se o apontador principal é o dedo (ou tela de toque pequena); senão PC.
+   * A escolha manual (Opções / pausa) fica guardada à parte do save. */
+  const CH_MODO = 'anime-war-legacy:modoUI';
+  AWL.modoEscolhido = () => { try { return localStorage.getItem(CH_MODO) || 'auto'; } catch (e) { return 'auto'; } };
+  AWL.detectarModo = () => {
+    const mm = (q) => window.matchMedia && matchMedia(q).matches;
+    const dedo = mm('(pointer: coarse)') && !mm('(any-pointer: fine)');
+    const toquePequeno = (navigator.maxTouchPoints || 0) > 0 && Math.min(innerWidth, innerHeight) < 600;
+    return dedo || toquePequeno ? 'cel' : 'pc';
+  };
+  AWL.definirModo = (m) => { try { localStorage.setItem(CH_MODO, m); } catch (e) { /* ok */ } ajustar(); };
+  function ajustar() {
+    const W = innerWidth, H = innerHeight, esc = AWL.modoEscolhido();
+    const modo = AWL.modoUI = esc === 'pc' || esc === 'cel' ? esc : AWL.detectarModo();
+    document.body.classList.toggle('pc', modo === 'pc'); document.body.classList.toggle('cel', modo === 'cel');
+    // menus/HUD: PC pensa numa tela de 1024x576 "lógicos" (1920x1080 → 1,875x; 1366x768 → 1,33x);
+    // celular mantém o tamanho de toque (e cresce em tablets)
+    const z = modo === 'pc' ? U.lim(Math.min(W / 1024, H / 576), 1, 4) : U.lim(Math.min(W / 840, H / 400), 1, 2.2);
+    AWL.zoomUI = Math.round(z * 100) / 100;
+    document.getElementById('ui').style.zoom = AWL.zoomUI;
+    // canvas: escala inteira quando perde pouco espaço (pixel art nítido); senão a maior possível
+    const k = Math.min(W / AWL.LARG, H / AWL.ALT), ki = Math.floor(k);
+    const kk = ki >= 1 && ki / k >= 0.88 ? ki : k;
+    tela.style.width = Math.floor(AWL.LARG * kk) + 'px';
+    tela.style.height = Math.floor(AWL.ALT * kk) + 'px';
   }
   addEventListener('resize', ajustar); ajustar();
 
@@ -48,9 +70,15 @@
     if (!a || a.nome !== 'partida' || !td.ativa || e.repeat || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (m) { const b = (AWL._slotsPartida || [])[+m[1] - 1]; if (b) { e.preventDefault(); b.click(); } return; }
+    const h = AWL._hud; if (!h || td.pausado) return;
+    if (e.code === 'KeyQ') h.evo();
+    else if (e.code === 'KeyE') h.esp();
+    else if (e.code === 'KeyX') h.vender();
+    else if (e.code === 'KeyF') h.vel();
+    else if (e.code === 'Escape') { e.stopImmediatePropagation(); if (!h.cancelar()) AWL.telas.pausar(); }
   });
   addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa)) AWL.voltar();
+    if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa && !AWL.td.pausado)) AWL.voltar();
   });
 
   // tempo de jogo (perfil): conta enquanto o app está aberto e visível; salva a cada 30s

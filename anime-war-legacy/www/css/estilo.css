@@ -134,7 +134,7 @@ img.px, canvas.px { image-rendering: pixelated; }
 .hud-box { background: rgba(0,0,0,0.72); border: 2px solid #000; padding: 4px 8px; font-size: 9px; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
 .hud-box.vida .barra { width: 80px; height: 8px; } .hud-box.vida .barra i { transition: width 0.2s; }
 .hud-topo .btn.on { background: var(--ouro); color: #000; }
-.hud-unidades { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; gap: 5px; }
+.hud-unidades { z-index: 2; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; gap: 5px; }
 .hud-slot { width: 54px; height: 54px; background: rgba(18,11,32,0.9); border: 3px solid var(--comum); position: relative; cursor: pointer; box-shadow: 0 3px 0 #000; }
 .hud-slot img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .hud-slot .custo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); color: var(--ouro); font-size: 7px; text-align: center; }
@@ -209,3 +209,20 @@ img.px, canvas.px { image-rendering: pixelated; }
 .equipe-mini .carta .tags, .equipe-mini .carta .nv, .equipe-mini .carta .aoe-selo { display: none; }
 .engrenagem { font-family: system-ui, sans-serif; font-size: 14px; padding: 2px 8px; }
 .hud-slot .num-slot { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #120b20; border: 1px solid #fff; color: #fff; font-size: 7px; padding: 1px 3px; line-height: 1; z-index: 1; }
+.barra-xp { height: 10px; margin: 4px 0; } .previa-xp { background: rgba(0,0,0,0.4); border: 2px solid var(--borda); padding: 6px; font-size: 8px; display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- modo PC (body.pc) e modo celular (body.cel) ---------- */
+body.pc .hud-slot { width: 64px; height: 64px; }
+body.pc .hud-slot .custo { font-size: 9px; padding: 1px 0; } body.pc .hud-slot .cont { font-size: 8px; } body.pc .hud-slot .num-slot { font-size: 8px; top: -11px; }
+body.pc .hud-dica { bottom: 84px; font-size: 9px; }
+body.pc .grade { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.dica-slot { display: none; position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); width: 190px; background: rgba(12,7,24,0.97); border: 2px solid var(--borda); padding: 6px; font-size: 7px; line-height: 1.9; text-align: left; z-index: 5; pointer-events: none; box-shadow: 0 3px 0 #000; }
+.dica-slot b { font-size: 8px; display: block; }
+body.pc .hud-slot:hover .dica-slot { display: block; }
+body.cel .hud-topo .btn, body.cel .hud-topo .hud-box { min-height: 38px; } body.cel .hud-topo .btn { min-width: 42px; }
+body.cel .hud-slot { width: 58px; height: 58px; } body.cel .hud-dica { bottom: 74px; }
+body.cel .hud-painel { width: 178px; gap: 4px; } body.cel .hud-painel .btn.peq { min-height: 34px; font-size: 8px; padding: 4px 6px; }
+body.cel .hud-painel .btn.fechar { min-height: 30px; min-width: 34px; }
+body.cel .btn.peq { min-height: 30px; }
+.modo-ui { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+body.pc .lista-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

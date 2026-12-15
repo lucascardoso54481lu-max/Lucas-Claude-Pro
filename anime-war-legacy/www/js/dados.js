@@ -35,14 +35,14 @@
   };
 
   /* tipos de unidade:
-   *  terrestre: fica nas vagas do chão e só acerta inimigos do chão (costuma ter dano alto e SPA alto)
+   *  terrestre: fica no chão (fora do caminho e dos obstáculos) e só acerta inimigos do chão (costuma ter dano alto e SPA alto)
    *  aereo:     fica nas COLINAS e acerta voadores e inimigos do chão
-   *  hibrido:   fica em qualquer vaga e acerta tudo
+   *  hibrido:   fica no chão como o terrestre e acerta tudo
    * inimigos voadores só morrem para aéreos e híbridos. */
   AWL.TIPOS_UNIDADE = {
-    terrestre: { nome: 'Terrestre', icone: '▲', desc: 'vagas do chão • só acerta inimigos do chão' },
-    aereo:     { nome: 'Aéreo',     icone: '✈', desc: 'só nas colinas • acerta voadores e chão' },
-    hibrido:   { nome: 'Híbrido',   icone: '◆', desc: 'qualquer vaga • acerta voadores e chão' },
+    terrestre: { nome: 'Terrestre', icone: '▲', desc: 'fica no chão (fora de obstáculos) • só acerta inimigos do chão' },
+    aereo:     { nome: 'Aéreo',     icone: '✈', desc: 'pode ficar sobre obstáculos e água • acerta voadores e chão' },
+    hibrido:   { nome: 'Híbrido',   icone: '◆', desc: 'fica no chão (fora de obstáculos) • acerta voadores e chão' },
   };
   AWL.acertaAr = (tipo) => tipo === 'aereo' || tipo === 'hibrido';
 
