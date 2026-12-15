@@ -25,6 +25,21 @@
     lista.push(d); porId[d.id] = d;
   }
 
+  /* SOMBRAS DO SUNG: entradas virtuais "sombra_<id>" (versão escura, menor, olhos azuis brilhando) */
+  for (const k in AWL.SOMBRAS_SUNG || {}) {
+    const b = porId[k], c = AWL.SOMBRAS_SUNG[k];
+    if (!b) continue;
+    const d = JSON.parse(JSON.stringify(b));
+    Object.assign(d, { id: 'sombra_' + k, base: k, virtual: true, sombraSung: k, nome: 'Sombra: ' + c.nome, raridade: 'lendario', tipo: c.tipo, aoe: c.aoe,
+      evolucoes: [], buff: null, farm: false, renda: 0, exclusivo: 'sombra_sung',
+      especial: { nome: '—', tipo: 'nenhum', recarga: 9999, cor: '#4dd0ff' } });
+    d.atributos = { dano: c.dano, alcance: c.alcance, recarga: c.recarga, custo: 0 };
+    const ap = b.aparencia;
+    d.aparencia = Object.assign({}, ap, { pele: '#141022', roupa: '#1a1430', calca: '#0e0b1a', sapato: '#07060b', camisa: '#1d1640',
+      corCabelo: ap.corCabelo === '#000' ? '#000' : '#0b0a12', faixa: '#5b3df0', olhos: '#4dd0ff', escala: (ap.escala || 1) * c.escala });
+    lista.push(d); porId[d.id] = d;
+  }
+
   AWL.personagens = {
     lista,
     porId: (id) => porId[id],

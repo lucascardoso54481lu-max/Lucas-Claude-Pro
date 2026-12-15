@@ -127,6 +127,21 @@
    * Adagas no Sung (Mítico) → Sung Jin-Woo (Monarca), Warlord. */
   AWL.ORBE = { sombras: ['igris', 'tank', 'beru', 'tusk'], sung: 'sung_jinwoo', warlord: 'sung_jinwoo_warlord',
     recusa: 'Esta sombra ainda não despertou seu verdadeiro poder.' };
+  /* ---------- SOMBRAS DO SUNG (WARLORD) ----------
+   * ao colocar o Sung Jin-Woo (Monarca) as 4 sombras surgem junto ("ARISE!"). Não custam ¥, não ocupam
+   * slot, não contam no limite, não evoluem nem são vendidas. Dano fixo pelo nível do Sung (≈ Lendário bem
+   * evoluído, sempre abaixo do Sung). No Domínio do Monarca atacam juntas e as passivas dobram. */
+  AWL.SOMBRAS_SUNG = {
+    igris: { nome: 'Igris', dano: 190, alcance: 3.6, recarga: 1.0, tipo: 'hibrido', aoe: { tipo: 'cone', angulo: 80 }, escala: 0.86,
+      passiva: 'Sung causa +10% de dano enquanto Igris estiver em campo' },
+    tank: { nome: 'Tank', dano: 215, alcance: 3.0, recarga: 1.35, tipo: 'terrestre', aoe: { tipo: 'circulo', raio: 1.4 }, escala: 1.0,
+      passiva: 'Inimigos atingidos ficam 15% mais lentos por 2s' },
+    beru: { nome: 'Beru', dano: 150, alcance: 3.8, recarga: 0.85, tipo: 'aereo', aoe: { tipo: 'reta', largura: 12 }, escala: 0.86,
+      passiva: '+2% vel. de ataque por abate (máx. +30%), zera a cada wave' },
+    tusk: { nome: 'Tusk', dano: 160, alcance: 4.0, recarga: 1.15, tipo: 'aereo', aoe: { tipo: 'circulo', raio: 1.8 }, escala: 0.95,
+      passiva: 'Unidades perto dele ganham +10% de alcance' },
+  };
+  AWL.SOMBRA_P = { igris: 0.10, tank: 0.15, tankSeg: 2, beru: 0.02, beruMax: 0.30, tusk: 0.10, tuskRaio: 2.2 };
   AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
 
   /* ---------------- evolução dos Míticos (uma vez por personagem) ----------------

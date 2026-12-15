@@ -362,6 +362,7 @@
         if (r === 'yen') UI.aviso('¥ insuficiente', '#ff5252');
         else if (r === 'limite') UI.aviso('Limite de cópias em campo', '#ff5252');
         else if (mouse && r && r.startsWith('invalido:')) UI.aviso(td.TXT_MOTIVO[r.slice(9)] || 'Não dá para colocar aí', '#ff5252');
+        else if (r && r.startsWith('mover:')) UI.aviso(td.TXT_MOTIVO[r.slice(6)] || 'Não dá para colocar aí', '#ff5252');
         redesenharPainel(); barra();
       };
       /* mouse: clica e age na hora. Dedo: age ao SOLTAR (se não arrastou). Arrastar com 1 dedo move a prévia
@@ -372,6 +373,13 @@
       const meioDedos = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
       raiz.addEventListener('pointerdown', (e) => {
         if (e.target !== raiz) return;
+        const somb = td.colocando == null && !td.movendo && td.estado !== 'fim' && !td.cutin ? td.unidadeNoPonto(mundo(e).x, mundo(e).y, 8) : null;
+        if (somb && somb.sombra && (e.pointerType === 'mouse' ? e.button === 0 : dedos.size === 0)) { // arrastar uma sombra (grátis)
+          try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
+          if (e.pointerType !== 'mouse') dedos.set(e.pointerId, pos(e));
+          gesto = { tipo: 'sombra', u: somb, ini: pos(e), moveu: false, mouse: e.pointerType === 'mouse' };
+          return;
+        }
         if (e.pointerType === 'mouse') {
           if (e.button === 0) tocar(mundo(e), true);
           else if (td.cam.z > 1) { gesto = { tipo: 'mouse-arrasto', ult: pos(e) }; try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } } // botão direito/meio arrasta o mapa
@@ -383,6 +391,12 @@
         else if (dedos.size === 1) gesto = { tipo: 'toque', ini: pos(e), ult: pos(e) };
       });
       raiz.addEventListener('pointermove', (e) => {
+        if (gesto && gesto.tipo === 'sombra') {
+          const p = pos(e);
+          if (!gesto.moveu && Math.hypot(p.x - gesto.ini.x, p.y - gesto.ini.y) > 4) gesto.moveu = true;
+          if (gesto.moveu) { const w = td.paraMundo(p.x, p.y); td.arrasto = { u: gesto.u, x: w.x, y: w.y }; }
+          return;
+        }
         if (e.pointerType === 'mouse') {
           if (gesto && gesto.tipo === 'mouse-arrasto') { const p = pos(e); td.arrastarCam(p.x - gesto.ult.x, p.y - gesto.ult.y); gesto.ult = p; return; }
           if (e.target === raiz) { const w = mundo(e); td.mover(w.x, w.y); } return;
@@ -403,6 +417,17 @@
         gesto.ult = p;
       });
       const soltar = (e) => {
+        if (gesto && gesto.tipo === 'sombra') {
+          const g = gesto; gesto = null; dedos.delete(e.pointerId); td.arrasto = null;
+          const w = td.paraMundo(pos(e).x, pos(e).y);
+          if (e.type !== 'pointerup') return;
+          if (!g.moveu) { tocar(w, g.mouse); return; }
+          if (!td.unidades.includes(g.u)) return;
+          const r = td.moverSombra(g.u, w.x, w.y);
+          if (r !== 'ok') UI.aviso(td.TXT_MOTIVO[r] || 'Não dá para colocar aí', '#ff5252');
+          td.sel = g.u; redesenharPainel();
+          return;
+        }
         if (e.pointerType === 'mouse') { if (gesto && gesto.tipo === 'mouse-arrasto') gesto = null; return; }
         if (!dedos.has(e.pointerId)) return;
         const p = dedos.get(e.pointerId); dedos.delete(e.pointerId);
@@ -493,6 +518,7 @@
         if (!u) return;
         painel.classList.toggle('esq', u.x > 300); // não cobre a unidade
         const a = u.a, d = u.d, prox = td.custoEvo(u);
+        if (u.sombra) { bVend = null; painel.append(...T.painelSombra(td, u, redesenharPainel)); return; }
         const t = u.inst.trait && AWL.TRAITS[u.inst.trait];
         painel.append(...[
           el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px', style: 'width:28px;height:28px' }),
@@ -516,7 +542,7 @@
         atualizarPainel();
       }
       function atualizarPainel() {
-        const u = td.sel; if (!u) return;
+        const u = td.sel; if (!u || u.sombra) return;
         const prox = td.custoEvo(u);
         const pronto = u.espCd <= 0;
         const tEsp = (pronto ? '★ ' : '') + u.d.especial.nome + (pronto ? '' : ' (' + Math.ceil(u.espCd) + 's)');
@@ -564,6 +590,25 @@
           if (td.colocando != null) barra();
         },
       };
+    },
+    /** painel de uma Sombra do Monarca: atributos, passiva e aviso (sem evoluir/vender) */
+    painelSombra(td, u, redesenhar) {
+      const a = u.a, d = u.d, c = AWL.SOMBRAS_SUNG[u.sombra], forte = td.monarca > 0;
+      const extra = u.sombra === 'beru' ? ' (agora +' + Math.round((a.recarga ? u.base.recarga / a.recarga - 1 : 0) * 100) + '%)' : '';
+      return [
+        el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px', style: 'width:28px;height:28px' }),
+          el('div', { style: 'flex:1;min-width:0' }, el('div', { style: 'font-size:8px;color:#8fd8ff' }, d.nome), el('div', { class: 'fraco', style: 'font-size:6px' }, 'LV' + u.inst.nivel + ' (do Sung) • ' + AWL.TIPOS_UNIDADE[a.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[a.tipo].nome)),
+          el('button', { class: 'btn peq fechar', onclick: () => { td.sel = null; redesenhar(); } }, '✖')),
+        el('div', { class: 'atrib mini' },
+          el('span', { class: 'fraco' }, 'Dano'), el('span', null, U.fmt(a.dano)),
+          el('span', { class: 'fraco' }, 'Alcance'), el('span', null, num(a.alcance)),
+          el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
+          el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
+        el('div', { style: 'font-size:6px;color:#b39dff' }, '◆ Passiva: ' + c.passiva + extra + (forte ? ' — DOBRADA!' : '')),
+        el('div', { style: 'font-size:6px;color:#8fd8ff' }, 'Sombra do Monarca — não pode ser evoluída'),
+        UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenhar(); }, 'peq'),
+        UI.btn('✥ Mover', () => { td.movendo = u; UI.aviso(AWL.modoUI === 'pc' ? 'Clique onde a sombra vai ficar (ou arraste ela)' : 'Toque onde a sombra vai ficar (ou arraste ela)', '#8fd8ff'); }, 'peq azul'),
+      ];
     },
     /** tooltip do PC (passar o mouse no slot): nome, nível, trait, dano, alcance, AoE */
     dicaSlot(s, i) {

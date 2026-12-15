@@ -194,6 +194,16 @@
           td.escuro = 0.78; AWL.som('suspense'); AWL.vibrar(200);
           td.numero(240, 64, 'DOMÍNIO DO MONARCA', cor2, true);
           for (let i = 0; i < 3; i++) td.agendar(1.0 + i * 0.45, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 3, cor2, true); td.tremor = 12; td.flash = { cor: '#3d1a78', a: 0.4 }; AWL.som('ko'); });
+          // as 4 sombras atacam juntas e as passivas dobram enquanto durar
+          td.monarca = 2.8; td.buffsSujos = true;
+          for (let i = 0; i < 3; i++) td.agendar(0.8 + i * 0.45, () => {
+            for (const v of td.sombrasDe(u)) {
+              if (v.surgir > 0) continue;
+              const vivos = td.inimigos.filter((e) => !e.morto && (AWL.acertaAr(v.a.tipo) || !e.voa));
+              const alvo = td.escolherAlvo(v, td.noAlcance(v, 1.5)) || td.escolherAlvo({ alvo: 'primeiro' }, vivos);
+              if (alvo) td.atacar(v, alvo);
+            }
+          });
           break;
         }
         /* ---------- SECRETOS do Legend Stage ---------- */
