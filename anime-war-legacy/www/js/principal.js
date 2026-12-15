@@ -6,7 +6,7 @@
 (function (AWL) {
   const U = AWL.util, tela = document.getElementById('tela');
   const ctx = tela.getContext('2d');
-  tela.width = AWL.LARG; tela.height = AWL.ALT;
+  tela.width = AWL.LARG * 2; tela.height = AWL.ALT * 2; // canvas em 2x: o jogo desenha em 480x272 lógicos, os sprites HD usam os pixels extras
   AWL.cena = null; // cena do canvas: partida, introdução, summon, fundo dos menus
 
   /* ---------- interface PC x celular ----------
@@ -49,7 +49,7 @@
       if (c && c.passo) c.passo();
       acc -= DT; passos++;
     }
-    if (AWL.cena) { ctx.imageSmoothingEnabled = false; AWL.cena.desenhar(ctx); }
+    if (AWL.cena) { ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; AWL.cena.desenhar(ctx); }
     requestAnimationFrame(quadro);
   }
 

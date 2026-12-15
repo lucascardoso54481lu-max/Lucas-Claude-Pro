@@ -809,10 +809,6 @@
           return;
         }
         AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado);
-        const yo = u.y + 6 - 26 * (u.d.aparencia.escala || 1); // brilho dos olhos
-        c.globalAlpha = 0.55 + Math.sin(this.t / 6) * 0.3; c.fillStyle = '#8fd8ff';
-        c.fillRect(Math.round(u.x - 2 + u.lado), Math.round(yo), 1, 1); c.fillRect(Math.round(u.x + 1 + u.lado), Math.round(yo), 1, 1);
-        c.globalAlpha = 0.25; c.fillRect(Math.round(u.x - 3 + u.lado), Math.round(yo - 1), 6, 3); c.globalAlpha = 1;
         if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 7, 10, 4, 0, 0, 7); c.stroke(); }
         if (u.extraS && u.extraS.alcance > 1) { const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5; c.fillStyle = '#4dd0ff'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 3); }
         return;

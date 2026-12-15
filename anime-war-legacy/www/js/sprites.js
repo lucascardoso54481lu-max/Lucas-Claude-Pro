@@ -266,6 +266,9 @@
         const i = lista[f % lista.length], col = Math.max(1, Math.floor(folha.naturalWidth / ss.quadroL));
         ctx.drawImage(folha, (i % col) * ss.quadroL, Math.floor(i / col) * ss.quadroA, ss.quadroL, ss.quadroA, -ss.ancoraX, -ss.ancoraY, ss.quadroL, ss.quadroA);
         if (op.branco) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(folha, (i % col) * ss.quadroL, Math.floor(i / col) * ss.quadroA, ss.quadroL, ss.quadroA, -ss.ancoraX, -ss.ancoraY, ss.quadroL, ss.quadroA); }
+      } else if (AWL.spritesHD && AWL.spritesHD.tem(d)) { // arte 64x64 desenhada pela metade (o canvas roda em 2x)
+        const fr = f % (AWL.QUADROS[anim] || 1), H = AWL.spritesHD;
+        ctx.drawImage(H.quadro(d, anim, fr, !!op.branco), -H.AXH / 2, -H.AYH / 2, H.S / 2, H.S / 2);
       } else {
         const fr = f % (AWL.QUADROS[anim] || 1);
         ctx.drawImage(quadro(d, anim, fr, !!op.branco), -AX, -AY);
@@ -278,6 +281,7 @@
       const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
       const r = d.retrato ? img(d, d.retrato) : null;
       if (r) { x.drawImage(r, 0, 0, tam, tam); return cv; }
+      if (AWL.spritesHD && AWL.spritesHD.tem(d)) { x.drawImage(AWL.spritesHD.retrato(d), 0, 0, tam, tam); return cv; }
       const s = (d.aparencia && d.aparencia.escala) || 1;
       const topo = AY - 26 - Math.round((s - 1) * 14);
       x.drawImage(quadro(d, 'parado', 0, false), AX - 11, topo - 2, 22, 22, 0, 0, tam, tam);
