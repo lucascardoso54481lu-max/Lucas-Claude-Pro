@@ -745,6 +745,18 @@
       const bp = lp.querySelector('button'); if (bp) bp.append(esm(AWL.PASSE.esmeraldas));
       gp.append(lp, el('p', { class: 'fraco', style: 'font-size:6px;margin:4px 0 0' }, 'Esmeraldas vêm de códigos (aba 🎁 Códigos).'));
       c.append(gp);
+      // trocar esmeraldas por gemas / ouro
+      const tr = el('div', { class: 'painel', style: 'border-color:#2ee87a;margin-bottom:12px' },
+        el('b', { class: 'esm-t', style: 'font-size:10px' }, 'TROCAR ESMERALDAS'));
+      AWL.TROCA_ESM.forEach((t, i) => {
+        const nome = U.fmt(t.qtd) + (t.moeda === 'gemas' ? ' gemas' : ' de ouro');
+        const bt = UI.btn('', () => UI.confirmar('Comprar ' + nome + '?', 'Custa ' + t.esmeraldas + ' esmeraldas.', () => { const r = P.trocarEsmeraldas(i); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('moeda'); UI.aviso('+' + nome + '!', t.moeda === 'gemas' ? '#7fd3ff' : '#ffd54f'); T.loja(); } }), 'peq verde');
+        bt.append(esm(t.esmeraldas));
+        tr.append(el('div', { class: 'item' },
+          el('span', { style: 'font-size:22px;font-family:system-ui' }, t.moeda === 'gemas' ? '💎' : '🪙'),
+          el('div', { class: 'info' }, el('span', { class: t.moeda === 'gemas' ? 't-raro' : 'ouro-t' }, nome), el('small', null, 'Pacote de ' + (t.moeda === 'gemas' ? 'gemas' : 'ouro'))), bt));
+      });
+      c.append(tr);
       const secao = (titulo, itens) => { c.append(el('h4', { style: 'margin:10px 0 6px;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); c.append(l); };
       secao('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, 'Gira a Máquina de Traits 1 vez • tem ' + s.itens.tokens)),
         UI.btn(U.fmt(AWL.PRECO_TOKEN), () => comprar('token', null, 'Trait Token'), 'peq'))]);
@@ -754,7 +766,7 @@
       secao('Poções de sorte', Object.keys(AWL.POCOES).map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k),
         el('div', { class: 'info' }, el('span', { class: 't-' + AWL.POCOES[k].raridade }, AWL.POCOES[k].nome), el('small', null, AWL.POCOES[k].desc + ' • tem ' + (s.itens.pocoes[k] || 0))),
         UI.btn(U.fmt(AWL.PRECO_POCAO[k]), () => comprar('pocao', k, AWL.POCOES[k].nome), 'peq'))));
-      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Itens em ouro, gamepasses em esmeraldas. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
+      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Itens em ouro; gamepasses, gemas e ouro extra em esmeraldas. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
       UI.mostrar('loja', UI.tela('Loja', () => T.menu(), c), () => T.menu());
     },
 

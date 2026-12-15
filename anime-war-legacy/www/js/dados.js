@@ -198,6 +198,11 @@
     vel3: { nome: 'Velocidade 3x', reais: 15, desc: 'Libera a velocidade 3x nas partidas', icone: '⏩' },
   };
   for (const k in AWL.GAMEPASSES) AWL.GAMEPASSES[k].esmeraldas = AWL.GAMEPASSES[k].reais * AWL.ESMERALDAS_POR_REAL; // 15 reais = 75
+  /* troca de esmeraldas por gemas e ouro: 10.000 gemas = 100 esmeraldas • 100.000 ouro = 250 esmeraldas */
+  AWL.TROCA_ESM = [
+    { moeda: 'gemas', qtd: 1000, esmeraldas: 10 }, { moeda: 'gemas', qtd: 5000, esmeraldas: 50 }, { moeda: 'gemas', qtd: 10000, esmeraldas: 100 },
+    { moeda: 'ouro', qtd: 10000, esmeraldas: 25 }, { moeda: 'ouro', qtd: 50000, esmeraldas: 125 }, { moeda: 'ouro', qtd: 100000, esmeraldas: 250 },
+  ];
   /* Battle Pass: ganha XP DURANTE a partida (cada wave vencida) e no fim (vitória).
    * trilha grátis para todos; trilha premium para quem compra o passe. */
   AWL.PASSE = {

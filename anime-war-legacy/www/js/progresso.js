@@ -236,6 +236,12 @@
       if (s.esmeraldas < g.esmeraldas) return { erro: 'Esmeraldas insuficientes (' + s.esmeraldas + '/' + g.esmeraldas + ')' };
       s.esmeraldas -= g.esmeraldas; s.gamepass[k] = Date.now(); salvar(); return { ok: true };
     },
+    trocarEsmeraldas(i) {
+      const s = S(), t = AWL.TROCA_ESM[i];
+      if (!t) return { erro: 'Pacote inválido' };
+      if (s.esmeraldas < t.esmeraldas) return { erro: 'Esmeraldas insuficientes (' + s.esmeraldas + '/' + t.esmeraldas + ')' };
+      s.esmeraldas -= t.esmeraldas; s[t.moeda] += t.qtd; salvar(); return { ok: true };
+    },
     comprarPasse() {
       const s = S(), p = AWL.PASSE;
       if (s.passe.premium) return { erro: 'Já comprado' };
