@@ -298,6 +298,10 @@
   AWL.CODIGOS = {
     devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000, esmeraldas: 5000, estrelas: { amarela: 500, azul: 150, vermelha: 150, rosa: 150 } },
     traits5000: { nome: 'Traits5000', tokens: 5000 },
+    // update Solo Leveling (só esmeraldas)
+    arise:         { nome: 'ARISE', esmeraldas: 100 },
+    sololeveling:  { nome: 'SOLOLEVELING', esmeraldas: 150 },
+    monarcadassombras: { nome: 'MONARCADASSOMBRAS', esmeraldas: 250 },
   };
 
   /* ---------------- esmeraldas, gamepasses e battle pass ----------------
