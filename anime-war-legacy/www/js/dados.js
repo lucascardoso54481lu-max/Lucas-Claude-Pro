@@ -144,6 +144,12 @@
     tusk: { nome: 'Tusk', dano: 160, alcance: 4.0, recarga: 1.15, tipo: 'aereo', aoe: { tipo: 'circulo', raio: 1.8 }, escala: 0.95,
       passiva: 'Unidades perto dele ganham +10% de alcance' },
   };
+  AWL.ORDEM_SOMBRAS = ['igris', 'tank', 'tusk', 'beru'];                   // upgrade 1, 2, 3 e 4 do Sung invocam nessa ordem
+  AWL.SOMBRA_PCT = { igris: 0.40, tank: 0.30, tusk: 0.35, beru: 0.45 };    // dano = % do dano atual do Sung
+  AWL.SOMBRA_POR_UPGRADE = 0.03;                                            // +3% alcance e vel. por upgrade do Sung
+  /* passiva do Sung (Mítico e Warlord): EXÉRCITO DAS SOMBRAS — inimigo que ele derrota volta como sombra */
+  AWL.EXERCITO = { vida: 0.5, dano: 0.25, max: 10, cd: 0.8, revide: 0.1 };
+  AWL.SUNGS = ['sung_jinwoo', 'sung_jinwoo_warlord'];
   AWL.SOMBRA_P = { igris: 0.10, tank: 0.15, tankSeg: 2, beru: 0.02, beruMax: 0.30, tusk: 0.10, tuskRaio: 2.2 };
   AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
 

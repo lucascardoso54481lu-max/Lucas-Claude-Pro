@@ -42,7 +42,7 @@
       this.timer = 0;
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
-      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.monarca = 0; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
       this.t = 0; this.tempo = 0;
       this.sel = null;            // unidade selecionada (painel)
       this.colocando = null;      // índice da equipe escolhido na barra
@@ -196,24 +196,24 @@
       this.unidades.push(u);
       AWL.som('clique');
       for (let k = 0; k < 10; k++) this.particula(u.x, u.y + 4, U.alea(-30, 30), U.alea(-50, -10), AWL.corRaridade(u.d.raridade), 0.5, 2);
-      if (u.d.id === AWL.ORBE.warlord) this.invocarSombras(u);
+      // Sung Warlord entra SOZINHO: as sombras chegam com os upgrades dele
       return u;
     },
     /* ---------------- SOMBRAS DO SUNG (Warlord) ----------------
      * surgem em volta dele (regras normais de posicionamento; se não couber, o ponto livre mais perto) */
-    invocarSombras(sung) {
-      const ids = Object.keys(AWL.SOMBRAS_SUNG);
+    invocarSombras(sung, ids = Object.keys(AWL.SOMBRAS_SUNG)) {
       this.numero(sung.x, sung.y - 34, 'ARISE!', '#8fd8ff', true);
       this.flash = { cor: '#1a0b3d', a: 0.35 }; this.tremor = Math.max(this.tremor, 4);
       AWL.som('especial'); AWL.vibrar(120);
-      ids.forEach((k, i) => {
+      ids.forEach((k) => {
+        const i = AWL.ORDEM_SOMBRAS.indexOf(k);
         const d = AWL.personagens.porId('sombra_' + k); if (!d) return;
         const p = this.lugarSombra(sung.x, sung.y, AWL.personagens.tipo(d), i);
         if (!p) return;
         const u = {
           uid: U.uid(), slot: -1, inst: { id: d.id, nivel: sung.inst.nivel, trait: null }, d, c: Math.floor(p.x / T), l: Math.floor(p.y / T), x: p.x, y: p.y,
           evo: 0, gasto: 0, alvo: 'primeiro', cd: 1.2 + i * 0.15, lado: p.x >= sung.x ? 1 : -1, anim: 'parado', animT: 0, f: 0,
-          espCd: 9999, renda: 0, sombra: k, dono: sung, surgir: 1.1 + i * 0.18, mortes: 0,
+          espCd: 9999, renda: 0, sombra: k, dono: sung, surgir: 1.1, mortes: 0,
         };
         this.recalcular(u);
         this.unidades.push(u);
@@ -231,6 +231,65 @@
         if (dd < md && this.pontoLivre(px, py, tipo)) { md = dd; m = { x: px, y: py }; }
       }
       return m;
+    },
+    /* ---------------- EXÉRCITO DAS SOMBRAS (passiva do Sung) ----------------
+     * o inimigo derrotado pelo Sung volta saindo da BASE, como sombra, e anda no sentido contrário */
+    levantar(e, sung) {
+      const X = AWL.EXERCITO;
+      if (this.aliados.length >= X.max) { const v = this.aliados.shift(); this.desfazer(v); }
+      const a = {
+        d: e.d, tp: e.tp, cam: e.cam, dist: e.cam.total, vel: e.tp.vel * 0.9, voa: e.voa, faixa: U.alea(-5, 5),
+        vida: e.vidaMax * X.vida, vidaMax: e.vidaMax * X.vida, dano: Math.max(1, sung.a.dano * X.dano), revide: e.vidaMax * X.revide,
+        x: 0, y: 0, lado: -1, f: 0, alvo: null, cd: 0.4, surgir: 0.7, morto: false,
+      };
+      this.posAliado(a);
+      this.aliados.push(a);
+      this.numero(a.x, a.y - 22, 'ARISE!', '#b39dff', false);
+      for (let q = 0; q < 14; q++) this.particula(a.x + U.alea(-6, 6), a.y + U.alea(0, 6), U.alea(-10, 10), U.alea(-40, -12), U.escolher(['#05000a', '#1d1040', '#2a1a55', '#7c4dff']), 0.9, 3, -15);
+    },
+    posAliado(a) { const p = AWL.mapas.posicao(a.cam, a.dist); a.x = p.x - p.dy * a.faixa; a.y = p.y + p.dx * a.faixa; if (p.dx) a.lado = -p.dx; },
+    desfazer(a) {
+      a.morto = true;
+      if (a.alvo && a.alvo.bloq === a) a.alvo.bloq = null;
+      for (let q = 0; q < 12; q++) this.particula(a.x + U.alea(-6, 6), a.y + U.alea(-12, 4), U.alea(-12, 12), U.alea(-35, -8), U.escolher(['#05000a', '#120a24', '#1d1040']), 0.9, 3, -20);
+    },
+    passoAliados(dt) {
+      const X = AWL.EXERCITO;
+      for (const a of this.aliados) {
+        if (a.morto) continue;
+        if (this.t % 9 === 0) a.f++;
+        if (a.surgir > 0) { a.surgir -= dt; continue; }
+        if (a.alvo && (a.alvo.morto || (a.alvo.x - a.x) ** 2 + (a.alvo.y - a.y) ** 2 > 16 * 16)) { if (a.alvo.bloq === a) a.alvo.bloq = null; a.alvo = null; }
+        if (!a.alvo) { // procura inimigo perto
+          let m = null, md = 11 * 11;
+          for (const e of this.inimigos) { if (e.morto || e.voa !== a.voa && !a.voa) continue; const dd = (e.x - a.x) ** 2 + (e.y - a.y) ** 2; if (dd < md) { md = dd; m = e; } }
+          if (m) { a.alvo = m; if (!m.bloq || m.bloq.morto) m.bloq = a; }
+        }
+        if (a.alvo) { // luta até um dos dois cair
+          a.lado = a.alvo.x >= a.x ? 1 : -1;
+          a.cd -= dt;
+          if (a.cd <= 0) {
+            a.cd = X.cd;
+            this.acertar(a.alvo, a.dano, '#b39dff'); // abates das sombras não viram sombras (fonte nula)
+            a.vida -= a.revide * X.cd * (a.alvo.chefe ? 2 : 1); a.piscar = 0.08;
+            this.particula(a.alvo.x, a.alvo.y - 8, U.alea(-20, 20), U.alea(-30, 0), '#7c4dff', 0.3, 2);
+            if (a.vida <= 0) this.desfazer(a);
+          }
+        } else {
+          a.dist -= a.vel * dt;
+          if (a.dist <= 0) { this.desfazer(a); continue; } // chegou ao começo do caminho: some
+          this.posAliado(a);
+        }
+        if (a.piscar > 0) a.piscar -= dt;
+      }
+      this.aliados = this.aliados.filter((a) => !a.morto);
+    },
+    desenharAliado(c, a) {
+      const s = a.tp.escala, yy = a.y + 6 - (a.voa ? 14 : 0), k = a.surgir > 0 ? 1 - a.surgir / 0.7 : 1;
+      c.globalAlpha = 0.45; c.fillStyle = '#2a1a55'; c.beginPath(); c.ellipse(a.x, a.y + 6, 7, 3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+      AWL.sprites.desenhar(c, a.d, 'andar', a.f, a.x, yy, a.lado, { escala: s, sombra: true, alfa: 0.4 + k * 0.6, branco: a.piscar > 0 });
+      const w = 14, p = Math.max(0, a.vida / a.vidaMax);
+      c.fillStyle = '#000'; c.fillRect(a.x - w / 2 - 1, yy - 30 * s - 1, w + 2, 3); c.fillStyle = '#b39dff'; c.fillRect(a.x - w / 2, yy - 30 * s, w * p, 1);
     },
     sombrasDe(sung) { return this.unidades.filter((v) => v.dono === sung); },
     /** arrastar/mover uma sombra (grátis): ponto livre ignorando ela mesma */
@@ -250,7 +309,14 @@
       for (let q = 0; q < 8; q++) this.particula(p.x + U.alea(-6, 6), p.y + U.alea(0, 6), U.alea(-8, 8), U.alea(-30, -10), U.escolher(['#05000a', '#2a1a55', '#4dd0ff']), 0.7, 2, -15);
       return 'ok';
     },
-    recalcular(u) { u.base = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo); this.aplicarBuff(u); this.buffsSujos = true; },
+    recalcular(u) {
+      u.base = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo);
+      if (u.sombra && u.dono) { // o poder da sombra cresce com o Monarca: % do dano atual dele, +alcance/vel. por upgrade
+        const k = 1 + AWL.SOMBRA_POR_UPGRADE * u.dono.evo;
+        u.base.dano = Math.round(u.dono.base.dano * AWL.SOMBRA_PCT[u.sombra]); u.base.alcance *= k; u.base.recarga /= k;
+      }
+      this.aplicarBuff(u); this.buffsSujos = true;
+    },
     /* ---------------- buffers (Sakura, Orihime, Velho Kaioshin) ----------------
      * cada buffer dá +dano e +velocidade; cópias do mesmo buffer não somam (vale a maior),
      * buffers diferentes somam até o teto. Só o mítico (mapa: true) pega o mapa todo. */
@@ -307,6 +373,11 @@
       if (c == null || this.yen < c) return false;
       this.yen -= c; u.gasto += c; u.evo++;
       this.recalcular(u);
+      if (u.d.id === AWL.ORBE.warlord) {
+        for (const v of this.sombrasDe(u)) this.recalcular(v);
+        const k = AWL.ORDEM_SOMBRAS[u.evo - 1];
+        if (k && !this.sombrasDe(u).some((v) => v.sombra === k)) this.invocarSombras(u, [k]);
+      }
       AWL.som('revelar', Math.min(4, u.evo));
       for (let k = 0; k < 18; k++) this.particula(u.x + U.alea(-6, 6), u.y + 6, U.alea(-10, 10), U.alea(-70, -30), u.evo >= 4 ? '#ffd54f' : '#69f0ae', 0.7, 2);
       this.numero(u.x, u.y - 22, 'EVO ' + u.evo + '!', '#69f0ae');
@@ -355,6 +426,8 @@
     },
     matar(e) {
       e.morto = true;
+      const f = this.fonte; // EXÉRCITO DAS SOMBRAS: golpe final do Sung (as 4 sombras e os soldados não contam)
+      if (f && !f.sombra && AWL.SUNGS.includes(f.d.id) && !e.chefe && this.unidades.includes(f)) this.levantar(e, f);
       this.stats.mortos++;
       if (e.chefe) this.stats.chefes++;
       const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen * this.mods.yen);
@@ -409,12 +482,14 @@
       u.lado = alvo.x >= u.x ? 1 : -1;
       u.anim = 'ataque'; u.animT = 0.28;
       const cor = (u.d.especial && u.d.especial.cor) || '#fff';
+      const f0 = this.fonte; this.fonte = u;
       for (const e of alvos) {
         const vivo = !e.morto;
         this.acertar(e, u.a.dano, u.sombra ? '#8fd8ff' : '#ffffff');
         if (u.sombra === 'tank' && !e.morto) { e.lentoS = AWL.SOMBRA_P.tankSeg; e.lentoK = AWL.SOMBRA_P.tank * (this.monarca > 0 ? 2 : 1); }
         if (u.sombra === 'beru' && vivo && e.morto) { u.mortes = (u.mortes || 0) + 1; this.buffsSujos = true; }
       }
+      this.fonte = f0;
       const full = forma.tipo === 'full';
       this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, dur: full ? 0.5 : 0.22, alvos: full ? alvos.map((e) => ({ x: e.x, y: e.y })) : null });
       if (full) this.tremor = Math.max(this.tremor, 2);
@@ -440,7 +515,7 @@
       this.stats.especiais++;
       u.anim = 'especial'; u.animT = 1.0;
       if (alvo) u.lado = alvo.x >= u.x ? 1 : -1;
-      const fazer = () => AWL.especiais.executar(this, u, alvo);
+      const fazer = () => { const f0 = this.fonte; this.fonte = u; AWL.especiais.executar(this, u, alvo); this.fonte = f0; };
       if (esp.unico && AWL.RARIDADES[u.d.raridade].ordem >= 3) {
         this.cutin = { u, t: 0, dur: 1.0, depois: fazer };
         AWL.som('especial');
@@ -454,7 +529,7 @@
       if (this.numeros.length > 60) this.numeros.shift();
       this.numeros.push({ x, y, txt: String(txt), cor, t: 0, grande });
     },
-    agendar(seg, fn) { this.agendados.push({ t: seg, fn }); },
+    agendar(seg, fn) { this.agendados.push({ t: seg, fn, fonte: this.fonte }); },
 
     /* =================================================================
      * passo (60x por segundo) — 2x roda dois passos
@@ -483,7 +558,7 @@
       for (const a of this.agendados) a.t -= dt;
       const prontos = this.agendados.filter((a) => a.t <= 0);
       this.agendados = this.agendados.filter((a) => a.t > 0);
-      for (const a of prontos) a.fn();
+      for (const a of prontos) { this.fonte = a.fonte || null; a.fn(); this.fonte = null; }
 
       // fila de spawn
       if (this.estado === 'onda') {
@@ -503,12 +578,13 @@
         if (e.piscar > 0) e.piscar -= dt;
         let lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0) e.lento -= dt;
         if (e.lentoS > 0) { lento *= 1 - e.lentoK; e.lentoS -= dt; }
-        e.dist += e.vel * lento * dt;
+        if (!(e.bloq && !e.bloq.morto)) e.dist += e.vel * lento * dt; // lutando com uma sombra aliada: fica parado
         this.posicionar(e);
         if (this.t % 9 === 0) e.f++;
         if (this.progresso(e) >= 1) this.chegou(e);
       }
       this.inimigos = this.inimigos.filter((e) => !e.morto);
+      this.passoAliados(dt);
 
       // buffs (recalcula de vez em quando ou quando algo mudou)
       if (this.despertar && this.despertar.t > 0) { this.despertar.t -= dt; if (this.despertar.t <= 0) this.buffsSujos = true; }
@@ -684,8 +760,9 @@
       const lista = [];
       for (const u of this.unidades) lista.push({ y: u.y, u });
       for (const e of this.inimigos) lista.push({ y: e.y + (e.voa ? 20 : 0), e });
+      for (const a of this.aliados) lista.push({ y: a.y + (a.voa ? 20 : 0), a });
       lista.sort((a, b) => a.y - b.y);
-      for (const o of lista) o.u ? this.desenharUnidade(c, o.u) : this.desenharInimigo(c, o.e);
+      for (const o of lista) o.u ? this.desenharUnidade(c, o.u) : o.a ? this.desenharAliado(c, o.a) : this.desenharInimigo(c, o.e);
       // efeitos
       for (const e of this.efeitos) AWL.especiais.desenhar(c, e, this);
       for (const p of this.parts) { c.globalAlpha = Math.min(1, p.vida / p.max * 1.5); c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), p.tam, p.tam); }

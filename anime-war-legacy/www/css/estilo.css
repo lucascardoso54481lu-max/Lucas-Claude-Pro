@@ -334,3 +334,6 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .ban-card b { font-size: 8px; } .ban-card small { font-size: 6px; }
 .ban-rot { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); background: #ffd54f; color: #000; font-size: 5px; padding: 1px 4px; border: 1px solid #000; white-space: nowrap; z-index: 1; }
 .ban-relogio { position: absolute; right: 8px; top: 8px; font-size: 7px; color: #fff; background: #0009; padding: 2px 5px; border-radius: 3px; }
+.sung-sb { display: flex; flex-direction: column; align-items: center; opacity: 0.3; filter: grayscale(1); }
+.sung-sb.on { opacity: 1; filter: drop-shadow(0 0 3px #7c4dff); }
+.sung-sb img { width: 18px; height: 18px; } .sung-sb small { font-size: 5px; color: #b39dff; }

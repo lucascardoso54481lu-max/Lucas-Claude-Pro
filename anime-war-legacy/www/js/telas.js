@@ -11,6 +11,7 @@
   const S = () => AWL.save.dados;
   const ord = (r) => AWL.RARIDADES[r].ordem;
   const TD = () => AWL.td;
+const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (golpe final dele, exceto chefes) volta saindo da base como SOMBRA aliada, com 50% da vida que tinha e 25% do dano do Sung, e luta contra os inimigos pelo caminho (máx. 10).';
   const num = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 
   // fundo animado dos menus: o mapa da primeira fase com inimigos passeando
@@ -537,6 +538,11 @@
               el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
               el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
           t ? el('div', { class: 't-' + t.raridade, style: 'font-size:6px' }, '✦ ' + t.nome) : null,
+          AWL.SUNGS.includes(d.id) ? el('div', { style: 'font-size:6px;color:#b39dff' }, '◆ Exército das Sombras: inimigos que ele derrota voltam como sombras (' + td.aliados.length + '/' + AWL.EXERCITO.max + ')') : null,
+          d.id === AWL.ORBE.warlord ? el('div', { class: 'linha sung-sombras', style: 'gap:3px;flex-wrap:nowrap' }, AWL.ORDEM_SOMBRAS.map((k, i) => {
+            const on = td.sombrasDe(u).some((v) => v.sombra === k);
+            return el('span', { class: 'sung-sb' + (on ? ' on' : ''), title: AWL.SOMBRAS_SUNG[k].nome + ' — upgrade ' + (i + 1) }, el('img', { src: AWL.sprites.retratoURL(AWL.personagens.porId('sombra_' + k), 32), class: 'px' }), el('small', null, 'UP' + (i + 1)));
+          })) : null,
           d.buff ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '✚ Buff: +' + Math.round(td.valorBuff(u).dano * 100) + '% dano, +' + Math.round(td.valorBuff(u).vel * 100) + '% vel. ' + (d.buff.mapa ? '(mapa todo)' : '(no alcance)')) : null,
           u.buffB && u.buffB.dano > 0 ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '▲ Recebendo +' + Math.round(u.buffB.dano * 100) + '% dano') : null,
           a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
@@ -610,6 +616,7 @@
           el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
           el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
         el('div', { style: 'font-size:6px;color:#b39dff' }, '◆ Passiva: ' + c.passiva + extra + (forte ? ' — DOBRADA!' : '')),
+        el('div', { style: 'font-size:6px;color:#8fd8ff' }, 'Dano = ' + Math.round(AWL.SOMBRA_PCT[u.sombra] * 100) + '% do dano do Sung • O poder desta sombra cresce com o Monarca'),
         el('div', { style: 'font-size:6px;color:#8fd8ff' }, 'Sombra do Monarca — não pode ser evoluída'),
         UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenhar(); }, 'peq'),
         UI.btn('✥ Mover', () => { td.movendo = u; UI.aviso(AWL.modoUI === 'pc' ? 'Clique onde a sombra vai ficar (ou arraste ela)' : 'Toque onde a sombra vai ficar (ou arraste ela)', '#8fd8ff'); }, 'peq azul'),
@@ -629,6 +636,8 @@
         a.farm ? null : lin('Vel.', (Math.round(10 / a.recarga) / 10) + '/s'),
         a.farm ? null : lin('AoE', UI.textoAoe(s.d)),
         a.farm ? null : lin('Tipo', AWL.TIPOS_UNIDADE[a.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[a.tipo].nome),
+        AWL.SUNGS.includes(s.d.id) ? el('div', { style: 'color:#b39dff;max-width:180px;white-space:normal' }, '◆ ' + TXT_EXERCITO) : null,
+        s.d.id === AWL.ORBE.warlord ? el('div', { style: 'color:#8fd8ff;max-width:180px;white-space:normal' }, 'Upgrades 1-4: Igris, Tank, Tusk, Beru') : null,
         lin('Custo', '¥' + a.custo));
     },
     /** botões PC / Celular / Automático (Opções e pausa) */
@@ -873,6 +882,7 @@
         ['Custo', el('span', null, '¥' + at.custo, at.custo < base.custo ? el('span', { class: 'verde-t' }, ' -' + (base.custo - at.custo)) : '')],
         ['Limite', el('span', null, (inst.trait === 'heroi_tempo' ? 1 : AWL.RARIDADES[d.raridade].limite) + ' em campo' + (inst.trait === 'heroi_tempo' ? ' (Herói do Tempo)' : ''))],
       ];
+      if (AWL.SUNGS.includes(d.id)) linhas.splice(1, 0, ['Passiva', el('span', { style: 'color:#b39dff' }, TXT_EXERCITO + (d.id === AWL.ORBE.warlord ? ' • Upgrades 1-4 invocam Igris, Tank, Tusk e Beru.' : ''))]);
       if (d.buff) linhas.splice(1, 0, ['Buff', el('span', { class: 'verde-t' }, 'BUFFER: +' + Math.round(d.buff.dano * 100) + '% dano e +' + Math.round(d.buff.vel * 100) + '% vel. ' + (d.buff.mapa ? 'para TODAS as unidades do mapa' : 'para quem estiver no alcance') + ' (até +' + Math.round((d.buff.dano + d.buff.evoDano * 4) * 100) + '% evoluído)')]);
       if (!d.farm) linhas.unshift(['Tipo', el('span', { class: 'tipo-t' }, AWL.TIPOS_UNIDADE[at.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[at.tipo].nome + ' — ' + AWL.TIPOS_UNIDADE[at.tipo].desc)]);
       linhas.push(['Especial', el('span', { class: esp.unico ? 't-' + d.raridade : '' }, esp.nome + (esp.unico ? ' ★' : '') + (esp.aoe ? ' • ' + AWL.AOE[esp.aoe].nome : '') + ' • ' + Math.round(at.espRecarga) + 's')]);

@@ -246,6 +246,28 @@
     return q;
   }
 
+  /* versão SOMBRA de qualquer quadro (Exército das Sombras): escuro, contorno roxo e olhos claros viram azul */
+  const tintas = new WeakMap();
+  function tingir(q) {
+    if (tintas.has(q)) return tintas.get(q);
+    const w = q.width, h = q.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c2 = cv.getContext('2d'), sil = document.createElement('canvas'); sil.width = w; sil.height = h;
+    const sc = sil.getContext('2d'); sc.drawImage(q, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = '#7c4dff'; sc.fillRect(0, 0, w, h);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c2.drawImage(sil, dx, dy);
+    c2.drawImage(q, 0, 0);
+    const img = c2.getImageData(0, 0, w, h), p = img.data;
+    for (let i = 0; i < p.length; i += 4) {
+      if (!p[i + 3]) continue;
+      const r = p[i], g = p[i + 1], b = p[i + 2], lum = (r + g + b) / 3;
+      if (r === 124 && g === 77 && b === 255) continue; // contorno roxo
+      if (lum > 215) { p[i] = 143; p[i + 1] = 216; p[i + 2] = 255; continue; } // brilhos → azul
+      p[i] = 14 + lum * 0.12; p[i + 1] = 8 + lum * 0.08; p[i + 2] = 30 + lum * 0.22;
+    }
+    c2.putImageData(img, 0, 0);
+    tintas.set(q, cv);
+    return cv;
+  }
+
   AWL.sprites = {
     QL, QA, AX, AY,
     quadros(d, anim) {
@@ -267,11 +289,11 @@
         ctx.drawImage(folha, (i % col) * ss.quadroL, Math.floor(i / col) * ss.quadroA, ss.quadroL, ss.quadroA, -ss.ancoraX, -ss.ancoraY, ss.quadroL, ss.quadroA);
         if (op.branco) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(folha, (i % col) * ss.quadroL, Math.floor(i / col) * ss.quadroA, ss.quadroL, ss.quadroA, -ss.ancoraX, -ss.ancoraY, ss.quadroL, ss.quadroA); }
       } else if (AWL.spritesHD && AWL.spritesHD.tem(d)) { // arte 64x64 desenhada pela metade (o canvas roda em 2x)
-        const fr = f % (AWL.QUADROS[anim] || 1), H = AWL.spritesHD;
-        ctx.drawImage(H.quadro(d, anim, fr, !!op.branco), -H.AXH / 2, -H.AYH / 2, H.S / 2, H.S / 2);
+        const fr = f % (AWL.QUADROS[anim] || 1), H = AWL.spritesHD, q = H.quadro(d, anim, fr, !!op.branco);
+        ctx.drawImage(op.sombra ? tingir(q) : q, -H.AXH / 2, -H.AYH / 2, H.S / 2, H.S / 2);
       } else {
-        const fr = f % (AWL.QUADROS[anim] || 1);
-        ctx.drawImage(quadro(d, anim, fr, !!op.branco), -AX, -AY);
+        const fr = f % (AWL.QUADROS[anim] || 1), q = quadro(d, anim, fr, !!op.branco);
+        ctx.drawImage(op.sombra ? tingir(q) : q, -AX, -AY);
       }
       ctx.restore();
     },
