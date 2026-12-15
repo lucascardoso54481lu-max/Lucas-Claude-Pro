@@ -32,6 +32,7 @@
       this.fase = fase;
       this.indice = op.fi * 5 + op.ai;
       this.legend = !!op.legend;
+      this.mods = Object.assign({ vida: 1, vel: 1, yen: 1, alcance: 1, espRecarga: 1 }, op.mods); // modificadores do Challenge
       this.M = AWL.mapas.montar(mapaId);
       this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.deInst(inst) }));
       this.yen = AWL.PARTIDA.yenInicial;
@@ -150,11 +151,11 @@
     },
     criarInimigo(x) {
       const tp = AWL.TIPOS_INIMIGO[x.tipo], d = AWL.personagens.porId(x.id) || AWL.personagens.lista[0];
-      const vida = AWL.vidaOnda(this.onda, this.indice, this.legend) * tp.vida;
+      const vida = AWL.vidaOnda(this.onda, this.indice, this.legend) * tp.vida * this.mods.vida;
       const cam = this.M.caminhos[x.cam % this.M.caminhos.length];
       const e = {
         d, tipo: x.tipo, tp, vida, vidaMax: vida, dist: 0, cam,
-        vel: tp.vel * (this.legend ? 1.22 : 1) * U.alea(0.95, 1.05),
+        vel: tp.vel * (this.legend ? 1.22 : 1) * this.mods.vel * U.alea(0.95, 1.05),
         voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : U.alea(-6, 6), // desvio para os lados dentro do caminho largo
         lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
       };
@@ -205,6 +206,7 @@
     aplicarBuff(u) {
       const b = u.buffB || { dano: 0, vel: 0 }, a = Object.assign({}, u.base);
       if (!a.farm) { a.dano = Math.round(a.dano * (1 + b.dano)); if (a.recarga) a.recarga = a.recarga / (1 + b.vel); }
+      const m = this.mods; if (m) { if (a.alcance) a.alcance *= m.alcance; if (a.espRecarga) a.espRecarga *= m.espRecarga; }
       u.a = a;
     },
     atualizarBuffs() {
@@ -279,7 +281,7 @@
       e.morto = true;
       this.stats.mortos++;
       if (e.chefe) this.stats.chefes++;
-      const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen);
+      const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen * this.mods.yen);
       this.yen += yen;
       // ouro dropado
       const chance = e.chefe ? 1 : 0.22;

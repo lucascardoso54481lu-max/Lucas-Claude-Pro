@@ -90,6 +90,21 @@
     rosa:     { nome: 'Estrela Rosa',     cor: '#ff8fd0', escura: '#c2185b' },
   };
   AWL.CORES_ESTRELA = ['azul', 'vermelha', 'rosa'];
+  /* ---------- CHALLENGE ----------
+   * comum: a cada 15 min (fase aleatória já concluída, 1 modificador)
+   * diário: ato 5 + 1 modificador • semanal: ato 5 + 2 modificadores. 1 vitória por reset. */
+  AWL.MODIFICADORES = {
+    blindados: { nome: 'Blindados', ic: '🛡️', desc: 'Inimigos com +20% de vida', mods: { vida: 1.2 } },
+    velozes:   { nome: 'Velozes',   ic: '💨', desc: 'Inimigos 12% mais rápidos', mods: { vel: 1.12 } },
+    pobreza:   { nome: 'Pobreza',   ic: '💸', desc: '-20% de ¥ por inimigo derrotado', mods: { yen: 0.8 } },
+    miopia:    { nome: 'Miopia',    ic: '👓', desc: 'Unidades com -10% de alcance', mods: { alcance: 0.9 } },
+    cansaco:   { nome: 'Cansaço',   ic: '😮‍💨', desc: 'Especiais recarregam 30% mais devagar', mods: { espRecarga: 1.3 } },
+  };
+  AWL.DESAFIOS = {
+    comum:   { nome: 'Challenge',          cor: '#ffd54f', mods: 1, ato: null, estrelas: { amarela: 6, coloridas: 2, minCada: 0 } },
+    diario:  { nome: 'Challenge Diário',   cor: '#4dd0ff', mods: 1, ato: 4,    estrelas: { amarela: 30, coloridas: 6, minCada: 2 } },
+    semanal: { nome: 'Challenge Semanal',  cor: '#ff6fd8', mods: 2, ato: 4,    estrelas: { amarela: 100, coloridas: 20, minCada: 5 } },
+  };
   AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
 
   /* ---------------- evolução dos Míticos (uma vez por personagem) ----------------

@@ -24,7 +24,8 @@
         tokens: 0,           // trait tokens (Máquina de Traits)
         evo: {},             // itens de evolução dos Míticos (Máquina de Craft) { potara: 1, ... }
       },
-      estrelas: { amarela: 0, azul: 0, vermelha: 0, rosa: 0 }, // moeda de evolução (Challenge)
+      estrelas: { amarela: 0, azul: 0, vermelha: 0, rosa: 0 },
+      desafios: { comum: -1, diario: -1, semanal: -1 }, // período da última vitória em cada Challenge // moeda de evolução (Challenge)
       sorte: { summons: 0, ate: 0 }, // poção ativa
       pity: 0,
       totalSummons: 0,

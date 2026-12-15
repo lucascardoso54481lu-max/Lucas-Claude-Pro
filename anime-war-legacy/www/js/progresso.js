@@ -390,6 +390,49 @@
       return res;
     },
     /** entrega as recompensas de uma partida (vitória ou derrota) */
+    /* ---------- CHALLENGE ---------- */
+    /** número do período atual de cada Challenge (muda no reset) */
+    periodo(tipo, agora = Date.now()) {
+      if (tipo === 'comum') return Math.floor(agora / 900000);
+      const dia = Math.floor((agora - new Date(agora).getTimezoneOffset() * 60000) / 86400000); // meia-noite local
+      return tipo === 'diario' ? dia : Math.floor((dia + 3) / 7); // semana começa na segunda
+    },
+    /** quando (ms) o período atual acaba */
+    fimPeriodo(tipo, agora = Date.now()) { let t = agora; const p0 = P.periodo(tipo, agora); let passo = tipo === 'comum' ? 60000 : 3600000;
+      while (P.periodo(tipo, t) === p0) t += passo; // acha o fim aproximado e refina
+      t -= passo; while (P.periodo(tipo, t) === p0) t += 1000; return t; },
+    /** fases que podem cair no Challenge (já concluídas) */
+    fasesDesafio: () => AWL.FASES.map((f, fi) => fi).filter((fi) => P.faseInfo(AWL.FASES[fi].id).vezes > 0),
+    desafioLiberado: () => P.fasesDesafio().length > 0,
+    /** monta o Challenge do período (igual para o período todo) */
+    desafio(tipo) {
+      const D = AWL.DESAFIOS[tipo], per = P.periodo(tipo), pool = P.fasesDesafio();
+      let sd = (per * 2654435761 + tipo.length * 97) >>> 0;
+      const rnd = () => { sd = (sd + 0x6D2B79F5) >>> 0; let t = sd; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const fi = pool.length ? pool[Math.floor(rnd() * pool.length)] : 0;
+      const ai = D.ato != null ? D.ato : Math.floor(rnd() * 5);
+      const ks = Object.keys(AWL.MODIFICADORES), mods = [];
+      while (mods.length < D.mods) { const k = ks[Math.floor(rnd() * ks.length)]; if (!mods.includes(k)) mods.push(k); }
+      const m = {}; for (const k of mods) for (const x in AWL.MODIFICADORES[k].mods) m[x] = (m[x] || 1) * AWL.MODIFICADORES[k].mods[x];
+      return { tipo, periodo: per, fi, ai, lista: mods, mods: m, feito: S().desafios[tipo] === per, fim: P.fimPeriodo(tipo) };
+    },
+    desafiosAbertos: () => P.desafioLiberado() ? Object.keys(AWL.DESAFIOS).filter((t) => S().desafios[t] !== P.periodo(t)).length : 0,
+    /** estrelas sorteadas da recompensa */
+    estrelasDesafio(tipo) {
+      const E = AWL.DESAFIOS[tipo].estrelas, r = { amarela: E.amarela, azul: 0, vermelha: 0, rosa: 0 }, cs = AWL.CORES_ESTRELA;
+      for (const k of cs) r[k] += E.minCada;
+      for (let i = E.minCada * cs.length; i < E.coloridas; i++) r[U.escolher(cs)]++;
+      return r;
+    },
+    /** vitória num Challenge: dá as estrelas (1x por período em que a partida começou) */
+    concluirDesafio(tipo, periodo) {
+      const s = S();
+      if (s.desafios[tipo] >= periodo || periodo < P.periodo(tipo) - 1) return null; // já pego (ou partida velha demais)
+      s.desafios[tipo] = periodo;
+      const e = P.estrelasDesafio(tipo); P.darEstrelas(e);
+      P.evento('desafio'); salvar();
+      return e;
+    },
     fimPartida(fi, ai, r) {
       const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
       const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, secreto: null, primeira: false, fase: false };
@@ -414,6 +457,8 @@
           // título do mundo
           const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === fase.id);
           if (tid && !s.titulos.includes(tid) && Math.random() < AWL.CHANCE_TITULO) { s.titulos.push(tid); rec.titulo = tid; if (!s.titulo) s.titulo = tid; }
+        } else if (r.desafio) {
+          // Challenge: não mexe no progresso da história
         } else {
           const info = P.faseInfo(fase.id);
           rec.primeira = ai >= info.atos;

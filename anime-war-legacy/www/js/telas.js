@@ -49,6 +49,7 @@
             item('🏆', leg ? 'Legend Stage' : 'Legend 🔒', () => (leg ? T.legend() : UI.aviso('Conclua o Ato 5 de um mapa para liberar o Legend dele')), leg ? 'roxo' : 'trancado'),
             item('🎰', maq ? 'Máq. de Traits' : 'Traits 🔒', () => (maq ? T.maquina() : UI.aviso('Conclua a Vila da Folha para liberar')), maq ? '' : 'trancado', maq && s.itens.tokens ? String(s.itens.tokens) : null),
             item('⚒️', 'Máq. de Craft', () => T.craft(), '', P.itensEvoProntos() ? String(P.itensEvoProntos()) : null),
+            item('🏁', P.desafioLiberado() ? 'Challenge' : 'Challenge 🔒', () => (P.desafioLiberado() ? T.desafio() : UI.aviso('Conclua uma fase do Modo História para liberar')), P.desafioLiberado() ? 'azul' : 'trancado', P.desafiosAbertos() ? String(P.desafiosAbertos()) : null),
             item('🛡️', 'Equipe', () => T.equipe()),
             item('🎒', 'Inventário', () => T.inventario()),
             item('🛒', 'Loja', () => T.loja()),
@@ -141,13 +142,48 @@
         lista)), () => T.menu());
     },
 
+    /* =================== CHALLENGE =================== */
+    desafio() {
+      AWL.cena = cenaFundo();
+      const lista = el('div', { class: 'desafios' }), relogios = [];
+      const tempo = (ms) => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, ss = s % 60;
+        const p2 = (n) => String(n).padStart(2, '0'); return (d ? d + 'd ' : '') + (d || h ? p2(h) + ':' : '') + p2(m) + ':' + p2(ss); };
+      for (const tipo in AWL.DESAFIOS) {
+        const D = AWL.DESAFIOS[tipo], c = P.desafio(tipo), f = AWL.FASES[c.fi], E = D.estrelas;
+        const chefe = AWL.personagens.porId(c.ai === 4 ? f.inimigos.final : f.inimigos.chefe[c.ai % f.inimigos.chefe.length]);
+        const mini = AWL.mapas.miniatura(f.mapas[c.ai < 3 ? 0 : 1], 200, 70); mini.className = 'cen';
+        const rel = el('b', { class: 'relogio' }, tempo(c.fim - Date.now())); relogios.push([rel, c.fim]);
+        const modo = { fi: c.fi, ai: c.ai, desafio: tipo, periodo: c.periodo, mods: c.mods, lista: c.lista };
+        lista.append(el('div', { class: 'desafio' + (c.feito ? ' feito' : ''), style: 'border-color:' + D.cor },
+          el('div', { class: 'linha', style: 'justify-content:space-between' }, el('h4', { style: 'color:' + D.cor + ';margin:0' }, D.nome), el('span', { class: 'fraco', style: 'font-size:7px' }, 'reseta em ', rel)),
+          mini,
+          el('div', { style: 'font-size:8px' }, f.nome + ' • Ato ' + (c.ai + 1) + ' • Chefe: ', el('span', { class: 't-' + chefe.raridade }, chefe.nome)),
+          el('div', { class: 'col', style: 'gap:3px' }, c.lista.map((k) => { const m = AWL.MODIFICADORES[k]; return el('div', { class: 'modif' }, el('span', { style: 'font-family:system-ui' }, m.ic), ' ', el('b', null, m.nome), el('span', { class: 'fraco' }, ' — ' + m.desc)); })),
+          el('div', { class: 'linha', style: 'gap:4px;flex-wrap:wrap' }, el('span', { class: 'estrela-qtd' }, UI.estrela('amarela', 11), ' ' + E.amarela),
+            el('span', { class: 'estrela-qtd' }, UI.estrela('azul', 11), UI.estrela('vermelha', 11), UI.estrela('rosa', 11), ' ' + E.coloridas + (E.minCada ? ' (mín. ' + E.minCada + ' de cada)' : ' aleatórias')),
+            el('span', { class: 'fraco', style: 'font-size:7px' }, '+ recompensas do ato')),
+          c.feito ? el('div', { class: 'verde-t', style: 'text-align:center;font-size:9px' }, '✔ CONCLUÍDO — volte no próximo reset')
+            : UI.btn('Jogar!', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar(modo); }, 'prim')));
+      }
+      const raiz = UI.tela('Challenge', () => T.menu(), el('div', { class: 'conteudo' },
+        el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
+          'Fases que você já concluiu, com modificadores. Cada Challenge dá estrelas UMA vez por reset.', el('br'),
+          el('span', { class: 'ouro-t' }, 'Estrelas servem na Máquina de Craft para evoluir Míticos.')), lista));
+      UI.mostrar('desafio', raiz, () => T.menu());
+      const iv = setInterval(() => {
+        if (!raiz.isConnected) { clearInterval(iv); return; }
+        for (const [r, fim] of relogios) { r.textContent = tempo(fim - Date.now()); if (fim <= Date.now()) { clearInterval(iv); T.desafio(); return; } }
+      }, 1000);
+    },
+
     /* =================== PARTIDA =================== */
     jogar(modo) {
       const eq = P.equipe();
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
       T._modo = modo;
       const td = TD();
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mapa: modo.legend ? AWL.FASES[modo.fi].mapas[1] : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, mapa: modo.legend ? AWL.FASES[modo.fi].mapas[1] : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
       td.vel = S().opcoes.vel || 1;
       if (td.vel === 3 && !P.temGamepass('vel3')) td.vel = 2;
       const hud = T.montarHUD(td);
@@ -412,11 +448,15 @@
         { txt: 'Continuar', classe: 'prim', acao: () => { td.pausado = false; } }], false);
     },
     fimPartida(modo, r) {
+      if (modo.desafio) r.desafio = modo.desafio;
       const rec = P.fimPartida(modo.fi, modo.ai, r);
+      const est = modo.desafio && r.venceu ? P.concluirDesafio(modo.desafio, modo.periodo) : null;
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
+      if (est) for (const k in est) if (est[k]) it(UI.estrela(k, 22), el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, '+' + est[k] + ' ' + AWL.ESTRELAS[k].nome));
+      if (modo.desafio && r.venceu && !est) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '⏳'), el('span', { class: 'fraco' }, 'Estrelas deste Challenge já foram pegas neste período'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.passeXp) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🎫'), el('span', { class: 'esm-t' }, '+' + rec.passeXp + ' XP do Battle Pass' + (rec.passeNivel ? ' — NÍVEL ' + rec.passeNivel + '!' : '')));
@@ -425,11 +465,12 @@
       const f = AWL.FASES[modo.fi];
       const botoes = [];
       if (rec.legendNovo) botoes.push(UI.btn('🏆 Legend', () => T.legend(), 'roxo'));
-      if (modo.legend) botoes.push(UI.btn('Legend', () => T.legend()));
+      if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
+      else if (modo.legend) botoes.push(UI.btn('Legend', () => T.legend()));
       else botoes.push(UI.btn('Mapa', () => T.historia()));
-      botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
-      if (!modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
-      if (!modo.legend && r.venceu && modo.ai === 4 && modo.fi < 3) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
+      if (!(modo.desafio && r.venceu)) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
+      if (!modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
+      if (!modo.desafio && !modo.legend && r.venceu && modo.ai === 4 && modo.fi < AWL.FASES.length - 1) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
       if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
         el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.venceu ? 'VITÓRIA!' : 'DERROTA'),
@@ -439,7 +480,7 @@
         rec.legendNovo ? el('p', { class: 't-secreto' }, '🏆 LEGEND STAGE de ' + f.nome + ' liberado!') : null,
         rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +' + AWL.RECOMPENSA.gemasPrimeira + ' gemas de bônus!') : null,
         lista, el('div', { class: 'botoes' }, botoes)));
-      UI.mostrar('resultado', box, () => (modo.legend ? T.legend() : T.historia()));
+      UI.mostrar('resultado', box, () => (modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
     },
 
     /* =================== EQUIPE (6) =================== */
