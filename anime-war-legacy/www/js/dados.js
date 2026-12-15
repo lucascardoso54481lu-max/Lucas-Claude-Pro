@@ -49,6 +49,8 @@
     investidor:  { nome: 'Investidor',  raridade: 'epico',    chance: 9,   desc: 'Farm: +25% de ¥ • Unidade: custa 12% menos', efeito: { renda: 0.25, custo: 0.12 } },
     ki_infinito: { nome: 'Ki Infinito', raridade: 'lendario', chance: 8.5, desc: 'Especial recarrega 35% mais rápido',  efeito: { especial: 0.35 } },
     lenda_viva:  { nome: 'Lenda Viva',  raridade: 'mitico',   chance: 1.5, desc: '+15% em tudo (dano, alcance, velocidade, especial)', efeito: { dano: 0.15, alcance: 0.15, vel: 0.15, especial: 0.15, renda: 0.15 } },
+    // SECRETA: +100% de dano, metade do tempo entre ataques (SPA) e o dobro do alcance
+    heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
   };
 
   /* ---------------- comidas (Feed) ---------------- */
@@ -115,8 +117,8 @@
     gemasPrimeira: 50,
     ouro: (fi, ai) => 600 + fi * 150 + ai * 100,
     ouroFase: 5000,
-    tokens: (fi, ai) => 1 + Math.floor(ai / 2),
-    tokensFase: 5,
+    tokens: (fi, ai) => 2 + ai + fi,
+    tokensFase: 12,
     legend: 1.6,               // multiplicador no Legend Stage
     chanceSecreto: 0.04,       // chance de Secreto por ato do Legend Stage
   };
@@ -149,6 +151,11 @@
       { id: 'c_traits', nome: 'Sorteie 10 traits', evento: 'trait', alvo: 10, gemas: 300 },
       { id: 'c_ondas', nome: 'Complete 1.000 waves', evento: 'onda', alvo: 1000, gemas: 1000 },
     ],
+  };
+
+  /* ---------------- códigos (aba Códigos; o nome não diferencia maiúsculas) ---------------- */
+  AWL.CODIGOS = {
+    devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000 },
   };
 
   /* ---------------- loja (preços em OURO) ---------------- */

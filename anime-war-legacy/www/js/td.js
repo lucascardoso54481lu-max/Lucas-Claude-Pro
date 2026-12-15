@@ -219,6 +219,7 @@
         this.efeitos.push({ tipo: 'moeda', x: e.x, y: e.y - 6, t: 0, dur: 0.9, valor: ouro });
       }
       for (let k = 0; k < (e.chefe ? 40 : 10); k++) this.particula(e.x, e.y - 6, U.alea(-60, 60), U.alea(-80, 0), k % 2 ? '#7c4dff' : '#ff3df0', 0.6, e.chefe ? 3 : 2);
+      if (e.chefe) { this.stats.tokens = (this.stats.tokens || 0) + 1; this.numero(e.x, e.y - 30, '+1 TOKEN', '#d59bff', true); }
       if (e.chefe) { this.tremor = 6; AWL.som('ko'); AWL.vibrar(120); this.flash = { cor: '#fff', a: 0.5 }; }
       else AWL.som('soco');
     },
@@ -411,7 +412,7 @@
       const r = {
         venceu, ondas: this.stats.ondas, especiais: this.stats.especiais, mortos: this.stats.mortos,
         ouro: venceu ? this.stats.ouro : Math.floor(this.stats.ouro / 2), perfeito: venceu && !this.stats.perdeuVida,
-        vida: this.vida, legend: this.legend, tempo: this.tempo,
+        vida: this.vida, legend: this.legend, tempo: this.tempo, tokens: this.stats.tokens || 0,
       };
       AWL.som(venceu ? 'vitoria' : 'derrota');
       setTimeout(() => { this.ativa = false; if (this.op.aoTerminar) this.op.aoTerminar(r); }, 1300);

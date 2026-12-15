@@ -40,7 +40,7 @@
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), el('h2', null, ''), UI.moedas()),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
@@ -446,7 +446,7 @@
             el('div', null, el('b', { style: 'font-size:13px' }, 'LV ' + inst.nivel), el('span', { class: 'fraco' }, ' / ' + AWL.NIVEL_MAX)),
             el('div', { class: 'barra' }, el('i', { style: 'width:' + (max ? 100 : Math.round(inst.xp / prox * 100)) + '%' })),
             el('div', { class: 'fraco', style: 'font-size:7px' }, max ? 'NÍVEL MÁXIMO' : U.fmt(inst.xp) + ' / ' + U.fmt(prox) + ' XP'),
-            el('div', { class: 'atrib' }, linhas.map(([a, b]) => [el('span', { class: 'fraco' }, a), b])),
+            el('div', { class: 'atrib' }, linhas.flatMap(([a, b]) => [el('span', { class: 'fraco' }, a), b])),
             el('div', { class: 'linha' },
               UI.btn('🍙 Feed', () => T.feed(uid, voltarAqui), 'verde'),
               UI.btn('🔥 Fuse', () => T.fuse(uid, voltarAqui), 'perigo'),
@@ -505,7 +505,7 @@
           if (sel.has(c.uid)) sel.delete(c.uid); else sel.add(c.uid);
           e.classList.toggle('marcado', sel.has(c.uid)); atualizar();
         } });
-        if (c.id === alvo.id) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:22px;left:4px;color:#69f0ae' }, 'CÓPIA +50%'));
+        if (c.id === alvo.id) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:32px;left:4px;color:#69f0ae' }, 'CÓPIA +50%'));
         grade.append(carta);
       }
       if (!ops.length) grade.append(el('div', { class: 'vazio' }, 'Nenhum outro personagem.'));
@@ -557,7 +557,7 @@
         const col = s.colecao.slice().sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || b.nivel - a.nivel);
         for (const c of col) {
           const carta = UI.carta(c, { classe: c.uid === uid ? 'sel' : '', aoClicar: () => { if (girando) return; uid = c.uid; listar(); mostrarInfo(); } });
-          if (c.trait) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:22px;left:4px;font-size:6px', 'data-t': 1 }, el('span', { class: 't-' + AWL.TRAITS[c.trait].raridade }, AWL.TRAITS[c.trait].nome)));
+          if (c.trait) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:32px;left:4px;font-size:6px', 'data-t': 1 }, el('span', { class: 't-' + AWL.TRAITS[c.trait].raridade }, AWL.TRAITS[c.trait].nome)));
           grade.append(carta);
         }
       }
@@ -631,6 +631,31 @@
         UI.btn(U.fmt(AWL.PRECO_POCAO[k]), () => comprar('pocao', k, AWL.POCOES[k].nome), 'peq'))));
       c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Tudo em ouro. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
       UI.mostrar('loja', UI.tela('Loja', () => T.menu(), c), () => T.menu());
+    },
+
+    /* =================== CÓDIGOS =================== */
+    codigos() {
+      AWL.cena = cenaFundo();
+      const s = S();
+      const campo = el('input', { type: 'text', class: 'campo', placeholder: 'Digite o código', maxlength: '30', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const usar = () => {
+        const r = P.resgatarCodigo(campo.value);
+        if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
+        AWL.som('revelar', 4); AWL.vibrar(150);
+        const c = r.c, partes = [];
+        if (c.gemas) partes.push(U.fmt(c.gemas) + ' gemas'); if (c.ouro) partes.push(U.fmt(c.ouro) + ' ouro'); if (c.tokens) partes.push(U.fmt(c.tokens) + ' trait tokens');
+        UI.caixa('Código resgatado!', 'Você recebeu ' + partes.join(' + ') + '.', [{ txt: 'Oba!', classe: 'prim', acao: () => T.codigos() }]);
+      };
+      campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') usar(); });
+      const usados = Object.keys(s.codigos);
+      const tela = UI.tela('Códigos', () => T.menu(), el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:520px;margin:0 auto' },
+        el('div', { class: 'painel col' }, el('b', { class: 'ouro-t' }, 'Resgatar código'),
+          el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, campo, UI.btn('Resgatar', usar, 'prim')),
+          el('span', { class: 'fraco', style: 'font-size:7px' }, 'Cada código só pode ser usado uma vez.')),
+        el('div', { class: 'painel col' }, el('b', null, 'Códigos usados'),
+          usados.length ? usados.map((k) => el('div', { class: 'verde-t', style: 'font-size:8px' }, '✔ ' + (AWL.CODIGOS[k] ? AWL.CODIGOS[k].nome : k))) : el('span', { class: 'fraco', style: 'font-size:8px' }, 'nenhum')))));
+      UI.mostrar('codigos', tela, () => T.menu());
+      setTimeout(() => campo.focus(), 50);
     },
 
     /* =================== MISSÕES =================== */

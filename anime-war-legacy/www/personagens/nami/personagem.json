@@ -21,34 +21,34 @@
     "dano": 0,
     "alcance": 0,
     "recarga": 0,
-    "custo": 300
+    "custo": 250
   },
-  "renda": 70,
+  "renda": 100,
   "aoe": null,
   "evolucoes": [
     {
       "custo": 250,
-      "renda": 1.45
+      "renda": 1.5
     },
     {
       "custo": 400,
-      "renda": 1.4
+      "renda": 1.45
     },
     {
       "custo": 600,
-      "renda": 1.35
+      "renda": 1.4
     },
     {
       "custo": 900,
-      "renda": 1.35
+      "renda": 1.4
     }
   ],
   "especial": {
     "nome": "Roubo de Tesouro",
     "tipo": "bonus",
     "aoe": null,
-    "poder": 160,
-    "recarga": 60,
+    "poder": 260,
+    "recarga": 45,
     "cor": "#ff8a1f",
     "cor2": "#ffd54f",
     "unico": false

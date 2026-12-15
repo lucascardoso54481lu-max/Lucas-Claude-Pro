@@ -30,6 +30,7 @@
       legend: {},            // faseId → { vezes: n }
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
       opcoes: { som: true, vibrar: true, vel: 1 },
+      codigos: {},           // códigos já usados → quando
       avisos: {},            // avisos que já apareceram (ex.: máquina liberada)
     };
   }

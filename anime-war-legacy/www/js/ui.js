@@ -66,6 +66,7 @@
         el('div', { class: 'nome t-' + d.raridade }, d.nome),
         inst ? el('div', { class: 'nv' }, 'LV' + inst.nivel) : null,
         inst ? el('div', { class: 'tags' }, inst.fav ? el('span', { class: 'selo-fav' }, 'FAV') : null, AWL.prog.naEquipe(inst.uid) ? el('span', { class: 'selo-eq' }, 'EQ') : null) : null,
+        inst ? el('div', { class: 'custo-selo' }, '¥' + AWL.personagens.atributos(inst.id, inst.nivel, inst.trait).custo) : null,
         el('div', { class: 'aoe-selo' + (d.farm ? ' farm' : ''), title: d.farm ? 'Farm' : AWL.AOE[d.aoe.tipo].nome }, d.farm ? '¥' : AWL.AOE[d.aoe.tipo].icone));
       if (op.aoClicar) c.addEventListener('click', () => { AWL.som('clique'); op.aoClicar(c); });
       return c;

@@ -189,6 +189,17 @@
       salvar(); return true;
     },
 
+    /* ---------------- códigos de presente (cada um só uma vez) ---------------- */
+    resgatarCodigo(txt) {
+      const s = S(), id = String(txt || '').trim().toLowerCase();
+      const c = AWL.CODIGOS[id];
+      if (!c) return { erro: 'Código inválido' };
+      if (s.codigos[id]) return { erro: 'Código já usado' };
+      s.codigos[id] = Date.now();
+      s.gemas += c.gemas || 0; s.ouro += c.ouro || 0; s.itens.tokens += c.tokens || 0;
+      salvar(); return { ok: true, c };
+    },
+
     /* ---------------- missões ---------------- */
     renovarMissoes() {
       const m = S().missoes, hoje = U.hoje(), sem = U.semana();
@@ -230,7 +241,7 @@
     /** entrega as recompensas de uma partida (vitória ou derrota) */
     fimPartida(fi, ai, r) {
       const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
-      const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: 0, secreto: null, primeira: false, fase: false };
+      const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, secreto: null, primeira: false, fase: false };
       if (r.especiais) P.evento('especial', r.especiais);
       if (r.venceu) {
         const mult = r.legend ? R.legend : 1;
@@ -238,7 +249,7 @@
         if (r.perfeito) P.evento('atoPerfeito');
         rec.gemas = Math.round(R.gemas(fi, ai) * mult);
         rec.ouro += Math.round(R.ouro(fi, ai) * mult);
-        rec.tokens = Math.round(R.tokens(fi, ai) * mult);
+        rec.tokens += Math.round(R.tokens(fi, ai) * mult);
         rec.comidas = P.sortearComidas(ai, (fi >= 2 ? 1 : 0) + (r.legend ? 2 : 0));
         if (r.legend) {
           P.legendInfo(fase.id).vezes++;

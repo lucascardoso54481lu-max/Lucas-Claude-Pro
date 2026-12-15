@@ -42,7 +42,7 @@ window.AWL = window.AWL || {};
         else if (k === 'html') e.innerHTML = attrs[k];
         else e.setAttribute(k, attrs[k]);
       }
-      for (const f of filhos.flat()) if (f != null && f !== false) e.append(f.nodeType ? f : document.createTextNode(f));
+      for (const f of filhos.flat(Infinity)) if (f != null && f !== false) e.append(f.nodeType ? f : document.createTextNode(f));
       return e;
     },
   };
