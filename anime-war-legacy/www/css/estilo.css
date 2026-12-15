@@ -32,6 +32,14 @@ img.px, canvas.px { image-rendering: pixelated; }
 .btn.trancado { opacity: 0.55; }
 .menu .logo .sub { font-size: 8px; color: var(--ouro); letter-spacing: 4px; margin-top: 4px; text-shadow: 1px 1px 0 #000; }
 .fase.legend { cursor: pointer; background: #0d0414; box-shadow: 0 0 10px rgba(192,60,255,0.35); }
+.ico-esm { width: 9px; height: 11px; background: #2ee87a; clip-path: polygon(50% 0, 100% 30%, 100% 70%, 50% 100%, 0 70%, 0 30%); display: inline-block; box-shadow: inset -2px -2px 0 #0b8a43; }
+.moeda.esm b { color: #2ee87a; } .esm-t { color: #2ee87a; }
+.passe-trilha { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+.passe-nivel { flex: 0 0 92px; display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: 6px; }
+.passe-nivel .num { font-size: 9px; padding: 3px; background: #000; }
+.passe-nivel.ok .num { background: #2e7d32; }
+.passe-rec { background: rgba(0,0,0,0.45); border: 2px solid #444; padding: 4px; min-height: 62px; display: flex; flex-direction: column; gap: 3px; justify-content: space-between; line-height: 1.6; }
+.passe-rec.premium { border-color: #2ee87a; } .passe-rec.trava { opacity: 0.5; } .passe-rec.pego { opacity: 0.35; }
 .ico-gema { width: 10px; height: 10px; background: var(--gema); transform: rotate(45deg); box-shadow: inset -2px -2px 0 #0288d1; display: inline-block; }
 .ico-ouro { width: 10px; height: 10px; background: var(--ouro); border-radius: 50%; box-shadow: inset -2px -2px 0 #c49000; display: inline-block; }
 .conteudo { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px; -webkit-overflow-scrolling: touch; }

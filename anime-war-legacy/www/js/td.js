@@ -413,6 +413,11 @@
       const bonus = Math.round(60 + this.onda * 9);
       this.yen += bonus;
       this.numero(240, 70, 'WAVE ' + this.onda + ' OK  +' + bonus + '¥', '#69f0ae', true);
+      // battle pass evolui durante a partida
+      const xp = AWL.PASSE.xpOnda * (this.legend ? AWL.PASSE.xpLegend : 1);
+      const nv = AWL.prog.xpPasse(xp);
+      this.numero(240, 84, '+' + Math.round(xp) + ' XP do Passe', '#7dff3a');
+      if (nv) { this.numero(240, 100, 'BATTLE PASS NÍVEL ' + nv + '!', '#7dff3a', true); AWL.som('revelar', 3); }
       AWL.som('moeda');
       if (this.onda >= this.ondas) { this.terminar(true); return; }
       this.estado = 'intervalo';

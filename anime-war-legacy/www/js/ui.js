@@ -45,7 +45,8 @@
       return el('div', { class: 'moedas' },
         el('div', { class: 'moeda gema' }, el('i', { class: 'ico-gema' }), el('b', null, U.fmt(s.gemas))),
         el('div', { class: 'moeda ouro' }, el('i', { class: 'ico-ouro' }), el('b', null, U.fmt(s.ouro))),
-        el('div', { class: 'moeda token' }, el('i', { class: 'ico-token' }), el('b', null, U.fmt(s.itens.tokens))));
+        el('div', { class: 'moeda token' }, el('i', { class: 'ico-token' }), el('b', null, U.fmt(s.itens.tokens))),
+        el('div', { class: 'moeda esm' }, el('i', { class: 'ico-esm' }), el('b', null, U.fmt(s.esmeraldas || 0))));
     },
     /** barra do topo: voltar + título + moedas */
     topo(titulo, voltar) {

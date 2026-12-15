@@ -213,10 +213,57 @@
       const s = S(), id = String(txt || '').trim().toLowerCase();
       const c = AWL.CODIGOS[id];
       if (!c) return { erro: 'Código inválido' };
-      if (s.codigos[id]) return { erro: 'Código já usado' };
+      if (s.codigos[id]) {
+        // código já usado que ganhou esmeraldas depois: entrega só a parte nova, uma vez
+        if (c.esmeraldas && !s.codigosExtra[id]) { s.codigosExtra[id] = Date.now(); s.esmeraldas += c.esmeraldas; salvar(); return { ok: true, c: { esmeraldas: c.esmeraldas } }; }
+        return { erro: 'Código já usado' };
+      }
+      if (c.esmeraldas) s.codigosExtra[id] = Date.now();
+      s.esmeraldas += c.esmeraldas || 0;
       s.codigos[id] = Date.now();
       s.gemas += c.gemas || 0; s.ouro += c.ouro || 0; s.itens.tokens += c.tokens || 0;
       salvar(); return { ok: true, c };
+    },
+
+    /* ---------------- gamepasses e battle pass ---------------- */
+    temGamepass: (k) => !!S().gamepass[k],
+    comprarGamepass(k) {
+      const s = S(), g = AWL.GAMEPASSES[k];
+      if (!g || s.gamepass[k]) return { erro: 'Já comprado' };
+      if (s.esmeraldas < g.esmeraldas) return { erro: 'Esmeraldas insuficientes (' + s.esmeraldas + '/' + g.esmeraldas + ')' };
+      s.esmeraldas -= g.esmeraldas; s.gamepass[k] = Date.now(); salvar(); return { ok: true };
+    },
+    comprarPasse() {
+      const s = S(), p = AWL.PASSE;
+      if (s.passe.premium) return { erro: 'Já comprado' };
+      if (s.esmeraldas < p.esmeraldas) return { erro: 'Esmeraldas insuficientes (' + s.esmeraldas + '/' + p.esmeraldas + ')' };
+      s.esmeraldas -= p.esmeraldas; s.passe.premium = true; salvar(); return { ok: true };
+    },
+    nivelPasse() { return Math.min(AWL.PASSE.niveis, Math.floor(S().passe.xp / AWL.PASSE.xpNivel)); },
+    /** soma XP no passe; devolve o novo nível se subiu (senão 0) */
+    xpPasse(q) {
+      const s = S(), antes = P.nivelPasse();
+      s.passe.xp = Math.min(AWL.PASSE.niveis * AWL.PASSE.xpNivel, s.passe.xp + Math.round(q));
+      const dep = P.nivelPasse();
+      return dep > antes ? dep : 0;
+    },
+    passeProntos() {
+      const s = S(), n = P.nivelPasse(); let k = 0;
+      for (let i = 1; i <= n; i++) { if (!s.passe.pegos['g' + i]) k++; if (s.passe.premium && !s.passe.pegos['p' + i]) k++; }
+      return k;
+    },
+    pegarPasse(n, premium) {
+      const s = S(), chave = (premium ? 'p' : 'g') + n;
+      if (n > P.nivelPasse() || s.passe.pegos[chave] || (premium && !s.passe.premium)) return null;
+      const r = AWL.recompensaPasse(n)[premium ? 'premium' : 'gratis'];
+      s.passe.pegos[chave] = Date.now();
+      if (r.gemas) s.gemas += r.gemas;
+      if (r.ouro) s.ouro += r.ouro;
+      if (r.tokens) s.itens.tokens += r.tokens;
+      if (r.comida) s.itens.comidas[r.comida] = (s.itens.comidas[r.comida] || 0) + r.qtd;
+      if (r.pocao) s.itens.pocoes[r.pocao] = (s.itens.pocoes[r.pocao] || 0) + r.qtd;
+      if (r.titulo && !s.titulos.includes(r.titulo)) s.titulos.push(r.titulo);
+      salvar(); return r;
     },
 
     /* ---------------- missões ---------------- */
@@ -295,6 +342,8 @@
           }
         }
       }
+      if (r.venceu) rec.passeNivel = P.xpPasse(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1));
+      rec.passeXp = r.venceu ? Math.round(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1)) : 0;
       for (const k in rec.comidas) s.itens.comidas[k] = (s.itens.comidas[k] || 0) + rec.comidas[k];
       s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
       P.arrumarEquipe(false);

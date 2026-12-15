@@ -40,7 +40,7 @@
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), el('h2', null, ''), UI.moedas()),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
@@ -148,6 +148,7 @@
       const td = TD();
       td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mapa: modo.legend ? AWL.FASES[modo.fi].mapas[1] : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
       td.vel = S().opcoes.vel || 1;
+      if (td.vel === 3 && !P.temGamepass('vel3')) td.vel = 2;
       const hud = T.montarHUD(td);
       AWL.cena = {
         passo() { if (AWL.entrada.apertou('pausa')) T.pausar(); td.passo(); hud.atualizar(); },
@@ -174,8 +175,14 @@
 
       // ----- barra de cima -----
       const txtOnda = el('b'), txtVida = el('b'), txtYen = el('b', { class: 'ouro-t' }), vidaBarra = el('i');
-      const bVel = UI.btn('1x', () => { td.vel = td.vel === 1 ? 2 : 1; S().opcoes.vel = td.vel; AWL.save.salvar(); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2); }, 'peq');
-      bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2);
+      // 1x → 2x → 3x (gamepass) → 1x
+      const bVel = UI.btn('1x', () => {
+        if (td.vel === 1) td.vel = 2;
+        else if (td.vel === 2 && P.temGamepass('vel3')) td.vel = 3;
+        else { if (td.vel === 2) UI.aviso('3x é gamepass — compre na Loja com esmeraldas', '#2ee87a'); td.vel = 1; }
+        S().opcoes.vel = td.vel; AWL.save.salvar(); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
+      }, 'peq');
+      bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
       const bOnda = UI.btn('▶ Começar', () => td.pularEspera(), 'peq prim');
       td.autoSkip = !!S().opcoes.autoSkip;
       const bAuto = UI.btn('AUTO', () => { td.autoSkip = !td.autoSkip; S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
@@ -316,6 +323,7 @@
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
+      if (rec.passeXp) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🎫'), el('span', { class: 'esm-t' }, '+' + rec.passeXp + ' XP do Battle Pass' + (rec.passeNivel ? ' — NÍVEL ' + rec.passeNivel + '!' : '')));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait token' + (rec.tokens > 1 ? 's' : ''));
       for (const k in rec.comidas) it(UI.iconeItem('comida', k), rec.comidas[k] + 'x ' + AWL.COMIDAS[k].nome);
       const f = AWL.FASES[modo.fi];
@@ -689,6 +697,23 @@
             if (s.ouro < b.ouro) { AWL.som('erro'); UI.aviso('Ouro insuficiente (' + U.fmt(s.ouro) + '/' + U.fmt(b.ouro) + ')', '#ff5252'); return; }
             UI.confirmar('Comprar o bundle?', 'Trocar ' + U.fmt(b.ouro) + ' de ouro pelo ' + b.nome + '?', () => { P.bundle(); AWL.som('revelar', 4); UI.aviso('Bundle recebido!', '#ffd54f'); T.loja(); });
           }, 'prim'))));
+      const esm = (v) => el('span', { class: 'esm-t' }, el('i', { class: 'ico-esm' }), ' ' + v);
+      const gp = el('div', { class: 'painel', style: 'border-color:#2ee87a;margin-bottom:12px' },
+        el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { class: 'esm-t', style: 'font-size:10px' }, 'GAMEPASSES'), el('span', { class: 'fraco', style: 'font-size:7px' }, '1 real = ' + AWL.ESMERALDAS_POR_REAL + ' esmeraldas')));
+      const linhaGp = (ic, nome, desc, preco, reais, tem, comprar) => el('div', { class: 'item' },
+        el('span', { style: 'font-size:22px;font-family:system-ui' }, ic),
+        el('div', { class: 'info' }, el('span', { class: 'esm-t' }, nome), el('small', null, desc + ' • R$' + reais)),
+        tem ? el('span', { class: 'verde-t' }, '✔ COMPRADO') : UI.btn('', comprar, 'peq verde'));
+      for (const k in AWL.GAMEPASSES) {
+        const g = AWL.GAMEPASSES[k];
+        const l = linhaGp(g.icone, g.nome, g.desc, g.esmeraldas, g.reais, P.temGamepass(k), () => UI.confirmar('Comprar ' + g.nome + '?', 'Custa ' + g.esmeraldas + ' esmeraldas (R$' + g.reais + ').', () => { const r = P.comprarGamepass(k); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('revelar', 4); UI.aviso(g.nome + ' liberado!', '#2ee87a'); T.loja(); } }));
+        const b = l.querySelector('button'); if (b) b.append(esm(g.esmeraldas));
+        gp.append(l);
+      }
+      const lp = linhaGp('🎫', AWL.PASSE.nome, 'Libera a trilha PREMIUM do Battle Pass', AWL.PASSE.esmeraldas, AWL.PASSE.reais, s.passe.premium, () => T.comprarPasse(() => T.loja()));
+      const bp = lp.querySelector('button'); if (bp) bp.append(esm(AWL.PASSE.esmeraldas));
+      gp.append(lp, el('p', { class: 'fraco', style: 'font-size:6px;margin:4px 0 0' }, 'Esmeraldas vêm de códigos (aba 🎁 Códigos).'));
+      c.append(gp);
       const secao = (titulo, itens) => { c.append(el('h4', { style: 'margin:10px 0 6px;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); c.append(l); };
       secao('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, 'Gira a Máquina de Traits 1 vez • tem ' + s.itens.tokens)),
         UI.btn(U.fmt(AWL.PRECO_TOKEN), () => comprar('token', null, 'Trait Token'), 'peq'))]);
@@ -698,8 +723,64 @@
       secao('Poções de sorte', Object.keys(AWL.POCOES).map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k),
         el('div', { class: 'info' }, el('span', { class: 't-' + AWL.POCOES[k].raridade }, AWL.POCOES[k].nome), el('small', null, AWL.POCOES[k].desc + ' • tem ' + (s.itens.pocoes[k] || 0))),
         UI.btn(U.fmt(AWL.PRECO_POCAO[k]), () => comprar('pocao', k, AWL.POCOES[k].nome), 'peq'))));
-      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Tudo em ouro. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
+      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Itens em ouro, gamepasses em esmeraldas. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
       UI.mostrar('loja', UI.tela('Loja', () => T.menu(), c), () => T.menu());
+    },
+
+    /* =================== BATTLE PASS =================== */
+    comprarPasse(depois) {
+      const p = AWL.PASSE;
+      UI.confirmar('Comprar o Battle Pass?', 'Custa ' + p.esmeraldas + ' esmeraldas (R$' + p.reais + '). Libera todas as recompensas PREMIUM, inclusive as dos níveis que você já passou.', () => {
+        const r = P.comprarPasse();
+        if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
+        AWL.som('revelar', 4); AWL.vibrar(150); UI.aviso('Battle Pass PREMIUM liberado!', '#2ee87a'); depois();
+      });
+    },
+    passe() {
+      AWL.cena = cenaFundo();
+      const s = S(), p = AWL.PASSE, nv = P.nivelPasse(), max = nv >= p.niveis;
+      const dentro = s.passe.xp - nv * p.xpNivel;
+      const txt = (r) => {
+        const l = [];
+        if (r.titulo) l.push(el('span', { class: 'ouro-t' }, '🏅 ' + AWL.TITULOS[r.titulo].nome));
+        if (r.gemas) l.push(el('span', { class: 'gema-t' }, '💎 ' + U.fmt(r.gemas)));
+        if (r.ouro) l.push(el('span', { class: 'ouro-t' }, '🪙 ' + U.fmt(r.ouro)));
+        if (r.tokens) l.push(el('span', { class: 't-epico' }, '🎟️ ' + r.tokens + ' tokens'));
+        if (r.comida) l.push(el('span', null, r.qtd + 'x ' + AWL.COMIDAS[r.comida].nome));
+        if (r.pocao) l.push(el('span', { class: 'verde-t' }, '🧪 ' + r.qtd + 'x ' + AWL.POCOES[r.pocao].nome));
+        return l.map((x) => el('div', null, x));
+      };
+      const pegar = (n, prem) => { const r = P.pegarPasse(n, prem); if (r) { AWL.som('moeda'); UI.aviso('Recompensa do nível ' + n + '!', '#2ee87a'); T.passe(); } };
+      const trilha = el('div', { class: 'passe-trilha' });
+      let primeiro = null;
+      for (let n = 1; n <= p.niveis; n++) {
+        const rec = AWL.recompensaPasse(n), ok = n <= nv;
+        const bloco = (prem) => {
+          const r = prem ? rec.premium : rec.gratis, pego = s.passe.pegos[(prem ? 'p' : 'g') + n];
+          const pode = ok && !pego && (!prem || s.passe.premium);
+          const b = el('div', { class: 'passe-rec' + (prem ? ' premium' : '') + (pego ? ' pego' : '') + (ok ? '' : ' trava') }, el('div', null, txt(r)),
+            pego ? el('span', { class: 'verde-t' }, '✔') : pode ? UI.btn('Pegar', () => pegar(n, prem), 'peq prim') : el('span', { class: 'fraco' }, prem && !s.passe.premium ? '🔒 premium' : ok ? '' : '🔒'));
+          return b;
+        };
+        const col = el('div', { class: 'passe-nivel' + (ok ? ' ok' : '') }, el('div', { class: 'num' }, 'NV ' + n), bloco(false), bloco(true));
+        if (!primeiro && (n > nv || (ok && (!s.passe.pegos['g' + n] || (s.passe.premium && !s.passe.pegos['p' + n]))))) primeiro = col;
+        trilha.append(col);
+      }
+      const prontos = P.passeProntos();
+      const topo = el('div', { class: 'painel col', style: 'gap:6px' },
+        el('div', { class: 'linha', style: 'justify-content:space-between' },
+          el('b', { class: 'esm-t', style: 'font-size:10px' }, p.nome),
+          s.passe.premium ? el('span', { class: 'verde-t', style: 'font-size:8px' }, '★ PREMIUM') : UI.btn('Comprar premium • ' + p.esmeraldas + ' esmeraldas (R$' + p.reais + ')', () => T.comprarPasse(() => T.passe()), 'peq verde')),
+        el('div', { style: 'font-size:8px' }, 'Nível ' + nv + ' / ' + p.niveis + (max ? ' • MÁXIMO' : ' • ' + dentro + ' / ' + p.xpNivel + ' XP')),
+        el('div', { class: 'barra' }, el('i', { style: 'width:' + (max ? 100 : Math.round(dentro / p.xpNivel * 100)) + '%;background:#2ee87a' })),
+        el('span', { class: 'fraco', style: 'font-size:6px' }, 'O passe evolui DURANTE a partida: +' + p.xpOnda + ' XP por wave vencida (Legend ×' + num(p.xpLegend) + ') e +' + p.xpVitoria + ' XP por vitória.'),
+        prontos ? UI.btn('Pegar tudo (' + prontos + ')', () => {
+          for (let n = 1; n <= nv; n++) { P.pegarPasse(n, false); if (s.passe.premium) P.pegarPasse(n, true); }
+          AWL.som('revelar', 3); UI.aviso('Recompensas recebidas!', '#2ee87a'); T.passe();
+        }, 'peq prim') : null);
+      UI.mostrar('passe', UI.tela('Battle Pass', () => T.menu(), el('div', { class: 'conteudo' }, topo,
+        el('div', { class: 'fraco', style: 'font-size:6px;margin:6px 0 2px' }, 'em cima: grátis • embaixo: premium'), trilha)), () => T.menu());
+      if (primeiro) setTimeout(() => { trilha.scrollLeft = Math.max(0, primeiro.offsetLeft - trilha.offsetLeft - 10); }, 30);
     },
 
     /* =================== PERFIL =================== */
@@ -713,7 +794,7 @@
         const t = AWL.TITULOS[k], tem = s.titulos.includes(k), on = s.titulo === k;
         titulos.append(el('div', { class: 'item titulo-item' + (on ? ' on' : ''), style: tem ? '' : 'opacity:0.45' },
           el('span', { style: 'font-size:20px;font-family:system-ui' }, tem ? '🏅' : '🔒'),
-          el('div', { class: 'info' }, el('span', { class: tem ? 'ouro-t' : 'fraco' }, t.nome), el('small', null, tem ? t.desc : 'Vença o Legend Stage de ' + AWL.ANIMES[t.fase].nome + ' (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória)')),
+          el('div', { class: 'info' }, el('span', { class: tem ? 'ouro-t' : 'fraco' }, t.nome), el('small', null, tem ? t.desc : t.fase ? 'Vença o Legend Stage de ' + AWL.ANIMES[t.fase].nome + ' (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória)' : 'Nível ' + AWL.PASSE.niveis + ' do Battle Pass premium')),
           tem ? UI.btn(on ? 'Tirar' : 'Equipar', () => { s.titulo = on ? null : k; AWL.save.salvar(); AWL.som('clique'); T.perfil(); }, on ? 'peq' : 'peq prim') : null));
       }
       const eq = s.titulo && AWL.TITULOS[s.titulo];
@@ -742,6 +823,7 @@
         if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
         AWL.som('revelar', 4); AWL.vibrar(150);
         const c = r.c, partes = [];
+        if (c.esmeraldas) partes.push(U.fmt(c.esmeraldas) + ' esmeraldas');
         if (c.gemas) partes.push(U.fmt(c.gemas) + ' gemas'); if (c.ouro) partes.push(U.fmt(c.ouro) + ' ouro'); if (c.tokens) partes.push(U.fmt(c.tokens) + ' trait tokens');
         UI.caixa('Código resgatado!', 'Você recebeu ' + partes.join(' + ') + '.', [{ txt: 'Oba!', classe: 'prim', acao: () => T.codigos() }]);
       };

@@ -31,6 +31,10 @@
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
       opcoes: { som: true, vibrar: true, vel: 1 },
       codigos: {},
+      esmeraldas: 0,         // moeda premium (códigos)
+      gamepass: {},          // gamepasses comprados { vel3: data }
+      passe: { xp: 0, premium: false, pegos: {} }, // battle pass (pegos: 'g5' / 'p5')
+      codigosExtra: {},      // recompensas novas de códigos já usados
       titulos: [],           // títulos ganhos no Legend Stage
       titulo: null,          // título equipado
       stats: { tempo: 0, traits: 0, gemasGastas: 0, secretos: 0, summons: 0 }, // perfil (tempo em segundos)

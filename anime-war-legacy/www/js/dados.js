@@ -183,7 +183,34 @@
 
   /* ---------------- códigos (aba Códigos; o nome não diferencia maiúsculas) ---------------- */
   AWL.CODIGOS = {
-    devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000 },
+    devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000, esmeraldas: 5000 },
+  };
+
+  /* ---------------- esmeraldas, gamepasses e battle pass ----------------
+   * esmeralda: moeda premium (por enquanto só vem de códigos). 1 real = 5 esmeraldas. */
+  AWL.ESMERALDAS_POR_REAL = 5;
+  AWL.GAMEPASSES = {
+    vel3: { nome: 'Velocidade 3x', reais: 15, desc: 'Libera a velocidade 3x nas partidas', icone: '⏩' },
+  };
+  for (const k in AWL.GAMEPASSES) AWL.GAMEPASSES[k].esmeraldas = AWL.GAMEPASSES[k].reais * AWL.ESMERALDAS_POR_REAL; // 15 reais = 75
+  /* Battle Pass: ganha XP DURANTE a partida (cada wave vencida) e no fim (vitória).
+   * trilha grátis para todos; trilha premium para quem compra o passe. */
+  AWL.PASSE = {
+    nome: 'Battle Pass — Temporada 1', reais: 25, niveis: 30, xpNivel: 400,
+    xpOnda: 10, xpLegend: 1.5, xpVitoria: 100,
+    titulo: { id: 'mestre_passe', nome: 'Mestre do Passe' },
+  };
+  AWL.PASSE.esmeraldas = AWL.PASSE.reais * AWL.ESMERALDAS_POR_REAL; // 25 reais = 125
+  AWL.TITULOS.mestre_passe = { nome: 'Mestre do Passe', fase: null, desc: '+10% de dano • farms +15% de ¥ (nível 30 do Battle Pass premium)', efeito: { dano: 0.10, renda: 0.15 } };
+  /** recompensa de um nível do passe: { gratis, premium } */
+  AWL.recompensaPasse = (n) => {
+    const gratis = n % 5 === 0 ? { tokens: 5 + n / 5 } : n % 2 ? { ouro: 800 + n * 60 } : { comida: n < 15 ? 'ramen' : 'carne', qtd: 2 };
+    let premium = { gemas: 120 + n * 10 };
+    if (n % 5 === 0) premium = { gemas: 300 + n * 20, tokens: 15 };
+    if (n === 10 || n === 20) premium = { pocao: 'sorte_grande', qtd: 1, gemas: 500 };
+    if (n === 15 || n === 25) premium = { pocao: 'sorte', qtd: 2, tokens: 25 };
+    if (n === AWL.PASSE.niveis) premium = { titulo: AWL.PASSE.titulo.id, gemas: 2000, tokens: 50 };
+    return { gratis, premium };
   };
 
   /* ---------------- loja (preços em OURO) ---------------- */
