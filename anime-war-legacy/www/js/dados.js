@@ -108,6 +108,7 @@
     venda: 0.6,               // vender devolve 60% do que foi gasto
     pausaEntreOndas: 4,       // segundos
     ondas: 20,
+    ondasLegend: 30,         // o Legend Stage tem 30 waves
   };
   // custo das evoluções: fração do custo de colocar
   AWL.EVOLUCOES = [
@@ -150,7 +151,7 @@
     ouroFase: 5000,
     tokens: (fi, ai) => 2 + ai + fi,
     tokensFase: 12,
-    legend: 1.6,               // multiplicador no Legend Stage
+    legend: 2.0,               // multiplicador no Legend Stage (30 waves)
     chanceSecreto: 0.04,       // chance de Secreto por ato do Legend Stage
   };
 

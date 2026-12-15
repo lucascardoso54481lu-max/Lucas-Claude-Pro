@@ -36,7 +36,7 @@
       this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.porId(inst.id) }));
       this.yen = AWL.PARTIDA.yenInicial;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
-      this.onda = 0; this.ondas = AWL.PARTIDA.ondas;
+      this.onda = 0; this.ondas = op.legend ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas;
       this.estado = 'espera';     // espera → onda → intervalo → ... → fim
       this.timer = 0;
       this.fila = [];
@@ -91,9 +91,9 @@
       // chefes
       const chefes = [];
       if (n === 10 || n === 15) chefes.push('chefe');
-      if (L && (n === 5 || n === 12 || n === 18)) chefes.push('chefe');
-      if (n === 20) chefes.push(this.op.ai === 4 || L ? 'final' : 'chefe');
-      if (n === 20 && L) chefes.push('chefe');
+      if (L && (n === 5 || n === 12 || n === 18 || n === 20 || n === 25)) chefes.push('chefe');
+      if (n === this.ondas) chefes.push(this.op.ai === 4 || L ? 'final' : 'chefe');
+      if (n === this.ondas && L) chefes.push('chefe');
       chefes.forEach((tipo, k) => {
         const id = tipo === 'final' ? ini.final : ini.chefe[Math.min(ini.chefe.length - 1, this.op.ai % ini.chefe.length + k)];
         fila.push({ t: t + 1.5 + k * 2.5, tipo, id, cam: k % ncam });

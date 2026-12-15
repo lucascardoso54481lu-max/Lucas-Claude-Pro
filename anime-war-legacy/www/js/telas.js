@@ -105,7 +105,7 @@
         el('div', { class: 'col' },
           el('div', { class: 'linha', style: 'justify-content:center;align-items:flex-start' }, mini,
             el('div', { class: 'col', style: 'text-align:left;font-size:8px;max-width:180px' },
-              el('b', null, mapa.nome), el('span', { class: 'fraco' }, AWL.PARTIDA.ondas + ' waves • ' + mapa.caminhos.length + (mapa.caminhos.length > 1 ? ' caminhos' : ' caminho')),
+              el('b', null, mapa.nome), el('span', { class: 'fraco' }, (modo.legend ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas) + ' waves • ' + mapa.caminhos.length + (mapa.caminhos.length > 1 ? ' caminhos' : ' caminho')),
               el('span', null, 'Chefe final: ', el('span', { class: 't-' + chefe.raridade }, chefe.nome)),
               modo.legend ? el('span', { class: 'verm-t' }, 'Inimigos mais fortes e rápidos, mais chefes!') : null,
               el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (modo.ai === 4 || modo.legend ? R.ouroFase : 0)) + ' ouro + drops'),
@@ -129,7 +129,7 @@
         const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === f.id), tem = tid && S().titulos.includes(tid);
         lista.append(el('div', { class: 'fase legend' + (lib ? '' : ' bloq'), style: 'border-color:#c03cff', onclick: () => { if (!lib) { AWL.som('erro'); UI.aviso('Conclua o Ato 5 de ' + f.nome + ' no Modo História'); return; } AWL.som('clique'); T.preJogo({ fi, ai: 4, legend: true }); } },
           el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + (info.vezes ? ' • vencido ' + info.vezes + 'x' : '')), mini,
-          el('div', { class: 'ato chefe' }, el('img', { src: AWL.sprites.retratoURL(fin, 32) }), el('div', null, el('div', null, '20 waves'), el('div', { class: 't-' + fin.raridade }, fin.nome))),
+          el('div', { class: 'ato chefe' }, el('img', { src: AWL.sprites.retratoURL(fin, 32) }), el('div', null, el('div', null, AWL.PARTIDA.ondasLegend + ' waves'), el('div', { class: 't-' + fin.raridade }, fin.nome))),
           tid ? el('div', { class: tem ? 'verde-t' : 'ouro-t', style: 'font-size:6px;margin-top:4px' }, (tem ? '✔ ' : '🏅 ') + 'Título: ' + AWL.TITULOS[tid].nome) : null));
       });
       UI.mostrar('legend', UI.tela('Legend Stage', () => T.menu(), el('div', { class: 'conteudo' },
@@ -339,7 +339,7 @@
       if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
         el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.venceu ? 'VITÓRIA!' : 'DERROTA'),
-        el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + AWL.PARTIDA.ondas + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
+        el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + (modo.legend ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas) + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
         r.perfeito ? el('p', { class: 'verde-t' }, 'PERFEITO! A base não perdeu vida.') : null,
         rec.fase ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + f.nome + ' restaurada!') : null,
         rec.legendNovo ? el('p', { class: 't-secreto' }, '🏆 LEGEND STAGE de ' + f.nome + ' liberado!') : null,
