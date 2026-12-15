@@ -177,12 +177,15 @@
       const bVel = UI.btn('1x', () => { td.vel = td.vel === 1 ? 2 : 1; S().opcoes.vel = td.vel; AWL.save.salvar(); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2); }, 'peq');
       bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2);
       const bOnda = UI.btn('▶ Começar', () => td.pularEspera(), 'peq prim');
+      td.autoSkip = !!S().opcoes.autoSkip;
+      const bAuto = UI.btn('AUTO', () => { td.autoSkip = !td.autoSkip; S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
+      bAuto.title = 'Auto skip: começa a próxima wave sozinho'; bAuto.classList.toggle('on', td.autoSkip);
       const topo = el('div', { class: 'hud-topo' },
         UI.btn('II', () => T.pausar(), 'peq'),
         el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
         el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
         el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
-        bVel, bOnda);
+        bVel, bAuto, bOnda);
 
       // ----- barra de unidades -----
       const slots = el('div', { class: 'hud-unidades' });
@@ -792,6 +795,7 @@
           '4. FARMS não atacam, mas dão ¥ no fim de cada wave.', el('br'),
           '5. ▲ TERRESTRES ficam nas vagas do chão e só acertam inimigos do chão. ✈ AÉREOS ficam só nas COLINAS e acertam voadores e chão. ◆ HÍBRIDOS ficam em qualquer vaga e acertam tudo.', el('br'),
           '6. Inimigos VOADORES só morrem para aéreos e híbridos!', el('br'),
+          '7. AUTO (barra de cima) pula a espera entre as waves sozinho, e você ainda ganha o bônus de ¥ por pular.', el('br'),
           'Teclado: Esc pausa.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),

@@ -349,8 +349,9 @@
         if (!this.fila.length && !this.inimigos.some((e) => !e.morto)) this.fimOnda();
       } else if (this.estado === 'intervalo') {
         this.timer -= dt;
-        if (this.timer <= 0) this.comecarOnda();
-      }
+        if (this.autoSkip && this.timer <= AWL.PARTIDA.pausaEntreOndas - 0.8) this.pularEspera(); // auto skip (ganha o bônus do tempo pulado)
+        else if (this.timer <= 0) this.comecarOnda();
+      } else if (this.estado === 'espera' && this.autoSkip && this.unidades.length) this.comecarOnda();
 
       // inimigos
       for (const e of this.inimigos) {
