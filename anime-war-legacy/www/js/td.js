@@ -103,6 +103,7 @@
     comecarOnda() {
       if (this.estado === 'onda' || this.estado === 'fim') return;
       this.onda++;
+      if (this.onda === 1) { this.pagarFarms(); AWL.som('moeda'); } // farms colocados antes da wave 1 já rendem na largada
       this.fila = this.montarOnda(this.onda);
       this.timer = 0;
       this.estado = 'onda';
@@ -397,15 +398,17 @@
       AWL.som('defesa'); AWL.vibrar(60);
       if (this.vida <= 0) this.terminar(false);
     },
-    fimOnda() {
-      this.stats.ondas++;
-      AWL.prog.evento('onda');
-      // farms pagam no fim da wave
+    pagarFarms() {
       for (const u of this.unidades) if (u.a.farm) {
         this.yen += u.a.renda; u.renda += u.a.renda;
         this.numero(u.x, u.y - 22, '+' + u.a.renda + '¥', '#ffd54f', true);
         for (let k = 0; k < 6; k++) this.particula(u.x, u.y - 10, U.alea(-30, 30), U.alea(-70, -30), '#ffd54f', 0.7, 2);
       }
+    },
+    fimOnda() {
+      this.stats.ondas++;
+      AWL.prog.evento('onda');
+      this.pagarFarms(); // farms pagam no fim de cada wave
       const bonus = Math.round(60 + this.onda * 9);
       this.yen += bonus;
       this.numero(240, 70, 'WAVE ' + this.onda + ' OK  +' + bonus + '¥', '#69f0ae', true);

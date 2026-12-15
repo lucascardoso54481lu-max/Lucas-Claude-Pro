@@ -22,9 +22,9 @@
     "dano": 0,
     "alcance": 0,
     "recarga": 0,
-    "custo": 320
+    "custo": 260
   },
-  "renda": 110,
+  "renda": 165,
   "aoe": null,
   "evolucoes": [
     {

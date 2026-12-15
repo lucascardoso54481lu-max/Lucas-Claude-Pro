@@ -22,7 +22,7 @@
     "dano": 23,
     "alcance": 2.3,
     "recarga": 0.83,
-    "custo": 250
+    "custo": 200
   },
   "aoe": {
     "tipo": "circulo",

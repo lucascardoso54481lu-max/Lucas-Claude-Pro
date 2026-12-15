@@ -22,7 +22,7 @@
     "dano": 76,
     "alcance": 3.3,
     "recarga": 1.3,
-    "custo": 600
+    "custo": 480
   },
   "aoe": {
     "tipo": "cone",
