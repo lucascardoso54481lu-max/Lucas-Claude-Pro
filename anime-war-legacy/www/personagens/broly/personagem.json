@@ -58,7 +58,7 @@
     }
   ],
   "especial": {
-    "nome": "Meteoro Gigante",
+    "nome": "Eraser Cannon",
     "tipo": "meteoro",
     "aoe": "full",
     "poder": 30,

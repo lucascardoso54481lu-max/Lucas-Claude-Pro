@@ -43,16 +43,120 @@
   function danoForma(td, u, forma, dano, cor, extra) {
     forma.u = u; // unidades do chão não acertam voadores
     const alvos = td.naArea(forma);
-    for (const e of alvos) { td.acertar(e, dano, cor, true); if (extra) extra(e); }
+    let i = 0;
+    for (const e of alvos) { td.acertar(e, dano, cor, true); if (extra) extra(e); if (i++ < 6) for (let q = 0; q < 3; q++) td.particula(e.x, e.y - 6, U.alea(-45, 45), U.alea(-55, 5), q ? cor : '#ffffff', 0.3, 2); }
     return alvos.length;
   }
   const angulo = (u, alvo) => Math.atan2(alvo.y - 6 - (u.y - 8), alvo.x - u.x);
+
+
+  /* =================================================================
+   * 3 FASES (carga -> disparo -> impacto): ajudantes
+   * ================================================================= */
+  function hex(c) { c = String(c).replace('#', ''); if (c.length === 3) c = c.split('').map((x) => x + x).join(''); const n = parseInt(c, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mistura(a, b, k) { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+  /** paleta de raio: [borda escura, cor, meio, claro] (o núcleo é sempre branco) */
+  const paleta = (cor, meio) => [mistura(cor, '#000', 0.55), cor, meio || mistura(cor, '#fff', 0.45), mistura(cor, '#fff', 0.8)];
+  const ordemDe = (u) => (AWL.RARIDADES[u.d.raridade] || { ordem: 0 }).ordem;
+  /** elemento do especial: muda as partículas da carga e do impacto */
+  function elemento(u) {
+    const esp = u.d.especial, n = (esp.nome || '').toLowerCase();
+    if (['hiken', 'bolo_breath', 'zanka'].includes(esp.tipo) || /fogo|chama|jambe|meteoros|ardente/.test(n)) return 'fogo';
+    if (esp.tipo === 'chidori' || /raikiri|raio/.test(n)) return 'raio';
+    if (/hyorinmaru|some no mai|gelo/.test(n)) return 'gelo';
+    if (['arise', 'monarca', 'corrupcao', 'kurohitsugi'].includes(esp.tipo) || /sombra/.test(n)) return 'sombra';
+    if (esp.tipo === 'senbonzakura') return 'petala';
+    if (u.d.estilo === 'espada' || u.d.estilo === 'perna') return 'lamina';
+    if (u.d.estilo === 'ki') return 'ki';
+    return 'forca';
+  }
+  /** IMPACTO: clarão, anéis, faíscas, fumaça, tremor (nivel 1 pequeno .. 3 enorme) */
+  function impacto(td, x, y, r, cor, cor2, nivel = 1, el) {
+    cor2 = cor2 || '#ffffff';
+    td.efeitos.push({ tipo: 'impacto', x, y, r, cor, cor2, cor3: mistura(cor, '#000', 0.5), grande: nivel >= 3, t: 0, dur: 0.35 + nivel * 0.2 });
+    const n = 4 + nivel * 6;
+    for (let q = 0; q < n; q++) { const a = Math.random() * 6.28, v = U.alea(30, 50 + nivel * 35); td.particula(x, y, Math.cos(a) * v, Math.sin(a) * v - 20, U.escolher([cor, cor2, '#ffffff']), U.alea(0.25, 0.45 + nivel * 0.1), nivel >= 3 ? U.escolher([2, 3]) : 2, 80); }
+    const fum = el === 'fogo' ? ['#ff6d00', '#ffab00', '#5d4037'] : el === 'gelo' ? ['#e1f5fe', '#b3e5fc', '#ffffff'] : el === 'sombra' ? ['#12072a', '#2a1a55', '#05000a'] : el === 'petala' ? ['#ff9ad5', '#ffe0f0', '#f48fb1'] : ['#546e7a', '#78909c', '#37474f'];
+    for (let q = 0; q < nivel * 3; q++) td.particula(x + U.alea(-r * 0.4, r * 0.4), y + U.alea(-r * 0.3, r * 0.3), U.alea(-12, 12), U.alea(-30, -8), U.escolher(fum), U.alea(0.6, 1.1), nivel >= 2 ? 4 : 3, -12);
+    td.tremor = Math.max(td.tremor, 2 + nivel * 4);
+    if (nivel >= 2) td.flash = { cor: nivel >= 3 ? '#ffffff' : cor2, a: 0.12 + nivel * 0.12 };
+  }
+  /** CARGA: partículas puxadas pra dentro + do elemento */
+  function passoCarga(e, dt, td) {
+    const k = e.t / e.carga, hx = e.x + Math.cos(e.ang) * 6, hy = e.y + Math.sin(e.ang) * 6;
+    if (Math.random() > 0.55 + k * 0.45) return;
+    if (e.el === 'fogo') td.particula(e.x + U.alea(-7, 7), e.y + 12, U.alea(-6, 6), U.alea(-60, -30), U.escolher(['#ff6d00', '#ffab00', '#fff59d']), 0.4, 2, -20);
+    else if (e.el === 'gelo') td.particula(e.x + U.alea(-14, 14), e.y - 12, U.alea(-5, 5), U.alea(10, 30), U.escolher(['#ffffff', '#b3e5fc']), 0.5, 1, 0);
+    else if (e.el === 'sombra') td.particula(e.x + U.alea(-9, 9), e.y + 12, U.alea(-8, 8), U.alea(-45, -15), U.escolher(['#12072a', '#2a1a55', e.cor]), 0.55, 3, -15);
+    else if (e.el === 'petala') td.particula(e.x + U.alea(-12, 12), e.y + U.alea(-10, 10), U.alea(-20, 20), U.alea(-20, 5), U.escolher(['#ff9ad5', '#ffe0f0']), 0.5, 1, 10);
+    else if (e.el === 'forca' || e.el === 'lamina') td.particula(e.x + U.alea(-10, 10), e.y + 13, U.alea(-25, 25), U.alea(-25, -5), U.escolher(['#a1887f', '#d7ccc8', e.cor]), 0.35, 2, 60);
+    const a = Math.random() * 6.28, d = U.alea(14, 26), ox = e.esfera ? hx : e.x, oy = e.esfera ? hy : e.y;
+    td.particula(ox + Math.cos(a) * d, oy + Math.sin(a) * d, -Math.cos(a) * d * 3.2, -Math.sin(a) * d * 3.2, Math.random() < 0.5 ? e.cor : e.cor2, 0.28, 2, 0);
+  }
+  /** raio carregado (Kamehameha, Final Flash, Final Kamehameha): carga -> raio até o último inimigo da linha -> explosão no fim */
+  function raioGrande(td, u, alvo, dano, o) {
+    const ang = alvo ? angulo(u, alvo) : (u.lado < 0 ? Math.PI : 0), P = o.pal, larg = o.larg, CARGA = o.carga, FIM = o.fim;
+    const mx = u.x + Math.cos(ang) * 7, my = u.y - 8 + Math.sin(ang) * 7, cx = Math.cos(ang), cy = Math.sin(ang);
+    // comprimento: pelo menos 3x o alcance e até o último inimigo na linha, sem passar da borda do mapa
+    let fundo = 0;
+    for (const e of td.inimigos) { if (e.morto) continue; const dx = e.x - mx, dy = e.y - 6 - my, p = dx * cx + dy * cy; if (p > 0 && p < 560 && Math.abs(dx * cy - dy * cx) <= larg / 2 + 6) fundo = Math.max(fundo, p); }
+    let len = Math.max(u.a.alcance * T * 3, fundo + 16);
+    if (cx > 0.01) len = Math.min(len, (480 - mx) / cx); else if (cx < -0.01) len = Math.min(len, -mx / cx);
+    if (cy > 0.01) len = Math.min(len, (272 - my) / cy); else if (cy < -0.01) len = Math.min(len, -my / cy);
+    len = Math.max(40, len - 4);
+    const ex = mx + cx * len, ey = my + cy * len;
+    u.anim = 'especial'; u.animT = FIM + 0.1;
+    td.escuro = 0.45;
+    td.efeitos.push({ tipo: 'finalKame', t: 0, x: mx, y: my, ang, len, larg, ex, ey, pal: P, carga: CARGA, dur: FIM + 0.7, fimRaio: FIM, escurece: true,
+      passo(e, dt, td2) {
+        if (e.t < e.carga) { for (let i = 0; i < 2; i++) { const a = Math.random() * 7, d = U.alea(18, 30); td2.particula(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, -Math.cos(a) * d * 2.6, -Math.sin(a) * d * 2.6, Math.random() < 0.5 ? P[2] : P[1], 0.32, 2, 0); } }
+        else if (e.t < e.fimRaio) { const p = Math.random() * e.len; td2.particula(e.x + Math.cos(e.ang) * p, e.y + Math.sin(e.ang) * p + U.alea(-e.larg / 2, e.larg / 2), U.alea(-30, 30), U.alea(-40, 10), U.escolher(['#ffffff', P[3], P[2]]), 0.3, 1, 30); }
+      } });
+    td.agendar(0.3, () => AWL.som('vento'));
+    td.agendar(CARGA, () => { AWL.som('especial'); AWL.vibrar(250); td.flash = { cor: P[3], a: 0.55 }; td.tremor = 10; });
+    for (let i = 0; i < 4; i++) td.agendar(CARGA + 0.1 + i * ((FIM - CARGA - 0.2) / 4), () => { danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.7 / 4, P[1]); td.tremor = Math.max(td.tremor, 7); });
+    td.agendar(CARGA + 0.12, () => td.efeitos.push({ tipo: 'impacto', t: 0, x: ex, y: ey, r: larg * 1.1, cor: P[1], cor2: P[2], cor3: P[0], dur: 0.6 }));
+    td.agendar(FIM - 0.05, () => { // explosão final grande
+      td.efeitos.push({ tipo: 'impacto', t: 0, x: ex, y: ey, r: o.rExp, cor: P[1], cor2: P[2], cor3: P[0], dur: 1.0, grande: true });
+      danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.1, P[2]);
+      danoForma(td, u, { tipo: 'circulo', x: ex, y: ey, r: o.rExp * 0.9 }, dano * 0.2, P[2]);
+      for (let q = 0; q < 26; q++) { const a = Math.random() * 7, v = U.alea(40, 130); td.particula(ex, ey, Math.cos(a) * v, Math.sin(a) * v - 30, U.escolher(['#ffffff', P[2], P[1], P[0]]), U.alea(0.4, 0.8), U.escolher([2, 3]), 60); }
+      for (let q = 0; q < 14; q++) td.particula(ex + U.alea(-20, 20), ey + U.alea(-10, 10), U.alea(-15, 15), U.alea(-35, -10), U.escolher(['#546e7a', '#78909c', '#37474f']), U.alea(0.8, 1.3), 4, -15);
+      td.tremor = 20; td.flash = { cor: '#ffffff', a: 0.7 }; AWL.som('ko'); AWL.vibrar(450);
+      td.numero(u.x, u.y - 34, o.grito, P[2], true);
+    });
+  }
+  const PROPRIA = ['final_kamehameha', 'kamehameha', 'final_flash', 'meteoro', 'bonus']; // já têm a própria carga
 
   const E = AWL.especiais = {
     /* =================================================================
      * executar
      * ================================================================= */
+    /* =================================================================
+     * executar: CARGA (pose + energia se juntando) e depois o disparo
+     * ================================================================= */
     executar(td, u, alvo) {
+      const esp = u.d.especial;
+      if (PROPRIA.includes(esp.tipo)) return E.disparar(td, u, alvo);
+      const ordem = ordemDe(u), C = [0.35, 0.4, 0.5, 0.65, 0.8, 0.85, 0.9][ordem] || 0.6;
+      const el = elemento(u), cor = esp.cor || '#fff', cor2 = esp.cor2 || mistura(cor, '#fff', 0.6);
+      const esfera = esp.tipo === 'rasengan' ? 'espiral' : esp.tipo === 'chidori' ? 'raio' : (u.d.estilo === 'ki' || u.d.estilo === 'tiro') ? 'bola' : null;
+      td.efeitos.push({ tipo: 'carga', u, x: u.x, y: u.y - 8, cor, cor2, el, esfera, carga: C, dur: C, t: 0, escurece: ordem >= 3, ang: alvo ? angulo(u, alvo) : (u.lado < 0 ? Math.PI : 0), passo: passoCarga });
+      if (ordem >= 3) td.escuro = Math.max(td.escuro, 0.3);
+      u.anim = 'especial'; u.animT = C + 0.5;
+      AWL.som('vento');
+      td.agendar(C, () => {
+        if (!td.unidades.includes(u)) return; // vendida durante a carga
+        let a = alvo;
+        if (a && a.morto) { const vivos = td.noAlcance(u, 1.7).filter((e) => !e.morto); a = (vivos.length && (td.escolherAlvo(u, vivos) || vivos[0])) || { x: a.x, y: a.y, morto: true }; }
+        E.disparar(td, u, a);
+      });
+    },
+
+    /* =================================================================
+     * disparar (depois da carga)
+     * ================================================================= */
+    disparar(td, u, alvo) {
       const esp = u.d.especial, dano = u.a.dano * esp.poder, cor = esp.cor || '#fff', cor2 = esp.cor2 || '#fff';
       const ox = u.x, oy = u.y - 8;
       const ang = alvo ? angulo(u, alvo) : 0;
@@ -62,71 +166,51 @@
       switch (esp.tipo) {
         /* ---------- genéricos ---------- */
         case 'rajada': {
-          push({ tipo: 'feixe', x: ox, y: oy, ang, len: alc * 2.2, larg: 12, cor, cor2: '#fff', carga: 0.25, dur: 0.7 });
-          td.agendar(0.25, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len: alc * 2.2, larg: 14 }, dano, cor); td.tremor = 3; });
+          const len = alc * 2.2, P = paleta(cor), ex = ox + Math.cos(ang) * len, ey = oy + Math.sin(ang) * len;
+          push({ tipo: 'raioHD', x: ox + Math.cos(ang) * 6, y: oy + Math.sin(ang) * 6, ang, len, larg: 12, pal: P, ex, ey, carga: 0, fimRaio: 0.6, dur: 0.6, espiral: u.d.id === 'piccolo' });
+          AWL.som('raio');
+          td.agendar(0.06, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg: 14 }, dano, cor); td.tremor = Math.max(td.tremor, 4); });
+          td.agendar(0.1, () => impacto(td, ex, ey, 16, cor, P[3], ordemDe(u) >= 3 ? 2 : 1, elemento(u)));
           break;
         }
         case 'explosao': {
-          const r = (esp.raio || 2) * T, ax = alvo.x, ay = alvo.y;
-          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, dur: 0.25, tam: 4 });
-          td.agendar(0.25, () => {
+          const r = (esp.raio || 2) * T, ax = alvo.x, ay = alvo.y - 4, el = elemento(u), nv = ordemDe(u) >= 3 ? 2 : 1;
+          const forma = u.d.estilo === 'ninja' ? 'shuriken' : u.d.estilo === 'briga' ? 'punho' : 'bola';
+          const chuva = /chuva/i.test(esp.nome || '');
+          if (chuva) { // vários projéteis caem do céu na área
+            for (let i = 0; i < 6; i++) { const px = ax + U.alea(-r * 0.7, r * 0.7), py = ay + U.alea(-r * 0.5, r * 0.5), d = i * 0.06; td.agendar(d, () => push({ tipo: 'projetil', x: px + 30, y: py - 110, ax: px, ay: py, cor, cor2, dur: 0.3, tam: forma === 'shuriken' ? 4 : 5, rastro: true, forma })); td.agendar(d + 0.3, () => { push({ tipo: 'explosao', x: px, y: py, r: r * 0.45, cor, dur: 0.4 }); for (let k = 0; k < 5; k++) td.particula(px, py, U.alea(-60, 60), U.alea(-70, 10), k % 2 ? cor : '#fff', 0.35, 2); }); }
+          } else push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.25, tam: 4 + nv, rastro: true, forma });
+          td.agendar(chuva ? 0.45 : 0.25, () => {
             push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.5 });
+            impacto(td, ax, ay, r * 0.8, cor, esp.cor2, nv, el);
             danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor);
-            td.tremor = 4; AWL.som('soco3');
-            for (let k = 0; k < 20; k++) td.particula(ax, ay, U.alea(-90, 90), U.alea(-90, 40), k % 2 ? cor : '#fff', 0.5, 2);
+            AWL.som('soco3');
           });
           break;
         }
         case 'corte': {
           const meia = (esp.angulo || 110) * Math.PI / 360, r = alc * 1.6;
-          push({ tipo: 'corte', x: ox, y: oy, ang, meia, r, cor, dur: 0.35 });
-          td.agendar(0.08, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor); td.tremor = 3; AWL.som('vento'); });
-          break;
-        }
-        /* ---------- reta ---------- */
-        case 'kamehameha': case 'final_flash': {
-          const larg = esp.tipo === 'final_flash' ? 28 : 22, len = 560;
-          push({ tipo: 'feixe', x: ox, y: oy, ang, len, larg, cor, cor2, carga: 0.6, dur: 1.6, grande: true });
-          for (let i = 0; i < 3; i++) td.agendar(0.6 + i * 0.3, () => { danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg }, dano / 3, cor); td.tremor = 7; });
-          td.agendar(0.6, () => { AWL.som('especial'); AWL.vibrar(200); td.flash = { cor: cor2, a: 0.4 }; });
-          break;
-        }
-        case 'final_kamehameha': { // Vegetto: carga azul+dourada -> raio enorme -> explosão no fim
-          const CARGA = 0.9, FIM = 2.3, larg = 30;
-          const mx = ox + Math.cos(ang) * 7, my = oy + Math.sin(ang) * 7; // entre as mãos
-          // até onde o raio vai: 3x o alcance, sem passar da borda do mapa
-          const cx = Math.cos(ang), cy = Math.sin(ang);
-          let len = Math.max(150, alc * 3);
-          if (cx > 0.01) len = Math.min(len, (480 - mx) / cx); else if (cx < -0.01) len = Math.min(len, -mx / cx);
-          if (cy > 0.01) len = Math.min(len, (272 - my) / cy); else if (cy < -0.01) len = Math.min(len, -my / cy);
-          len = Math.max(40, len - 6);
-          const ex = mx + cx * len, ey = my + cy * len;
-          u.anim = 'especial'; u.animT = FIM + 0.1;
-          td.escuro = 0.45;
-          push({ tipo: 'finalKame', x: mx, y: my, ang, len, larg, ex, ey, carga: CARGA, dur: FIM + 0.7, fimRaio: FIM, escurece: true,
-            passo(e, dt, td2) { // partículas sendo puxadas pra dentro durante a carga
-              if (e.t < e.carga) {
-                for (let i = 0; i < 2; i++) { const a = Math.random() * 7, d = U.alea(18, 30); td2.particula(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, -Math.cos(a) * d * 2.6, -Math.sin(a) * d * 2.6, Math.random() < 0.5 ? '#ffd54f' : '#4dd0ff', 0.32, 2, 0); }
-              } else if (e.t < e.fimRaio) { // faíscas soltas ao longo do raio
-                const p = Math.random() * e.len; td2.particula(e.x + Math.cos(e.ang) * p, e.y + Math.sin(e.ang) * p + U.alea(-e.larg / 2, e.larg / 2), U.alea(-30, 30), U.alea(-40, 10), U.escolher(['#ffffff', '#ffe082', '#80deea']), 0.3, 1, 30);
-              }
-            } });
-          td.agendar(0.3, () => AWL.som('vento'));
-          td.agendar(CARGA, () => { AWL.som('especial'); AWL.vibrar(250); td.flash = { cor: '#e1f5fe', a: 0.55 }; td.tremor = 10; });
-          const faisca = (x) => { for (let q = 0; q < 5; q++) td.particula(x.x, x.y - 6, U.alea(-50, 50), U.alea(-60, 10), q % 2 ? '#ffd54f' : '#ffffff', 0.35, 2); };
-          for (let i = 0; i < 4; i++) td.agendar(CARGA + 0.1 + i * 0.3, () => { danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.7 / 4, cor, faisca); td.tremor = Math.max(td.tremor, 7); });
-          td.agendar(CARGA + 0.12, () => { push({ tipo: 'impactoKame', x: ex, y: ey, r: 34, dur: 0.6 }); }); // o raio bate no fim
-          td.agendar(FIM - 0.05, () => { // explosão final grande
-            push({ tipo: 'impactoKame', x: ex, y: ey, r: 70, dur: 1.0, grande: true });
-            danoForma(td, u, { tipo: 'reta', x: mx, y: my, ang, len, larg }, dano * 0.1, cor2, faisca);
-            danoForma(td, u, { tipo: 'circulo', x: ex, y: ey, r: 62 }, dano * 0.2, cor2, faisca);
-            for (let q = 0; q < 26; q++) { const a = Math.random() * 7, v = U.alea(40, 130); td.particula(ex, ey, Math.cos(a) * v, Math.sin(a) * v - 30, U.escolher(['#ffffff', '#ffd54f', '#4dd0ff', '#1e88e5']), U.alea(0.4, 0.8), U.escolher([2, 3]), 60); }
-            for (let q = 0; q < 14; q++) td.particula(ex + U.alea(-20, 20), ey + U.alea(-10, 10), U.alea(-15, 15), U.alea(-35, -10), U.escolher(['#546e7a', '#78909c', '#37474f']), U.alea(0.8, 1.3), 4, -15);
-            td.tremor = 20; td.flash = { cor: '#ffffff', a: 0.7 }; AWL.som('ko'); AWL.vibrar(450);
-            td.numero(u.x, u.y - 34, 'FINAL KAMEHAMEHA!', '#ffd54f', true);
+          const forte = ordemDe(u) >= 3;
+          push({ tipo: 'corte', x: ox, y: oy, ang, meia, r, cor, cor2: esp.cor2 || '#ffffff', dur: forte ? 0.5 : 0.4 });
+          if (forte) td.agendar(0.12, () => push({ tipo: 'corte', x: ox, y: oy, ang: ang + 0.15, meia, r: r * 0.9, cor: esp.cor2 || '#ffffff', cor2: cor, dur: 0.4, volta: true }));
+          td.agendar(0.08, () => {
+            let n = 0;
+            danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => { if (n++ < 5) push({ tipo: 'talho', x: e.x, y: e.y - 7, cor, dur: 0.35, duplo: forte, a: U.alea(-0.4, 0.4) }); });
+            td.tremor = Math.max(td.tremor, forte ? 6 : 3); AWL.som('vento');
+            if (forte && alvo) impacto(td, alvo.x, alvo.y - 6, 18, cor, esp.cor2, 2, elemento(u));
           });
           break;
         }
+        /* ---------- reta ---------- */
+        case 'kamehameha':
+          raioGrande(td, u, alvo, dano, { pal: ['#0d47a1', '#29b6f6', '#81d4fa', '#e1f5fe'], larg: 22, carga: 0.8, fim: 2.0, rExp: 50, grito: 'KAMEHAMEHA!' });
+          break;
+        case 'final_flash':
+          raioGrande(td, u, alvo, dano, { pal: ['#e65100', '#ffca28', '#fff176', '#fffde7'], larg: 40, carga: 0.9, fim: 2.1, rExp: 62, grito: 'FINAL FLASH!' });
+          break;
+        case 'final_kamehameha': // Vegetto: energia azul e dourada, raio enorme e explosão grande no fim
+          raioGrande(td, u, alvo, dano, { pal: ['#0d47a1', '#29b6f6', '#ffd54f', '#e1f5fe'], larg: 30, carga: 0.9, fim: 2.3, rExp: 70, grito: 'FINAL KAMEHAMEHA!' });
+          break;
         case 'espada_ki': {
           const len = 300;
           push({ tipo: 'espadaKi', x: ox, y: oy, ang, len, cor, cor2, dur: 1.1 });
@@ -142,7 +226,7 @@
               e.px = px; e.py = py;
               for (const x of td2.inimigos) if (!x.morto && (ar || !x.voa) && !e.acertou.has(x) && (x.x - px) ** 2 + (x.y - 6 - py) ** 2 <= (e.larg / 2 + 6) ** 2) {
                 e.acertou.add(x); td2.acertar(x, dano, cor, true); td2.tremor = Math.max(td2.tremor, 4);
-                for (let k = 0; k < 8; k++) td2.particula(x.x, x.y - 6, U.alea(-60, 60), U.alea(-60, 20), k % 2 ? cor : cor2, 0.4, 2);
+                if (e.acertou.size <= 4) impacto(td2, x.x, x.y - 6, 14, esp.tipo === 'getsuga' ? cor2 : '#ff6d00', esp.tipo === 'getsuga' ? '#ffffff' : '#ffe082', 1, esp.tipo === 'hiken' ? 'fogo' : null);
               }
               if (esp.tipo === 'hiken' && td2.t % 2 === 0) td2.particula(px + U.alea(-6, 6), py + U.alea(-6, 6), U.alea(-20, 20), U.alea(-50, -10), U.escolher(['#ff6d00', '#ffab00', '#ffd54f']), 0.4, 2, -20);
             } });
@@ -152,9 +236,10 @@
         /* ---------- círculo ---------- */
         case 'rasengan': {
           const r = (esp.raio || 2.2) * T, ax = alvo.x, ay = alvo.y - 4;
-          push({ tipo: 'esfera', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.35, tam: 6 });
-          td.agendar(0.35, () => {
-            push({ tipo: 'espiral', x: ax, y: ay, r, cor, cor2, dur: 0.8 });
+          push({ tipo: 'esfera', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.3, tam: 8, rastro: true });
+          td.agendar(0.3, () => {
+            push({ tipo: 'espiral', x: ax, y: ay, r, cor, cor2, dur: 0.9 });
+            impacto(td, ax, ay, r * 0.7, cor, cor2, 2);
             danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.chefe) e.dist = Math.max(0, e.dist - 12); });
             td.tremor = 8; td.flash = { cor: cor2, a: 0.3 }; AWL.som('soco3'); AWL.vibrar(150);
           });
@@ -162,8 +247,10 @@
         }
         case 'gura_gura': {
           const r = (esp.raio || 4) * T, ax = alvo.x, ay = alvo.y - 6;
-          push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 1.1, linhas: Array.from({ length: 9 }, (_, i) => i * 0.7 + U.alea(0, 0.5)) });
+          const vidro = u.d.id === 'barba_branca';
+          push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 1.3, vidro, linhas: Array.from({ length: vidro ? 11 : 9 }, (_, i) => i * 0.57 + U.alea(0, 0.4)) });
           td.agendar(0.2, () => {
+            impacto(td, ax, ay, r * 0.5, vidro ? '#ffffff' : cor, cor2, 3);
             danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { e.lento = 2; });
             td.tremor = 14; td.flash = { cor: '#ffffff', a: 0.35 }; AWL.som('ko'); AWL.vibrar(300);
           });
@@ -173,19 +260,21 @@
           const r = (esp.raio || 3) * T, ax = alvo.x, ay = alvo.y - 6;
           push({ tipo: 'petalas', x: ax, y: ay, r, cor, cor2, dur: 2.4, ps: Array.from({ length: 60 }, () => ({ a: U.alea(0, 7), d: U.alea(0.2, 1), v: U.alea(2, 5) })) });
           for (let i = 0; i < 6; i++) td.agendar(0.2 + i * 0.35, () => { danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano / 6, cor); AWL.som('vento'); });
+          td.agendar(2.1, () => impacto(td, ax, ay, r * 0.8, cor, cor2, 2, 'petala'));
           break;
         }
         /* ---------- cone ---------- */
         case 'chidori': {
           const meia = (esp.angulo || 80) * Math.PI / 360, r = alc * 1.9;
           push({ tipo: 'chidori', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 0.7 });
-          td.agendar(0.15, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => { e.lento = 1.5; }); td.tremor = 7; td.flash = { cor: '#b3e5fc', a: 0.45 }; AWL.som('raio'); AWL.vibrar(120); });
+          td.agendar(0.15, () => { let n = 0; danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => { e.lento = 1.5; if (n++ < 4) impacto(td, e.x, e.y - 6, 12, cor, '#ffffff', 1, 'raio'); }); td.tremor = 7; td.flash = { cor: '#b3e5fc', a: 0.45 }; AWL.som('raio'); AWL.vibrar(120); });
           break;
         }
         case 'jet_gatling': {
           const meia = (esp.angulo || 70) * Math.PI / 360, r = alc * 1.8;
           push({ tipo: 'gatling', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 1.3 });
-          for (let i = 0; i < 8; i++) td.agendar(0.1 + i * 0.13, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano / 8, cor); td.tremor = Math.max(td.tremor, 3); AWL.som('soco'); });
+          for (let i = 0; i < 8; i++) td.agendar(0.1 + i * 0.13, () => { let n = 0; danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano / 8, cor, (e) => { if (n++ < 2) push({ tipo: 'explosao', x: e.x + U.alea(-4, 4), y: e.y - 6 + U.alea(-4, 4), r: 7, cor: '#ffffff', dur: 0.2 }); }); td.tremor = Math.max(td.tremor, 3); AWL.som('soco'); });
+          td.agendar(1.15, () => { if (alvo) impacto(td, alvo.x, alvo.y - 6, 18, '#f0bf96', '#ffffff', 2); });
           break;
         }
         /* ---------- full (mapa inteiro) ---------- */
@@ -193,14 +282,14 @@
           const alvos = td.noAlcance(u, 1.7); // full: todos dentro do alcance do especial
           push({ tipo: 'kurohitsugi', alvos, cor, cor2, dur: 1.6, escurece: true });
           td.escuro = 0.7;
-          td.agendar(1.0, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: '#4a148c', a: 0.5 }; AWL.som('ko'); AWL.vibrar(250); });
+          td.agendar(1.0, () => { let n = 0; for (const e of alvos) { td.acertar(e, dano, cor2, true); if (n++ < 6) impacto(td, e.x, e.y - 8, 14, cor2, '#12001f', 1, 'sombra'); } td.tremor = 10; td.flash = { cor: '#4a148c', a: 0.5 }; AWL.som('ko'); AWL.vibrar(250); });
           break;
         }
         case 'susanoo': {
           const alvos = td.noAlcance(u, 1.7); // full: todos dentro do alcance do especial
           push({ tipo: 'susanoo', x: ox, y: oy, alvos, cor, cor2, dur: 1.9, escurece: true });
           td.escuro = 0.55;
-          td.agendar(1.15, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: cor, a: 0.45 }; AWL.som('especial'); AWL.vibrar(250); });
+          td.agendar(1.15, () => { let n = 0; for (const e of alvos) { td.acertar(e, dano, cor2, true); if (n++ < 6) impacto(td, e.x, e.y - 8, 14, cor, cor2, 1); } td.tremor = 10; td.flash = { cor: cor, a: 0.45 }; AWL.som('especial'); AWL.vibrar(250); });
           break;
         }
         case 'meteoro': { // Broly: esfera verde gigante cai no meio do mapa e explode tudo
@@ -210,6 +299,7 @@
           td.agendar(0.5, () => { AWL.som('especial'); td.tremor = 6; });
           td.agendar(1.3, () => {
             for (const e of td.noAlcance(u, 1.7)) td.acertar(e, dano, cor, true);
+            impacto(td, ax, ay, 60, cor, cor2, 3);
             td.tremor = 22; td.flash = { cor: cor2, a: 0.55 }; AWL.som('ko'); AWL.vibrar(500);
             for (let k = 0; k < 80; k++) td.particula(ax, ay, U.alea(-260, 260), U.alea(-220, 120), k % 3 ? cor : cor2, 1.0, 3);
           });
@@ -222,6 +312,7 @@
           while (pts.length < 5) { const p = pts.length ? pts[pts.length % Math.max(1, perto.length)] : b0; pts.push({ x: p.x + U.alea(-22, 22), y: p.y + U.alea(-12, 12) }); }
           push({ tipo: 'sombras', pts, r, cor, cor2, dur: 2.6 });
           td.numero(u.x, u.y - 34, 'ARISE!', cor2, true); td.flash = { cor: '#1a0b3d', a: 0.35 }; AWL.som('especial'); AWL.vibrar(120);
+          td.agendar(0.45, () => { for (const p of pts.slice(0, 5)) impacto(td, p.x, p.y, 12, cor, cor2, 1, 'sombra'); });
           for (let i = 0; i < 4; i++) td.agendar(0.5 + i * 0.5, () => { for (const p of pts) danoForma(td, u, { tipo: 'circulo', x: p.x, y: p.y, r }, dano / 10, cor); td.tremor = Math.max(td.tremor, 3); AWL.som('vento'); });
           break;
         }
@@ -284,6 +375,7 @@
               e.dist = e.chefe ? e.dist * 0.4 : 0; td.posicionar(e); e.piscar = 0.3; // chefe volta boa parte do caminho
               push({ tipo: 'portal', x: e.x, y: e.y - 4, r: 10, cor, cor2, dur: 0.6 });
             });
+            impacto(td, ax, ay, r * 0.5, cor, cor2, 2);
             td.flash = { cor: cor, a: 0.3 }; AWL.som('especial'); AWL.vibrar(150);
           });
           break;
@@ -294,6 +386,7 @@
           td.agendar(0.25, () => {
             push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 0.9, linhas: Array.from({ length: 9 }, (_, i) => i * 0.7 + U.alea(-0.2, 0.2)) });
             danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (e.morto) return; e.dist = Math.max(0, e.dist - (e.chefe ? 2 : 4.5) * T); td.posicionar(e); e.lento = Math.max(e.lento, 1); });
+            impacto(td, ax, ay, r * 0.6, cor, cor2, 3);
             td.tremor = 14; td.flash = { cor: cor2, a: 0.35 }; AWL.som('soco3'); AWL.vibrar(220);
           });
           break;
@@ -328,7 +421,7 @@
           break;
         }
         default: {
-          E.executar(td, Object.assign({}, u, { d: Object.assign({}, u.d, { especial: Object.assign({}, esp, { tipo: 'explosao' }) }) }), alvo);
+          E.disparar(td, Object.assign({}, u, { d: Object.assign({}, u.d, { especial: Object.assign({}, esp, { tipo: 'explosao' }) }) }), alvo);
         }
       }
     },
@@ -341,6 +434,27 @@
       const k = Math.min(1, e.t / e.dur);
       switch (e.tipo) {
         case 'golpe': return E.golpe(c, e, k);
+        case 'carga': { // CARGA: aura crescendo, energia nas mãos conforme o estilo
+          const kc = Math.min(1, e.t / e.carga), pis = (e.t * 20 | 0) % 2, u = e.u;
+          const x = u.x, y = u.y - 2;
+          c.globalAlpha = 0.12 + kc * 0.18; c.fillStyle = e.cor; c.beginPath(); c.ellipse(x, y, 9 + kc * 4 + pis, 13 + kc * 5 + pis, 0, 0, 7); c.fill();
+          c.globalAlpha = 0.25 + kc * 0.3; c.strokeStyle = e.cor2; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 10 + kc * 4, 14 + kc * 5, 0, 0, 7); c.stroke();
+          for (let i = 0; i < 5; i++) { const h = 3 + ((e.t * 40 + i * 7) % 8); c.globalAlpha = 0.45 + kc * 0.4; c.fillStyle = i % 2 ? e.cor : e.cor2; c.fillRect(x - 8 + i * 4, y - 15 - kc * 5 - h | 0, 1, h | 0); }
+          c.globalAlpha = 1;
+          const hx = e.x + Math.cos(e.ang) * 6, hy = e.y + Math.sin(e.ang) * 6;
+          if (e.esfera === 'bola') { const r = 1.5 + kc * 5; circ(c, hx, hy, r + 2 + pis, e.cor, 0.5); circ(c, hx, hy, r, e.cor); circ(c, hx, hy, r * 0.55, '#ffffff'); }
+          else if (e.esfera === 'espiral') { const r = 2 + kc * 6; circ(c, hx, hy, r + 2, e.cor, 0.45); circ(c, hx, hy, r, e.cor); for (let i = 0; i < 7; i++) { const a = e.t * 22 + i * 0.9, d = r * (0.3 + (i % 3) * 0.25); c.fillStyle = '#ffffff'; c.fillRect(hx + Math.cos(a) * d | 0, hy + Math.sin(a) * d * 0.8 | 0, 1, 1); } circ(c, hx, hy, r * 0.35, '#ffffff'); }
+          else if (e.esfera === 'raio') { circ(c, hx, hy, 3 + kc * 3 + pis, e.cor2, 0.85); c.lineWidth = 1; for (let i = 0; i < 3; i++) raio(c, hx, hy, hx + U.alea(-14, 14), hy + U.alea(-14, 14), i ? e.cor : '#ffffff', 3, 3); }
+          else if (e.el === 'lamina') { const g = (e.t * 3) % 1; c.fillStyle = '#ffffff'; c.fillRect(x + 4 + g * 6 | 0, y - 12 + g * 4 | 0, 2, 1); if (kc > 0.7) { c.fillRect(x + 7, y - 14, 1, 5); c.fillRect(x + 5, y - 12, 5, 1); } }
+          else if (kc > 0.5) anel(c, x, u.y + 6, 6 + (e.t * 30) % 12, e.cor2, 1, 0.6);
+          return;
+        }
+        case 'talho': { // marca de corte no inimigo
+          const s = 7 * Math.min(1, k * 4), ca = Math.cos(0.785 + e.a) * s, sa = Math.sin(0.785 + e.a) * s;
+          c.globalAlpha = 1 - k; c.lineWidth = 3; c.strokeStyle = e.cor; c.beginPath(); c.moveTo(e.x - ca, e.y - sa); c.lineTo(e.x + ca, e.y + sa); if (e.duplo) { c.moveTo(e.x + sa, e.y - ca); c.lineTo(e.x - sa, e.y + ca); } c.stroke();
+          c.lineWidth = 1; c.strokeStyle = '#ffffff'; c.beginPath(); c.moveTo(e.x - ca, e.y - sa); c.lineTo(e.x + ca, e.y + sa); if (e.duplo) { c.moveTo(e.x + sa, e.y - ca); c.lineTo(e.x - sa, e.y + ca); } c.stroke();
+          c.globalAlpha = 1; return;
+        }
         case 'moeda': {
           const y = e.y - k * 16; c.globalAlpha = 1 - k * 0.6;
           circ(c, e.x, y, 3, '#000'); circ(c, e.x, y, 2.4, '#ffd54f'); c.fillStyle = '#fff59d'; c.fillRect(e.x - 1, y - 2, 1, 1);
@@ -349,6 +463,9 @@
         }
         case 'projetil': case 'esfera': {
           const kk = Math.min(1, e.t / e.dur), x = e.x + (e.ax - e.x) * kk, y = e.y + (e.ay - e.y) * kk;
+          if (e.rastro) for (let i = 4; i >= 1; i--) { const q = Math.max(0, kk - i * 0.07); circ(c, e.x + (e.ax - e.x) * q, e.y + (e.ay - e.y) * q, e.tam * (1 - i * 0.18), e.cor, 0.45 - i * 0.09); }
+          if (e.forma === 'shuriken') { c.save(); c.translate(x, y); c.rotate(e.t * 30); c.fillStyle = '#263238'; c.fillRect(-e.tam - 1, -1.5, e.tam * 2 + 2, 3); c.fillRect(-1.5, -e.tam - 1, 3, e.tam * 2 + 2); c.fillStyle = '#cfd8dc'; c.fillRect(-e.tam, -0.5, e.tam * 2, 1); c.fillRect(-0.5, -e.tam, 1, e.tam * 2); c.restore(); return; }
+          if (e.forma === 'punho') { circ(c, x, y, e.tam + 3, e.cor, 0.35); c.fillStyle = '#000'; c.fillRect(x - 4 | 0, y - 3 | 0, 8, 7); c.fillStyle = e.cor; c.fillRect(x - 3 | 0, y - 2 | 0, 6, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 2 | 0, y - 2 | 0, 2, 1); return; }
           circ(c, x, y, e.tam + 2, e.cor, 0.4); circ(c, x, y, e.tam, e.cor); circ(c, x, y, e.tam * 0.5, e.cor2 || '#fff');
           if (e.tipo === 'esfera') for (let i = 0; i < 4; i++) { const a = e.t * 30 + i * 1.6; c.fillStyle = '#fff'; c.fillRect(x + Math.cos(a) * e.tam, y + Math.sin(a) * e.tam, 1, 1); }
           return;
@@ -369,17 +486,18 @@
           feixe(c, e.x + Math.cos(e.ang) * 6, e.y + Math.sin(e.ang) * 6, e.ang, e.len * Math.min(1, kb * 5), e.larg, e.cor, e.cor2, larg);
           return;
         }
-        case 'finalKame': {
+        case 'finalKame': case 'raioHD': {
+          const P = e.pal || ['#0d47a1', '#29b6f6', '#ffd54f', '#e1f5fe'];
           const ca = Math.cos(e.ang), sa = Math.sin(e.ang);
           if (e.t < e.carga) { // CARGA: aura + esfera azul/dourada crescendo entre as mãos
             const kc = e.t / e.carga, pis = (e.t * 20 | 0) % 2;
             const ux = e.x - ca * 7, uy = e.y - sa * 7 + 6;
-            circ(c, ux, uy - 4, 14 + kc * 6 + pis, '#4dd0ff', 0.18 + kc * 0.15); circ(c, ux, uy - 4, 10 + kc * 4, '#ffd54f', 0.12 + kc * 0.12);
-            for (let i = 0; i < 4; i++) { const ax = ux + U.alea(-10, 10) | 0, ay = uy + 4 - ((e.t * 60 + i * 9) % 26); c.fillStyle = i % 2 ? '#ffd54f' : '#80deea'; c.fillRect(ax, ay | 0, 1, 3); }
+            circ(c, ux, uy - 4, 14 + kc * 6 + pis, P[1], 0.18 + kc * 0.15); circ(c, ux, uy - 4, 10 + kc * 4, P[2], 0.12 + kc * 0.12);
+            for (let i = 0; i < 4; i++) { const ax = ux + U.alea(-10, 10) | 0, ay = uy + 4 - ((e.t * 60 + i * 9) % 26); c.fillStyle = i % 2 ? P[2] : P[3]; c.fillRect(ax, ay | 0, 1, 3); }
             const r = 2 + kc * 9;
-            circ(c, e.x, e.y, r + 3 + pis, '#1565c0', 0.5); circ(c, e.x, e.y, r + 1.5, '#4dd0ff'); circ(c, e.x, e.y, r, '#ffd54f', 0.85); circ(c, e.x, e.y, r * 0.6, '#ffffff');
-            for (let i = 0; i < 6; i++) { const a = i * 1.047 + e.t * 7, d = (r + 10) * (1 - ((e.t * 3 + i / 6) % 1)); c.fillStyle = i % 2 ? '#ffd54f' : '#e1f5fe'; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
-            if (kc > 0.6) for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, e.x, e.y, e.x + U.alea(-18, 18), e.y + U.alea(-18, 18), i ? '#ffd54f' : '#e1f5fe', 3, 3); }
+            circ(c, e.x, e.y, r + 3 + pis, P[0], 0.5); circ(c, e.x, e.y, r + 1.5, P[1]); circ(c, e.x, e.y, r, P[2], 0.85); circ(c, e.x, e.y, r * 0.6, '#ffffff');
+            for (let i = 0; i < 6; i++) { const a = i * 1.047 + e.t * 7, d = (r + 10) * (1 - ((e.t * 3 + i / 6) % 1)); c.fillStyle = i % 2 ? P[2] : P[3]; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
+            if (kc > 0.6) for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, e.x, e.y, e.x + U.alea(-18, 18), e.y + U.alea(-18, 18), i ? P[2] : P[3], 3, 3); }
             return;
           }
           if (e.t >= e.fimRaio) return; // o raio acabou (só a explosão continua)
@@ -392,32 +510,34 @@
           for (let x = 0; x < L; x += seg) { // ondula por segmento
             const ww = w * (1 + Math.sin(x * 0.09 - e.t * 30) * 0.08) * Math.min(1, 0.55 + x / 40);
             const sl = Math.min(seg, L - x) + 1;
-            c.fillStyle = '#0d47a1'; c.fillRect(x, -ww * 0.62 | 0, sl, (ww * 1.24) | 0);
-            c.fillStyle = '#29b6f6'; c.fillRect(x, -ww * 0.5 | 0, sl, ww | 0);
-            c.fillStyle = '#ffd54f'; c.fillRect(x, -ww * 0.34 | 0, sl, (ww * 0.68) | 0);
-            c.fillStyle = '#e1f5fe'; c.fillRect(x, -ww * 0.24 | 0, sl, (ww * 0.48) | 0);
+            c.fillStyle = P[0]; c.fillRect(x, -ww * 0.62 | 0, sl, (ww * 1.24) | 0);
+            c.fillStyle = P[1]; c.fillRect(x, -ww * 0.5 | 0, sl, ww | 0);
+            c.fillStyle = P[2]; c.fillRect(x, -ww * 0.34 | 0, sl, (ww * 0.68) | 0);
+            c.fillStyle = P[3]; c.fillRect(x, -ww * 0.24 | 0, sl, (ww * 0.48) | 0);
             c.fillStyle = '#ffffff'; c.fillRect(x, -ww * 0.14 | 0, sl, (ww * 0.28) | 0);
           }
-          c.globalAlpha = 0.22; c.fillStyle = '#4dd0ff'; c.fillRect(0, -w * 0.95, L, w * 1.9); c.globalAlpha = 1;
-          for (let i = 0; i < 14; i++) { const px = (Math.random() * L) | 0, py = U.alea(-w * 0.45, w * 0.45) | 0; c.fillStyle = i % 3 ? '#ffffff' : '#ffd54f'; c.fillRect(px, py, U.escolher([4, 7, 10]), 1); }
-          for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, (Math.random() * L) | 0, -w * 0.6, (Math.random() * L) | 0, w * 0.6, '#fff59d', 4, 6); }
+          c.globalAlpha = 0.22; c.fillStyle = P[1]; c.fillRect(0, -w * 0.95, L, w * 1.9); c.globalAlpha = 1;
+          for (let i = 0; i < 14; i++) { const px = (Math.random() * L) | 0, py = U.alea(-w * 0.45, w * 0.45) | 0; c.fillStyle = i % 3 ? '#ffffff' : P[2]; c.fillRect(px, py, U.escolher([4, 7, 10]), 1); }
+          for (let i = 0; i < 2; i++) { c.lineWidth = 1; raio(c, (Math.random() * L) | 0, -w * 0.6, (Math.random() * L) | 0, w * 0.6, P[3], 4, 6); }
+          if (e.espiral) { c.fillStyle = P[3]; for (let x = 0; x < L; x += 2) { const yy = Math.sin(x * 0.18 - e.t * 25) * w * 0.9; c.fillRect(x, yy | 0, 2, 2); } }
           c.restore();
           // boca do raio nas mãos
           const pb = (e.t * 30 | 0) % 2;
-          circ(c, e.x, e.y, w * 0.45 + pb, '#0d47a1', 0.8); circ(c, e.x, e.y, w * 0.38, '#29b6f6'); circ(c, e.x, e.y, w * 0.28, '#ffd54f'); circ(c, e.x, e.y, w * 0.18, '#ffffff');
-          if (L >= e.len) { circ(c, e.ex, e.ey, w * 0.9 + pb * 2, '#4dd0ff', 0.6); circ(c, e.ex, e.ey, w * 0.6, '#ffffff', 0.9); }
+          circ(c, e.x, e.y, w * 0.45 + pb, P[0], 0.8); circ(c, e.x, e.y, w * 0.38, P[1]); circ(c, e.x, e.y, w * 0.28, P[2]); circ(c, e.x, e.y, w * 0.18, '#ffffff');
+          if (L >= e.len) { circ(c, e.ex, e.ey, w * 0.9 + pb * 2, P[1], 0.6); circ(c, e.ex, e.ey, w * 0.6, '#ffffff', 0.9); }
           return;
         }
-        case 'impactoKame': { // IMPACTO: clarão, anéis de choque, bola de fogo azul/dourada
+        case 'impacto': case 'impactoKame': {
+          const C1 = e.cor3 || '#1565c0', C2 = e.cor || '#4dd0ff', C3 = e.cor2 || '#ffd54f'; // IMPACTO: clarão, anéis de choque, bola de fogo azul/dourada
           const r = e.r;
           if (k < 0.15) circ(c, e.x, e.y, r * 1.1 * (k / 0.15), '#ffffff', 0.9);
-          circ(c, e.x, e.y, r * (0.35 + k * 0.65), '#1565c0', 0.55 * (1 - k));
-          circ(c, e.x, e.y, r * (0.25 + k * 0.5), '#4dd0ff', 0.7 * (1 - k));
-          circ(c, e.x, e.y, r * (0.2 + k * 0.3) * (1 - k * 0.5), '#ffd54f', 0.85 * (1 - k));
+          circ(c, e.x, e.y, r * (0.35 + k * 0.65), C1, 0.55 * (1 - k));
+          circ(c, e.x, e.y, r * (0.25 + k * 0.5), C2, 0.7 * (1 - k));
+          circ(c, e.x, e.y, r * (0.2 + k * 0.3) * (1 - k * 0.5), C3, 0.85 * (1 - k));
           circ(c, e.x, e.y, r * 0.25 * (1 - k), '#ffffff');
           anel(c, e.x, e.y, r * (0.4 + k), '#ffffff', 3, 1 - k);
-          if (e.grande) { anel(c, e.x, e.y, r * k * 1.6, '#ffd54f', 2, (1 - k) * 0.8); anel(c, e.x, e.y, r * Math.max(0, k - 0.2) * 2, '#80deea', 1, (1 - k) * 0.6); }
-          for (let i = 0; i < 10; i++) { const a = i * 0.628 + e.x, d = r * (0.3 + k * 1.1); c.globalAlpha = 1 - k; c.fillStyle = i % 2 ? '#ffd54f' : '#fff'; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
+          if (e.grande) { anel(c, e.x, e.y, r * k * 1.6, C3, 2, (1 - k) * 0.8); anel(c, e.x, e.y, r * Math.max(0, k - 0.2) * 2, C2, 1, (1 - k) * 0.6); }
+          for (let i = 0; i < 10; i++) { const a = i * 0.628 + e.x, d = r * (0.3 + k * 1.1); c.globalAlpha = 1 - k; c.fillStyle = i % 2 ? C3 : '#fff'; c.fillRect(e.x + Math.cos(a) * d | 0, e.y + Math.sin(a) * d | 0, 2, 2); }
           c.globalAlpha = 1; return;
         }
         case 'espadaKi': {
@@ -431,6 +551,11 @@
         }
         case 'getsuga': case 'hiken': {
           if (e.px == null) return;
+          for (let j = 3; j >= 1; j--) { // imagens residuais (rastro)
+            c.save(); c.globalAlpha = 0.18 * (4 - j); c.translate(e.px - Math.cos(e.ang) * j * 10, e.py - Math.sin(e.ang) * j * 10); c.rotate(e.ang);
+            c.fillStyle = e.tipo === 'getsuga' ? e.cor2 : '#ff6d00'; c.beginPath(); c.arc(0, 0, e.larg / 2, -1.3, 1.3); c.arc(-5, 0, e.larg / 2 - 1, 1.2, -1.2, true); c.fill(); c.restore();
+          }
+          c.globalAlpha = 1;
           c.save(); c.translate(e.px, e.py); c.rotate(e.ang);
           if (e.tipo === 'getsuga') { // meia-lua negra com borda vermelha
             c.fillStyle = e.cor2; c.beginPath(); c.arc(0, 0, e.larg / 2 + 2, -1.4, 1.4); c.arc(-6, 0, e.larg / 2, 1.3, -1.3, true); c.fill();
@@ -448,13 +573,17 @@
           for (let i = 0; i < 10; i++) { const a = e.t * 14 + i * 0.63, d = e.r * k * (0.4 + (i % 3) * 0.25); c.fillStyle = i % 2 ? e.cor : '#fff'; c.fillRect(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.7, 2, 2); }
           circ(c, e.x, e.y, 6 * (1 - k), '#fff'); return;
         }
-        case 'rachadura': { // Gura Gura no Mi: o ar racha e a onda de choque espalha
-          c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.globalAlpha = 1 - k;
-          for (const a of e.linhas) { c.beginPath(); c.moveTo(e.x, e.y); let x = e.x, y = e.y; for (let s = 1; s <= 4; s++) { x += Math.cos(a + (s % 2 ? 0.25 : -0.25)) * 9; y += Math.sin(a + (s % 2 ? 0.25 : -0.25)) * 9; c.lineTo(x, y); } c.stroke(); }
+        case 'rachadura': { // Gura Gura no Mi: o ar racha como vidro e as ondas de choque espalham
+          const vx = e.x, vy = e.y - (e.vidro ? 16 : 0);
+          c.strokeStyle = '#ffffff'; c.lineWidth = e.vidro ? 1 : 1.5; c.globalAlpha = 1 - k;
+          for (const a of e.linhas) { let x = vx, y = vy; c.beginPath(); c.moveTo(x, y); for (let s2 = 1; s2 <= (e.vidro ? 5 : 4); s2++) { const aa = a + (s2 % 2 ? 0.25 : -0.25); x += Math.cos(aa) * 8; y += Math.sin(aa) * 8; c.lineTo(x, y); if (e.vidro && s2 === 2) { c.lineTo(x + Math.cos(a + 1.1) * 6, y + Math.sin(a + 1.1) * 6); c.moveTo(x, y); } } c.stroke(); }
+          if (e.vidro) { // anéis de trinca + cacos caindo
+            c.beginPath(); for (let q = 0; q < e.linhas.length; q++) { const a = e.linhas[q], b2 = e.linhas[(q + 1) % e.linhas.length], d = 15 + (q % 2) * 3; if (q === 0) c.moveTo(vx + Math.cos(a) * d, vy + Math.sin(a) * d); c.lineTo(vx + Math.cos(b2) * d, vy + Math.sin(b2) * d); } c.stroke();
+            for (let q = 0; q < e.linhas.length; q++) { const a = e.linhas[q] + 0.3, d = 10 + k * 26, sx = vx + Math.cos(a) * d, sy = vy + Math.sin(a) * d + k * k * 22; c.globalAlpha = 0.6 * (1 - k); c.fillStyle = q % 2 ? '#e0f7fa' : '#ffffff'; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 4, sy + 1); c.lineTo(sx + 1, sy + 5); c.fill(); }
+          }
           c.globalAlpha = 1;
-          const kk = Math.min(1, e.t / 0.6);
-          anel(c, e.x, e.y, e.r * kk, '#fff', 3, 1 - kk); anel(c, e.x, e.y, e.r * kk * 0.7, e.cor, 2, 1 - kk);
-          circ(c, e.x, e.y, 10 * (1 - k), '#fff', 0.9); return;
+          for (let q = 0; q < 3; q++) { const kk = U.lim((e.t - q * 0.15) / 0.6, 0, 1); if (kk > 0 && kk < 1) { anel(c, e.x, e.y, e.r * kk, '#fff', 3 - q, 1 - kk); anel(c, e.x, e.y, e.r * kk * 0.75, e.cor, 2, (1 - kk) * 0.8); } }
+          circ(c, vx, vy, 10 * (1 - k), '#fff', 0.9); return;
         }
         case 'petalas': {
           for (const p of e.ps) {
@@ -465,10 +594,14 @@
           circ(c, e.x, e.y, e.r, e.cor, 0.12); return;
         }
         case 'corte': {
-          const a0 = e.ang - e.meia, a1 = e.ang + e.meia, aa = a0 + (a1 - a0) * Math.min(1, k * 2.5);
-          c.globalAlpha = 1 - k; c.strokeStyle = e.cor; c.lineWidth = 4; c.beginPath(); c.arc(e.x, e.y, e.r * 0.7, a0, aa); c.stroke();
-          c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(e.x, e.y, e.r * 0.7, a0, aa); c.stroke();
-          c.globalAlpha = 0.15 * (1 - k); c.fillStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.arc(e.x, e.y, e.r, a0, a1); c.fill(); c.globalAlpha = 1; return;
+          let a0 = e.ang - e.meia, a1 = e.ang + e.meia; if (e.volta) { const t0 = a0; a0 = a1; a1 = t0; }
+          const ks = Math.min(1, k * 2.5), aa = a0 + (a1 - a0) * ks, fade = k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6, R = e.r * 0.72, ccw = a1 < a0;
+          c.globalAlpha = 0.16 * fade; c.fillStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.arc(e.x, e.y, e.r, a0, aa, ccw); c.fill();
+          c.globalAlpha = 0.5 * fade; c.strokeStyle = e.cor; c.lineWidth = 3; c.beginPath(); c.arc(e.x, e.y, R, a0, aa, ccw); c.stroke();
+          for (let i = 0; i < 3; i++) { const ai = aa - (a1 - a0) * (0.12 + i * 0.12); c.globalAlpha = fade * (0.95 - i * 0.25); c.strokeStyle = i ? e.cor : (e.cor2 || '#ffffff'); c.lineWidth = 7 - i * 2; c.beginPath(); c.arc(e.x, e.y, R - i, ccw ? Math.min(a0, ai) : Math.max(a0, ai), aa, ccw); c.stroke(); }
+          c.globalAlpha = fade; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.beginPath(); c.arc(e.x, e.y, R, a0, aa, ccw); c.stroke();
+          if (ks < 1) circ(c, e.x + Math.cos(aa) * R, e.y + Math.sin(aa) * R, 3, '#ffffff', fade);
+          c.globalAlpha = 1; return;
         }
         case 'chidori': {
           c.lineWidth = 1.5; c.globalAlpha = 1 - k * 0.7;
@@ -496,7 +629,8 @@
             const sx = e.x + (e.ax - e.x) * cai, sy = (e.y - 30 - 50 * sobe) + (e.ay - (e.y - 80)) * cai * cai;
             const r = 8 + 26 * sobe + 8 * cai;
             circ(c, sx, sy, r * 1.5, e.cor, 0.3);
-            circ(c, sx, sy, r, e.cor); circ(c, sx - r * 0.2, sy - r * 0.2, r * 0.55, e.cor2);
+            circ(c, sx, sy, r + 2, '#1b5e20'); circ(c, sx, sy, r, e.cor); circ(c, sx - r * 0.2, sy - r * 0.2, r * 0.55, e.cor2); circ(c, sx - r * 0.25, sy - r * 0.25, r * 0.2, '#ffffff');
+            for (let i = 0; i < 10; i++) { const a = t * 9 + i * 0.63, d = r * (0.35 + (i % 3) * 0.22); c.fillStyle = i % 2 ? '#ffffff' : '#1b5e20'; c.fillRect(sx + Math.cos(a) * d | 0, sy + Math.sin(a) * d | 0, 2, 2); }
             for (let i = 0; i < 6; i++) { const a = td.t / 5 + i; c.fillStyle = e.cor2; c.fillRect(sx + Math.cos(a) * r * 1.2, sy + Math.sin(a) * r * 1.2, 2, 2); }
           } else {
             const kk = (t - 1.3) / (e.dur - 1.3);
@@ -513,7 +647,8 @@
             const kk = Math.min(1, e.t / 0.8), w = 14, h = 20, xx = x.x - w / 2, yy = x.y - h + 4;
             c.fillStyle = '#000'; c.globalAlpha = 0.9;
             c.fillRect(xx, yy, w * kk, 2); c.fillRect(xx, yy + h - 2, w * kk, 2); c.fillRect(xx, yy, 2, h * kk); c.fillRect(xx + w - 2, yy, 2, h * kk);
-            if (kk >= 1) { c.fillStyle = '#12001f'; c.fillRect(xx, yy, w, h); c.fillStyle = e.cor; for (let s = 0; s < 4; s++) c.fillRect(xx + 2 + s * 3, yy - 3 + (s % 2) * 2, 1, 5); }
+            if (kk >= 1) { c.fillStyle = '#12001f'; c.fillRect(xx, yy, w, h); c.fillStyle = e.cor; for (let s = 0; s < 4; s++) c.fillRect(xx + 2 + s * 3, yy - 3 + (s % 2) * 2, 1, 5); c.fillStyle = e.cor2; c.fillRect(xx + 2, yy + 3, w - 4, 1); c.fillRect(xx + w / 2 - 0.5, yy + 2, 1, h - 4); }
+            if (e.t > 0.85 && e.t < 1.3) { const ks = Math.min(1, (e.t - 0.85) / 0.12); c.fillStyle = '#000'; for (let s = 0; s < 6; s++) { const a = s * 1.05 + 0.3, l = 12 * ks; c.save(); c.translate(x.x, yy + h / 2); c.rotate(a); c.fillRect(0, -1, l, 2); c.restore(); } }
             c.globalAlpha = 1;
           }
           return;
@@ -592,6 +727,7 @@
           c.fillStyle = e.cor2; for (let i = 0; i < 4; i++) c.fillRect(x - 18, y - 16 + i * 6, 36, 2); // costelas
           c.fillRect(x - 8, y - 42, 5, 3); c.fillRect(x + 3, y - 42, 5, 3); // olhos
           c.fillStyle = e.cor; c.fillRect(x - 40, y - 30, 12, 34); c.fillRect(x + 28, y - 30, 12, 34); // braços
+          c.fillStyle = e.cor2; for (let i = 0; i < 9; i++) { const fx = x - 32 + i * 8, h = 4 + ((e.t * 30 + i * 5) % 6); c.fillRect(fx, y - 56 - h + Math.abs(i - 4) * 3, 2, h); } // chamas de chakra
           c.globalAlpha = 1;
           if (e.t > 0.7) for (const a of e.alvos) { // flechas
             const kf = Math.min(1, (e.t - 0.7) / 0.45);
@@ -605,6 +741,16 @@
 
     /** visual dos ataques normais (rápidos) */
     golpe(c, e, k) {
+      E.golpeBase(c, e, k);
+      const f = e.forma;
+      if (f.tipo === 'reta' || f.tipo === 'cone') { // impacto pequeno no alvo
+        if (k < 0.3) return;
+        const ki = (k - 0.3) / 0.7, s = 5 * (1 - ki) + 1;
+        c.globalAlpha = 1 - ki; c.fillStyle = e.cor; c.fillRect(e.ax - s - 1 | 0, e.ay - 1 | 0, (s + 1) * 2, 3); c.fillRect(e.ax - 1 | 0, e.ay - s - 1 | 0, 3, (s + 1) * 2);
+        c.fillStyle = '#ffffff'; c.fillRect(e.ax - s | 0, e.ay | 0, s * 2, 1); c.fillRect(e.ax | 0, e.ay - s | 0, 1, s * 2); c.globalAlpha = 1;
+      }
+    },
+    golpeBase(c, e, k) {
       const f = e.forma, est = e.estilo;
       if (f.tipo === 'full') { // onda que cobre o mapa todo (Broly)
         const R = f.r || 200;
@@ -634,6 +780,8 @@
       // círculo: projétil até o alvo + impacto
       const kv = Math.min(1, k * 2.2), x = e.x + (e.ax - e.x) * kv, y = e.y + (e.ay - e.y) * kv;
       if (kv < 1) {
+        for (let i = 1; i <= 3; i++) { const q = Math.max(0, kv - i * 0.12); c.globalAlpha = 0.5 - i * 0.13; c.fillStyle = est === 'ki' ? e.cor : '#ffffff'; c.fillRect(e.x + (e.ax - e.x) * q - 1 | 0, e.y + (e.ay - e.y) * q - 1 | 0, 2, 2); } // rastro
+        c.globalAlpha = 1;
         if (est === 'ki') { circ(c, x, y, 3, e.cor); circ(c, x, y, 1.5, '#fff'); }
         else if (est === 'ninja') { c.save(); c.translate(x, y); c.rotate(k * 20); c.fillStyle = '#cfd8dc'; c.fillRect(-3, -0.5, 6, 1); c.fillRect(-0.5, -3, 1, 6); c.restore(); }
         else if (est === 'tiro') { c.fillStyle = '#fff59d'; c.fillRect(x - 1, y - 1, 3, 2); }

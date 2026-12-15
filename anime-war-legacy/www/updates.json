@@ -1,4 +1,14 @@
 [
+  { "versao": "2.3", "nome": "Exército das Sombras", "data": "2026-12-15", "novidades": [
+    "Novo Banner Mítico com o Broly e 3 Míticos em destaque que trocam a cada 15 minutos",
+    "Banner Standard agora mostra 1 Lendário e 1 Mítico em destaque",
+    "Nova passiva do Sung: inimigos derrotados por ele voltam como sombras",
+    "Igris, Tank, Tusk e Beru agora surgem a cada upgrade do Sung e ficam mais fortes junto com ele",
+    "Ataques e especiais refeitos, com animações de carga, disparo e impacto",
+    "Vegetto agora usa o Final Kamehameha",
+    "Auto Retry e Auto Next",
+    "Legend Stage agora tem 3 atos com até 25 waves"
+  ] },
   { "versao": "2.1", "nome": "Os Secretos", "data": "2026-12-15", "novidades": [
     "5 personagens Secretos no Legend Stage: Kaguya, Kaido, Yamamoto, Janemba e Thomas Andre",
     "Secreto final escondido: a Sombra",
