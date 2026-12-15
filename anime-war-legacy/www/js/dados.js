@@ -60,6 +60,11 @@
     saiyajin:    { nome: 'Saiyajin Lendário',   fase: 'dbz',      desc: '+15% de velocidade de ataque • +5% de dano',          efeito: { vel: 0.15, dano: 0.05 } },
     cacador_s:   { nome: 'Caçador Rank S',      fase: 'sololeveling', desc: '+10% de dano • +10% de alcance',                 efeito: { dano: 0.10, alcance: 0.10 } },
   };
+  // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
+  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre' };
+  AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.01, 0.01, 0.03];
+  /** waves de uma partida: Legend atos 1–4 têm 20, o Ato 5 do Legend tem 30 */
+  AWL.ondasDe = (legend, ai) => (legend && ai === 4 ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas);
   AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
 
   // Nível

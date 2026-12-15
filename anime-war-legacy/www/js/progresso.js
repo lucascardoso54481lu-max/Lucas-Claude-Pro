@@ -380,7 +380,11 @@
     /** o Legend de cada mapa libera assim que o Ato 5 dele é concluído */
     legendDoMapa: (fi) => P.faseInfo(AWL.FASES[fi].id).atos >= 5,
     legendLiberado: () => AWL.FASES.some((f, fi) => P.legendDoMapa(fi)),
-    legendInfo(id) { const h = S().legend; return h[id] || (h[id] = { vezes: 0 }); },
+    legendInfo(id) { const h = S().legend, x = h[id] || (h[id] = { vezes: 0 }); if (x.atos == null) x.atos = 0; return x; }, // atos: quantos atos do Legend já vencidos (em ordem)
+    legendAtoLiberado: (fi, ai) => P.legendDoMapa(fi) && ai <= P.legendInfo(AWL.FASES[fi].id).atos,
+    /** zerou todos os atos do Legend de todos os mapas? */
+    legendCompleto: () => AWL.FASES.every((f) => P.legendInfo(f.id).atos >= 5),
+    secretoDoMapa: (fi) => AWL.personagens.porId(AWL.SECRETOS_LEGEND[AWL.FASES[fi].id]),
 
     /** comidas sorteadas (atos mais difíceis dão comida melhor) */
     sortearComidas(ai, extra = 0) {
@@ -503,12 +507,12 @@
         if (r.legend) {
           P.legendInfo(fase.id).vezes++;
           P.evento('legend');
-          rec.ouro += R.ouroFase;
-          // única fonte de SECRETOS (chance baixa)
-          const secretos = AWL.personagens.daRaridade('secreto').filter((x) => !x.banner && !x.exclusivo); // secretos de banner não caem aqui
-          if (secretos.length && Math.random() < R.chanceSecreto) {
-            const d = U.escolher(secretos); rec.secreto = P.adicionar(d.id);
-          }
+          if (ai === 4) rec.ouro += R.ouroFase;
+          // cada mapa dropa o SEU secreto (Atos 1–4: 1% • Ato 5: 3%)
+          const info = P.legendInfo(fase.id);
+          if (ai >= info.atos && ai < 5) { info.atos = ai + 1; rec.legendAtoNovo = ai + 1; }
+          const sec = P.secretoDoMapa(fi);
+          if (sec && Math.random() < AWL.CHANCE_SECRETO_LEGEND[ai]) { rec.secreto = P.adicionar(sec.id); }
           // título do mundo
           const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === fase.id);
           if (tid && !s.titulos.includes(tid) && Math.random() < AWL.CHANCE_TITULO) { s.titulos.push(tid); rec.titulo = tid; if (!s.titulo) s.titulo = tid; }

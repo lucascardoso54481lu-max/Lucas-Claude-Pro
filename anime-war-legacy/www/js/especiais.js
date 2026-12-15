@@ -196,6 +196,62 @@
           for (let i = 0; i < 3; i++) td.agendar(1.0 + i * 0.45, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 3, cor2, true); td.tremor = 12; td.flash = { cor: '#3d1a78', a: 0.4 }; AWL.som('ko'); });
           break;
         }
+        /* ---------- SECRETOS do Legend Stage ---------- */
+        case 'ossos': { // Kaguya: ossos atravessam tudo em linha e deixam lento
+          const vel = 380, larg = 18;
+          push({ tipo: 'ossos', x: ox, y: oy, ang, vel, larg, cor, cor2, dur: 1.4, acertou: new Set(),
+            passo(e, dt, td2) {
+              const d = e.t * e.vel, px = e.x + Math.cos(e.ang) * d, py = e.y + Math.sin(e.ang) * d;
+              e.px = px; e.py = py;
+              for (const x of td2.inimigos) if (!x.morto && (ar || !x.voa) && !e.acertou.has(x) && (x.x - px) ** 2 + (x.y - 6 - py) ** 2 <= (e.larg / 2 + 6) ** 2) {
+                e.acertou.add(x); td2.acertar(x, dano, cor2, true); x.lento = Math.max(x.lento, 4);
+                for (let k = 0; k < 6; k++) td2.particula(x.x, x.y - 6, U.alea(-50, 50), U.alea(-50, 20), k % 2 ? cor : '#9e9e9e', 0.5, 2);
+              }
+            } });
+          td.numero(u.x, u.y - 30, 'LENTO!', cor2, true); AWL.som('especial');
+          break;
+        }
+        case 'bolo_breath': { // Kaido: sopro de fogo gigante em cone
+          const meia = (esp.angulo || 80) * Math.PI / 360, r = alc * 2.0;
+          push({ tipo: 'sopro', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 1.5 });
+          AWL.som('carga');
+          for (let i = 0; i < 5; i++) td.agendar(0.25 + i * 0.22, () => { danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano / 5, cor); td.tremor = Math.max(td.tremor, 6); AWL.som('soco3'); });
+          td.agendar(0.3, () => { td.flash = { cor: '#ff6d00', a: 0.35 }; AWL.vibrar(200); });
+          break;
+        }
+        case 'zanka': { // Yamamoto: Bankai que queima o mapa inteiro
+          push({ tipo: 'zanka', x: ox, y: oy, cor, cor2, dur: 2.6, escurece: true, chamas: Array.from({ length: 70 }, () => ({ x: U.alea(0, 480), y: U.alea(40, 272), d: U.alea(0, 0.8), h: U.alea(6, 16) })) });
+          td.escuro = 0.6; AWL.som('suspense');
+          td.numero(240, 64, 'ZANKA NO TACHI', cor2, true);
+          for (let i = 0; i < 4; i++) td.agendar(0.8 + i * 0.4, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 4, cor, true); td.tremor = 9; td.flash = { cor: '#ff3d00', a: 0.35 }; AWL.som('soco3'); });
+          AWL.vibrar(300);
+          break;
+        }
+        case 'portal': { // Janemba: manda os inimigos da área de volta ao começo do caminho
+          const r = (esp.raio || 2.6) * T, ax = alvo.x, ay = alvo.y - 4;
+          push({ tipo: 'portal', x: ax, y: ay, r, cor, cor2, dur: 1.3 });
+          AWL.som('carga');
+          td.agendar(0.45, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => {
+              if (e.morto) return;
+              for (let k = 0; k < 8; k++) td.particula(e.x, e.y - 6, U.alea(-40, 40), U.alea(-60, 10), k % 2 ? cor : cor2, 0.5, 2);
+              e.dist = e.chefe ? e.dist * 0.4 : 0; td.posicionar(e); e.piscar = 0.3; // chefe volta boa parte do caminho
+              push({ tipo: 'portal', x: e.x, y: e.y - 4, r: 10, cor, cor2, dur: 0.6 });
+            });
+            td.flash = { cor: cor, a: 0.3 }; AWL.som('especial'); AWL.vibrar(150);
+          });
+          break;
+        }
+        case 'golias': { // Thomas Andre: soco no chão — dano e empurra os inimigos para trás
+          const r = (esp.raio || 2.8) * T, ax = alvo.x, ay = alvo.y - 2;
+          push({ tipo: 'esfera', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.25, tam: 7 });
+          td.agendar(0.25, () => {
+            push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 0.9, linhas: Array.from({ length: 9 }, (_, i) => i * 0.7 + U.alea(-0.2, 0.2)) });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (e.morto) return; e.dist = Math.max(0, e.dist - (e.chefe ? 2 : 4.5) * T); td.posicionar(e); e.lento = Math.max(e.lento, 1); });
+            td.tremor = 14; td.flash = { cor: cor2, a: 0.35 }; AWL.som('soco3'); AWL.vibrar(220);
+          });
+          break;
+        }
         case 'despertar': { // Velho Kaioshin: desperta o potencial de TODAS as unidades por alguns segundos
           td.despertar = { t: esp.duracao || 8, poder: esp.poder || 0.25 };
           td.buffsSujos = true;
@@ -353,6 +409,37 @@
             c.globalAlpha = 1;
           }
           return;
+        }
+        case 'ossos': {
+          if (e.px == null) return;
+          c.save(); c.translate(e.px, e.py); c.rotate(e.ang);
+          for (let i = 0; i < 4; i++) { const yy = (i - 1.5) * 4; c.fillStyle = '#9e9e9e'; c.fillRect(-14 + i * 2, yy - 1, 16, 3); c.fillStyle = e.cor; c.fillRect(-13 + i * 2, yy - 1, 14, 2); c.fillRect(1 + i * 2, yy - 2, 2, 4); }
+          c.globalAlpha = 0.3; c.fillStyle = e.cor2; c.fillRect(-40, -8, 30, 16); c.globalAlpha = 1;
+          c.restore(); return;
+        }
+        case 'sopro': {
+          const al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : 1, rr = e.r * Math.min(1, e.t / 0.35);
+          c.globalAlpha = 0.45 * al; c.fillStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.arc(e.x, e.y, rr, e.ang - e.meia, e.ang + e.meia); c.fill();
+          c.globalAlpha = 0.6 * al; c.fillStyle = e.cor2; c.beginPath(); c.moveTo(e.x, e.y); c.arc(e.x, e.y, rr * 0.6, e.ang - e.meia * 0.6, e.ang + e.meia * 0.6); c.fill();
+          for (let i = 0; i < 14; i++) { const a = e.ang + U.alea(-e.meia, e.meia), d = U.alea(0, rr); c.globalAlpha = al; c.fillStyle = i % 3 ? '#ff6d00' : '#fff59d'; c.fillRect(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 3, 3); }
+          c.globalAlpha = 1; return;
+        }
+        case 'zanka': {
+          const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.3);
+          c.globalAlpha = 0.28 * al; c.fillStyle = '#ff3d00'; c.fillRect(0, 0, 480, 272);
+          for (const f of e.chamas) {
+            const kk = U.lim((e.t - f.d) / 0.4, 0, 1); if (kk <= 0) continue;
+            const h = f.h * kk * (0.8 + Math.sin(e.t * 20 + f.x) * 0.2);
+            c.globalAlpha = 0.9 * al; c.fillStyle = '#ff3d00'; c.fillRect(f.x - 2, f.y - h, 5, h);
+            c.fillStyle = '#ffab00'; c.fillRect(f.x - 1, f.y - h * 0.7, 3, h * 0.7); c.fillStyle = '#fff59d'; c.fillRect(f.x, f.y - h * 0.35, 1, h * 0.35);
+          }
+          c.globalAlpha = 1; return;
+        }
+        case 'portal': {
+          const al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1, rr = e.r * Math.min(1, e.t / 0.3);
+          c.globalAlpha = 0.5 * al; c.fillStyle = '#12001f'; c.beginPath(); c.ellipse(e.x, e.y, rr, rr * 0.6, 0, 0, 7); c.fill();
+          for (let i = 0; i < 3; i++) { c.globalAlpha = al; c.strokeStyle = i % 2 ? e.cor2 : e.cor; c.lineWidth = 2; c.beginPath(); c.ellipse(e.x, e.y, rr * (1 - i * 0.25), rr * 0.6 * (1 - i * 0.25), e.t * (3 + i), 0.3, 5.6); c.stroke(); }
+          c.globalAlpha = 1; return;
         }
         case 'sombras': { // soldados de sombra subindo do chão (Arise)
           for (const p of e.pts) {

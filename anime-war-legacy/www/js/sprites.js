@@ -106,6 +106,9 @@
     if (tem('bigode')) { px(hx + 4, hy + 9, 9, 1, '#fafafa'); px(hx + 3, hy + 7, 1, 3, '#fafafa'); px(hx + 13, hy + 7, 1, 3, '#fafafa'); }
     if (tem('brincos')) px(hx + 2, hy + 9, 1, 2, '#ffd54f');
     cabelo(d, a, hx, hy, hw, hh);
+    if (tem('barba_longa')) { px(hx + 3, hy + 10, 9, 5, '#eeeeee'); px(hx + 5, hy + 15, 5, 4, '#e0e0e0'); px(hx + 6, hy + 19, 3, 2, '#d6d6d6'); }
+    if (tem('chifres')) { const cc = a.corChifre || '#f5f5f5'; px(hx + 1, hy - 3, 2, 4, cc); px(hx, hy - 5, 2, 2, cc); px(hx + hw - 3, hy - 3, 2, 4, cc); px(hx + hw - 2, hy - 5, 2, 2, cc); }
+    if (tem('fumaca')) { for (let i = 0; i < 6; i++) px(cx - 8 + i * 3, peY - 2 - (i % 3), 3, 3, 'rgba(10,0,20,0.75)'); }
     if (tem('bandana_testa')) { px(hx - 1, hy + 3, hw + 2, 2, '#26324a'); px(hx + 6, hy + 3, 5, 2, '#b0bec5'); px(hx + 7, hy + 3, 3, 1, '#eceff1'); px(hx - 3, hy + 4, 2, 3, '#26324a'); }
 
     // ---- braço da frente e arma ----

@@ -1,0 +1,8 @@
+{ "id": "yamamoto", "nome": "Yamamoto Genryusai", "anime": "bleach", "raridade": "secreto", "exclusivo": "legend", "estilo": "espada",
+  "aparencia": { "acessorios": ["barba_longa", "espada", "capa_branca", "cicatriz"], "pele": "#e8c3a0", "cabelo": "careca", "corCabelo": "#e8c3a0", "roupa": "#1b1b1b", "camisa": "#1b1b1b", "calca": "#1b1b1b", "faixa": "#ff6d00", "sapato": "#eeeeee", "olhos": "#3e2723", "escala": 1.06 },
+  "farm": false, "tipo": "terrestre",
+  "atributos": { "dano": 108, "alcance": 4.6, "recarga": 1.1, "custo": 950 },
+  "aoe": { "tipo": "circulo", "raio": 1.3 },
+  "evolucoes": [ { "custo": 620, "dano": 1.35, "alcance": 1.06, "vel": 1.05 }, { "custo": 950, "dano": 1.35, "alcance": 1.06, "vel": 1.05 }, { "custo": 1400, "dano": 1.4, "alcance": 1.08, "vel": 1.08 }, { "custo": 2050, "dano": 1.5, "alcance": 1.1, "vel": 1.1 } ],
+  "especial": { "nome": "Zanka no Tachi", "tipo": "zanka", "aoe": "full", "mapaTodo": true, "poder": 14, "cor": "#ff3d00", "cor2": "#ffd54f", "unico": true, "recarga": 95 },
+  "spritesheet": null, "retrato": null }

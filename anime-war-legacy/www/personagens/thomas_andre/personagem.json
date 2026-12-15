@@ -1,0 +1,8 @@
+{ "id": "thomas_andre", "nome": "Thomas Andre", "anime": "sololeveling", "raridade": "secreto", "exclusivo": "legend", "estilo": "briga",
+  "aparencia": { "acessorios": ["bracos_grandes", "oculos_escuros"], "pele": "#f0c8a4", "cabelo": "curto", "corCabelo": "#e0c060", "roupa": "#2b2b2b", "camisa": "#f5f5f5", "calca": "#1e2a44", "faixa": "#8d6e63", "sapato": "#3e2723", "escala": 1.28 },
+  "farm": false, "tipo": "terrestre",
+  "atributos": { "dano": 130, "alcance": 3.6, "recarga": 1.1, "custo": 950 },
+  "aoe": { "tipo": "circulo", "raio": 1.6 },
+  "evolucoes": [ { "custo": 620, "dano": 1.35, "alcance": 1.05, "vel": 1.05 }, { "custo": 950, "dano": 1.35, "alcance": 1.05, "vel": 1.05 }, { "custo": 1400, "dano": 1.4, "alcance": 1.06, "vel": 1.08 }, { "custo": 2050, "dano": 1.5, "alcance": 1.08, "vel": 1.1 } ],
+  "especial": { "nome": "Golias", "tipo": "golias", "aoe": "circulo", "raio": 2.8, "poder": 9, "cor": "#ffb300", "cor2": "#fff3e0", "unico": true, "recarga": 45 },
+  "spritesheet": null, "retrato": null }

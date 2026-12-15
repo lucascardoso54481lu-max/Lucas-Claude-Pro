@@ -293,3 +293,13 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .upd.aberto .upd-lista { display: block; }
 .upd-lista { margin: 0; padding: 0 14px 10px 30px; font-size: 8px; line-height: 2; }
 .modal .upd-lista { display: block; padding: 4px 0 4px 18px; }
+/* ---------- revelação de SECRETO ---------- */
+.silhueta { filter: brightness(0); }
+.revela-sec { position: fixed; inset: 0; z-index: 90; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; animation: arise-escuro 0.5s ease-out both; }
+.rs-aura { position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; background: radial-gradient(circle, rgba(192,60,255,0.35), rgba(30,0,40,0.6) 40%, transparent 70%); animation: rs-aura 2.4s ease-in-out infinite; }
+@keyframes rs-aura { 50% { transform: scale(1.15) rotate(20deg); opacity: 0.7; } }
+.rs-silhueta { position: absolute; width: 150px; height: 150px; filter: brightness(0) drop-shadow(0 0 10px #c03cff) drop-shadow(0 0 3px #000); animation: rs-sil 2.2s ease-out both; }
+@keyframes rs-sil { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; transform: scale(1); } 85% { opacity: 1; filter: brightness(0) drop-shadow(0 0 16px #c03cff); } 100% { opacity: 0; transform: scale(1.4); filter: brightness(3); } }
+.rs-titulo { position: absolute; top: 18%; font-size: 18px; color: #e1bee7; letter-spacing: 4px; text-shadow: 0 0 10px #c03cff, 3px 3px 0 #000; animation: arise-grita 2.2s 0.3s ease-out both; }
+.rs-info { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; animation: arise-rev 0.8s 2.1s ease-out both; }
+.rs-info .carta { width: 120px; flex: none; box-shadow: 0 0 24px #c03cff; }

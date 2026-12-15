@@ -1,0 +1,8 @@
+{ "id": "kaido", "nome": "Kaido (Dragão)", "anime": "onepiece", "raridade": "secreto", "exclusivo": "legend", "estilo": "briga",
+  "aparencia": { "acessorios": ["chifres", "bigode", "bastao"], "corChifre": "#e0e0e0", "pele": "#5c8bd6", "cabelo": "longo_volumoso", "corCabelo": "#1b1b1b", "roupa": "#3a5fa8", "camisa": "#2e4c8c", "calca": "#6b3fa0", "faixa": "#ffd54f", "sapato": "#22355f", "olhos": "#ffeb3b", "escala": 1.3 },
+  "farm": false, "tipo": "aereo",
+  "atributos": { "dano": 159, "alcance": 3.4, "recarga": 1.25, "custo": 1000 },
+  "aoe": { "tipo": "cone", "angulo": 70 },
+  "evolucoes": [ { "custo": 650, "dano": 1.35, "alcance": 1.05, "vel": 1.05 }, { "custo": 1000, "dano": 1.35, "alcance": 1.05, "vel": 1.05 }, { "custo": 1450, "dano": 1.4, "alcance": 1.06, "vel": 1.08 }, { "custo": 2150, "dano": 1.5, "alcance": 1.08, "vel": 1.1 } ],
+  "especial": { "nome": "Bolo Breath", "tipo": "bolo_breath", "aoe": "cone", "poder": 13, "cor": "#ff6d00", "cor2": "#ffd54f", "unico": true, "recarga": 50 },
+  "spritesheet": null, "retrato": null }
