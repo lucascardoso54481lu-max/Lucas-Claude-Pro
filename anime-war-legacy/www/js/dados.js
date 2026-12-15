@@ -125,7 +125,7 @@
     final:   { nome: 'Chefe Final', vida: 32, vel: 10, dano: 50, yen: 30, escala: 1.7, chefe: true },
   };
   // vida base de um inimigo normal numa onda (índice = fase*5 + ato, 0 a 19)
-  AWL.vidaOnda = (onda, indice, legend) => 30 * Math.pow(1.13, onda - 1) * Math.min(1, 0.27 + onda * 0.13) /* primeiras waves mais leves */ * (1 + indice * 0.48) * (legend ? 1.8 : 1);
+  AWL.vidaOnda = (onda, indice, legend) => 30 * Math.pow(1.13, onda - 1) * (1 + indice * 0.48) * (legend ? 1.8 : 1);
 
   /* ---------------- modo história ----------------
    * inimigos por fase: quem aparece como cada tipo. mapas: [atos 1-3, atos 4-5]. */

@@ -168,14 +168,29 @@
       let i = 0, t = 0, fase = 'portal', pulou = false;
       const rapido = res.length > 1;
       const box = el('div', { class: 'sobre-canvas', onclick: () => toque() });
-      const pular = UI.btn('Pular ▶▶', (e) => { e.stopPropagation(); pulou = true; resumo(); }, 'pular peq');
+      // secreto de banner (Broly): cinemática própria que NÃO pode ser pulada
+      const ehCine = (x) => x && x.d.banner && x.d.raridade === 'secreto';
+      let cineVista = false;
+      const pularTudo = () => {
+        if (fase === 'cinematica') return; // não pula a cena
+        const k = res.findIndex(ehCine);
+        if (k >= 0 && !cineVista) { i = k; iniciarCine(); return; }
+        pulou = true; resumo();
+      };
+      const pular = UI.btn('Pular ▶▶', (e) => { e.stopPropagation(); pularTudo(); }, 'pular peq');
       box.append(pular);
-      UI.mostrar('summonAnim', box, () => { pulou = true; resumo(); });
+      UI.mostrar('summonAnim', box, () => { pularTudo(); return 'nada'; });
+      function iniciarCine() {
+        fase = 'cinematica'; t = 0; cineVista = true; pular.style.display = 'none';
+        AWL.som('suspense');
+      }
+      if (ehCine(res[0])) iniciarCine();
       AWL.som('suspense');
       function alvo() { return res[i]; }
       function passos() { return AWL.RARIDADES[alvo().d.raridade].ordem + 1; }
       function duracaoSusp() { return passos() * (rapido ? 12 : 18) + (AWL.RARIDADES[alvo().d.raridade].ordem >= 3 ? 30 : 0); }
       function toque() {
+        if (fase === 'cinematica') return;
         if (fase === 'revelado') { proximo(); return; }
         if (fase === 'portal' || fase === 'suspense') { // acelera
           if (rapido) { fase = 'revelado'; t = 0; revelar(); }
@@ -189,6 +204,8 @@
       function proximo() {
         i++;
         if (i >= res.length) { resumo(); return; }
+        pular.style.display = '';
+        if (ehCine(alvo()) && !cineVista) { iniciarCine(); return; }
         fase = 'portal'; t = 0; AWL.som('suspense');
       }
       function resumo() {
@@ -213,11 +230,19 @@
       function repetir(n) {
         const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
         if (S().gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
-        C.animarSummon(P.summon(n), false);
+        C.animarSummon(P.summon(n, false, C._banner || 'normal'), false);
       }
       AWL.cena = {
         passo() {
           t++;
+          if (fase === 'cinematica') {
+            if (t === 70 || t === 130 || t === 190) { AWL.som('ko'); AWL.vibrar(120); }
+            if (t === 200) AWL.som('carga');
+            if (t === 270 || t === 330 || t === 390) AWL.som('carga');
+            if (t === 470) { AWL.som('especial'); AWL.vibrar(400); }
+            if (t >= CINE_FIM) { fase = 'revelado'; t = 0; revelar(); }
+            return;
+          }
           if (fase === 'portal' && t > (rapido ? 20 : 36)) { fase = 'suspense'; t = 0; }
           else if (fase === 'suspense') {
             const dur = duracaoSusp(), passo = Math.floor(dur / passos());
@@ -228,6 +253,7 @@
         },
         desenhar(c) {
           if (fase === 'fim' || !alvo()) { fundoCosmico(c, t, '#2a0f45'); return; }
+          if (fase === 'cinematica') { desenharCine(c, alvo().d, t); return; }
           const d = alvo().d, ordem = AWL.RARIDADES[d.raridade].ordem;
           const cx = W() / 2, cy = 118;
           let cor = '#9aa0a6', trem = 0;
@@ -274,6 +300,79 @@
       };
     },
   };
+
+  /* ---------- cinemática do secreto de banner ----------
+   * tela escurece → planície rochosa à noite com uma cratera → o chão treme →
+   * luz verde sai da cratera → ele sobe devagar envolto em aura verde → clarão. */
+  const CINE_FIM = 540;
+  function desenharCine(c, d, t) {
+    const w = W(), h = H(), cx = w / 2, cy = 196; // cy: borda da cratera
+    const cor = (d.especial && d.especial.cor) || '#7dff3a', cor2 = (d.especial && d.especial.cor2) || '#eaffd0';
+    r(c, 0, 0, w, h, '#000');
+    if (t < 50) return; // tela escura
+    const k = Math.min(1, (t - 50) / 60); // aparece a cena
+    const trem = t > 60 && t < 200 ? (t % 60 < 20 ? 2.5 : 0.5) : t >= 200 && t < 480 ? 1 + (t - 200) / 120 : 0;
+    c.save();
+    if (trem) c.translate(U.alea(-trem, trem), U.alea(-trem, trem));
+    c.globalAlpha = k;
+    // céu
+    const g = c.createLinearGradient(0, 0, 0, cy);
+    g.addColorStop(0, '#02040a'); g.addColorStop(1, t > 190 ? '#0b2a10' : '#0a0f1c');
+    c.fillStyle = g; c.fillRect(0, 0, w, cy + 4);
+    for (let q = 0; q < 40; q++) r(c, (q * 97) % w, (q * 53) % (cy - 40), 1, 1, q % 5 ? '#3a4660' : '#8899bb');
+    // montanhas ao longe
+    c.fillStyle = '#05070d'; c.beginPath(); c.moveTo(0, cy - 20);
+    for (let x = 0; x <= w; x += 20) c.lineTo(x, cy - 30 - Math.abs(Math.sin(x * 0.031)) * 34 - (x % 60 === 0 ? 10 : 0));
+    c.lineTo(w, cy); c.lineTo(0, cy); c.fill();
+    // chão
+    r(c, 0, cy - 6, w, h - cy + 6, '#141110');
+    for (let q = 0; q < 30; q++) r(c, (q * 71) % w, cy + (q * 37) % (h - cy), 6 + q % 8, 2, '#1e1915');
+    // cratera (fundo)
+    c.fillStyle = '#070505'; c.beginPath(); c.ellipse(cx, cy, 96, 20, 0, 0, 7); c.fill();
+    // luz verde saindo da cratera
+    const luz = t < 190 ? 0 : Math.min(1, (t - 190) / 60);
+    if (luz > 0) {
+      const lw = 20 + luz * 60 + Math.sin(t / 3) * 4;
+      c.globalAlpha = 0.18 * luz * k; c.fillStyle = cor; c.fillRect(cx - lw, 0, lw * 2, cy);
+      c.globalAlpha = 0.35 * luz * k; c.fillRect(cx - lw * 0.5, 0, lw, cy);
+      c.globalAlpha = 0.6 * luz * k; c.fillStyle = cor2; c.fillRect(cx - lw * 0.15, 0, lw * 0.3, cy);
+      c.globalAlpha = 0.5 * luz * k; c.fillStyle = cor; c.beginPath(); c.ellipse(cx, cy, 90, 18, 0, 0, 7); c.fill();
+      c.globalAlpha = k;
+    }
+    // ele sobe devagar (de dentro da cratera)
+    const sobe = t < 260 ? 0 : Math.min(1, (t - 260) / 200);
+    if (sobe > 0) {
+      const esc = 3, pe = cy + 90 - sobe * 100; // pé: sai de baixo da borda até ficar acima dela
+      c.save();
+      c.beginPath(); c.rect(0, 0, w, cy + 2); c.clip(); // só aparece acima da borda da cratera
+      // aura verde (chamas que sobem)
+      for (let q = 0; q < 26; q++) {
+        const a = (q / 26) * Math.PI * 2, rr = 30 + Math.sin(t / 4 + q * 1.7) * 6;
+        const fx = cx + Math.cos(a) * rr * 0.8, fy = pe - 40 + Math.sin(a) * rr * 1.3 - ((t * 2 + q * 13) % 30);
+        c.globalAlpha = 0.35 * k; r(c, fx - 3, fy - 6, 6, 10, q % 3 ? cor : cor2);
+      }
+      c.globalAlpha = 0.22 * k; c.fillStyle = cor; c.beginPath(); c.ellipse(cx, pe - 38, 34 + Math.sin(t / 5) * 3, 56, 0, 0, 7); c.fill();
+      c.globalAlpha = k;
+      c.imageSmoothingEnabled = false;
+      c.translate(cx, pe); c.scale(esc, esc);
+      AWL.sprites.desenhar(c, d, sobe >= 1 ? 'especial' : 'parado', Math.floor(t / 18), 0, 0, 1);
+      c.restore();
+    }
+    // pedras flutuando para cima
+    if (t > 230) for (let q = 0; q < 14; q++) {
+      const px = cx + ((q * 47) % 220) - 110, py = cy - (((t - 230) * (0.3 + (q % 4) * 0.15) + q * 20) % 160);
+      r(c, px, py, 3 + q % 3, 2 + q % 2, '#2b241e');
+    }
+    // borda da frente da cratera
+    c.globalAlpha = k; c.strokeStyle = '#2a2219'; c.lineWidth = 4; c.beginPath(); c.ellipse(cx, cy, 98, 21, 0, 0.05, Math.PI - 0.05); c.stroke();
+    // partículas verdes
+    if (luz > 0) for (let q = 0; q < 30; q++) { const px = cx + U.alea(-90, 90), py = cy - U.alea(0, 150) * luz; r(c, px, py, 2, 2, Math.random() < 0.5 ? cor : cor2); }
+    c.restore();
+    // barras de cinema
+    r(c, 0, 0, w, 22, '#000'); r(c, 0, h - 22, w, 22, '#000');
+    // clarão final
+    if (t > 470) { c.globalAlpha = Math.min(1, (t - 470) / 50); r(c, 0, 0, w, h, cor2); c.globalAlpha = 1; }
+  }
 
   // portal giratório
   function portal(c, x, y, t, k, cor) {
