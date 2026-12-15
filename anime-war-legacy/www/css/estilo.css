@@ -121,9 +121,8 @@ img.px, canvas.px { image-rendering: pixelated; }
 .fase.bloq { opacity: 0.45; filter: grayscale(1); }
 .fase h4 { margin: 0; font-size: 9px; }
 .fase .cen { height: 54px; image-rendering: pixelated; width: 100%; object-fit: cover; border: 2px solid #000; }
-.ato { display: flex; align-items: center; gap: 8px; padding: 8px 6px; min-height: 48px; background: #120b20; border: 3px solid #2d2045; cursor: pointer; font-size: 8px; line-height: 1.6; }
-.ato:active { transform: scale(0.97); background: #1f1336; }
-.ato img { width: 34px; height: 34px; image-rendering: pixelated; }
+.ato { display: flex; align-items: center; gap: 6px; padding: 4px; background: #120b20; border: 2px solid #2d2045; cursor: pointer; font-size: 7px; }
+.ato img { width: 26px; height: 26px; image-rendering: pixelated; }
 .ato.feito { border-color: #1b7f4b; } .ato.feito::after { content: '★'; font-family: system-ui; color: var(--ouro); margin-left: auto; font-size: 12px; }
 .ato.trava { opacity: 0.35; cursor: default; }
 .ato.chefe { border-color: #8e1c1c; }

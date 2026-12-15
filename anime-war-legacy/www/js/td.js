@@ -67,14 +67,17 @@
     tipoColocando() { const s = this.colocando != null && this.equipe[this.colocando]; return s ? AWL.personagens.tipo(s.d) : 'terrestre'; },
     livre(c, l, tipo = this.tipoColocando()) { return this.vagaServe(tipo, c + ',' + l) && !this.unidades.some((u) => u.c === c && u.l === l); },
     unidadeEm(c, l) { return this.unidades.find((u) => u.c === c && u.l === l); },
+    unidadeNoPonto(x, y) { const b = AWL.mapas.blocoEm(this.M, x, y); return b ? this.unidadeEm(b.c, b.l) : null; },
     /** vaga livre mais perto do toque (dedo não precisa acertar o quadradinho exato) */
-    vagaPerto(x, y, raio = 15) {
+    vagaPerto(x, y, raio = 26) {
       const tipo = this.tipoColocando();
+      const b = AWL.mapas.blocoEm(this.M, x, y);
+      if (b && this.livre(b.c, b.l, tipo)) return b;
       let m = null, md = raio * raio;
-      const c0 = Math.floor(x / T), l0 = Math.floor(y / T);
-      for (let l = l0 - 2; l <= l0 + 2; l++) for (let c = c0 - 2; c <= c0 + 2; c++) {
+      for (const k of [...this.M.vagas, ...this.M.colinas]) {
+        const [c, l] = k.split(',').map(Number);
         if (!this.livre(c, l, tipo)) continue;
-        const dd = (c * T + 8 - x) ** 2 + (l * T + 8 - y) ** 2;
+        const dd = (c * T + T - x) ** 2 + (l * T + T - y) ** 2;
         if (dd <= md) { md = dd; m = { c, l }; }
       }
       return m;
@@ -159,7 +162,7 @@
       const custo = this.custo(s);
       this.yen -= custo;
       const u = {
-        uid: U.uid(), slot: i, inst: s.inst, d: s.d, c, l, x: c * T + 8, y: l * T + 8,
+        uid: U.uid(), slot: i, inst: s.inst, d: s.d, c, l, x: c * T + T, y: l * T + T, // centro do bloco 2x2
         evo: 0, gasto: custo, alvo: 'primeiro', cd: 0.3, lado: 1, anim: 'parado', animT: 0, f: 0,
         espCd: 0, renda: 0,
       };
@@ -492,8 +495,8 @@
       if (this.colocando != null) {
         const f = this.fantasma;
         // 2º toque perto da prévia confirma (área de toque maior que o quadradinho)
-        const naPrevia = f && (f.c * T + 8 - x) ** 2 + (f.l * T + 8 - y) ** 2 <= 18 * 18 && this.livre(f.c, f.l);
-        const v = naPrevia ? f : (this.livre(c, l) ? { c, l } : this.vagaPerto(x, y));
+        const naPrevia = f && (f.c * T + T - x) ** 2 + (f.l * T + T - y) ** 2 <= 24 * 24 && this.livre(f.c, f.l);
+        const v = naPrevia ? f : this.vagaPerto(x, y);
         if (v) {
           if (mouse || naPrevia) {
             const st = this.podeColocar(this.colocando);
@@ -502,18 +505,18 @@
           }
           this.fantasma = { c: v.c, l: v.l }; AWL.som('clique'); return 'fantasma';
         }
-        const u = this.unidadeEm(c, l);
+        const u = this.unidadeNoPonto(x, y);
         if (u) { this.colocando = null; this.fantasma = null; this.sel = u; return 'sel'; }
         this.fantasma = null; return 'fora';
       }
       // 3) selecionar unidade (toque perto já serve)
-      let u = this.unidadeEm(c, l);
-      if (!u) { let md = 13 * 13; for (const w of this.unidades) { const dd = (w.x - x) ** 2 + (w.y - y) ** 2; if (dd < md) { md = dd; u = w; } } }
+      let u = this.unidadeNoPonto(x, y);
+      if (!u) { let md = 16 * 16; for (const w of this.unidades) { const dd = (w.x - x) ** 2 + (w.y - y) ** 2; if (dd < md) { md = dd; u = w; } } }
       this.sel = u || null;
       if (u) AWL.som('clique');
       return u ? 'sel' : 'nada';
     },
-    mover(x, y) { this.mouse = { x, y }; if (this.colocando != null) { const { c, l } = AWL.mapas.tileEm(x, y); this.fantasma = this.livre(c, l) ? { c, l } : this.vagaPerto(x, y); } },
+    mover(x, y) { this.mouse = { x, y }; if (this.colocando != null) this.fantasma = this.vagaPerto(x, y); },
     botaoEsp(u) { return { x: u.x + 9, y: u.y - 26 }; },
 
     /* =================================================================
@@ -530,15 +533,15 @@
         const pisca = 0.25 + Math.abs(Math.sin(this.t / 20)) * 0.25;
         c.fillStyle = 'rgba(105,240,174,' + pisca + ')';
         const tipo = this.tipoColocando();
-        if (tipo !== 'aereo') for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T, vl * T, 16, 16); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.strokeRect(vc * T + 0.5, vl * T + 0.5, 15, 15); } }
+        if (tipo !== 'aereo') for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T + 1, vl * T + 1, 30, 30); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1; c.strokeRect(vc * T + 1.5, vl * T + 1.5, 29, 29); } }
         c.fillStyle = 'rgba(128,216,255,' + (pisca + 0.1) + ')';
-        if (tipo !== 'terrestre') for (const k of this.M.colinas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T, vl * T, 16, 16); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.strokeRect(vc * T + 0.5, vl * T + 0.5, 15, 15); } }
+        if (tipo !== 'terrestre') for (const k of this.M.colinas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl, tipo)) { c.fillRect(vc * T + 1, vl * T + 1, 30, 30); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1; c.strokeRect(vc * T + 1.5, vl * T + 1.5, 29, 29); } }
       }
       // alcance da unidade selecionada / prévia
       if (this.sel) this.desenharAlcance(c, this.sel.x, this.sel.y, this.sel.a, this.sel.d);
       if (this.colocando != null && this.fantasma) {
         const s = this.equipe[this.colocando], a = AWL.personagens.atributos(s.d.id, s.inst.nivel, s.inst.trait, 0);
-        const fx = this.fantasma.c * T + 8, fy = this.fantasma.l * T + 8;
+        const fx = this.fantasma.c * T + T, fy = this.fantasma.l * T + T;
         this.desenharAlcance(c, fx, fy, a, s.d);
         AWL.sprites.desenhar(c, s.d, 'parado', 0, fx, fy + 6, 1, { alfa: 0.6 });
       }
@@ -632,7 +635,7 @@
       }
       const escala = 1 + u.evo * 0.04;
       AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
-      if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(u.c * T + 0.5, u.l * T + 0.5, 15, 15); }
+      if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(u.c * T + 1.5, u.l * T + 1.5, 29, 29); }
       if (u.buffB && u.buffB.dano > 0) { // setinha verde: está recebendo buff
         const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5;
         c.fillStyle = '#69f0ae'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 1); c.fillRect(u.x - 8, yy + 1, 1, 2);

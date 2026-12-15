@@ -90,45 +90,46 @@
       for (const k of noCaminho) { const [a, b] = k.split(',').map(Number); m = Math.min(m, Math.max(Math.abs(a - c), Math.abs(b - l))); }
       return m;
     };
-    const vagas = new Set(), deco = [], agua = new Set();
+    /* vagas e colinas são BLOCOS 2x2 (chave = tile de cima à esquerda): quadrados grandes, fáceis de tocar */
+    const agua = new Set(), deco = [];
+    const pertoBase = (c, l) => c >= base.c - 3 && c <= base.c + 1 && l >= base.l - 3 && l <= base.l + 1;
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
       const k = c + ',' + l;
       if (noCaminho.has(k)) continue;
-      const dd = dist(c, l);
-      const pertoBase = c >= base.c - 2 && c <= base.c + 1 && l >= base.l - 3 && l <= base.l + 1;
-      const x = r(), y = r();
       const lago = def.tema === 'grandline' || Math.sin(c * 0.45 + def.seed) + Math.cos(l * 0.6 + def.seed * 0.3) > 1.1; // lagos de Namek
-      if (tem.agua && dd >= 4 && lago) { agua.add(k); continue; }
-      if (!pertoBase && l >= LIN_MIN && l <= LIN_MAX && dd <= 2 && x < (dd === 1 ? 0.5 : 0.16)) { vagas.add(k); continue; }
-      if (pertoBase) continue;
-      const dens = dd <= 2 ? 0.3 : 0.55;
-      if (y < dens) deco.push({ c, l, tipo: decoTema(def.tema, r()), v: r() });
+      if (tem.agua && dist(c, l) >= 5 && lago) agua.add(k);
     }
-    // colinas: vagas elevadas, só para unidades aéreas e híbridas (grupinhos de 2-3 tiles a 2-3 do caminho)
-    const colinas = new Set();
+    const usados = new Set(), tileBloco = new Map();
+    const tiles = (c, l) => [[c, l], [c + 1, l], [c, l + 1], [c + 1, l + 1]];
+    const blocoOk = (c, l) => c >= 0 && c + 1 < COLS && l >= LIN_MIN && l + 1 <= LIN_MAX &&
+      tiles(c, l).every(([a, b]) => { const k = a + ',' + b; return !noCaminho.has(k) && !agua.has(k) && !usados.has(k) && !pertoBase(a, b); });
+    const distBloco = (c, l) => Math.min(...tiles(c, l).map(([a, b]) => dist(a, b)));
+    const marcar = (set, c, l) => { const k = c + ',' + l; set.add(k); for (const [a, b] of tiles(c, l)) { usados.add(a + ',' + b); tileBloco.set(a + ',' + b, k); } };
+    const vagas = new Set(), colinas = new Set();
+    // colinas: só aéreos e híbridos, um pouco mais longe do caminho
     const cand = [];
-    for (let l = LIN_MIN; l <= LIN_MAX; l++) for (let c = 1; c < COLS - 1; c++) {
-      const k = c + ',' + l;
-      if (noCaminho.has(k) || vagas.has(k) || agua.has(k)) continue;
-      if (c >= base.c - 3 && c <= base.c + 1 && l >= base.l - 3 && l <= base.l + 1) continue;
-      const dd = dist(c, l);
-      if (dd >= 2 && dd <= 3) cand.push([c, l]);
-    }
+    for (let l = LIN_MIN; l <= LIN_MAX - 1; l++) for (let c = 0; c < COLS - 1; c++) if (blocoOk(c, l)) { const dd = distBloco(c, l); if (dd >= 1 && dd <= 4) cand.push([c, l, dd]); }
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    const pri = { 2: 0, 3: 1, 4: 2, 1: 3 }; cand.sort((a, b) => pri[a[2]] - pri[b[2]]);
     const centros = [];
     for (const [c, l] of cand) {
-      if (centros.length >= 6) break;
-      if (centros.some(([a, b]) => Math.abs(a - c) + Math.abs(b - l) < 6)) continue;
-      centros.push([c, l]);
-      const grupo = [[c, l], [c + 1, l], [c, l + 1], [c - 1, l], [c, l - 1]];
-      let n = 0;
-      for (const [x, y] of grupo) {
-        if (n >= 3) break;
-        if (cand.some(([a, b]) => a === x && b === y)) { colinas.add(x + ',' + y); n++; }
-      }
+      if (centros.length >= 7) break;
+      if (!blocoOk(c, l) || centros.some(([a, b]) => Math.abs(a - c) + Math.abs(b - l) < 4)) continue;
+      centros.push([c, l]); marcar(colinas, c, l);
     }
-    for (let i = deco.length - 1; i >= 0; i--) if (colinas.has(deco[i].c + ',' + deco[i].l)) deco.splice(i, 1);
-    return { id, def, tem, caminhos, noCaminho, vagas, colinas, deco, agua, base, fundo: null, t: 0 };
+    for (let l = LIN_MIN; l <= LIN_MAX - 1; l++) for (let c = 0; c < COLS - 1; c++) {
+      if (!blocoOk(c, l)) continue;
+      const dd = distBloco(c, l), x = r();
+      if ((dd === 1 && x < 0.9) || (dd === 2 && x < 0.5)) marcar(vagas, c, l);
+    }
+    // decoração fora do caminho, das vagas e da base
+    for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
+      const k = c + ',' + l;
+      if (noCaminho.has(k) || agua.has(k) || usados.has(k) || pertoBase(c, l)) continue;
+      const y = r(), dens = dist(c, l) <= 2 ? 0.3 : 0.55;
+      if (y < dens) deco.push({ c, l, tipo: decoTema(def.tema, r()), v: r() });
+    }
+    return { id, def, tem, caminhos, noCaminho, vagas, colinas, tileBloco, deco, agua, base, fundo: null, t: 0 };
   }
   function decoTema(tema, x) {
     const L = {
@@ -185,27 +186,27 @@
       if (!ehC(ci - 1, l)) px(x, y, 2, T, tem.camB);
       if (!ehC(ci + 1, l)) px(x + 14, y, 2, T, tem.camB);
     }
-    // vagas (plaquinhas no chão)
+    // vagas (plaquinhas 2x2 no chão)
     for (const k of M.vagas) {
-      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
-      c.globalAlpha = 0.22; px(x + 2, y + 2, 12, 12, '#000'); c.globalAlpha = 0.32;
-      px(x + 1, y + 1, 4, 1, tem.vaga); px(x + 1, y + 1, 1, 4, tem.vaga);
-      px(x + 11, y + 1, 4, 1, tem.vaga); px(x + 14, y + 1, 1, 4, tem.vaga);
-      px(x + 1, y + 14, 4, 1, tem.vaga); px(x + 1, y + 11, 1, 4, tem.vaga);
-      px(x + 11, y + 14, 4, 1, tem.vaga); px(x + 14, y + 11, 1, 4, tem.vaga);
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T, W2 = T * 2;
+      c.globalAlpha = 0.2; px(x + 2, y + 2, W2 - 4, W2 - 4, '#000'); c.globalAlpha = 0.45;
+      px(x + 1, y + 1, 7, 2, tem.vaga); px(x + 1, y + 1, 2, 7, tem.vaga);
+      px(x + W2 - 8, y + 1, 7, 2, tem.vaga); px(x + W2 - 3, y + 1, 2, 7, tem.vaga);
+      px(x + 1, y + W2 - 3, 7, 2, tem.vaga); px(x + 1, y + W2 - 8, 2, 7, tem.vaga);
+      px(x + W2 - 8, y + W2 - 3, 7, 2, tem.vaga); px(x + W2 - 3, y + W2 - 8, 2, 7, tem.vaga);
       c.globalAlpha = 1;
     }
-    // colinas (morrinhos de pedra com topo de grama e marquinha de asa)
+    // colinas 2x2 (morrinho de pedra com topo de grama e marquinha de asa)
     for (const k of M.colinas) {
-      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
-      const viz = (dc, dl) => M.colinas.has((ci + dc) + ',' + (l + dl));
-      c.globalAlpha = 0.3; px(x, y + 13, T, 4, '#000'); c.globalAlpha = 1;
-      px(x + (viz(-1, 0) ? 0 : 1), y + 4, T - (viz(-1, 0) ? 0 : 1) - (viz(1, 0) ? 0 : 1), 11, '#7a6a55');
-      px(x + (viz(-1, 0) ? 0 : 1), y + 11, T - (viz(-1, 0) ? 0 : 1) - (viz(1, 0) ? 0 : 1), 4, '#5a4c3c');
-      px(x + (viz(-1, 0) ? 0 : 2), y + (viz(0, -1) ? 0 : 1), T - (viz(-1, 0) ? 0 : 2) - (viz(1, 0) ? 0 : 2), (viz(0, -1) ? 11 : 10), U.tom(tem.chao[0], 1.15));
-      px(x + 3, y + 2 + (viz(0, -1) ? 0 : 1), 3, 1, 'rgba(255,255,255,0.35)');
-      c.globalAlpha = 0.45; // marquinha de asa
-      px(x + 5, y + 6, 6, 1, '#bfe8ff'); px(x + 4, y + 5, 2, 1, '#bfe8ff'); px(x + 10, y + 5, 2, 1, '#bfe8ff'); px(x + 7, y + 7, 2, 1, '#bfe8ff');
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T, W2 = T * 2;
+      c.globalAlpha = 0.3; px(x + 1, y + W2 - 4, W2 - 2, 5, '#000'); c.globalAlpha = 1;
+      px(x + 1, y + 7, W2 - 2, W2 - 8, '#7a6a55');
+      px(x + 1, y + W2 - 8, W2 - 2, 6, '#5a4c3c');
+      px(x + 3, y + 2, W2 - 6, W2 - 11, U.tom(tem.chao[0], 1.15));
+      px(x + 2, y + 4, 1, W2 - 15, U.tom(tem.chao[0], 1.15)); px(x + W2 - 3, y + 4, 1, W2 - 15, U.tom(tem.chao[0], 1.15));
+      px(x + 6, y + 4, 5, 1, 'rgba(255,255,255,0.35)');
+      c.globalAlpha = 0.55; // marquinha de asa
+      px(x + 10, y + 12, 12, 1, '#bfe8ff'); px(x + 8, y + 10, 4, 2, '#bfe8ff'); px(x + 20, y + 10, 4, 2, '#bfe8ff'); px(x + 14, y + 13, 4, 2, '#bfe8ff');
       c.globalAlpha = 1;
     }
     // decoração (de cima para baixo, para a de baixo ficar na frente)
@@ -325,6 +326,8 @@
       return { x: u.x, y: u.y, dx: 0, dy: 0 };
     },
     tileEm: (x, y) => ({ c: Math.floor(x / T), l: Math.floor(y / T) }),
+    /** bloco de vaga/colina (2x2) que contém o ponto, ou null */
+    blocoEm(M, x, y) { const k = M.tileBloco.get(Math.floor(x / T) + ',' + Math.floor(y / T)); if (!k) return null; const [c, l] = k.split(',').map(Number); return { c, l }; },
     /** desenha o fundo + animações (água, portais) */
     desenhar(ctx, M, t) {
       ctx.drawImage(M.fundo, 0, 0);
