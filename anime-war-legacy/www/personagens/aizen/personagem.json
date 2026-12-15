@@ -16,87 +16,53 @@
     "faixa": "#9e9e9e",
     "sapato": "#151515"
   },
+  "farm": false,
   "atributos": {
-    "vida": 1340,
-    "ataque": 134,
-    "defesa": 67,
-    "velocidade": 100
+    "dano": 92,
+    "alcance": 3.7,
+    "recarga": 1,
+    "custo": 900
   },
-  "hurtbox": [
-    -8,
-    -44,
-    16,
-    44
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 42,
-      "inicio": 5,
-      "ativo": 4,
-      "recuperacao": 11,
-      "hitbox": [
-        4,
-        -36,
-        30,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 75
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "chute": {
-      "dano": 50,
-      "inicio": 6,
-      "ativo": 4,
-      "recuperacao": 13,
-      "hitbox": [
-        4,
-        -26,
-        25,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "socoAereo": {
-      "dano": 42,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -30,
-        28,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
     },
-    "chuteAereo": {
-      "dano": 50,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -22,
-        22,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
     }
-  },
+  ],
   "especial": {
-    "dano": 320,
-    "unico": true,
     "nome": "Kurohitsugi",
     "tipo": "kurohitsugi",
+    "aoe": "full",
+    "poder": 7,
     "cor": "#120018",
-    "cor2": "#9c27b0"
+    "cor2": "#9c27b0",
+    "unico": true,
+    "recarga": 70
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

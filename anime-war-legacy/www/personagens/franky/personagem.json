@@ -1,0 +1,69 @@
+{
+  "id": "franky",
+  "nome": "Franky",
+  "anime": "onepiece",
+  "raridade": "raro",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f0bf96",
+    "cabelo": "topete",
+    "corCabelo": "#4fc3f7",
+    "roupa": "#e53935",
+    "calca": "#1e88e5",
+    "faixa": "#fdd835",
+    "sapato": "#795548",
+    "acessorios": [
+      "oculos_escuros",
+      "bracos_grandes"
+    ],
+    "escala": 1.1
+  },
+  "farm": false,
+  "atributos": {
+    "dano": 20,
+    "alcance": 4,
+    "recarga": 1.1,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 163,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Franky Radical Beam",
+    "tipo": "rajada",
+    "aoe": "reta",
+    "poder": 6,
+    "cor": "#ffd54f",
+    "unico": false,
+    "recarga": 25
+  },
+  "spritesheet": null,
+  "retrato": null
+}

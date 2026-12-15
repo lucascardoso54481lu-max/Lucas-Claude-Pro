@@ -9,7 +9,7 @@
   const S = () => AWL.save.dados;
   const W = () => AWL.LARG, H = () => AWL.ALT;
   const r = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-  const estrelas = Array.from({ length: 90 }, () => ({ x: Math.random() * 384, y: Math.random() * 216, v: Math.random() }));
+  const estrelas = Array.from({ length: 120 }, () => ({ x: Math.random() * 480, y: Math.random() * 272, v: Math.random() }));
 
   function fundoCosmico(c, t, cor = '#1b0a2e') {
     const g = c.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#05010c'); g.addColorStop(1, cor);
@@ -46,7 +46,7 @@
       const g = (Math.sin(x * 0.13 + t / 10) > 0.85) ? U.alea(-6, 6) : 0;
       r(c, x, y + Math.sin(x / 30 + t / 40) * 4 + g, 4, 2, g ? '#ff3d71' : '#7c4dff');
     }
-    const mundos = [['#ff8a1f', 60], ['#e8332a', 150], ['#f5f5f5', 240], ['#5cbf6a', 320]];
+    const mundos = [['#ff8a1f', 75], ['#e8332a', 185], ['#f5f5f5', 295], ['#5cbf6a', 405]];
     mundos.forEach(([cor, x], i) => {
       const yy = y + Math.sin(x / 30 + t / 40) * 4;
       const glitch = Math.sin(t / 7 + i * 3) > 0.9;
@@ -60,10 +60,10 @@
     '...Finalmente. Você consegue me ouvir, viajante?',
     'Eu sou a SOMBRA. Observo as linhas do tempo desde antes do primeiro herói.',
     'Algo as corrompeu. Vilas ninjas, mares piratas, mundos espirituais e planetas inteiros... estão se misturando.',
-    'Os guerreiros de cada universo perderam o rumo e agora lutam contra qualquer um que cruze o seu caminho.',
+    'Os guerreiros de cada universo foram corrompidos e marcham em ondas pelos caminhos, destruindo tudo.',
     'Por isso você foi convocado. Você é um dos HERÓIS DO TEMPO.',
-    'Sua missão: viajar de universo em universo, vencer os lutadores corrompidos e restaurar cada linha do tempo.',
-    'Mas ninguém vence sozinho. Tome estas 500 GEMAS. Use-as para invocar aliados.',
+    'Sua missão: posicionar aliados nos caminhos, DEFENDER cada base e restaurar cada linha do tempo.',
+    'Mas ninguém defende sozinho. Tome estas 500 GEMAS. Use-as para invocar aliados.',
     'Vamos. Faça o seu primeiro SUMMON x10.',
   ];
 
@@ -102,10 +102,10 @@
         desenhar(c) {
           fundoCosmico(c, t);
           linhaDoTempo(c, t);
-          desenharSombra(c, W() / 2, 112, t, mostrado < (FALAS[i] || '').length);
+          desenharSombra(c, W() / 2, 130, t, mostrado < (FALAS[i] || '').length);
           if (gemas) { // gemas caindo
             for (let k = 0; k < 14; k++) {
-              const yy = ((gemas * 1.6 + k * 23) % 140) - 10, xx = 120 + ((k * 53) % 150);
+              const yy = ((gemas * 1.6 + k * 23) % 160) - 10, xx = 150 + ((k * 53) % 180);
               c.save(); c.translate(xx, yy); c.rotate(Math.PI / 4); r(c, -3, -3, 6, 6, '#4dd0ff'); r(c, -3, -3, 3, 3, '#e1f5fe'); c.restore();
             }
             c.font = '10px "Press Start 2P", monospace'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText('+500 GEMAS', W() / 2 + 1, 31); c.fillStyle = '#4dd0ff'; c.fillText('+500 GEMAS', W() / 2, 30);
@@ -120,7 +120,7 @@
       const ch = P.chances();
       const sorte = P.sorteAtiva();
       let fundoT = 0;
-      AWL.cena = { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 95, fundoT, 0.6, '#7c4dff'); } };
+      AWL.cena = { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 110, fundoT, 0.6, '#7c4dff'); } };
       const fazer = (n) => {
         const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
         if (s.gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
@@ -133,14 +133,14 @@
         UI.topo(tutorial ? 'Summon — seu primeiro x10!' : 'Summon', tutorial ? null : () => AWL.telas.menu()),
         el('div', { class: 'conteudo', style: 'display:flex;flex-direction:column;justify-content:flex-end;gap:8px' },
           el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
-            el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
+            el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
             el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
               el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - s.pity) + ' summons'),
               sorte ? el('span', { class: 'verde-t' }, '🧪 Sorte ativa' + (s.sorte.summons ? ' (' + s.sorte.summons + ' summons)' : '') + (s.sorte.ate > Date.now() ? ' ' + Math.ceil((s.sorte.ate - Date.now()) / 60000) + 'min' : ''))
                 : pocoes.length && !tutorial ? UI.btn('Usar poção de sorte', () => {
                   UI.caixa('Poção de sorte', el('div', { class: 'col' }, pocoes.map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info', style: 'text-align:left' }, AWL.POCOES[k].nome + ' x' + s.itens.pocoes[k], el('small', null, AWL.POCOES[k].desc)),
                     UI.btn('Usar', () => { P.usarPocao(k); AWL.som('revelar', 2); C.telaSummon(); }, 'peq verde')))), [{ txt: 'Fechar' }]);
-                }, 'peq verde') : el('span', { class: 'fraco' }, 'Secreto: em breve'))),
+                }, 'peq verde') : el('span', { class: 't-secreto' }, 'Secretos: só no Legend Stage'))),
           el('div', { class: 'linha', style: 'justify-content:center' },
             tutorial ? null : UI.btn('Summon x1  •  ' + AWL.SUMMON.preco1, () => fazer(1), 'azul'),
             UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'))));
@@ -186,7 +186,7 @@
           return c;
         }));
         const botoes = el('div', { class: 'botoes' });
-        if (tutorial) botoes.append(UI.btn('Continuar ▶', () => { UI.caixa('Equipe pronta!', 'A Sombra montou sua equipe com os 3 mais fortes. Agora vá ao MODO HISTÓRIA e comece pela Vila da Folha!', [{ txt: 'Vamos!', classe: 'prim', acao: () => AWL.telas.menu() }]); }, 'prim'));
+        if (tutorial) botoes.append(UI.btn('Continuar ▶', () => { UI.caixa('Equipe pronta!', 'A Sombra montou sua equipe de 6 com os mais fortes (e uma farm, se você tirou). Agora vá ao MODO HISTÓRIA e defenda a Vila da Folha!', [{ txt: 'Vamos!', classe: 'prim', acao: () => AWL.telas.menu() }]); }, 'prim'));
         else {
           botoes.append(UI.btn('Voltar', () => C.telaSummon()));
           botoes.append(UI.btn('Summon x1 • ' + AWL.SUMMON.preco1, () => repetir(1), 'azul'));
@@ -215,7 +215,7 @@
         desenhar(c) {
           if (fase === 'fim' || !alvo()) { fundoCosmico(c, t, '#2a0f45'); return; }
           const d = alvo().d, ordem = AWL.RARIDADES[d.raridade].ordem;
-          const cx = W() / 2, cy = 100;
+          const cx = W() / 2, cy = 118;
           let cor = '#9aa0a6', trem = 0;
           if (fase === 'suspense') {
             const dur = duracaoSusp(), k = Math.min(passos() - 1, Math.floor(t / (dur / passos())));
@@ -243,15 +243,15 @@
             if (t < 10) { c.globalAlpha = 1 - t / 10; r(c, 0, 0, W(), H(), d.raridade === 'secreto' ? '#000' : '#fff'); c.globalAlpha = 1; }
             if (d.raridade === 'secreto') for (let q = 0; q < 20; q++) r(c, cx + U.alea(-40, 40), cy + U.alea(-40, 50), 2, 2, '#6a1b9a');
             // personagem grande
-            c.save(); c.imageSmoothingEnabled = false; c.translate(cx, cy + 66); c.scale(2.2, 2.2);
-            AWL.sprites.desenhar(c, d, 'vitoria', Math.floor(t / 18), 0, 0, 1);
+            c.save(); c.imageSmoothingEnabled = false; c.translate(cx, cy + 62); c.scale(3, 3);
+            AWL.sprites.desenhar(c, d, t < 40 ? 'especial' : 'parado', Math.floor(t / 18), 0, 0, 1);
             c.restore();
             c.font = '12px "Press Start 2P", monospace'; c.textAlign = 'center';
             const nomeCor = d.raridade === 'secreto' ? '#c03cff' : AWL.corRaridade(d.raridade, performance.now());
-            c.fillStyle = '#000'; c.fillText(d.nome, cx + 1, 192 + 1); c.fillStyle = '#fff'; c.fillText(d.nome, cx, 192);
-            c.font = '8px "Press Start 2P", monospace'; c.fillStyle = '#000'; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome, cx + 1, 207);
-            c.fillStyle = nomeCor; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome, cx, 206);
-            if (alvo().novo) { c.fillStyle = '#69f0ae'; c.fillText('NOVO!', cx + 70, 30); }
+            c.fillStyle = '#000'; c.fillText(d.nome, cx + 1, 228 + 1); c.fillStyle = '#fff'; c.fillText(d.nome, cx, 228);
+            c.font = '8px "Press Start 2P", monospace'; c.fillStyle = '#000'; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome + (d.farm ? ' • FARM' : ''), cx + 1, 245);
+            c.fillStyle = nomeCor; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome + (d.farm ? ' • FARM' : ''), cx, 244);
+            if (alvo().novo) { c.fillStyle = '#69f0ae'; c.fillText('NOVO!', cx + 80, 40); }
             c.fillStyle = '#ffffffaa'; c.textAlign = 'left'; c.fillText((i + 1) + '/' + res.length, 8, 14);
             if (t > 30 && t % 40 < 30) { c.textAlign = 'center'; c.fillStyle = '#ffffffbb'; c.fillText('toque para continuar', cx, 24); }
           }

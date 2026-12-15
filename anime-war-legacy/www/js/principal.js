@@ -7,9 +7,9 @@
   const tela = document.getElementById('tela');
   const ctx = tela.getContext('2d');
   tela.width = AWL.LARG; tela.height = AWL.ALT;
-  AWL.cena = null; // cena do canvas: luta, introdução, summon... (null nos menus)
+  AWL.cena = null; // cena do canvas: partida, introdução, summon, fundo dos menus
 
-  function ajustar() { // ocupa a tela mantendo 16:9
+  function ajustar() { // ocupa a tela mantendo a proporção 480 x 272
     const k = Math.min(innerWidth / AWL.LARG, innerHeight / AWL.ALT);
     tela.style.width = Math.floor(AWL.LARG * k) + 'px';
     tela.style.height = Math.floor(AWL.ALT * k) + 'px';
@@ -24,15 +24,7 @@
     while (acc >= DT && passos < 4) {
       AWL.entrada.atualizar();
       const c = AWL.cena;
-      if (c) {
-        if (c === AWL.luta) {
-          if (AWL.luta.ativa) {
-            if (AWL.entrada.apertou('pausa')) AWL.telas.pausar();
-            AWL.luta.passo();
-            if (AWL.luta.aoQuadro) AWL.luta.aoQuadro();
-          }
-        } else if (c.passo) c.passo();
-      }
+      if (c && c.passo) c.passo();
       acc -= DT; passos++;
     }
     if (AWL.cena) { ctx.imageSmoothingEnabled = false; AWL.cena.desenhar(ctx); }
@@ -42,15 +34,16 @@
   // botão voltar do Android (MainActivity chama AWL.voltar()); Esc nos menus faz o mesmo
   AWL.voltar = function () {
     const modal = document.querySelector('#ui .fundo-modal');
-    if (modal && !(AWL.luta.ativa && AWL.luta.pausado)) { modal.remove(); return 'ok'; }
-    if (AWL.luta.ativa && AWL.luta.pausado) { modal && modal.remove(); AWL.luta.pausado = false; return 'ok'; }
+    const td = AWL.td, jogando = AWL.ui.atual && AWL.ui.atual.nome === 'partida' && td.ativa;
+    if (modal && jogando && td.pausado) { modal.remove(); td.pausado = false; return 'ok'; }
+    if (modal) { modal.remove(); return 'ok'; }
     const a = AWL.ui.atual;
     if (!a || !a.voltar || a.nome === 'menu') return 'sair';
     const r = a.voltar();
     return r === 'nada' ? 'ok' : 'ok';
   };
   addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !(AWL.cena === AWL.luta && AWL.luta.ativa)) AWL.voltar();
+    if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa)) AWL.voltar();
   });
 
   AWL.iniciarJogo = function () {

@@ -1,119 +1,162 @@
 'use strict';
 /* =====================================================================
- * dados.js — tabelas do jogo: raridades, animes, traits, comidas,
- * poções, fases do modo história, missões e preços da loja.
- * Mexa aqui para balancear o jogo.
+ * dados.js — tabelas do jogo (mexa aqui para balancear):
+ * raridades, limites em campo, animes, traits (Máquina de Traits),
+ * comidas, poções, summon, inimigos, ondas, fases, Legend Stage,
+ * missões e loja.
  * ===================================================================== */
 (function (AWL) {
-  // ordem = força (0 comum ... 5 secreto). mult = multiplicador dos atributos base.
+  // ordem = força. mult = multiplicador dos atributos base. limite = cópias em campo.
+  // chance = chance no Summon (Secreto NÃO sai no Summon: só no Legend Stage).
   AWL.RARIDADES = {
-    comum:    { nome: 'Comum',    cor: '#9aa0a6', ordem: 0, mult: 0.80, xpFuse: 300,   chance: 50 },
-    raro:     { nome: 'Raro',     cor: '#3d8bff', ordem: 1, mult: 0.92, xpFuse: 1000,  chance: 30 },
-    epico:    { nome: 'Épico',    cor: '#b45cff', ordem: 2, mult: 1.04, xpFuse: 3000,  chance: 13 },
-    lendario: { nome: 'Lendário', cor: '#ffc93c', ordem: 3, mult: 1.18, xpFuse: 9000,  chance: 5 },
-    mitico:   { nome: 'Mítico',   cor: 'arco',    ordem: 4, mult: 1.34, xpFuse: 25000, chance: 1.9 },
-    secreto:  { nome: 'Secreto',  cor: '#000000', ordem: 5, mult: 1.55, xpFuse: 60000, chance: 0.1 },
+    comum:    { nome: 'Comum',    cor: '#9aa0a6', ordem: 0, limite: 5, xpFuse: 300,   chance: 50 },
+    raro:     { nome: 'Raro',     cor: '#3d8bff', ordem: 1, limite: 5, xpFuse: 1000,  chance: 30 },
+    epico:    { nome: 'Épico',    cor: '#b45cff', ordem: 2, limite: 4, xpFuse: 3000,  chance: 15 },
+    lendario: { nome: 'Lendário', cor: '#ffc93c', ordem: 3, limite: 3, xpFuse: 9000,  chance: 4 },
+    mitico:   { nome: 'Mítico',   cor: 'arco',    ordem: 4, limite: 3, xpFuse: 25000, chance: 1 },
+    secreto:  { nome: 'Secreto',  cor: '#000000', ordem: 5, limite: 1, xpFuse: 60000, chance: 0 },
   };
   AWL.ORDEM_RARIDADE = ['comum', 'raro', 'epico', 'lendario', 'mitico', 'secreto'];
-  // cor usada em textos/bordas (mítico é arco-íris animado no CSS e no canvas)
   AWL.corRaridade = (r, t = performance.now()) =>
     r === 'mitico' ? `hsl(${(t / 6) % 360},100%,62%)` : r === 'secreto' ? '#c03cff' : AWL.RARIDADES[r].cor;
 
   AWL.ANIMES = {
-    naruto:   { nome: 'Naruto',          cor: '#ff8a1f', cenario: 'folha' },
-    onepiece: { nome: 'One Piece',       cor: '#e8332a', cenario: 'grandline' },
-    bleach:   { nome: 'Bleach',          cor: '#3a3a3a', cenario: 'soulsociety' },
-    dbz:      { nome: 'Dragon Ball Z',   cor: '#ff9f1a', cenario: 'namekusei' },
+    naruto:   { nome: 'Naruto',        cor: '#ff8a1f' },
+    onepiece: { nome: 'One Piece',     cor: '#e8332a' },
+    bleach:   { nome: 'Bleach',        cor: '#9e9e9e' },
+    dbz:      { nome: 'Dragon Ball Z', cor: '#ff9f1a' },
+  };
+
+  AWL.AOE = {
+    circulo: { nome: 'Círculo', icone: '◯', desc: 'acerta todos num raio' },
+    cone:    { nome: 'Cone',    icone: '◥', desc: 'leque à frente' },
+    reta:    { nome: 'Reta',    icone: '━', desc: 'linha que atravessa' },
+    full:    { nome: 'Full AoE', icone: '✸', desc: 'o mapa inteiro' },
   };
 
   // Nível
   AWL.NIVEL_MAX = 60;
-  AWL.xpParaSubir = (nv) => Math.round(120 + nv * nv * 9); // XP do nível nv para o nv+1
-  AWL.bonusNivel = (nv) => 1 + (nv - 1) * 0.035;           // LV60 ≈ ×3,07
+  AWL.xpParaSubir = (nv) => Math.round(120 + nv * nv * 9);
+  AWL.bonusNivel = (nv) => 1 + (nv - 1) * 0.035;        // dano: LV60 ≈ ×3,07
 
-  /* ---------------- traits (1 por personagem) ----------------
-   * efeito: dano, vida, vel, defesa (multiplicadores somados), roubo (fração do dano), energia (ganho). */
+  /* ---------------- traits (Máquina de Traits) ----------------
+   * efeito: dano, alcance, vel (velocidade de ataque), renda (farms), custo (desconto), especial (recarga). */
   AWL.TRAITS = {
-    casca_grossa:  { nome: 'Casca Grossa',   raridade: 'comum',    desc: '+10% de defesa',            efeito: { defesa: 0.10 } },
-    punhos:        { nome: 'Punhos de Ferro', raridade: 'comum',   desc: '+5% de dano',               efeito: { dano: 0.05 } },
-    forca_bruta:   { nome: 'Força Bruta',    raridade: 'raro',     desc: '+10% de dano',              efeito: { dano: 0.10 } },
-    vigor:         { nome: 'Vigor',          raridade: 'raro',     desc: '+15% de vida',              efeito: { vida: 0.15 } },
-    relampago:     { nome: 'Relâmpago',      raridade: 'epico',    desc: '+15% de velocidade',        efeito: { vel: 0.15 } },
-    vampiro:       { nome: 'Vampiro',        raridade: 'epico',    desc: 'Rouba 10% do dano como vida', efeito: { roubo: 0.10 } },
-    ki_infinito:   { nome: 'Ki Infinito',    raridade: 'lendario', desc: 'Energia enche 60% mais rápido', efeito: { energia: 0.60 } },
-    lenda_viva:    { nome: 'Lenda Viva',     raridade: 'mitico',   desc: '+12% em todos os atributos', efeito: { dano: 0.12, vida: 0.12, vel: 0.12, defesa: 0.12 } },
+    treinado:    { nome: 'Treinado',    raridade: 'comum',    chance: 40,  desc: '+5% de dano',                         efeito: { dano: 0.05 } },
+    forca_bruta: { nome: 'Força Bruta', raridade: 'raro',     chance: 16,  desc: '+10% de dano',                        efeito: { dano: 0.10 } },
+    alcance:     { nome: 'Alcance',     raridade: 'raro',     chance: 14,  desc: '+15% de alcance',                     efeito: { alcance: 0.15 } },
+    relampago:   { nome: 'Relâmpago',   raridade: 'epico',    chance: 11,  desc: '+15% de velocidade de ataque',        efeito: { vel: 0.15 } },
+    investidor:  { nome: 'Investidor',  raridade: 'epico',    chance: 9,   desc: 'Farm: +25% de ¥ • Unidade: custa 12% menos', efeito: { renda: 0.25, custo: 0.12 } },
+    ki_infinito: { nome: 'Ki Infinito', raridade: 'lendario', chance: 8.5, desc: 'Especial recarrega 35% mais rápido',  efeito: { especial: 0.35 } },
+    lenda_viva:  { nome: 'Lenda Viva',  raridade: 'mitico',   chance: 1.5, desc: '+15% em tudo (dano, alcance, velocidade, especial)', efeito: { dano: 0.15, alcance: 0.15, vel: 0.15, especial: 0.15, renda: 0.15 } },
   };
 
   /* ---------------- comidas (Feed) ---------------- */
   AWL.COMIDAS = {
-    onigiri: { nome: 'Onigiri',          raridade: 'comum',    xp: 400 },
-    ramen:   { nome: 'Ramen',            raridade: 'raro',     xp: 1500 },
-    carne:   { nome: 'Carne no Osso',    raridade: 'epico',    xp: 5000 },
-    senzu:   { nome: 'Feijão Mágico',    raridade: 'lendario', xp: 18000 },
+    onigiri: { nome: 'Onigiri',       raridade: 'comum',    xp: 400 },
+    ramen:   { nome: 'Ramen',         raridade: 'raro',     xp: 1500 },
+    carne:   { nome: 'Carne no Osso', raridade: 'epico',    xp: 5000 },
+    senzu:   { nome: 'Feijão Mágico', raridade: 'lendario', xp: 18000 },
   };
 
-  /* ---------------- poções de sorte ----------------
-   * Dobram as chances de Lendário, Mítico e Secreto. */
+  /* ---------------- poções de sorte (dobram Lendário e Mítico) ---------------- */
   AWL.POCOES = {
-    sorte:        { nome: 'Poção de Sorte',        raridade: 'epico',    desc: 'Chances ×2 de Lendário+ nos próximos 10 summons', summons: 10 },
-    sorte_grande: { nome: 'Poção de Sorte Grande', raridade: 'lendario', desc: 'Chances ×2 de Lendário+ por 30 minutos',        minutos: 30 },
+    sorte:        { nome: 'Poção de Sorte',        raridade: 'epico',    desc: 'Chances ×2 de Lendário e Mítico nos próximos 10 summons', summons: 10 },
+    sorte_grande: { nome: 'Poção de Sorte Grande', raridade: 'lendario', desc: 'Chances ×2 de Lendário e Mítico por 30 minutos',        minutos: 30 },
   };
 
-  /* ---------------- summon ---------------- */
-  AWL.SUMMON = { preco1: 50, preco10: 500, pity: 60 }; // lendário (ou melhor) garantido a cada 60 summons
+  AWL.SUMMON = { preco1: 50, preco10: 500, pity: 60 }; // lendário (ou melhor) garantido a cada 60
+
+  /* ---------------- partida ---------------- */
+  AWL.TAM_EQUIPE = 6;          // vagas na equipe (farms contam)
+  AWL.PARTIDA = {
+    yenInicial: 500,
+    vidaBase: 100,
+    venda: 0.6,               // vender devolve 60% do que foi gasto
+    pausaEntreOndas: 4,       // segundos
+    ondas: 20,
+  };
+  // custo das evoluções: fração do custo de colocar
+  AWL.EVOLUCOES = [
+    { custo: 0.65, dano: 1.35, alcance: 1.06, vel: 1.05 },
+    { custo: 1.00, dano: 1.35, alcance: 1.06, vel: 1.05 },
+    { custo: 1.50, dano: 1.40, alcance: 1.08, vel: 1.08 },
+    { custo: 2.20, dano: 1.50, alcance: 1.10, vel: 1.10 },
+  ];
+
+  /* ---------------- inimigos ----------------
+   * vida: multiplicador da vida da onda • vel: pixels por segundo • dano: vida que tira da base */
+  AWL.TIPOS_INIMIGO = {
+    normal:  { nome: 'Normal',  vida: 1,    vel: 24, dano: 1,  yen: 1,   escala: 1 },
+    rapido:  { nome: 'Rápido',  vida: 0.6,  vel: 42, dano: 1,  yen: 1,   escala: 0.95 },
+    tanque:  { nome: 'Tanque',  vida: 3.2,  vel: 14, dano: 3,  yen: 2.5, escala: 1.15 },
+    voador:  { nome: 'Voador',  vida: 0.8,  vel: 28, dano: 2,  yen: 1.5, escala: 1, voa: true },
+    chefe:   { nome: 'Chefe',   vida: 18,   vel: 12, dano: 25, yen: 15,  escala: 1.45, chefe: true },
+    final:   { nome: 'Chefe Final', vida: 32, vel: 10, dano: 50, yen: 30, escala: 1.7, chefe: true },
+  };
+  // vida base de um inimigo normal numa onda (índice = fase*5 + ato, 0 a 19)
+  AWL.vidaOnda = (onda, indice, legend) => 30 * Math.pow(1.13, onda - 1) * (1 + indice * 0.38) * (legend ? 1.8 : 1);
 
   /* ---------------- modo história ----------------
-   * Cada ato: inimigo (id do personagem) e nível. O ato 5 é o chefe (o mítico do anime). */
+   * inimigos por fase: quem aparece como cada tipo. mapas: [atos 1-3, atos 4-5]. */
   AWL.FASES = [
-    { id: 'naruto', nome: 'Vila da Folha', anime: 'naruto', cenario: 'folha',
-      atos: [['rock_lee', 3], ['neji', 6], ['gaara', 9], ['sasuke', 13], ['madara', 17]] },
-    { id: 'onepiece', nome: 'Grand Line', anime: 'onepiece', cenario: 'grandline',
-      atos: [['chopper', 15], ['sanji', 18], ['zoro', 21], ['ace', 25], ['barba_branca', 29]] },
-    { id: 'bleach', nome: 'Soul Society', anime: 'bleach', cenario: 'soulsociety',
-      atos: [['chad', 27], ['renji', 30], ['toshiro', 33], ['byakuya', 37], ['aizen', 41]] },
-    { id: 'dbz', nome: 'Namekusei', anime: 'dbz', cenario: 'namekusei',
-      atos: [['tenshinhan', 39], ['piccolo', 42], ['trunks', 45], ['vegeta', 49], ['vegetto', 55]] },
+    { id: 'naruto', nome: 'Vila da Folha', anime: 'naruto', mapas: ['folha_a', 'folha_b'],
+      inimigos: { normal: ['ninja_generico'], rapido: ['rock_lee', 'sakura'], tanque: ['shikamaru', 'neji'], voador: ['gaara'], chefe: ['kakashi', 'gaara', 'naruto', 'sasuke'], final: 'madara' } },
+    { id: 'onepiece', nome: 'Grand Line', anime: 'onepiece', mapas: ['grandline_a', 'grandline_b'],
+      inimigos: { normal: ['marinheiro'], rapido: ['usopp', 'chopper'], tanque: ['franky', 'sanji'], voador: ['nami'], chefe: ['zoro', 'law', 'luffy', 'ace'], final: 'barba_branca' } },
+    { id: 'bleach', nome: 'Soul Society', anime: 'bleach', mapas: ['soulsociety_a', 'soulsociety_b'],
+      inimigos: { normal: ['hollow'], rapido: ['uryu', 'orihime'], tanque: ['chad', 'renji'], voador: ['rukia'], chefe: ['renji', 'toshiro', 'ichigo', 'byakuya'], final: 'aizen' } },
+    { id: 'dbz', nome: 'Namekusei', anime: 'dbz', mapas: ['namekusei_a', 'namekusei_b'],
+      inimigos: { normal: ['soldado_freeza'], rapido: ['kuririn', 'yamcha'], tanque: ['tenshinhan', 'piccolo'], voador: ['gohan'], chefe: ['trunks', 'piccolo', 'goku', 'vegeta'], final: 'vegetto' } },
   ];
-  AWL.OURO_FASE = 5000;
-  // dificuldade da IA (0 a 1)
-  AWL.dificuldade = (fase, ato) => Math.min(0.95, 0.28 + fase * 0.16 + ato * 0.07);
+  // recompensas de um ato vencido
+  AWL.RECOMPENSA = {
+    gemas: (fi, ai) => 30 + fi * 10 + ai * 5,
+    gemasPrimeira: 50,
+    ouro: (fi, ai) => 600 + fi * 150 + ai * 100,
+    ouroFase: 5000,
+    tokens: (fi, ai) => 1 + Math.floor(ai / 2),
+    tokensFase: 5,
+    legend: 1.6,               // multiplicador no Legend Stage
+    chanceSecreto: 0.04,       // chance de Secreto por ato do Legend Stage
+  };
 
-  /* ---------------- missões ----------------
-   * evento: o que conta progresso (AWL.missoes.registrar(evento, qtd)). */
+  /* ---------------- missões ---------------- */
   AWL.MISSOES = {
     diarias: [
-      { id: 'd_vencer', nome: 'Vença 3 lutas', evento: 'vitoria', alvo: 3, gemas: 50 },
+      { id: 'd_ondas', nome: 'Complete 30 waves', evento: 'onda', alvo: 30, gemas: 50 },
       { id: 'd_especial', nome: 'Use o especial 5 vezes', evento: 'especial', alvo: 5, gemas: 50 },
       { id: 'd_feed', nome: 'Faça 1 Feed', evento: 'feed', alvo: 1, gemas: 30 },
-      { id: 'd_perfeito', nome: 'Complete 1 ato sem perder personagem', evento: 'atoPerfeito', alvo: 1, gemas: 60 },
+      { id: 'd_perfeito', nome: 'Termine 1 ato sem a base perder vida', evento: 'atoPerfeito', alvo: 1, gemas: 60 },
       { id: 'd_summon', nome: 'Faça 1 summon', evento: 'summon', alvo: 1, gemas: 30 },
     ],
     semanais: [
-      { id: 's_vencer', nome: 'Vença 20 lutas', evento: 'vitoria', alvo: 20, gemas: 300 },
+      { id: 's_ondas', nome: 'Complete 200 waves', evento: 'onda', alvo: 200, gemas: 300 },
       { id: 's_especial', nome: 'Use o especial 40 vezes', evento: 'especial', alvo: 40, gemas: 250 },
       { id: 's_fuse', nome: 'Faça 5 Fuses', evento: 'fuse', alvo: 5, gemas: 200 },
-      { id: 's_fases', nome: 'Conclua 3 fases', evento: 'fase', alvo: 3, gemas: 400 },
+      { id: 's_atos', nome: 'Vença 10 atos', evento: 'ato', alvo: 10, gemas: 400 },
     ],
     conquistas: [
       { id: 'c_naruto', nome: 'Conclua a Vila da Folha', evento: 'fase_naruto', alvo: 1, gemas: 500 },
       { id: 'c_onepiece', nome: 'Conclua a Grand Line', evento: 'fase_onepiece', alvo: 1, gemas: 500 },
       { id: 'c_bleach', nome: 'Conclua a Soul Society', evento: 'fase_bleach', alvo: 1, gemas: 500 },
       { id: 'c_dbz', nome: 'Conclua Namekusei', evento: 'fase_dbz', alvo: 1, gemas: 1000 },
+      { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
+      { id: 'c_secreto', nome: 'Consiga um personagem Secreto', evento: 'secreto', alvo: 1, gemas: 2000 },
       { id: 'c_lv60', nome: 'Leve um personagem ao LV 60', evento: 'lv60', alvo: 1, gemas: 1000 },
       { id: 'c_summons', nome: 'Faça 100 summons', evento: 'summon', alvo: 100, gemas: 800 },
-      { id: 'c_traits', nome: 'Aplique 10 traits', evento: 'trait', alvo: 10, gemas: 300 },
-      { id: 'c_vitorias', nome: 'Vença 100 lutas', evento: 'vitoria', alvo: 100, gemas: 800 },
+      { id: 'c_traits', nome: 'Sorteie 10 traits', evento: 'trait', alvo: 10, gemas: 300 },
+      { id: 'c_ondas', nome: 'Complete 1.000 waves', evento: 'onda', alvo: 1000, gemas: 1000 },
     ],
   };
 
-  /* ---------------- loja (preços em ouro) ---------------- */
-  AWL.PRECO_TRAIT = { comum: 1500, raro: 3500, epico: 9000, lendario: 22000, mitico: 48000 };
+  /* ---------------- loja (preços em OURO) ---------------- */
   AWL.PRECO_COMIDA = { onigiri: 300, ramen: 1000, carne: 3200, senzu: 10000 };
   AWL.PRECO_POCAO = { sorte: 6000, sorte_grande: 15000 };
+  AWL.PRECO_TOKEN = 2500;
   AWL.BUNDLE = {
-    id: 'bundle_heroi', nome: 'Bundle do Herói do Tempo',
-    conteudo: { gemas: 10000, pocoes: { sorte: 5, sorte_grande: 2 } },
-    ouro: 50000, reais: 50,
+    id: 'bundle_heroi', nome: 'Bundle do Herói do Tempo', ouro: 50000,
+    conteudo: { gemas: 10000, tokens: 50, pocoes: { sorte: 5, sorte_grande: 2 } },
   };
 })(window.AWL);

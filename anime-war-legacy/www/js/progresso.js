@@ -1,8 +1,9 @@
 'use strict';
 /* =====================================================================
  * progresso.js — regras da economia e da progressão:
- * coleção, níveis, FEED, FUSE, traits, summon (com pity e poção de
- * sorte), loja, bundle, missões e recompensas do modo história.
+ * coleção, equipe de 6, níveis, FEED, FUSE, Máquina de Traits, summon
+ * (pity e poção de sorte), loja, bundle, missões, recompensas do modo
+ * história e do Legend Stage (única fonte de personagens SECRETOS).
  * Tudo aqui mexe em AWL.save.dados e salva no fim.
  * ===================================================================== */
 (function (AWL) {
@@ -27,11 +28,16 @@
     equipe() { return S().equipe.map(P.inst).filter(Boolean); },
     /** remove da equipe quem não existe mais e completa com os mais fortes se faltar */
     arrumarEquipe(completar = true) {
-      const s = S();
-      s.equipe = s.equipe.filter((u) => P.inst(u)).slice(0, 3);
-      if (completar && s.equipe.length < 3) {
+      const s = S(), N = AWL.TAM_EQUIPE;
+      const vistos = new Set();
+      s.equipe = s.equipe.filter((u) => { const i = P.inst(u); if (!i || vistos.has(i.id)) return false; vistos.add(i.id); return true; }).slice(0, N);
+      if (completar && s.equipe.length < N) {
+        // a melhor farm entra primeiro (se tiver), depois os mais fortes
         const resto = s.colecao.filter((c) => !s.equipe.includes(c.uid)).sort((a, b) => P.poder(b) - P.poder(a));
-        for (const c of resto) { if (s.equipe.length >= 3) break; if (!s.equipe.some((u) => P.inst(u).id === c.id)) s.equipe.push(c.uid); }
+        const temFarm = s.equipe.some((u) => P.dados(P.inst(u)).farm);
+        const farm = !temFarm && resto.filter((c) => P.dados(c).farm).sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade))[0];
+        if (farm) { s.equipe.push(farm.uid); vistos.add(farm.id); }
+        for (const c of resto) { if (s.equipe.length >= N) break; if (!vistos.has(c.id) && !P.dados(c).farm) { s.equipe.push(c.uid); vistos.add(c.id); } }
       }
     },
     melhorEquipe() {
@@ -96,21 +102,19 @@
       return subiu;
     },
 
-    /* ---------------- traits ---------------- */
-    aplicarTrait(uid, traitId) {
-      const inst = P.inst(uid), it = S().itens.traits;
-      if (!inst || !it[traitId]) return false;
-      it[traitId]--; if (!it[traitId]) delete it[traitId];
-      inst.trait = traitId; // a antiga é substituída
+    /* ---------------- Máquina de Traits ----------------
+     * gasta 1 trait token e sorteia uma trait pelas chances de AWL.TRAITS.
+     * Cada personagem tem 1 trait: sortear de novo substitui. */
+    maquinaLiberada: () => P.faseInfo('naruto').atos >= 5,
+    rolarTrait(uid) {
+      const inst = P.inst(uid), it = S().itens;
+      if (!inst || it.tokens < 1) return null;
+      it.tokens--;
+      const pesos = {}; for (const k in AWL.TRAITS) pesos[k] = AWL.TRAITS[k].chance;
+      const t = P.sortearPeso(pesos);
+      inst.trait = t;
       P.evento('trait'); salvar();
-      return true;
-    },
-    darTrait(id, q = 1) { const it = S().itens.traits; it[id] = (it[id] || 0) + q; },
-    traitAleatoria(nivelFase) { // fases mais avançadas dão traits melhores
-      const pesos = { comum: 40 - nivelFase * 8, raro: 34, epico: 16 + nivelFase * 5, lendario: 4 + nivelFase * 3, mitico: 0.5 + nivelFase * 1.2 };
-      const r = P.sortearPeso(pesos);
-      const ops = Object.keys(AWL.TRAITS).filter((k) => AWL.TRAITS[k].raridade === r);
-      return U.escolher(ops.length ? ops : Object.keys(AWL.TRAITS));
+      return t;
     },
     sortearPeso(pesos) {
       let tot = 0; for (const k in pesos) tot += Math.max(0, pesos[k]);
@@ -132,7 +136,8 @@
     },
     chances() {
       const c = {}; for (const r of AWL.ORDEM_RARIDADE) c[r] = AWL.RARIDADES[r].chance;
-      if (P.sorteAtiva()) { const extra = c.lendario + c.mitico + c.secreto; c.lendario *= 2; c.mitico *= 2; c.secreto *= 2; c.comum -= extra; }
+      c.secreto = 0; // Secreto só no Legend Stage
+      if (P.sorteAtiva()) { const extra = c.lendario + c.mitico; c.lendario *= 2; c.mitico *= 2; c.comum -= extra; }
       return c;
     },
     /** faz n summons; devolve [{ inst, d, novo }] ou null se faltar gema */
@@ -147,10 +152,7 @@
         s.pity++;
         if (s.pity >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
         if (ord(r) >= 3) s.pity = 0;
-        let lista = AWL.personagens.daRaridade(r);
-        if (!lista.length) { // Secreto ainda sem personagens → vira Mítico
-          r = 'mitico'; lista = AWL.personagens.daRaridade(r);
-        }
+        const lista = AWL.personagens.daRaridade(r);
         const d = U.escolher(lista);
         res.push({ d, r });
         if (s.sorte.summons > 0) s.sorte.summons--;
@@ -167,32 +169,24 @@
       return saida;
     },
 
-    /* ---------------- loja ---------------- */
+    /* ---------------- loja (só ouro) ---------------- */
+    preco(tipo, id) { return tipo === 'token' ? AWL.PRECO_TOKEN : tipo === 'comida' ? AWL.PRECO_COMIDA[id] : AWL.PRECO_POCAO[id]; },
     comprar(tipo, id, q = 1) {
-      const s = S();
-      const preco = (tipo === 'trait' ? AWL.PRECO_TRAIT[AWL.TRAITS[id].raridade] : tipo === 'comida' ? AWL.PRECO_COMIDA[id] : AWL.PRECO_POCAO[id]) * q;
+      const s = S(), preco = P.preco(tipo, id) * q;
       if (s.ouro < preco) return false;
       s.ouro -= preco;
-      if (tipo === 'trait') P.darTrait(id, q);
+      if (tipo === 'token') s.itens.tokens += q;
       else if (tipo === 'comida') s.itens.comidas[id] = (s.itens.comidas[id] || 0) + q;
       else s.itens.pocoes[id] = (s.itens.pocoes[id] || 0) + q;
       salvar(); return true;
     },
-    entregarBundle() {
-      const s = S(), c = AWL.BUNDLE.conteudo;
-      s.gemas += c.gemas;
+    bundle() {
+      const s = S(), b = AWL.BUNDLE, c = b.conteudo;
+      if (s.ouro < b.ouro) return false;
+      s.ouro -= b.ouro;
+      s.gemas += c.gemas; s.itens.tokens += c.tokens;
       for (const k in c.pocoes) s.itens.pocoes[k] = (s.itens.pocoes[k] || 0) + c.pocoes[k];
-      salvar();
-    },
-    bundleComOuro() {
-      const s = S();
-      if (s.ouro < AWL.BUNDLE.ouro) return false;
-      s.ouro -= AWL.BUNDLE.ouro; P.entregarBundle(); return true;
-    },
-    async bundleComDinheiro() {
-      const r = await AWL.pagamento.comprar(AWL.BUNDLE.id);
-      if (r.ok) { S().compras.push({ id: AWL.BUNDLE.id, recibo: r.recibo, quando: Date.now(), simulado: !!r.simulado }); P.entregarBundle(); }
-      return r;
+      salvar(); return true;
     },
 
     /* ---------------- missões ---------------- */
@@ -222,31 +216,55 @@
     faseLiberada(i) { return i === 0 || P.faseInfo(AWL.FASES[i - 1].id).atos >= 5; },
     faseInfo(id) { const h = S().historia; return h[id] || (h[id] = { atos: 0, vezes: 0 }); },
     atoLiberado(fi, ai) { return P.faseLiberada(fi) && ai <= P.faseInfo(AWL.FASES[fi].id).atos; },
-    /** montagem do inimigo de um ato */
-    inimigoDoAto(fi, ai) {
-      const [id, nivel] = AWL.FASES[fi].atos[ai];
-      return { id, nivel, multVida: ai === 4 ? 1.6 : 1 + ai * 0.08 };
+    /** Legend Stage: depois de concluir TODOS os atos */
+    legendLiberado: () => AWL.FASES.every((f) => P.faseInfo(f.id).atos >= 5),
+    legendInfo(id) { const h = S().legend; return h[id] || (h[id] = { vezes: 0 }); },
+
+    /** comidas sorteadas (atos mais difíceis dão comida melhor) */
+    sortearComidas(ai, extra = 0) {
+      const tabela = [{ onigiri: 70, ramen: 30 }, { onigiri: 50, ramen: 45, carne: 5 }, { ramen: 60, carne: 35, senzu: 5 }, { ramen: 40, carne: 50, senzu: 10 }, { carne: 60, senzu: 40 }][Math.min(4, ai)];
+      const qtd = 1 + Math.floor(Math.random() * 2) + extra, res = {};
+      for (let i = 0; i < qtd; i++) { const k = P.sortearPeso(tabela); res[k] = (res[k] || 0) + 1; }
+      return res;
     },
-    /** recompensas de vencer um ato (e da fase, no ato 5) */
-    vencerAto(fi, ai, resultado) {
-      const s = S(), fase = AWL.FASES[fi], info = P.faseInfo(fase.id);
-      const prim = ai >= info.atos;
-      const rec = { gemas: 0, ouro: 0, comidas: {}, trait: null, primeira: prim };
-      // comida: atos mais difíceis dão comida melhor
-      const tabela = [{ onigiri: 70, ramen: 30 }, { onigiri: 50, ramen: 45, carne: 5 }, { ramen: 60, carne: 35, senzu: 5 }, { ramen: 40, carne: 50, senzu: 10 }, { carne: 60, senzu: 40 }][ai];
-      const qtd = 1 + Math.floor(Math.random() * 2) + (fi >= 2 ? 1 : 0);
-      for (let i = 0; i < qtd; i++) { const k = P.sortearPeso(tabela); rec.comidas[k] = (rec.comidas[k] || 0) + 1; s.itens.comidas[k] = (s.itens.comidas[k] || 0) + 1; }
-      rec.gemas = 15 + fi * 5 + ai * 3 + (prim ? 50 : 0);
-      if (ai === 4) { // concluiu a fase
-        rec.ouro = AWL.OURO_FASE + U.aleaInt(0, 10) * 50;
-        rec.trait = P.traitAleatoria(fi);
-        P.darTrait(rec.trait);
-        info.vezes++;
-        P.evento('fase'); P.evento('fase_' + fase.id);
+    /** entrega as recompensas de uma partida (vitória ou derrota) */
+    fimPartida(fi, ai, r) {
+      const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
+      const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: 0, secreto: null, primeira: false, fase: false };
+      if (r.especiais) P.evento('especial', r.especiais);
+      if (r.venceu) {
+        const mult = r.legend ? R.legend : 1;
+        P.evento('ato');
+        if (r.perfeito) P.evento('atoPerfeito');
+        rec.gemas = Math.round(R.gemas(fi, ai) * mult);
+        rec.ouro += Math.round(R.ouro(fi, ai) * mult);
+        rec.tokens = Math.round(R.tokens(fi, ai) * mult);
+        rec.comidas = P.sortearComidas(ai, (fi >= 2 ? 1 : 0) + (r.legend ? 2 : 0));
+        if (r.legend) {
+          P.legendInfo(fase.id).vezes++;
+          P.evento('legend');
+          rec.ouro += R.ouroFase;
+          // única fonte de SECRETOS (chance baixa)
+          const secretos = AWL.personagens.daRaridade('secreto');
+          if (secretos.length && Math.random() < R.chanceSecreto) {
+            const d = U.escolher(secretos); rec.secreto = P.adicionar(d.id); P.evento('secreto');
+          }
+        } else {
+          const info = P.faseInfo(fase.id);
+          rec.primeira = ai >= info.atos;
+          if (rec.primeira) { rec.gemas += R.gemasPrimeira; info.atos = ai + 1; }
+          if (ai === 4) { // concluiu a fase
+            rec.fase = true;
+            rec.ouro += R.ouroFase + U.aleaInt(0, 10) * 50;
+            rec.tokens += R.tokensFase;
+            info.vezes++;
+            P.evento('fase_' + fase.id);
+          }
+        }
       }
-      s.gemas += rec.gemas; s.ouro += rec.ouro;
-      if (prim) info.atos = ai + 1;
-      if (resultado && resultado.perdidos === 0) P.evento('atoPerfeito');
+      for (const k in rec.comidas) s.itens.comidas[k] = (s.itens.comidas[k] || 0) + rec.comidas[k];
+      s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
+      P.arrumarEquipe(false);
       salvar();
       return rec;
     },

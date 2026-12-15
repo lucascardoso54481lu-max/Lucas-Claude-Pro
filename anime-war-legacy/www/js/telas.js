@@ -1,182 +1,347 @@
 'use strict';
 /* =====================================================================
  * telas.js — todas as telas do jogo:
- * menu, modo história, luta (pausa e resultado), equipe, inventário
- * (personagens e itens), FEED, FUSE, traits, loja, missões e opções.
+ * lobby, modo história, Legend Stage, partida (HUD, pausa, resultado),
+ * equipe (6), inventário (personagens e itens), detalhe, FEED, FUSE,
+ * Máquina de Traits, loja, missões e opções.
  * O summon e a introdução ficam em cenas.js (são animadas no canvas).
  * ===================================================================== */
 (function (AWL) {
   const U = AWL.util, el = U.el, UI = AWL.ui, P = AWL.prog;
   const S = () => AWL.save.dados;
   const ord = (r) => AWL.RARIDADES[r].ordem;
+  const TD = () => AWL.td;
+  const num = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+
+  // fundo animado dos menus: o mapa da primeira fase com inimigos passeando
+  let fundoMenu = null;
+  function cenaFundo() {
+    if (!fundoMenu) fundoMenu = AWL.mapas.montar('folha_a');
+    let t = 0;
+    return {
+      passo() { t++; },
+      desenhar(c) { AWL.mapas.desenhar(c, fundoMenu, t); c.fillStyle = 'rgba(13,8,24,0.55)'; c.fillRect(0, 0, 480, 272); },
+    };
+  }
 
   const T = AWL.telas = {
-    /* =================== MENU =================== */
+    /* =================== LOBBY =================== */
     menu() {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       P.arrumarEquipe(true);
+      const s = S();
       const prontas = P.missoesProntas();
       const eq = P.equipe();
+      const maq = P.maquinaLiberada(), leg = P.legendLiberado();
       const item = (ic, txt, acao, classe = '', selo) => {
         const b = UI.btn('', acao, classe);
         b.append(el('span', { class: 'ic' }, ic), el('span', null, txt));
         if (selo) b.append(el('span', { class: 'selo' }, selo));
         return b;
       };
-      const tela = el('div', { class: 'tela menu' },
-        el('div', { class: 'topo' }, el('h2', null, ''), UI.moedas()),
+      const tela = el('div', { class: 'tela menu transparente' },
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
-          el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY')),
+          el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
             item('⚔️', 'Modo História', () => T.historia(), 'grande'),
             item('✨', 'Summon', () => AWL.cenas.telaSummon(), 'grande'),
+            item('🏆', leg ? 'Legend Stage' : 'Legend 🔒', () => (leg ? T.legend() : UI.aviso('Conclua todos os atos do Modo História')), leg ? 'roxo' : 'trancado'),
+            item('🎰', maq ? 'Máq. de Traits' : 'Traits 🔒', () => (maq ? T.maquina() : UI.aviso('Conclua a Vila da Folha para liberar')), maq ? '' : 'trancado', maq && s.itens.tokens ? String(s.itens.tokens) : null),
             item('🛡️', 'Equipe', () => T.equipe()),
             item('🎒', 'Inventário', () => T.inventario()),
             item('🛒', 'Loja', () => T.loja()),
-            item('📜', 'Missões', () => T.missoes(), '', prontas ? String(prontas) : null),
-            item('🥋', 'Treino', () => T.treino()),
-            item('⚙️', 'Opções', () => T.opcoes())),
+            item('📜', 'Missões', () => T.missoes(), '', prontas ? String(prontas) : null)),
           el('div', { class: 'equipe-mini' }, el('span', { class: 'fraco' }, 'Equipe:'),
-            eq.length ? eq.map((i) => { const c = UI.carta(i, { aoClicar: () => T.equipe() }); c.style.width = '58px'; return c; }) : el('span', { class: 'fraco' }, 'vazia — faça um summon!')),
+            eq.length ? eq.map((i) => { const c = UI.carta(i, { aoClicar: () => T.equipe() }); c.style.width = '52px'; return c; }) : el('span', { class: 'fraco' }, 'vazia — faça um summon!')),
           el('div', { class: 'rodape' }, 'versão ' + AWL.VERSAO)));
       UI.mostrar('menu', tela, null);
+      // avisos que aparecem uma vez
+      if (s.migrado != null && !s.avisos.migracao) {
+        s.avisos.migracao = true; AWL.save.salvar();
+        UI.caixa('Atualização 0.3!', el('div', { class: 'col' },
+          el('p', null, 'Anime War Legacy agora é um TOWER DEFENSE!'),
+          el('p', { class: 'fraco' }, 'Sua coleção, níveis, gemas, ouro e progresso foram mantidos.' + (s.migrado ? ' Suas traits antigas viraram ' + s.migrado + ' trait token(s).' : ''))), [{ txt: 'Bora!', classe: 'prim' }]);
+      } else if (maq && !s.avisos.maquina) {
+        s.avisos.maquina = true; AWL.save.salvar();
+        UI.caixa('Máquina de Traits liberada!', 'Use trait tokens para sortear uma trait para cada personagem. Ganhe tokens nas fases ou compre na Loja.', [{ txt: 'Ver agora', classe: 'prim', acao: () => T.maquina() }, { txt: 'Depois' }]);
+      } else if (leg && !s.avisos.legend) {
+        s.avisos.legend = true; AWL.save.salvar();
+        UI.caixa('LEGEND STAGE liberado!', 'Inimigos mais fortes, mais rápidos e mais chefes. É a única forma de conseguir personagens SECRETOS!', [{ txt: 'Entrar', classe: 'prim', acao: () => T.legend() }, { txt: 'Depois' }]);
+      }
     },
 
     /* =================== MODO HISTÓRIA =================== */
     historia() {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       const fases = el('div', { class: 'fases' });
       AWL.FASES.forEach((f, fi) => {
         const lib = P.faseLiberada(fi), info = P.faseInfo(f.id);
-        const cen = document.createElement('canvas'); cen.width = 160; cen.height = 54; cen.className = 'cen';
-        const cp = AWL.cenarios.preparar(f.cenario); const cx = cen.getContext('2d');
-        cx.drawImage(cp.fundo, -40, -90); cx.drawImage(cp.chao, -120, -120);
+        const mini = AWL.mapas.miniatura(f.mapas[0], 160, 54); mini.className = 'cen';
         const box = el('div', { class: 'fase' + (lib ? '' : ' bloq'), style: 'border-color:' + AWL.ANIMES[f.anime].cor },
-          el('h4', null, (fi + 1) + '. ' + f.nome), el('div', { class: 'fraco', style: 'font-size:7px' }, AWL.ANIMES[f.anime].nome + (info.vezes ? ' • concluída ' + info.vezes + 'x' : '')), cen);
-        f.atos.forEach(([id, nv], ai) => {
-          const d = AWL.personagens.porId(id), ok = P.atoLiberado(fi, ai), feito = ai < info.atos;
+          el('h4', null, (fi + 1) + '. ' + f.nome), el('div', { class: 'fraco', style: 'font-size:7px' }, AWL.ANIMES[f.anime].nome + (info.vezes ? ' • concluída ' + info.vezes + 'x' : '')), mini);
+        for (let ai = 0; ai < 5; ai++) {
+          const ok = P.atoLiberado(fi, ai), feito = ai < info.atos;
+          const chefe = AWL.personagens.porId(ai === 4 ? f.inimigos.final : f.inimigos.chefe[ai % f.inimigos.chefe.length]);
           box.append(el('div', {
             class: 'ato' + (feito ? ' feito' : '') + (ok ? '' : ' trava') + (ai === 4 ? ' chefe' : ''),
-            onclick: () => { if (!ok) { AWL.som('erro'); return; } AWL.som('clique'); T.preLuta(fi, ai); },
-          }, el('img', { src: AWL.sprites.retratoURL(d, 32) }),
-          el('div', null, el('div', null, (ai === 4 ? 'CHEFE: ' : 'Ato ' + (ai + 1) + ': ')), el('div', { class: 't-' + d.raridade }, ok ? d.nome + ' LV' + nv : '???'))));
-        });
+            onclick: () => { if (!ok) { AWL.som('erro'); return; } AWL.som('clique'); T.preJogo({ fi, ai }); },
+          }, el('img', { src: AWL.sprites.retratoURL(chefe, 32) }),
+          el('div', null, el('div', null, 'Ato ' + (ai + 1) + (ai === 4 ? ' — FINAL' : '')), el('div', { class: 't-' + chefe.raridade }, ok ? 'Chefe: ' + chefe.nome : '???'))));
+        }
         fases.append(box);
       });
       UI.mostrar('historia', UI.tela('Modo História', () => T.menu(), el('div', { class: 'conteudo' }, fases)), () => T.menu());
     },
-    preLuta(fi, ai) {
-      const f = AWL.FASES[fi], ini = P.inimigoDoAto(fi, ai), d = AWL.personagens.porId(ini.id);
-      const eq = P.equipe();
+    /** caixa antes de jogar: mapa, chefe, equipe e recompensas */
+    preJogo(modo) {
+      const f = AWL.FASES[modo.fi], eq = P.equipe();
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
-      const at = AWL.personagens.atributos(ini.id, ini.nivel);
-      UI.caixa((ai === 4 ? 'CHEFE — ' : 'Ato ' + (ai + 1) + ' — ') + f.nome,
+      const mapa = AWL.MAPAS[f.mapas[modo.legend ? 1 : modo.ai < 3 ? 0 : 1]];
+      const chefe = AWL.personagens.porId(modo.legend || modo.ai === 4 ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
+      const mini = AWL.mapas.miniatura(f.mapas[modo.legend ? 1 : modo.ai < 3 ? 0 : 1], 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
+      const R = AWL.RECOMPENSA, mult = modo.legend ? R.legend : 1;
+      UI.caixa((modo.legend ? 'LEGEND — ' : 'Ato ' + (modo.ai + 1) + ' — ') + f.nome,
         el('div', { class: 'col' },
-          el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i); c.style.width = '70px'; return c; }),
-            el('b', { style: 'font-size:14px;margin:0 8px' }, 'VS'), (() => { const c = UI.carta(d); c.style.width = '80px'; return c; })()),
-          el('p', null, el('span', { class: 't-' + d.raridade }, d.nome), ' LV' + ini.nivel + ' • Vida ' + U.fmt(at.vida * ini.multVida)),
-          el('p', { class: 'fraco' }, 'Recompensa: comida e gemas' + (ai === 4 ? ' + ~5.000 de ouro e uma trait' : ''))),
-        [{ txt: 'Voltar' }, { txt: 'Lutar!', classe: 'prim', acao: () => T.lutar({ fi, ai }) }]);
+          el('div', { class: 'linha', style: 'justify-content:center;align-items:flex-start' }, mini,
+            el('div', { class: 'col', style: 'text-align:left;font-size:8px;max-width:180px' },
+              el('b', null, mapa.nome), el('span', { class: 'fraco' }, AWL.PARTIDA.ondas + ' waves • ' + mapa.caminhos.length + (mapa.caminhos.length > 1 ? ' caminhos' : ' caminho')),
+              el('span', null, 'Chefe final: ', el('span', { class: 't-' + chefe.raridade }, chefe.nome)),
+              modo.legend ? el('span', { class: 'verm-t' }, 'Inimigos mais fortes e rápidos, mais chefes!') : null,
+              el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (modo.ai === 4 || modo.legend ? R.ouroFase : 0)) + ' ouro + drops'),
+              el('span', { class: 'gema-t' }, '+' + Math.round(R.gemas(modo.fi, modo.ai) * mult) + ' gemas'),
+              el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
+              modo.legend ? el('span', { class: 't-secreto' }, 'Chance de SECRETO: ' + Math.round(R.chanceSecreto * 100) + '%') : null)),
+          el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i); c.style.width = '56px'; return c; }))),
+        [{ txt: 'Equipe', acao: () => T.equipe() }, { txt: 'Voltar' }, { txt: 'Jogar!', classe: 'prim', acao: () => T.jogar(modo) }]);
     },
 
-    /* =================== LUTA =================== */
-    /** começa uma luta. modo: { fi, ai } (história) ou { treino: [infos] } */
-    lutar(modo) {
-      const eq = P.equipe().map((i) => ({ id: i.id, nivel: i.nivel, trait: i.trait }));
-      let inimigos, cenario, dif;
-      if (modo.treino) { inimigos = modo.treino; cenario = modo.cenario || 'treino'; dif = modo.dif || 0.5; }
-      else { const f = AWL.FASES[modo.fi]; inimigos = [P.inimigoDoAto(modo.fi, modo.ai)]; cenario = f.cenario; dif = AWL.dificuldade(modo.fi, modo.ai); }
+    /* =================== LEGEND STAGE =================== */
+    legend() {
+      AWL.cena = cenaFundo();
+      const secretos = AWL.personagens.daRaridade('secreto');
+      const lista = el('div', { class: 'fases' });
+      AWL.FASES.forEach((f, fi) => {
+        const info = P.legendInfo(f.id);
+        const mini = AWL.mapas.miniatura(f.mapas[1], 160, 54); mini.className = 'cen';
+        const fin = AWL.personagens.porId(f.inimigos.final);
+        lista.append(el('div', { class: 'fase legend', style: 'border-color:#c03cff', onclick: () => { AWL.som('clique'); T.preJogo({ fi, ai: 4, legend: true }); } },
+          el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + (info.vezes ? ' • vencido ' + info.vezes + 'x' : '')), mini,
+          el('div', { class: 'ato chefe' }, el('img', { src: AWL.sprites.retratoURL(fin, 32) }), el('div', null, el('div', null, '20 waves'), el('div', { class: 't-' + fin.raridade }, fin.nome)))));
+      });
+      UI.mostrar('legend', UI.tela('Legend Stage', () => T.menu(), el('div', { class: 'conteudo' },
+        el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
+          'Mais difícil: inimigos com mais vida e velocidade e chefes extras. Recompensas ×' + num(AWL.RECOMPENSA.legend) + '.', el('br'),
+          el('span', { class: 't-secreto' }, secretos.length ? 'Única fonte de personagens SECRETOS (' + Math.round(AWL.RECOMPENSA.chanceSecreto * 100) + '% por vitória)' : 'Personagens SECRETOS: chegam numa próxima atualização')),
+        lista)), () => T.menu());
+    },
+
+    /* =================== PARTIDA =================== */
+    jogar(modo) {
+      const eq = P.equipe();
+      if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
       T._modo = modo;
-      AWL.entrada.limpar();
-      AWL.luta.iniciar({ equipeA: eq, equipeB: inimigos, cenario, ia: dif, aoTerminar: (r) => T.fimLuta(modo, r) });
-      AWL.cena = AWL.luta;
-      const controles = UI.controles();
-      const pausa = el('button', { class: 'btn pausa-btn', onclick: () => T.pausar() }, 'II');
-      const box = el('div', { class: 'sobre-canvas', style: 'pointer-events:none' }, controles);
-      box.append(pausa); pausa.style.pointerEvents = 'auto';
-      UI.mostrar('luta', box, () => T.pausar());
-      // brilho no botão de especial quando a barra enche
-      const espB = controles.querySelector('.esp');
-      if (espB) AWL.luta.aoQuadro = () => espB.classList.toggle('cheio', AWL.luta.lut(0).energia >= 100);
-      else AWL.luta.aoQuadro = null;
+      const td = TD();
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mapa: modo.legend ? AWL.FASES[modo.fi].mapas[1] : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      td.vel = S().opcoes.vel || 1;
+      const hud = T.montarHUD(td);
+      AWL.cena = {
+        passo() { if (AWL.entrada.apertou('pausa')) T.pausar(); td.passo(); hud.atualizar(); },
+        desenhar(c) { td.desenhar(c); },
+      };
+      UI.mostrar('partida', hud.raiz, () => T.pausar());
+    },
+    /** monta a interface da partida (barra de cima, unidades, painel) */
+    montarHUD(td) {
+      const raiz = el('div', { class: 'sobre-canvas partida' });
+      // coordenadas do toque → pixels internos do canvas
+      const pos = (e) => {
+        const r = document.getElementById('tela').getBoundingClientRect();
+        return { x: (e.clientX - r.left) / r.width * AWL.LARG, y: (e.clientY - r.top) / r.height * AWL.ALT };
+      };
+      raiz.addEventListener('pointerdown', (e) => {
+        if (e.target !== raiz) return;
+        const p = pos(e), r = td.tocar(p.x, p.y, e.pointerType === 'mouse');
+        if (r === 'yen') UI.aviso('¥ insuficiente', '#ff5252');
+        else if (r === 'limite') UI.aviso('Limite de cópias em campo', '#ff5252');
+        redesenharPainel(); barra();
+      });
+      raiz.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.target === raiz) { const p = pos(e); td.mover(p.x, p.y); } });
+
+      // ----- barra de cima -----
+      const txtOnda = el('b'), txtVida = el('b'), txtYen = el('b', { class: 'ouro-t' }), vidaBarra = el('i');
+      const bVel = UI.btn('1x', () => { td.vel = td.vel === 1 ? 2 : 1; S().opcoes.vel = td.vel; AWL.save.salvar(); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2); }, 'peq');
+      bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel === 2);
+      const bOnda = UI.btn('▶ Começar', () => td.pularEspera(), 'peq prim');
+      const topo = el('div', { class: 'hud-topo' },
+        UI.btn('II', () => T.pausar(), 'peq'),
+        el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
+        el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
+        el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
+        bVel, bOnda);
+
+      // ----- barra de unidades -----
+      const slots = el('div', { class: 'hud-unidades' });
+      const slotEls = td.equipe.map((s, i) => {
+        const custo = td.custo(s);
+        const cont = el('span', { class: 'cont' });
+        const b = el('div', { class: 'hud-slot r-' + s.d.raridade, onclick: () => {
+          AWL.som('clique');
+          td.sel = null;
+          if (td.colocando === i) { td.colocando = null; td.fantasma = null; }
+          else {
+            const st = td.podeColocar(i);
+            if (st === 'limite') { UI.aviso('Limite: ' + td.limite(s.d) + ' em campo (' + AWL.RARIDADES[s.d.raridade].nome + ')', '#ff5252'); return; }
+            td.colocando = i; td.fantasma = null;
+          }
+          redesenharPainel(); barra();
+        } },
+        el('img', { src: AWL.sprites.retratoURL(s.d, 48) }),
+        el('span', { class: 'custo' }, '¥' + custo), cont,
+        el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone));
+        b._cont = cont; b._custo = custo;
+        slots.append(b);
+        return b;
+      });
+      for (let i = td.equipe.length; i < AWL.TAM_EQUIPE; i++) slots.append(el('div', { class: 'hud-slot vazio' }));
+      const dica = el('div', { class: 'hud-dica' });
+
+      // ----- painel da unidade selecionada -----
+      const painel = el('div', { class: 'hud-painel' });
+      let painelDe = null, painelEvo = -1;
+      const bEsp = el('button', { class: 'btn peq azul' });
+      const bEvo = el('button', { class: 'btn peq verde' });
+      function redesenharPainel() {
+        const u = td.sel;
+        painelDe = u; painelEvo = u ? u.evo : -1;
+        painel.innerHTML = '';
+        painel.style.display = u ? '' : 'none';
+        if (!u) return;
+        painel.classList.toggle('esq', u.x > 300); // não cobre a unidade
+        const a = u.a, d = u.d, prox = td.custoEvo(u);
+        const t = u.inst.trait && AWL.TRAITS[u.inst.trait];
+        painel.append(...[
+          el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px', style: 'width:28px;height:28px' }),
+            el('div', { style: 'flex:1;min-width:0' }, el('div', { class: 't-' + d.raridade, style: 'font-size:8px' }, d.nome), el('div', { class: 'fraco', style: 'font-size:6px' }, 'LV' + u.inst.nivel + ' • EVO ' + u.evo + '/' + d.evolucoes.length)),
+            el('button', { class: 'btn peq fechar', onclick: () => { td.sel = null; redesenharPainel(); } }, '✖')),
+          a.farm
+            ? el('div', { class: 'atrib mini' }, el('span', { class: 'fraco' }, 'Renda'), el('span', { class: 'ouro-t' }, '+' + a.renda + '¥/wave'), el('span', { class: 'fraco' }, 'Já rendeu'), el('span', null, u.renda + '¥'))
+            : el('div', { class: 'atrib mini' },
+              el('span', { class: 'fraco' }, 'Dano'), el('span', null, U.fmt(a.dano)),
+              el('span', { class: 'fraco' }, 'Alcance'), el('span', null, num(a.alcance)),
+              el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
+              el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
+          t ? el('div', { class: 't-' + t.raridade, style: 'font-size:6px' }, '✦ ' + t.nome) : null,
+          a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
+          bEsp, bEvo,
+          UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
+        bEvo.onclick = () => { AWL.som('clique'); if (!td.evoluir(u)) { AWL.som('erro'); UI.aviso(prox == null ? 'Evolução máxima' : '¥ insuficiente', '#ff5252'); } redesenharPainel(); };
+        bEsp.onclick = () => { AWL.som('clique'); td.usarEspecial(u); };
+        atualizarPainel();
+      }
+      function atualizarPainel() {
+        const u = td.sel; if (!u) return;
+        const prox = td.custoEvo(u);
+        const pronto = u.espCd <= 0;
+        const tEsp = (pronto ? '★ ' : '') + u.d.especial.nome + (pronto ? '' : ' (' + Math.ceil(u.espCd) + 's)');
+        if (bEsp.textContent !== tEsp) bEsp.textContent = tEsp;
+        bEsp.disabled = !pronto;
+        const tEvo = prox == null ? 'EVO MÁX' : 'Evoluir ¥' + prox;
+        if (bEvo.textContent !== tEvo) bEvo.textContent = tEvo;
+        bEvo.disabled = prox == null || td.yen < prox;
+      }
+      function barra() {
+        slotEls.forEach((b, i) => {
+          const s = td.equipe[i], n = td.copias(s.d.id), lim = td.limite(s.d);
+          const txt = n + '/' + lim;
+          if (b._cont.textContent !== txt) b._cont.textContent = txt;
+          b.classList.toggle('sem', td.yen < b._custo || n >= lim);
+          b.classList.toggle('on', td.colocando === i);
+        });
+        const d = td.colocando != null ? 'Toque numa vaga verde' + (td.fantasma ? ' — toque de novo para confirmar' : '') : '';
+        if (dica.textContent !== d) dica.textContent = d;
+      }
+      painel.style.display = 'none';
+      raiz.append(topo, slots, dica, painel);
+      let ultimo = '';
+      return {
+        raiz,
+        atualizar() {
+          const est = td.estado;
+          const chave = td.onda + '|' + td.vida + '|' + td.yen + '|' + est + '|' + Math.ceil(td.timer);
+          if (chave !== ultimo) {
+            ultimo = chave;
+            txtOnda.textContent = Math.max(1, td.onda) + '/' + td.ondas;
+            txtVida.textContent = td.vida;
+            vidaBarra.style.width = (td.vida / td.vidaMax * 100) + '%';
+            vidaBarra.style.background = td.vida > 50 ? '#69f0ae' : td.vida > 25 ? '#ffd54f' : '#ff5252';
+            txtYen.textContent = U.fmt(td.yen);
+            bOnda.style.visibility = est === 'espera' || est === 'intervalo' ? 'visible' : 'hidden';
+            bOnda.textContent = est === 'espera' ? '▶ Começar' : '▶▶ ' + Math.ceil(td.timer) + 's';
+            barra();
+          }
+          if (td.sel !== painelDe || (td.sel && td.sel.evo !== painelEvo)) redesenharPainel();
+          else atualizarPainel();
+          if (td.colocando != null && dica.textContent.indexOf('confirmar') >= 0 !== !!td.fantasma) barra();
+        },
+      };
     },
     pausar() {
-      const L = AWL.luta;
-      if (!L.ativa || L.pausado) return;
-      L.pausado = true; AWL.entrada.limpar();
-      const caixa = UI.caixa('PAUSA', el('div', { class: 'col' },
-        el('p', { class: 'fraco' }, 'Teclado: ←/→ andar (segure para trás para defender) • ↑ pular • J soco • K chute • L especial • Esc pausa'),
-        el('p', { class: 'fraco' }, 'Controle: direcional • A soco • B chute • Y/RB especial • Start pausa')),
-      [{ txt: 'Desistir', classe: 'perigo', acao: () => { L.encerrar(); AWL.cena = null; T.fimLuta(T._modo || {}, { venceu: false, desistiu: true, especiais: 0, perdidos: 3 }); } },
-        { txt: 'Continuar', classe: 'prim', acao: () => { L.pausado = false; } }], false);
-      T._pausa = caixa;
+      const td = TD();
+      if (!td.ativa || td.pausado || td.estado === 'fim') return;
+      td.pausado = true;
+      const o = S().opcoes;
+      const bSom = UI.btn('Som: ' + (o.som ? 'SIM' : 'NÃO'), () => { o.som = !o.som; AWL.save.salvar(); bSom.textContent = 'Som: ' + (o.som ? 'SIM' : 'NÃO'); }, 'peq');
+      UI.caixa('PAUSA', el('div', { class: 'col' },
+        el('p', { class: 'fraco' }, 'Toque num personagem da barra e depois numa vaga verde para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. O botão redondo em cima dela solta o ESPECIAL.'),
+        el('div', { class: 'linha', style: 'justify-content:center' }, bSom)),
+      [{ txt: 'Desistir', classe: 'perigo', acao: () => UI.confirmar('Desistir?', 'Você recebe só metade do ouro que caiu dos inimigos.', () => { td.pausado = false; td.terminar(false); }, 'Desistir', 'perigo') },
+        { txt: 'Continuar', classe: 'prim', acao: () => { td.pausado = false; } }], false);
     },
-    fimLuta(modo, r) {
-      AWL.cena = AWL.luta; // a luta fica congelada no fundo
-      if (r.especiais) P.evento('especial', r.especiais);
-      let rec = null;
-      if (r.venceu) {
-        P.evento('vitoria');
-        if (modo.fi != null) rec = P.vencerAto(modo.fi, modo.ai, r);
-      }
-      AWL.save.salvar();
+    fimPartida(modo, r) {
+      const rec = P.fimPartida(modo.fi, modo.ai, r);
       const lista = el('div', { class: 'recompensas' });
-      if (rec) {
-        if (rec.gemas) lista.append(el('div', { class: 'item' }, el('i', { class: 'ico-gema' }), el('div', { class: 'info gema-t' }, '+' + rec.gemas + ' gemas')));
-        if (rec.ouro) lista.append(el('div', { class: 'item' }, el('i', { class: 'ico-ouro' }), el('div', { class: 'info ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro')));
-        for (const k in rec.comidas) lista.append(el('div', { class: 'item' }, UI.iconeItem('comida', k), el('div', { class: 'info' }, rec.comidas[k] + 'x ' + AWL.COMIDAS[k].nome)));
-        if (rec.trait) lista.append(el('div', { class: 'item' }, UI.iconeItem('trait', rec.trait), el('div', { class: 'info' }, 'Trait: ', el('span', { class: 't-' + AWL.TRAITS[rec.trait].raridade }, AWL.TRAITS[rec.trait].nome))));
-      }
-      const fim = modo.fi != null && modo.ai === 4 && r.venceu;
-      const prox = modo.fi != null && r.venceu && modo.ai < 4 ? () => T.lutar({ fi: modo.fi, ai: modo.ai + 1 }) : null;
+      const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
+      if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
+      if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
+      if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
+      if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait token' + (rec.tokens > 1 ? 's' : ''));
+      for (const k in rec.comidas) it(UI.iconeItem('comida', k), rec.comidas[k] + 'x ' + AWL.COMIDAS[k].nome);
+      const f = AWL.FASES[modo.fi];
       const botoes = [];
-      if (modo.fi != null) {
-        botoes.push(UI.btn('Mapa', () => T.historia()));
-        botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.lutar(modo), r.venceu ? '' : 'prim'));
-        if (prox) botoes.push(UI.btn('Próximo ato ▶', prox, 'prim'));
-        if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
-      } else {
-        botoes.push(UI.btn('Menu', () => T.menu()));
-        botoes.push(UI.btn('Lutar de novo', () => T.treino(), 'prim'));
-      }
+      if (modo.legend) botoes.push(UI.btn('Legend', () => T.legend()));
+      else botoes.push(UI.btn('Mapa', () => T.historia()));
+      botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
+      if (!modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
+      if (!modo.legend && r.venceu && modo.ai === 4 && modo.fi < 3) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
+      if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
-        el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.desistiu ? 'DESISTIU' : r.venceu ? 'VITÓRIA!' : 'DERROTA'),
-        fim ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + AWL.FASES[modo.fi].nome + ' restaurada!') : null,
-        r.venceu && r.maiorCombo > 1 ? el('p', { class: 'fraco' }, 'Maior combo: ' + r.maiorCombo + ' hits • Especiais: ' + r.especiais) : null,
-        rec && rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +50 gemas de bônus!') : null,
+        el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.venceu ? 'VITÓRIA!' : 'DERROTA'),
+        el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + AWL.PARTIDA.ondas + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
+        r.perfeito ? el('p', { class: 'verde-t' }, 'PERFEITO! A base não perdeu vida.') : null,
+        rec.fase ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + f.nome + ' restaurada!') : null,
+        rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +' + AWL.RECOMPENSA.gemasPrimeira + ' gemas de bônus!') : null,
         lista, el('div', { class: 'botoes' }, botoes)));
-      UI.mostrar('resultado', box, () => (modo.fi != null ? T.historia() : T.menu()));
-    },
-    treino() {
-      const eq = P.equipe();
-      if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
-      const nv = Math.max(1, Math.round(eq.reduce((a, i) => a + i.nivel, 0) / eq.length));
-      const ops = AWL.personagens.lista.filter((d) => d.raridade !== 'secreto');
-      const inimigos = U.embaralhar(ops.slice()).slice(0, 3).map((d) => ({ id: d.id, nivel: nv }));
-      const cen = U.escolher(['folha', 'grandline', 'soulsociety', 'namekusei', 'treino']);
-      UI.caixa('Treino livre', el('div', { class: 'col' },
-        el('p', { class: 'fraco' }, 'Luta 3 contra 3 contra uma equipe aleatória do seu nível. Conta para as missões, mas não dá itens.'),
-        el('div', { class: 'linha', style: 'justify-content:center' }, inimigos.map((i) => { const c = UI.carta(AWL.personagens.porId(i.id)); c.style.width = '70px'; return c; }))),
-      [{ txt: 'Voltar' }, { txt: 'Lutar!', classe: 'prim', acao: () => T.lutar({ treino: inimigos, cenario: cen, dif: 0.5 }) }]);
+      UI.mostrar('resultado', box, () => (modo.legend ? T.legend() : T.historia()));
     },
 
-    /* =================== EQUIPE =================== */
+    /* =================== EQUIPE (6) =================== */
     equipe() {
-      AWL.cena = null;
-      const s = S();
-      const slots = el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:10px' });
+      AWL.cena = cenaFundo();
+      const s = S(), N = AWL.TAM_EQUIPE;
+      const slots = el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:8px' });
       const desenhar = () => {
         slots.innerHTML = '';
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < N; i++) {
           const inst = P.inst(s.equipe[i]);
-          if (inst) { const c = UI.carta(inst, { aoClicar: () => { s.equipe.splice(i, 1); AWL.save.salvar(); desenhar(); grade(); } }); c.style.width = '86px'; slots.append(c); }
-          else slots.append(el('div', { class: 'carta', style: 'width:86px;height:112px;display:flex;align-items:center;justify-content:center;border-style:dashed' }, el('span', { class: 'fraco' }, (i + 1) + 'º')));
+          if (inst) { const c = UI.carta(inst, { aoClicar: () => { s.equipe.splice(i, 1); AWL.save.salvar(); desenhar(); grade(); } }); c.style.width = '70px'; slots.append(c); }
+          else slots.append(el('div', { class: 'carta', style: 'width:70px;height:92px;display:flex;align-items:center;justify-content:center;border-style:dashed' }, el('span', { class: 'fraco' }, (i + 1) + 'º')));
         }
       };
       const lista = el('div', { class: 'grade' });
       const grade = () => {
         lista.innerHTML = '';
-        const col = s.colecao.slice().sort((a, b) => P.poder(b) - P.poder(a));
+        const col = s.colecao.slice().sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || P.poder(b) - P.poder(a));
         if (!col.length) lista.append(el('div', { class: 'vazio' }, 'Sem personagens. Faça um summon!'));
         for (const inst of col) {
           const naEq = s.equipe.includes(inst.uid);
@@ -184,23 +349,26 @@
           lista.append(UI.carta(inst, { classe: naEq ? 'sel' : mesmo ? 'bloq' : '', aoClicar: () => {
             if (naEq) s.equipe = s.equipe.filter((u) => u !== inst.uid);
             else if (mesmo) { UI.aviso('Esse personagem já está na equipe'); return; }
-            else if (s.equipe.length >= 3) { UI.aviso('A equipe tem 3 vagas — toque num membro para tirar'); return; }
+            else if (s.equipe.length >= N) { UI.aviso('A equipe tem ' + N + ' vagas — toque num membro para tirar'); return; }
             else s.equipe.push(inst.uid);
             AWL.save.salvar(); desenhar(); grade();
           } }));
         }
       };
       desenhar(); grade();
-      const tela = UI.tela('Equipe', () => { P.arrumarEquipe(true); AWL.save.salvar(); T.menu(); },
+      const nFarm = () => s.equipe.filter((u) => P.inst(u) && P.dados(P.inst(u)).farm).length;
+      const tela = UI.tela('Equipe', () => { AWL.save.salvar(); T.menu(); },
         el('div', { class: 'conteudo' },
-          el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'A ordem é a ordem de entrada na luta. Toque para colocar ou tirar.'),
-          slots, el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:10px' }, UI.btn('Melhor equipe', () => { P.melhorEquipe(); desenhar(); grade(); }, 'azul')), lista));
+          el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, '6 vagas (farms contam). Farms (¥) não atacam, mas geram ¥ por wave — colocar cedo ou defender? Você decide. Toque para colocar ou tirar.'),
+          slots, el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:10px' },
+            UI.btn('Equipe automática', () => { s.equipe = []; P.arrumarEquipe(true); AWL.save.salvar(); desenhar(); grade(); }, 'azul'),
+            el('span', { class: 'fraco', style: 'font-size:7px' }, 'Farms na equipe: ' + nFarm())), lista));
       UI.mostrar('equipe', tela, () => T.menu());
     },
 
     /* =================== INVENTÁRIO =================== */
     inventario(aba = 'personagens', filtro = { anime: null, raridade: null, ordem: 'raridade' }) {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       const conteudo = el('div', { class: 'conteudo' });
       const abas = el('div', { class: 'abas' },
         el('div', { class: 'aba' + (aba === 'personagens' ? ' on' : ''), onclick: () => T.inventario('personagens', filtro) }, 'Personagens (' + S().colecao.length + ')'),
@@ -216,12 +384,12 @@
         f.append(el('span', { style: 'width:10px' }));
         opt('Ordem: ' + (filtro.ordem === 'raridade' ? 'raridade' : 'nível'), true, () => T.inventario(aba, { ...filtro, ordem: filtro.ordem === 'raridade' ? 'nivel' : 'raridade' }));
         const grade = el('div', { class: 'grade' });
-        let col = S().colecao.filter((c) => { const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade); });
+        const col = S().colecao.filter((c) => { const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade); });
         const ordR = (c) => ord(P.dados(c).raridade);
         col.sort(filtro.ordem === 'raridade' ? (a, b) => ordR(b) - ordR(a) || b.nivel - a.nivel : (a, b) => b.nivel - a.nivel || ordR(b) - ordR(a));
         if (!col.length) grade.append(el('div', { class: 'vazio' }, 'Nada por aqui.'));
         for (const c of col) grade.append(UI.carta(c, { aoClicar: () => T.personagem(c.uid, () => T.inventario(aba, filtro)) }));
-        conteudo.append(f, grade);
+        conteudo.append(el('div', { class: 'fraco', style: 'font-size:7px;margin-bottom:6px' }, 'AoE: ◯ círculo • ◥ cone • ━ reta • ✸ full • ¥ farm'), f, grade);
       } else {
         conteudo.append(T.listaItens(() => T.inventario('itens', filtro)));
       }
@@ -230,12 +398,10 @@
     listaItens(redesenhar) {
       const s = S(), box = el('div', { class: 'col' });
       const grupo = (titulo, itens) => { box.append(el('h4', { style: 'margin:6px 0 0;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); if (!itens.length) l.append(el('div', { class: 'fraco' }, 'nenhum')); box.append(l); };
+      grupo('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, P.maquinaLiberada() ? 'Use na Máquina de Traits (lobby)' : 'Máquina libera ao concluir a Vila da Folha')), el('b', null, 'x' + s.itens.tokens),
+        P.maquinaLiberada() ? UI.btn('Máquina', () => T.maquina(), 'peq azul') : null)]);
       grupo('Comidas (para Feed)', Object.keys(AWL.COMIDAS).filter((k) => s.itens.comidas[k]).map((k) =>
         el('div', { class: 'item' }, UI.iconeItem('comida', k), el('div', { class: 'info' }, el('span', { class: 't-' + AWL.COMIDAS[k].raridade }, AWL.COMIDAS[k].nome), el('small', null, '+' + U.fmt(AWL.COMIDAS[k].xp) + ' XP cada')), el('b', null, 'x' + s.itens.comidas[k]))));
-      grupo('Traits', Object.keys(s.itens.traits).map((k) => {
-        const t = AWL.TRAITS[k];
-        return el('div', { class: 'item' }, UI.iconeItem('trait', k), el('div', { class: 'info' }, el('span', { class: 't-' + t.raridade }, t.nome), el('small', null, t.desc)), el('b', null, 'x' + s.itens.traits[k]));
-      }));
       const sorte = P.sorteAtiva() ? el('div', { class: 'verde-t', style: 'font-size:8px' }, 'Sorte ativa: ' + (s.sorte.summons ? s.sorte.summons + ' summons ' : '') + (s.sorte.ate > Date.now() ? Math.ceil((s.sorte.ate - Date.now()) / 60000) + ' min' : '')) : null;
       grupo('Poções de sorte', Object.keys(AWL.POCOES).filter((k) => s.itens.pocoes[k]).map((k) =>
         el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info' }, el('span', { class: 't-' + AWL.POCOES[k].raridade }, AWL.POCOES[k].nome), el('small', null, AWL.POCOES[k].desc)), el('b', null, 'x' + s.itens.pocoes[k]),
@@ -249,12 +415,28 @@
       const inst = P.inst(uid);
       if (!inst) { voltar(); return; }
       const d = P.dados(inst), at = AWL.personagens.atributos(inst.id, inst.nivel, inst.trait), base = AWL.personagens.atributos(inst.id, inst.nivel, null);
-      const img = AWL.sprites.retrato(d, 150); img.className = 'grande px'; img.style.borderColor = AWL.corRaridade(d.raridade);
-      img.classList.add('r-' + d.raridade);
+      const img = AWL.sprites.retrato(d, 150); img.className = 'grande px r-' + d.raridade;
       const max = inst.nivel >= AWL.NIVEL_MAX, prox = AWL.xpParaSubir(inst.nivel);
       const t = inst.trait && AWL.TRAITS[inst.trait];
-      const diff = (a, b) => (a > b ? el('span', { class: 'verde-t' }, ' +' + (a - b)) : '');
+      const diff = (a, b, fmt = U.fmt) => (a > b + 0.001 ? el('span', { class: 'verde-t' }, ' +' + fmt(a - b)) : '');
       const voltarAqui = () => T.personagem(uid, voltar);
+      const esp = d.especial;
+      const linhas = d.farm ? [
+        ['Tipo', el('span', { class: 'ouro-t' }, 'FARM — não ataca')],
+        ['Renda', el('span', null, '+' + at.renda + '¥ por wave', diff(at.renda, base.renda))],
+        ['Custo', el('span', null, '¥' + at.custo)],
+        ['Evoluções', el('span', null, d.evolucoes.length + ' (renda até +' + Math.round((d.evolucoes.reduce((a, v) => a * v.renda, 1) - 1) * 100) + '%)')],
+      ] : [
+        ['Dano', el('span', null, U.fmt(at.dano), diff(at.dano, base.dano))],
+        ['Alcance', el('span', null, num(at.alcance) + ' tiles', diff(at.alcance, base.alcance, num))],
+        ['Vel. ataque', el('span', null, num(1 / at.recarga) + '/s', diff(1 / at.recarga, 1 / base.recarga, num))],
+        ['AoE', el('span', null, UI.textoAoe(d))],
+        ['Custo', el('span', null, '¥' + at.custo, at.custo < base.custo ? el('span', { class: 'verde-t' }, ' -' + (base.custo - at.custo)) : '')],
+        ['Limite', el('span', null, AWL.RARIDADES[d.raridade].limite + ' em campo')],
+      ];
+      linhas.push(['Especial', el('span', { class: esp.unico ? 't-' + d.raridade : '' }, esp.nome + (esp.unico ? ' ★' : '') + (esp.aoe ? ' • ' + AWL.AOE[esp.aoe].nome : '') + ' • ' + Math.round(at.espRecarga) + 's')]);
+      linhas.push(['Trait', t ? el('span', { class: 't-' + t.raridade }, t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
+      linhas.push(['Poder', el('span', { class: 'ouro-t' }, U.fmt(P.poder(inst)))]);
       const tela = UI.tela(d.nome, voltar, el('div', { class: 'conteudo' },
         el('div', { class: 'detalhe' },
           el('div', { class: 'col' }, img,
@@ -264,18 +446,11 @@
             el('div', null, el('b', { style: 'font-size:13px' }, 'LV ' + inst.nivel), el('span', { class: 'fraco' }, ' / ' + AWL.NIVEL_MAX)),
             el('div', { class: 'barra' }, el('i', { style: 'width:' + (max ? 100 : Math.round(inst.xp / prox * 100)) + '%' })),
             el('div', { class: 'fraco', style: 'font-size:7px' }, max ? 'NÍVEL MÁXIMO' : U.fmt(inst.xp) + ' / ' + U.fmt(prox) + ' XP'),
-            el('div', { class: 'atrib' },
-              el('span', { class: 'fraco' }, 'Vida'), el('span', null, U.fmt(at.vida), diff(at.vida, base.vida)),
-              el('span', { class: 'fraco' }, 'Ataque'), el('span', null, U.fmt(at.ataque), diff(at.ataque, base.ataque)),
-              el('span', { class: 'fraco' }, 'Defesa'), el('span', null, U.fmt(at.defesa), diff(at.defesa, base.defesa)),
-              el('span', { class: 'fraco' }, 'Velocidade'), el('span', null, U.fmt(at.velocidade), diff(at.velocidade, base.velocidade)),
-              el('span', { class: 'fraco' }, 'Poder'), el('span', { class: 'ouro-t' }, U.fmt(P.poder(inst))),
-              el('span', { class: 'fraco' }, 'Especial'), el('span', { class: d.especial.unico ? 't-' + d.raridade : '' }, d.especial.nome + (d.especial.unico ? ' ★' : '')),
-              el('span', { class: 'fraco' }, 'Trait'), t ? el('span', { class: 't-' + t.raridade }, t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')),
+            el('div', { class: 'atrib' }, linhas.map(([a, b]) => [el('span', { class: 'fraco' }, a), b])),
             el('div', { class: 'linha' },
               UI.btn('🍙 Feed', () => T.feed(uid, voltarAqui), 'verde'),
               UI.btn('🔥 Fuse', () => T.fuse(uid, voltarAqui), 'perigo'),
-              UI.btn('✦ Trait', () => T.escolherTrait(uid, voltarAqui), 'azul'))))));
+              P.maquinaLiberada() ? UI.btn('🎰 Trait', () => T.maquina(uid, voltarAqui), 'azul') : null)))));
       UI.mostrar('personagem', tela, voltar);
     },
 
@@ -337,7 +512,7 @@
       atualizar();
       const tela = UI.tela('Fuse → ' + P.dados(alvo).nome, voltar,
         el('div', { class: 'conteudo' },
-          el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'Os personagens escolhidos SOMEM da coleção e viram XP. Cópias do mesmo personagem dão bônus. 🔒 e ⚔️ não podem ser usados.'),
+          el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'Os personagens escolhidos SOMEM da coleção e viram XP. Cópias do mesmo personagem dão bônus. Favoritos (FAV) e a equipe (EQ) são protegidos.'),
           prev, el('div', { class: 'linha', style: 'justify-content:center;margin:8px 0' },
             UI.btn('Fundir', () => {
               if (!sel.size) { UI.aviso('Escolha quem vai virar XP'); return; }
@@ -350,77 +525,117 @@
       UI.mostrar('fuse', tela, voltar);
     },
 
-    /* ---------- aplicar trait ---------- */
-    escolherTrait(uid, voltar) {
-      const inst = P.inst(uid), s = S();
-      const ids = Object.keys(s.itens.traits);
-      const lista = el('div', { class: 'col' });
-      if (!ids.length) lista.append(el('p', { class: 'fraco' }, 'Você não tem traits. Ganhe concluindo fases ou compre na Loja.'));
-      for (const k of ids) {
+    /* =================== MÁQUINA DE TRAITS ===================
+     * escolhe um personagem, gasta 1 token e a máquina gira os nomes
+     * das traits até parar numa (pelas chances de AWL.TRAITS). */
+    maquina(uidIni, voltar) {
+      AWL.cena = cenaFundo();
+      const s = S(), sair = voltar || (() => T.menu());
+      let uid = uidIni && P.inst(uidIni) ? uidIni : null, girando = false;
+      const visor = el('div', { class: 'maq-visor' }, '?');
+      const info = el('div', { class: 'col', style: 'align-items:center' });
+      const tokens = el('b', { class: 't-epico' });
+      const bGirar = UI.btn('GIRAR  •  1 token', () => girar(), 'prim');
+      const chances = el('div', { class: 'maq-chances' }, Object.keys(AWL.TRAITS).map((k) => {
         const t = AWL.TRAITS[k];
-        lista.append(el('div', { class: 'item' }, UI.iconeItem('trait', k), el('div', { class: 'info', style: 'text-align:left' }, el('span', { class: 't-' + t.raridade }, t.nome + ' x' + s.itens.traits[k]), el('small', null, t.desc)),
-          UI.btn('Aplicar', () => {
-            const aplicar = () => { P.aplicarTrait(uid, k); AWL.som('revelar', 1); UI.aviso('Trait aplicada!', '#69f0ae'); caixa.fechar(); voltar(); };
-            if (inst.trait) UI.confirmar('Substituir trait?', 'A trait atual (' + AWL.TRAITS[inst.trait].nome + ') será perdida.', aplicar, 'Substituir');
-            else aplicar();
-          }, 'peq azul')));
+        return el('div', null, el('span', { class: 't-' + t.raridade }, t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
+      }));
+      const grade = el('div', { class: 'grade' });
+      function mostrarInfo() {
+        info.innerHTML = '';
+        tokens.textContent = 'Tokens: ' + s.itens.tokens;
+        const inst = uid && P.inst(uid);
+        if (!inst) { info.append(el('p', { class: 'fraco' }, 'Escolha um personagem abaixo')); visor.textContent = '?'; visor.className = 'maq-visor'; return; }
+        const d = P.dados(inst), t = inst.trait && AWL.TRAITS[inst.trait];
+        const img = AWL.sprites.retrato(d, 56); img.className = 'px r-' + d.raridade; img.style.cssText = 'border:3px solid;width:56px;height:56px';
+        info.append(img, el('div', { class: 't-' + d.raridade }, d.nome + ' LV' + inst.nivel),
+          el('div', { style: 'font-size:7px' }, 'Atual: ', t ? el('span', { class: 't-' + t.raridade }, t.nome) : el('span', { class: 'fraco' }, 'nenhuma')));
+        if (!girando) { visor.textContent = t ? t.nome : '?'; visor.className = 'maq-visor' + (t ? ' r-' + t.raridade + ' t-' + t.raridade : ''); }
       }
-      const caixa = UI.caixa('Traits — ' + P.dados(inst).nome, lista, [{ txt: 'Fechar' }]);
+      function listar() {
+        grade.innerHTML = '';
+        const col = s.colecao.slice().sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || b.nivel - a.nivel);
+        for (const c of col) {
+          const carta = UI.carta(c, { classe: c.uid === uid ? 'sel' : '', aoClicar: () => { if (girando) return; uid = c.uid; listar(); mostrarInfo(); } });
+          if (c.trait) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:22px;left:4px;font-size:6px', 'data-t': 1 }, el('span', { class: 't-' + AWL.TRAITS[c.trait].raridade }, AWL.TRAITS[c.trait].nome)));
+          grade.append(carta);
+        }
+      }
+      function girar() {
+        if (girando) return;
+        const inst = uid && P.inst(uid);
+        if (!inst) { UI.aviso('Escolha um personagem'); return; }
+        if (s.itens.tokens < 1) { AWL.som('erro'); UI.aviso('Sem trait tokens — ganhe nas fases ou compre na Loja', '#ff5252'); return; }
+        const fazer = () => {
+          const res = P.rolarTrait(uid);
+          if (!res) return;
+          girando = true; bGirar.disabled = true;
+          const nomes = Object.keys(AWL.TRAITS);
+          let n = 0; const total = 26 + AWL.RARIDADES[AWL.TRAITS[res].raridade].ordem * 6;
+          const passo = () => {
+            n++;
+            const k = n >= total ? res : nomes[n % nomes.length];
+            visor.textContent = AWL.TRAITS[k].nome; visor.className = 'maq-visor girando r-' + AWL.TRAITS[k].raridade + ' t-' + AWL.TRAITS[k].raridade;
+            AWL.som('letra');
+            if (n < total) setTimeout(passo, 40 + Math.pow(n / total, 3) * 260);
+            else {
+              girando = false; bGirar.disabled = false;
+              const t = AWL.TRAITS[res], o = ord(t.raridade);
+              visor.className = 'maq-visor ganhou r-' + t.raridade + ' t-' + t.raridade;
+              AWL.som('revelar', o + 1); if (o >= 3) AWL.vibrar(150);
+              UI.aviso(t.nome + '! ' + t.desc, AWL.corRaridade(t.raridade));
+              listar(); mostrarInfo();
+              const m = document.querySelector('#ui .topo .moedas'); if (m) m.replaceWith(UI.moedas());
+            }
+          };
+          passo(); mostrarInfo();
+        };
+        if (inst.trait && ord(AWL.TRAITS[inst.trait].raridade) >= 3) UI.confirmar('Substituir trait?', 'A trait atual (' + AWL.TRAITS[inst.trait].nome + ') será trocada pelo novo sorteio.', fazer, 'Girar');
+        else fazer();
+      }
+      listar(); mostrarInfo();
+      const tela = UI.tela('Máquina de Traits', sair, el('div', { class: 'conteudo' },
+        el('div', { class: 'maq' },
+          el('div', { class: 'painel col maq-caixa' }, info, visor, tokens, bGirar,
+            el('div', { class: 'fraco', style: 'font-size:6px' }, '1 trait por personagem • girar de novo substitui')),
+          el('div', { class: 'painel' }, el('b', { style: 'font-size:8px' }, 'Chances'), chances)),
+        el('h4', { style: 'font-size:9px;margin:10px 0 6px' }, 'Escolha o personagem'), grade));
+      UI.mostrar('maquina', tela, sair);
     },
 
-    /* =================== LOJA =================== */
+    /* =================== LOJA (só ouro) =================== */
     loja() {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       const s = S(), c = el('div', { class: 'conteudo' });
-      const redesenhar = () => T.loja();
       const comprar = (tipo, id, nome) => {
-        if (P.comprar(tipo, id)) { AWL.som('moeda'); UI.aviso('Comprou ' + nome + '!', '#ffd54f'); redesenhar(); } else { AWL.som('erro'); UI.aviso('Ouro insuficiente', '#ff5252'); }
+        if (P.comprar(tipo, id)) { AWL.som('moeda'); UI.aviso('Comprou ' + nome + '!', '#ffd54f'); T.loja(); } else { AWL.som('erro'); UI.aviso('Ouro insuficiente', '#ff5252'); }
       };
-      // bundle
-      const b = AWL.BUNDLE;
+      const b = AWL.BUNDLE, bc = b.conteudo;
       c.append(el('div', { class: 'painel r-lendario', style: 'border-width:3px;margin-bottom:12px' },
         el('div', { class: 'linha' },
           el('div', { style: 'font-size:30px;font-family:system-ui' }, '🎁'),
           el('div', { style: 'flex:1' }, el('b', { class: 'ouro-t', style: 'font-size:11px' }, b.nome.toUpperCase()),
-            el('div', { class: 'fraco', style: 'font-size:8px;margin-top:4px' }, U.fmt(b.conteudo.gemas) + ' gemas + ' + b.conteudo.pocoes.sorte + ' Poções de Sorte + ' + b.conteudo.pocoes.sorte_grande + ' Poções de Sorte Grande')),
-          el('div', { class: 'col' },
-            UI.btn(U.fmt(b.ouro) + ' ouro', () => {
-              if (s.ouro < b.ouro) { AWL.som('erro'); UI.aviso('Ouro insuficiente', '#ff5252'); return; }
-              UI.confirmar('Comprar com ouro?', 'Trocar ' + U.fmt(b.ouro) + ' de ouro pelo ' + b.nome + '?', () => { P.bundleComOuro(); AWL.som('revelar', 3); UI.aviso('Bundle recebido!', '#ffd54f'); redesenhar(); });
-            }, ''),
-            UI.btn(AWL.pagamento.precoTexto(b.id), () => T.comprarDinheiro(), 'prim')))));
+            el('div', { class: 'fraco', style: 'font-size:8px;margin-top:4px;line-height:1.8' }, U.fmt(bc.gemas) + ' gemas + ' + bc.tokens + ' trait tokens + ' + bc.pocoes.sorte + ' Poções de Sorte + ' + bc.pocoes.sorte_grande + ' Poções de Sorte Grande')),
+          UI.btn(U.fmt(b.ouro) + ' ouro', () => {
+            if (s.ouro < b.ouro) { AWL.som('erro'); UI.aviso('Ouro insuficiente (' + U.fmt(s.ouro) + '/' + U.fmt(b.ouro) + ')', '#ff5252'); return; }
+            UI.confirmar('Comprar o bundle?', 'Trocar ' + U.fmt(b.ouro) + ' de ouro pelo ' + b.nome + '?', () => { P.bundle(); AWL.som('revelar', 4); UI.aviso('Bundle recebido!', '#ffd54f'); T.loja(); });
+          }, 'prim'))));
       const secao = (titulo, itens) => { c.append(el('h4', { style: 'margin:10px 0 6px;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); c.append(l); };
-      secao('Traits', Object.keys(AWL.TRAITS).map((k) => {
-        const t = AWL.TRAITS[k], preco = AWL.PRECO_TRAIT[t.raridade];
-        return el('div', { class: 'item' }, UI.iconeItem('trait', k), el('div', { class: 'info' }, el('span', { class: 't-' + t.raridade }, t.nome), el('small', null, t.desc + (s.itens.traits[k] ? ' • tem ' + s.itens.traits[k] : ''))),
-          UI.btn(U.fmt(preco), () => comprar('trait', k, t.nome), 'peq'));
-      }));
+      secao('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, 'Gira a Máquina de Traits 1 vez • tem ' + s.itens.tokens)),
+        UI.btn(U.fmt(AWL.PRECO_TOKEN), () => comprar('token', null, 'Trait Token'), 'peq'))]);
       secao('Comidas', Object.keys(AWL.COMIDAS).map((k) => el('div', { class: 'item' }, UI.iconeItem('comida', k),
         el('div', { class: 'info' }, el('span', { class: 't-' + AWL.COMIDAS[k].raridade }, AWL.COMIDAS[k].nome), el('small', null, '+' + U.fmt(AWL.COMIDAS[k].xp) + ' XP • tem ' + (s.itens.comidas[k] || 0))),
         UI.btn(U.fmt(AWL.PRECO_COMIDA[k]), () => comprar('comida', k, AWL.COMIDAS[k].nome), 'peq'))));
       secao('Poções de sorte', Object.keys(AWL.POCOES).map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k),
         el('div', { class: 'info' }, el('span', { class: 't-' + AWL.POCOES[k].raridade }, AWL.POCOES[k].nome), el('small', null, AWL.POCOES[k].desc + ' • tem ' + (s.itens.pocoes[k] || 0))),
         UI.btn(U.fmt(AWL.PRECO_POCAO[k]), () => comprar('pocao', k, AWL.POCOES[k].nome), 'peq'))));
-      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Preços em ouro. Ganhe ~5.000 de ouro concluindo cada fase do Modo História (dá para repetir).'));
+      c.append(el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Tudo em ouro. Os inimigos derrubam ouro e cada fase concluída dá ~5.000 (dá para repetir).'));
       UI.mostrar('loja', UI.tela('Loja', () => T.menu(), c), () => T.menu());
-    },
-    comprarDinheiro() {
-      const b = AWL.BUNDLE;
-      UI.caixa('Confirmar compra', el('div', { class: 'col' },
-        el('p', null, b.nome, el('br'), el('b', { class: 'ouro-t' }, AWL.pagamento.precoTexto(b.id))),
-        AWL.pagamento.simulado ? el('p', { class: 'verde-t', style: 'font-size:8px' }, 'MODO DE TESTE: a compra é simulada e nada será cobrado.') : null),
-      [{ txt: 'Cancelar' }, { txt: 'Pagar ' + AWL.pagamento.precoTexto(b.id), classe: 'prim', acao: async () => {
-        const espera = UI.caixa('Processando...', el('p', { class: 'fraco' }, 'Aguarde'), [], false);
-        const r = await P.bundleComDinheiro();
-        espera.fechar();
-        if (r.ok) { AWL.som('revelar', 4); UI.aviso('Compra concluída! Bundle recebido.', '#ffd54f'); T.loja(); }
-        else { AWL.som('erro'); UI.aviso('Pagamento não concluído', '#ff5252'); }
-      } }]);
     },
 
     /* =================== MISSÕES =================== */
     missoes(aba = 'diarias') {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       P.renovarMissoes();
       const m = S().missoes;
       const nomes = { diarias: 'Diárias', semanais: 'Semanais', conquistas: 'Conquistas' };
@@ -431,11 +646,11 @@
       const lista = el('div', { class: 'col' });
       for (const x of AWL.MISSOES[aba]) {
         const p = m.prog[x.id] || 0, ok = p >= x.alvo, pega = m.resgatadas[x.id];
+        const b = pega ? el('span', { class: 'verde-t' }, '✔') : UI.btn('Pegar', () => { if (P.resgatar(x)) { AWL.som('moeda'); UI.aviso('+' + x.gemas + ' gemas!', '#4dd0ff'); T.missoes(aba); } }, ok ? 'peq prim' : 'peq');
+        if (!ok && !pega) b.disabled = true;
         lista.append(el('div', { class: 'item', style: pega ? 'opacity:0.5' : '' },
-          el('div', { class: 'info' }, x.nome, el('div', { class: 'barra', style: 'margin-top:6px' }, el('i', { style: 'width:' + Math.round(p / x.alvo * 100) + '%' })), el('small', null, p + ' / ' + x.alvo)),
-          el('span', { class: 'gema-t' }, '+' + x.gemas), el('i', { class: 'ico-gema' }),
-          pega ? el('span', { class: 'verde-t' }, '✔') : UI.btn('Pegar', () => { if (P.resgatar(x)) { AWL.som('moeda'); UI.aviso('+' + x.gemas + ' gemas!', '#4dd0ff'); T.missoes(aba); } }, ok ? 'peq prim' : 'peq')));
-        if (!ok && !pega) lista.lastChild.querySelector('button').disabled = true;
+          el('div', { class: 'info' }, x.nome, el('div', { class: 'barra', style: 'margin-top:6px' }, el('i', { style: 'width:' + Math.round(p / x.alvo * 100) + '%' })), el('small', null, U.fmt(p) + ' / ' + U.fmt(x.alvo))),
+          el('span', { class: 'gema-t' }, '+' + x.gemas), el('i', { class: 'ico-gema' }), b));
       }
       const dica = aba === 'diarias' ? 'Renovam todo dia.' : aba === 'semanais' ? 'Renovam toda segunda-feira.' : 'Só podem ser pegas uma vez.';
       UI.mostrar('missoes', UI.tela('Missões', () => T.menu(), abas, el('div', { class: 'conteudo' }, el('p', { class: 'fraco', style: 'font-size:8px' }, dica), lista)), () => T.menu());
@@ -443,18 +658,18 @@
 
     /* =================== OPÇÕES =================== */
     opcoes() {
-      AWL.cena = null;
+      AWL.cena = cenaFundo();
       const o = S().opcoes;
       const alterna = (txt, chave) => UI.btn(txt + ': ' + (o[chave] ? 'SIM' : 'NÃO'), () => { o[chave] = !o[chave]; AWL.save.salvar(); T.opcoes(); }, o[chave] ? 'verde' : '');
-      const botoesTxt = { auto: 'automático', sempre: 'sempre', nunca: 'nunca' };
-      const c = el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:520px;margin:0 auto' },
+      const c = el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:540px;margin:0 auto' },
         alterna('Som', 'som'), alterna('Vibração', 'vibrar'),
-        UI.btn('Botões na tela: ' + botoesTxt[o.botoes], () => { o.botoes = { auto: 'sempre', sempre: 'nunca', nunca: 'auto' }[o.botoes]; AWL.save.salvar(); T.opcoes(); }),
         el('div', { class: 'painel fraco', style: 'font-size:8px;line-height:2' },
-          el('b', { class: 'ouro-t' }, 'CONTROLES'), el('br'),
-          'Teclado: ←/→ ou A/D andar • segure para TRÁS para defender • ↑/W/Espaço pular • J/Z soco • K/X chute • L/C especial • Esc pausa', el('br'),
-          'Controle: direcional/analógico • A soco • B chute • Y/RB especial • Start pausa', el('br'),
-          'Combo: soco, soco, soco (o 3º derruba) ou soco → chute. A barra de especial enche batendo e apanhando.'),
+          el('b', { class: 'ouro-t' }, 'COMO JOGAR'), el('br'),
+          '1. Toque num personagem da barra de baixo e depois numa vaga verde (toque 2x para confirmar). No PC, clique direto.', el('br'),
+          '2. Toque numa unidade para EVOLUIR, VENDER ou trocar o ALVO (primeiro, último, mais forte, mais fraco).', el('br'),
+          '3. O botão redondo em cima da unidade é o ESPECIAL — brilha quando está pronto.', el('br'),
+          '4. FARMS não atacam, mas dão ¥ no fim de cada wave.', el('br'),
+          'Teclado: Esc pausa.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),
         el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Anime War Legacy versão ' + AWL.VERSAO + ' • jogo de fã, sem fins lucrativos')));

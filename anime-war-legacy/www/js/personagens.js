@@ -2,9 +2,11 @@
 /* =====================================================================
  * personagens.js — sistema de personagens estilo MUGEN.
  * Cada personagem é uma pasta em www/personagens/<id>/ com um
- * personagem.json (e opcionalmente um spritesheet PNG). A lista é
+ * personagem.json (e opcionalmente spritesheet/retrato PNG). A lista é
  * montada por ferramentas/gerar_lista.js em js/lista_personagens.js.
- * Aqui ficam os atributos finais (raridade + nível + trait).
+ *
+ * Aqui saem os atributos FINAIS de uma unidade na partida:
+ * base do JSON × nível × trait × evolução (0 a 4).
  * ===================================================================== */
 (function (AWL) {
   const lista = AWL.LISTA_PERSONAGENS || [];
@@ -16,24 +18,52 @@
     daRaridade: (r) => lista.filter((d) => d.raridade === r),
     doAnime: (a) => lista.filter((d) => d.anime === a),
 
-    /** atributos de batalha de um personagem num nível, com a trait aplicada */
-    atributos(id, nivel = 1, traitId = null) {
-      const d = porId[id];
-      const b = AWL.bonusNivel(nivel);
-      const e = (traitId && AWL.TRAITS[traitId] && AWL.TRAITS[traitId].efeito) || {};
+    /** efeito da trait (objeto vazio se não tiver) */
+    efeitoTrait: (traitId) => (traitId && AWL.TRAITS[traitId] && AWL.TRAITS[traitId].efeito) || {},
+
+    /**
+     * atributos na partida.
+     * dano por golpe • alcance em tiles • recarga em segundos • custo em ¥
+     * renda (farms) por wave • espRecarga em segundos
+     */
+    atributos(id, nivel = 1, traitId = null, evo = 0) {
+      const d = porId[id], a = d.atributos, e = this.efeitoTrait(traitId);
+      let dano = a.dano * AWL.bonusNivel(nivel) * (1 + (e.dano || 0));
+      let alcance = a.alcance * (1 + (e.alcance || 0));
+      let vel = 1 + (e.vel || 0);
+      let renda = (d.renda || 0) * (1 + (nivel - 1) * 0.01) * (1 + (e.renda || 0));
+      for (let i = 0; i < evo && i < d.evolucoes.length; i++) {
+        const v = d.evolucoes[i];
+        if (v.dano) dano *= v.dano;
+        if (v.alcance) alcance *= v.alcance;
+        if (v.vel) vel *= v.vel;
+        if (v.renda) renda *= v.renda;
+      }
+      const custo = Math.round(a.custo * (1 - (d.farm ? 0 : e.custo || 0)));
       return {
-        vida: Math.round(d.atributos.vida * b * (1 + (e.vida || 0))),
-        ataque: Math.round(d.atributos.ataque * b * (1 + (e.dano || 0))),
-        defesa: Math.round(d.atributos.defesa * b * (1 + (e.defesa || 0))),
-        velocidade: Math.round(d.atributos.velocidade * (1 + (e.vel || 0))),
-        roubo: e.roubo || 0,
-        energia: 1 + (e.energia || 0),
+        dano: Math.round(dano),
+        alcance: Math.round(alcance * 100) / 100,
+        recarga: a.recarga ? a.recarga / vel : 0,
+        custo,
+        renda: Math.round(renda),
+        espRecarga: d.especial.recarga * (1 - (e.especial || 0)),
+        aoe: d.aoe,
+        farm: !!d.farm,
       };
     },
-    /** número único que resume a força (para ordenar e mostrar) */
+    /** custo da próxima evolução (null se já está no máximo) */
+    custoEvolucao(id, evo, traitId) {
+      const d = porId[id], v = d.evolucoes[evo];
+      if (!v) return null;
+      const e = this.efeitoTrait(traitId);
+      return Math.round(v.custo * (1 - (d.farm ? 0 : e.custo || 0)));
+    },
+    /** número que resume a força (para ordenar e mostrar) */
     poder(id, nivel, traitId) {
-      const a = this.atributos(id, nivel, traitId);
-      return Math.round(a.vida * 0.3 + a.ataque * 3 + a.defesa * 2 + a.velocidade);
+      const d = porId[id], a = this.atributos(id, nivel, traitId);
+      if (d.farm) return Math.round(a.renda * 6 + AWL.RARIDADES[d.raridade].ordem * 40);
+      const area = d.aoe ? (d.aoe.tipo === 'circulo' ? 1.3 : d.aoe.tipo === 'cone' ? 1.25 : 1.2) : 1;
+      return Math.round((a.dano / a.recarga) * area * (0.6 + a.alcance * 0.15) * 10);
     },
   };
 })(window.AWL);

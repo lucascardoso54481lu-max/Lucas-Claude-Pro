@@ -1,8 +1,8 @@
 'use strict';
 /* =====================================================================
  * ui.js — peças comuns das telas: barra do topo com gemas e ouro,
- * cartas de personagem, caixas de confirmação, avisos e botões
- * virtuais da luta.
+ * cartas de personagem (com o tipo de AoE), caixas de confirmação,
+ * avisos e ícones de itens.
  * ===================================================================== */
 (function (AWL) {
   const U = AWL.util, el = U.el;
@@ -44,7 +44,8 @@
       const s = AWL.save.dados;
       return el('div', { class: 'moedas' },
         el('div', { class: 'moeda gema' }, el('i', { class: 'ico-gema' }), el('b', null, U.fmt(s.gemas))),
-        el('div', { class: 'moeda ouro' }, el('i', { class: 'ico-ouro' }), el('b', null, U.fmt(s.ouro))));
+        el('div', { class: 'moeda ouro' }, el('i', { class: 'ico-ouro' }), el('b', null, U.fmt(s.ouro))),
+        el('div', { class: 'moeda token' }, el('i', { class: 'ico-token' }), el('b', null, U.fmt(s.itens.tokens))));
     },
     /** barra do topo: voltar + título + moedas */
     topo(titulo, voltar) {
@@ -64,36 +65,22 @@
         el('img', { src: AWL.sprites.retratoURL(d, 64), alt: '' }),
         el('div', { class: 'nome t-' + d.raridade }, d.nome),
         inst ? el('div', { class: 'nv' }, 'LV' + inst.nivel) : null,
-        inst ? el('div', { class: 'tags' }, inst.fav ? el('span', { class: 'selo-fav' }, 'FAV') : null, AWL.prog.naEquipe(inst.uid) ? el('span', { class: 'selo-eq' }, 'EQ') : null) : null);
+        inst ? el('div', { class: 'tags' }, inst.fav ? el('span', { class: 'selo-fav' }, 'FAV') : null, AWL.prog.naEquipe(inst.uid) ? el('span', { class: 'selo-eq' }, 'EQ') : null) : null,
+        el('div', { class: 'aoe-selo' + (d.farm ? ' farm' : ''), title: d.farm ? 'Farm' : AWL.AOE[d.aoe.tipo].nome }, d.farm ? '¥' : AWL.AOE[d.aoe.tipo].icone));
       if (op.aoClicar) c.addEventListener('click', () => { AWL.som('clique'); op.aoClicar(c); });
       return c;
     },
     iconeItem(tipo, id) {
-      const r = tipo === 'trait' ? AWL.TRAITS[id].raridade : tipo === 'comida' ? AWL.COMIDAS[id].raridade : AWL.POCOES[id].raridade;
-      const emoji = tipo === 'trait' ? '✦' : tipo === 'pocao' ? '🧪' : { onigiri: '🍙', ramen: '🍜', carne: '🍖', senzu: '🫘' }[id];
+      const r = tipo === 'token' ? 'epico' : tipo === 'trait' ? AWL.TRAITS[id].raridade : tipo === 'comida' ? AWL.COMIDAS[id].raridade : AWL.POCOES[id].raridade;
+      const emoji = tipo === 'token' ? '🎟️' : tipo === 'trait' ? '✦' : tipo === 'pocao' ? '🧪' : { onigiri: '🍙', ramen: '🍜', carne: '🍖', senzu: '🫘' }[id];
       return el('div', { class: 'ico r-' + r, style: 'border-width:2px;border-style:solid' }, emoji);
     },
-
-    /* ---------------- botões virtuais da luta ---------------- */
-    controles() {
-      const op = AWL.save.dados.opcoes.botoes;
-      const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-      const mostrar = op === 'sempre' || (op === 'auto' && toque);
-      const box = el('div', { id: 'controles' });
-      if (!mostrar) return box;
-      const B = [
-        ['esq', '◀', 'left:14px;bottom:18px', 'dir'], ['dir', '▶', 'left:88px;bottom:18px', 'dir'], ['cima', '▲', 'left:51px;bottom:84px', 'dir'],
-        ['soco', 'SOCO', 'right:94px;bottom:16px'], ['chute', 'CHUTE', 'right:18px;bottom:46px'], ['especial', 'ESP', 'right:92px;bottom:86px', 'esp'],
-      ];
-      for (const [acao, txt, pos, cl] of B) {
-        const b = el('div', { class: 'vb ' + (cl || ''), style: pos, 'data-acao': acao }, txt);
-        const on = (e) => { e.preventDefault(); b.classList.add('on'); AWL.entrada.toque(acao, true); };
-        const off = (e) => { e.preventDefault(); b.classList.remove('on'); AWL.entrada.toque(acao, false); };
-        b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off);
-        b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
-        box.append(b);
-      }
-      return box;
+    /** texto curto do AoE de um personagem */
+    textoAoe(d) {
+      if (d.farm) return 'Farm (gera ¥ por wave)';
+      const a = d.aoe, n = AWL.AOE[a.tipo].icone + ' ' + AWL.AOE[a.tipo].nome;
+      return a.tipo === 'circulo' ? n + ' (raio ' + String(a.raio).replace('.', ',') + ')' : a.tipo === 'cone' ? n + ' (' + a.angulo + '°)' : n;
     },
+
   };
 })(window.AWL);

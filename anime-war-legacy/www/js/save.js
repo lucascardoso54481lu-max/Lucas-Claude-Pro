@@ -1,33 +1,36 @@
 'use strict';
 /* =====================================================================
  * save.js — salva tudo no próprio aparelho (localStorage):
- * progresso da história, coleção, níveis, itens, gemas, ouro, missões.
+ * progresso da história e do Legend Stage, coleção, níveis, itens,
+ * gemas, ouro, trait tokens, missões e opções.
  * A chave nunca muda, para o progresso sobreviver às atualizações.
  * ===================================================================== */
 (function (AWL) {
   const CHAVE = 'anime-war-legacy:progresso';
+  const VERSAO = 2; // 1 = jogo de luta (0.1/0.2) • 2 = tower defense (0.3+)
 
   function novo() {
     return {
-      versao: 1,
+      versao: VERSAO,
       introVista: false,
       tutorialSummon: false,
       gemas: 0,
       ouro: 0,
       colecao: [],           // [{ uid, id, nivel, xp, trait, fav }]
-      equipe: [],            // uids (até 3)
+      equipe: [],            // uids (até 6, farms contam)
       itens: {
         comidas: { onigiri: 0, ramen: 0, carne: 0, senzu: 0 },
-        traits: {},          // id → quantidade
         pocoes: { sorte: 0, sorte_grande: 0 },
+        tokens: 0,           // trait tokens (Máquina de Traits)
       },
       sorte: { summons: 0, ate: 0 }, // poção ativa
       pity: 0,
       totalSummons: 0,
       historia: {},          // faseId → { atos: n concluídos, vezes: n }
+      legend: {},            // faseId → { vezes: n }
       missoes: { dia: '', semana: '', prog: {}, resgatadas: {} },
-      opcoes: { som: true, vibrar: true, botoes: 'auto' },
-      compras: [],           // histórico de compras com dinheiro (simuladas)
+      opcoes: { som: true, vibrar: true, vel: 1 },
+      avisos: {},            // avisos que já apareceram (ex.: máquina liberada)
     };
   }
 
@@ -40,12 +43,37 @@
     return d;
   }
 
+  /* migração do jogo de luta (save versão 1) para o tower defense:
+   * - traits guardadas no inventário viram trait tokens
+   * - traits que não existem mais saem do personagem e viram 1 token
+   * - a coleção, os níveis, o ouro, as gemas e a história ficam */
+  function migrar(d) {
+    if ((d.versao || 1) >= VERSAO) return d;
+    const it = d.itens || (d.itens = {});
+    let tokens = 0;
+    if (it.traits) { for (const k in it.traits) tokens += it.traits[k] || 0; delete it.traits; }
+    const troca = { punhos: 'treinado' };
+    for (const c of d.colecao || []) {
+      if (!c.trait) continue;
+      if (troca[c.trait]) c.trait = troca[c.trait];
+      else if (!AWL.TRAITS[c.trait]) { c.trait = null; tokens++; }
+    }
+    it.tokens = (it.tokens || 0) + tokens;
+    delete d.compras;
+    if (d.opcoes) delete d.opcoes.botoes;
+    d.versao = VERSAO;
+    d.migrado = tokens;
+    return d;
+  }
+
   AWL.save = {
     dados: null,
     carregar() {
       let d = null;
       try { d = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { d = null; }
-      this.dados = completar(d && typeof d === 'object' ? d : {}, novo());
+      d = d && typeof d === 'object' ? d : null;
+      if (d) migrar(d);
+      this.dados = completar(d || {}, novo());
       return this.dados;
     },
     salvar() {

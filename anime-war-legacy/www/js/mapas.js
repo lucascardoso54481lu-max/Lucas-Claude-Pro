@@ -1,0 +1,325 @@
+'use strict';
+/* =====================================================================
+ * mapas.js — mapas do Tower Defense (visão de cima, 3/4).
+ *
+ * Grade de 30 × 17 tiles de 16 px (480 × 272). A linha de cima e as
+ * linhas 14-16 ficam sob as barras da partida, então os caminhos ficam
+ * nas linhas 3-12 e as vagas nas linhas 3-13.
+ *
+ * Cada mapa tem:
+ *   caminhos: lista de caminhos; cada um é uma lista de pontos [col, lin]
+ *             ligados em linha reta (horizontal/vertical). Mapas
+ *             avançados têm mais de um caminho (eles se juntam).
+ *   tema:     folha | grandline | soulsociety | namekusei
+ *   seed:     semente da decoração (árvores, casas, pedras...)
+ * As VAGAS (onde dá para colocar unidades) são tiles perto do caminho
+ * que não têm decoração — sempre as mesmas para o mesmo mapa.
+ * ===================================================================== */
+(function (AWL) {
+  const U = AWL.util;
+  const T = 16, COLS = 30, LINS = 17, LIN_MIN = 3, LIN_MAX = 13; // vagas só entre LIN_MIN e LIN_MAX (fora das barras)
+
+  AWL.MAPAS = {
+    folha_a: { nome: 'Portões da Vila', tema: 'folha', seed: 11,
+      caminhos: [[[-1, 3], [6, 3], [6, 10], [13, 10], [13, 4], [20, 4], [20, 10], [27, 10]]] },
+    folha_b: { nome: 'Floresta da Morte', tema: 'folha', seed: 23,
+      caminhos: [[[-1, 3], [9, 3], [9, 7], [16, 7], [16, 4], [23, 4], [23, 10], [27, 10]],
+                 [[-1, 12], [9, 12], [9, 7], [16, 7], [16, 4], [23, 4], [23, 10], [27, 10]]] },
+    grandline_a: { nome: 'Porto de Water 7', tema: 'grandline', seed: 5,
+      caminhos: [[[-1, 7], [4, 7], [4, 3], [11, 3], [11, 11], [18, 11], [18, 3], [25, 3], [25, 8], [28, 8]]] },
+    grandline_b: { nome: 'Marineford', tema: 'grandline', seed: 37,
+      caminhos: [[[-1, 3], [8, 3], [8, 7], [21, 7], [21, 10], [27, 10]],
+                 [[-1, 11], [15, 11], [15, 7], [21, 7], [21, 10], [27, 10]]] },
+    soulsociety_a: { nome: 'Seireitei', tema: 'soulsociety', seed: 8,
+      caminhos: [[[-1, 3], [26, 3], [26, 12], [3, 12], [3, 6], [21, 6], [21, 9], [14, 9]]] },
+    soulsociety_b: { nome: 'Colina Sōkyoku', tema: 'soulsociety', seed: 41,
+      caminhos: [[[-1, 4], [10, 4], [10, 9], [20, 9], [20, 5], [27, 5]],
+                 [[16, -1], [16, 3], [24, 3], [24, 12], [16, 12], [16, 9], [20, 9], [20, 5], [27, 5]]] },
+    namekusei_a: { nome: 'Planícies de Namek', tema: 'namekusei', seed: 3,
+      caminhos: [[[-1, 10], [5, 10], [5, 3], [10, 3], [10, 12], [16, 12], [16, 3], [21, 3], [21, 12], [26, 12], [26, 6], [28, 6]]] },
+    namekusei_b: { nome: 'Nave do Freeza', tema: 'namekusei', seed: 29,
+      caminhos: [[[-1, 3], [7, 3], [7, 7], [19, 7], [19, 11], [27, 11]],
+                 [[-1, 12], [12, 12], [12, 7], [19, 7], [19, 11], [27, 11]]] },
+  };
+
+  /* ---------------- temas (cores) ---------------- */
+  const TEMAS = {
+    folha:       { chao: ['#5f9e3f', '#579537', '#66a646'], det: '#7fbf55', cam: '#b98f5e', camB: '#8c6a43', camD: '#cfa673', vaga: '#e8f5c8', base: '#e65c2e' },
+    grandline:   { chao: ['#e3c98a', '#dcc080', '#e9d39a'], det: '#f3e3b5', cam: '#8f5d34', camB: '#5e3a1f', camD: '#a87043', vaga: '#fff6d6', base: '#e8332a', agua: '#2f8fd8' },
+    soulsociety: { chao: ['#d7d1c3', '#cfc8b8', '#ded9cc'], det: '#bdb5a3', cam: '#6c6862', camB: '#46433f', camD: '#827d76', vaga: '#ffffff', base: '#f5f5f5' },
+    namekusei:   { chao: ['#68b98d', '#5fb084', '#74c497'], det: '#93dbb1', cam: '#d4dc8e', camB: '#a2ab5e', camD: '#e4eaa6', vaga: '#eafff0', base: '#5cbf6a', agua: '#33c3b5' },
+  };
+
+  /* ---------------- semente fixa ---------------- */
+  function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+
+  /* ---------------- montagem ----------------
+   * transforma a definição em dados prontos: caminhos em pixels,
+   * tiles do caminho, vagas e decoração. */
+  function montar(id) {
+    const def = AWL.MAPAS[id];
+    const tem = TEMAS[def.tema];
+    const r = rng(def.seed);
+    const noCaminho = new Set();
+    const caminhos = def.caminhos.map((pts) => {
+      const px = pts.map(([c, l]) => ({ x: c * T + 8, y: l * T + 8 }));
+      const segs = []; let total = 0;
+      for (let i = 0; i < px.length - 1; i++) {
+        const a = px[i], b = px[i + 1], len = Math.hypot(b.x - a.x, b.y - a.y);
+        segs.push({ a, b, len, ini: total }); total += len;
+      }
+      // marca os tiles do caminho
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [c1, l1] = pts[i], [c2, l2] = pts[i + 1];
+        const n = Math.max(Math.abs(c2 - c1), Math.abs(l2 - l1));
+        for (let k = 0; k <= n; k++) {
+          const c = c1 + Math.sign(c2 - c1) * k, l = l1 + Math.sign(l2 - l1) * k;
+          if (c >= 0 && c < COLS && l >= 0 && l < LINS) noCaminho.add(c + ',' + l);
+        }
+      }
+      return { px, segs, total };
+    });
+    const fim = def.caminhos[0][def.caminhos[0].length - 1];
+    const base = { c: fim[0], l: fim[1], x: fim[0] * T + 8, y: fim[1] * T + 8 };
+    // distância de cada tile ao caminho (Chebyshev)
+    const dist = (c, l) => {
+      let m = 99;
+      for (const k of noCaminho) { const [a, b] = k.split(',').map(Number); m = Math.min(m, Math.max(Math.abs(a - c), Math.abs(b - l))); }
+      return m;
+    };
+    const vagas = new Set(), deco = [], agua = new Set();
+    for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
+      const k = c + ',' + l;
+      if (noCaminho.has(k)) continue;
+      const dd = dist(c, l);
+      const pertoBase = Math.abs(c - base.c) <= 1 && Math.abs(l - base.l) <= 1;
+      const x = r(), y = r();
+      const lago = def.tema === 'grandline' || Math.sin(c * 0.45 + def.seed) + Math.cos(l * 0.6 + def.seed * 0.3) > 1.1; // lagos de Namek
+      if (tem.agua && dd >= 4 && lago) { agua.add(k); continue; }
+      if (!pertoBase && l >= LIN_MIN && l <= LIN_MAX && dd <= 2 && x < (dd === 1 ? 0.5 : 0.16)) { vagas.add(k); continue; }
+      if (pertoBase) continue;
+      const dens = dd <= 2 ? 0.3 : 0.55;
+      if (y < dens) deco.push({ c, l, tipo: decoTema(def.tema, r()), v: r() });
+    }
+    return { id, def, tem, caminhos, noCaminho, vagas, deco, agua, base, fundo: null, t: 0 };
+  }
+  function decoTema(tema, x) {
+    const L = {
+      folha: [['arvore', 0.45], ['arbusto', 0.65], ['casa', 0.78], ['pedra', 0.88], ['flores', 1]],
+      grandline: [['palmeira', 0.35], ['barril', 0.55], ['pedra', 0.72], ['caixote', 0.86], ['concha', 1]],
+      soulsociety: [['cerejeira', 0.3], ['casa_s', 0.55], ['lanterna', 0.68], ['pedra', 0.8], ['arbusto', 1]],
+      namekusei: [['arvore_n', 0.42], ['domo', 0.55], ['pedra_n', 0.75], ['arbusto_n', 1]],
+    }[tema];
+    return L.find(([, p]) => x <= p)[0];
+  }
+
+  /* ---------------- desenho estático (feito uma vez) ---------------- */
+  function desenharFundo(M) {
+    const cv = document.createElement('canvas'); cv.width = COLS * T; cv.height = LINS * T;
+    const c = cv.getContext('2d');
+    const tem = M.tem, r = rng(M.def.seed + 100);
+    const px = (x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    // chão
+    for (let l = 0; l < LINS; l++) for (let ci = 0; ci < COLS; ci++) {
+      const x = ci * T, y = l * T;
+      px(x, y, T, T, tem.chao[Math.floor(r() * 3)]);
+      for (let i = 0; i < 4; i++) px(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 1, r() < 0.5 ? 2 : 1, tem.det);
+      if (M.def.tema === 'soulsociety') { px(x, y + 15, T, 1, '#c3bba9'); px(x + (l % 2 ? 8 : 0), y, 1, T, '#c3bba9'); }
+    }
+    // água
+    for (const k of M.agua) {
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
+      px(x, y, T, T, tem.agua);
+      if (r() < 0.6) px(x + Math.floor(r() * 10), y + Math.floor(r() * 14), 4, 1, U.tom(tem.agua, 1.3));
+      // borda de areia/espuma onde encosta na terra
+      const viz = (a, b) => !M.agua.has(a + ',' + b) && a >= 0 && a < COLS && b >= 0 && b < LINS;
+      if (viz(ci, l - 1)) px(x, y, T, 2, '#e8f6ff');
+      if (viz(ci - 1, l)) px(x, y, 2, T, '#cbe9ff');
+      if (viz(ci + 1, l)) px(x + 14, y, 2, T, '#cbe9ff');
+      if (viz(ci, l + 1)) px(x, y + 14, T, 2, U.tom(tem.agua, 0.75));
+    }
+    // caminho
+    for (const k of M.noCaminho) {
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
+      px(x, y, T, T, tem.cam);
+      const tema = M.def.tema;
+      if (tema === 'grandline') { // tábuas
+        for (let i = 0; i < 4; i++) { px(x, y + i * 4 + 3, T, 1, tem.camB); }
+        px(x + 3 + (l % 2) * 6, y, 1, T, tem.camB);
+      } else if (tema === 'soulsociety') { // pedras
+        px(x, y + 7, T, 1, tem.camB); px(x + 7, y, 1, 7, tem.camB); px(x + 3, y + 8, 1, 8, tem.camB); px(x + 12, y + 8, 1, 8, tem.camB);
+        px(x + 1, y + 1, 5, 1, tem.camD); px(x + 9, y + 9, 2, 1, tem.camD);
+      } else {
+        for (let i = 0; i < 5; i++) px(x + Math.floor(r() * 15), y + Math.floor(r() * 15), r() < 0.5 ? 2 : 1, 1, r() < 0.5 ? tem.camB : tem.camD);
+      }
+      const ehC = (a, b) => M.noCaminho.has(a + ',' + b) || a < 0 || a >= COLS || b < 0;
+      if (!ehC(ci, l - 1)) { px(x, y, T, 2, tem.camB); px(x, y - 1, T, 1, 'rgba(0,0,0,0.18)'); }
+      if (!ehC(ci, l + 1)) { px(x, y + 14, T, 2, U.tom(tem.camB, 0.85)); px(x, y + 16, T, 2, 'rgba(0,0,0,0.22)'); }
+      if (!ehC(ci - 1, l)) px(x, y, 2, T, tem.camB);
+      if (!ehC(ci + 1, l)) px(x + 14, y, 2, T, tem.camB);
+    }
+    // vagas (plaquinhas no chão)
+    for (const k of M.vagas) {
+      const [ci, l] = k.split(',').map(Number), x = ci * T, y = l * T;
+      c.globalAlpha = 0.22; px(x + 2, y + 2, 12, 12, '#000'); c.globalAlpha = 0.32;
+      px(x + 1, y + 1, 4, 1, tem.vaga); px(x + 1, y + 1, 1, 4, tem.vaga);
+      px(x + 11, y + 1, 4, 1, tem.vaga); px(x + 14, y + 1, 1, 4, tem.vaga);
+      px(x + 1, y + 14, 4, 1, tem.vaga); px(x + 1, y + 11, 1, 4, tem.vaga);
+      px(x + 11, y + 14, 4, 1, tem.vaga); px(x + 14, y + 11, 1, 4, tem.vaga);
+      c.globalAlpha = 1;
+    }
+    // decoração (de cima para baixo, para a de baixo ficar na frente)
+    M.deco.sort((a, b) => a.l - b.l || a.c - b.c);
+    for (const dd of M.deco) desenharDeco(c, dd, M);
+    desenharBase(c, M);
+    return cv;
+  }
+
+  /* ---------------- decorações em 3/4 (com altura e sombra) ---------------- */
+  function desenharDeco(c, dd, M) {
+    const x = dd.c * T, y = dd.l * T, v = dd.v;
+    const px = (a, b, w, h, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
+    const sombra = (w, h = 4, dy = 13) => { c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x + 8, y + dy, w, h, 0, 0, 7); c.fill(); c.globalAlpha = 1; };
+    const bola = (cx, cy, rr, cor) => { c.fillStyle = cor; c.beginPath(); c.arc(x + cx, y + cy, rr, 0, 7); c.fill(); };
+    switch (dd.tipo) {
+      case 'arvore': {
+        sombra(7); px(7, 6, 3, 8, '#5b3a22'); px(7, 6, 1, 8, '#7a5233');
+        const g = v < 0.5 ? '#2f7a32' : '#367f2e';
+        bola(8, 3, 7, U.tom(g, 0.7)); bola(8, 2, 6, g); bola(6, 0, 3, U.tom(g, 1.25)); px(10, 4, 2, 1, U.tom(g, 1.2));
+        break;
+      }
+      case 'arbusto': case 'arbusto_n': {
+        const g = dd.tipo === 'arbusto_n' ? '#3f9e7a' : M.def.tema === 'soulsociety' ? '#5e8f4a' : '#3f8a35';
+        sombra(6, 3); bola(5, 10, 4, U.tom(g, 0.8)); bola(10, 10, 4, U.tom(g, 0.8)); bola(8, 8, 4, g); px(6, 6, 2, 1, U.tom(g, 1.3));
+        if (v < 0.3) { px(4, 8, 1, 1, '#ff6b9a'); px(11, 9, 1, 1, '#ff6b9a'); }
+        break;
+      }
+      case 'flores': { for (let i = 0; i < 5; i++) { const a = (i * 37 + v * 50) % 12, b = (i * 23 + v * 70) % 12; px(2 + a, 2 + b, 2, 2, ['#ffeb3b', '#ff6b9a', '#ffffff', '#b388ff'][i % 4]); px(2 + a, 4 + b, 1, 2, '#2f7a32'); } break; }
+      case 'casa': {
+        sombra(8, 3, 15); px(2, 6, 12, 9, '#e9dcc0'); px(2, 13, 12, 2, '#c8b894');
+        px(6, 10, 4, 5, '#6b4423'); px(11, 8, 2, 2, '#7ec8ff');
+        const tel = v < 0.5 ? '#c0392b' : '#d46a1f';
+        c.fillStyle = tel; c.beginPath(); c.moveTo(x, y + 7); c.lineTo(x + 8, y - 1); c.lineTo(x + 16, y + 7); c.fill();
+        px(0, 6, 16, 2, U.tom(tel, 0.7)); px(7, 0, 2, 2, U.tom(tel, 1.3));
+        break;
+      }
+      case 'pedra': case 'pedra_n': {
+        const g = dd.tipo === 'pedra_n' ? '#8fa3a8' : '#8d8a83';
+        sombra(6, 3); px(3, 7, 10, 6, U.tom(g, 0.75)); px(4, 5, 8, 6, g); px(5, 5, 4, 2, U.tom(g, 1.3));
+        break;
+      }
+      case 'palmeira': {
+        sombra(7); for (let i = 0; i < 9; i++) px(7 + Math.round(Math.sin(i / 3) * 1.5), 5 + i, 2, 1, i % 2 ? '#8a5a32' : '#a8743f');
+        const g = '#2f9e44';
+        for (const [dx, dy] of [[-6, 1], [6, 1], [-4, -2], [4, -2], [0, -3]]) { c.strokeStyle = g; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 8, y + 4); c.quadraticCurveTo(x + 8 + dx * 0.6, y + dy - 2, x + 8 + dx, y + 4 + dy + 3); c.stroke(); }
+        px(6, 3, 2, 2, '#6b4423'); px(9, 4, 2, 2, '#6b4423');
+        break;
+      }
+      case 'barril': { sombra(5, 3); px(4, 4, 8, 10, '#8f5d34'); px(4, 4, 8, 1, '#5e3a1f'); px(4, 7, 8, 1, '#3d3d3d'); px(4, 11, 8, 1, '#3d3d3d'); px(5, 5, 2, 8, '#a87043'); break; }
+      case 'caixote': { sombra(6, 3); px(3, 5, 10, 9, '#b07a42'); px(3, 5, 10, 1, '#d29a5c'); px(3, 5, 1, 9, '#7a5028'); px(12, 5, 1, 9, '#7a5028'); px(3, 9, 10, 1, '#7a5028'); break; }
+      case 'concha': { px(5, 10, 5, 3, '#ffb3c1'); px(6, 9, 3, 1, '#ffd1dc'); px(11, 6, 3, 2, '#fff'); break; }
+      case 'cerejeira': {
+        sombra(7); px(7, 6, 3, 8, '#5b3a22');
+        bola(8, 3, 7, '#d46a92'); bola(8, 2, 6, '#f28cb1'); bola(6, 0, 3, '#ffc2d8');
+        px(2, 13, 1, 1, '#f28cb1'); px(13, 12, 1, 1, '#f28cb1');
+        break;
+      }
+      case 'casa_s': {
+        sombra(8, 3, 15); px(1, 6, 14, 9, '#f5f2ea'); px(1, 13, 14, 2, '#d6d0c2');
+        px(4, 9, 3, 6, '#5a4a3a'); px(9, 9, 4, 3, '#3a3a3a'); px(10, 9, 1, 3, '#d6d0c2');
+        px(-1, 3, 18, 4, '#3b3f4a'); px(-1, 6, 18, 1, '#23262d'); px(1, 2, 14, 1, '#545a68');
+        break;
+      }
+      case 'lanterna': { sombra(4, 2); px(6, 5, 4, 9, '#9a948a'); px(5, 4, 6, 2, '#6f6a62'); px(6, 7, 4, 3, '#ffd54f'); px(5, 13, 6, 1, '#6f6a62'); break; }
+      case 'arvore_n': {
+        sombra(5); px(7, 2, 2, 12, '#7a8f5a'); px(7, 2, 1, 12, '#98ad72');
+        bola(8, 0, 5, '#2f8f7a'); bola(8, -1, 4, '#3fb59a'); bola(7, -2, 2, '#7fe0c8');
+        break;
+      }
+      case 'domo': {
+        sombra(8, 3, 15); c.fillStyle = '#dfe9e4'; c.beginPath(); c.arc(x + 8, y + 12, 7, Math.PI, 0); c.fill();
+        px(1, 12, 14, 3, '#c5d3cc'); px(6, 9, 3, 3, '#3d5a50'); px(4, 6, 2, 2, '#ffffff');
+        break;
+      }
+    }
+  }
+
+  /* ---------------- base (o que os inimigos querem destruir) ---------------- */
+  function desenharBase(c, M) {
+    const x = M.base.x, y = M.base.y, cor = M.tem.base;
+    const px = (a, b, w, h, k) => { c.fillStyle = k; c.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
+    c.globalAlpha = 0.3; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, y + 9, 16, 5, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    switch (M.def.tema) {
+      case 'folha': // portão da vila
+        px(-14, -14, 4, 22, '#7a4a28'); px(10, -14, 4, 22, '#7a4a28'); px(-16, -18, 32, 5, '#2e7d32'); px(-16, -13, 32, 2, '#1b5e20');
+        px(-6, -24, 12, 7, '#f5e6c8'); px(-3, -22, 6, 3, '#c0392b');
+        px(-10, -6, 20, 14, '#5b3a22'); px(-9, -5, 8, 13, '#6b4423'); px(1, -5, 8, 13, '#6b4423'); break;
+      case 'grandline': // navio
+        px(-16, -2, 32, 9, '#6b4423'); px(-18, -4, 36, 3, '#8f5d34'); px(-14, 6, 28, 3, '#4a2e16');
+        px(-1, -26, 2, 24, '#5e3a1f'); px(-12, -24, 22, 14, '#f5f5f5'); px(-12, -11, 22, 2, '#d8d8d8');
+        px(-5, -21, 8, 7, '#111'); px(-3, -20, 4, 3, '#fff'); px(-4, -16, 6, 1, '#fff'); break;
+      case 'soulsociety': // portão de Seireitei
+        px(-15, -20, 30, 28, '#f5f2ea'); px(-15, -22, 30, 3, '#3b3f4a'); px(-17, -24, 34, 3, '#545a68');
+        px(-8, -12, 16, 20, '#3a3a3a'); px(-1, -12, 2, 20, '#555'); px(-13, -17, 4, 3, '#c0392b'); px(9, -17, 4, 3, '#c0392b'); break;
+      case 'namekusei': // casa-domo namekuseijin
+        c.fillStyle = '#e8f1ec'; c.beginPath(); c.arc(x, y + 2, 15, Math.PI, 0); c.fill();
+        px(-15, 2, 30, 6, '#c5d3cc'); px(-5, -6, 10, 14, '#3d5a50'); px(-10, -8, 3, 3, '#7fe0c8'); px(7, -8, 3, 3, '#7fe0c8');
+        px(-1, -18, 2, 5, '#9fb5ab'); c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(x, y - 19, 2, 0, 7); c.fill(); break;
+    }
+  }
+
+  /* ---------------- API ---------------- */
+  AWL.mapas = {
+    T, COLS, LINS, LIN_MAX,
+    montar(id) { const M = montar(id); M.fundo = desenharFundo(M); return M; },
+    /** posição a uma distância do início do caminho */
+    posicao(cam, d) {
+      if (d <= 0) return { x: cam.px[0].x, y: cam.px[0].y, dx: 1, dy: 0 };
+      for (const s of cam.segs) {
+        if (d <= s.ini + s.len) {
+          const k = (d - s.ini) / s.len;
+          return { x: s.a.x + (s.b.x - s.a.x) * k, y: s.a.y + (s.b.y - s.a.y) * k, dx: Math.sign(s.b.x - s.a.x), dy: Math.sign(s.b.y - s.a.y) };
+        }
+      }
+      const u = cam.px[cam.px.length - 1];
+      return { x: u.x, y: u.y, dx: 0, dy: 0 };
+    },
+    tileEm: (x, y) => ({ c: Math.floor(x / T), l: Math.floor(y / T) }),
+    /** desenha o fundo + animações (água, portais) */
+    desenhar(ctx, M, t) {
+      ctx.drawImage(M.fundo, 0, 0);
+      // brilhos na água
+      if (M.agua.size) {
+        let i = 0;
+        for (const k of M.agua) {
+          i++; if ((i * 7 + Math.floor(t / 20)) % 9) continue;
+          const [ci, l] = k.split(',').map(Number);
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.fillRect(ci * T + ((i * 5 + t / 6) % 12), l * T + (i * 3) % 13, 3, 1);
+        }
+      }
+      // portais de onde saem os inimigos
+      for (const cam of M.caminhos) {
+        const p0 = cam.px[0], p1 = cam.px[1];
+        const x = U.lim(p0.x, 4, COLS * T - 4), y = U.lim(p0.y, 4, LINS * T - 4);
+        const vertical = p1.x === p0.x;
+        for (let q = 0; q < 3; q++) {
+          ctx.strokeStyle = ['#7c4dff', '#b388ff', '#ff3df0'][q]; ctx.lineWidth = 2; ctx.globalAlpha = 0.8 - q * 0.2;
+          ctx.beginPath();
+          if (vertical) ctx.ellipse(x, y, 10 - q * 3, 4 - q, 0, t / 15 + q, t / 15 + q + 4.6);
+          else ctx.ellipse(x, y, 4 - q, 10 - q * 3, 0, t / 15 + q, t / 15 + q + 4.6);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    },
+    /** miniatura (para a seleção de atos) */
+    miniatura(id, w = 120, h = 68) {
+      const M = montar(id); const f = desenharFundo(M);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+      c.drawImage(f, 0, 0, COLS * T, 15 * T, 0, 0, w, h);
+      return cv;
+    },
+  };
+})(window.AWL);

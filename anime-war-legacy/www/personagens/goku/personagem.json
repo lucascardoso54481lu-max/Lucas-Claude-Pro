@@ -15,87 +15,53 @@
     "sapato": "#1e3a8a",
     "camisa": "#1e40af"
   },
+  "farm": false,
   "atributos": {
-    "vida": 1180,
-    "ataque": 118,
-    "defesa": 59,
-    "velocidade": 100
+    "dano": 53,
+    "alcance": 3.8,
+    "recarga": 1,
+    "custo": 600
   },
-  "hurtbox": [
-    -8,
-    -44,
-    16,
-    44
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 36,
-      "inicio": 4,
-      "ativo": 3,
-      "recuperacao": 9,
-      "hitbox": [
-        4,
-        -36,
-        20,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 390,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "chute": {
-      "dano": 52,
-      "inicio": 6,
-      "ativo": 4,
-      "recuperacao": 13,
-      "hitbox": [
-        4,
-        -26,
-        25,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 600,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "socoAereo": {
-      "dano": 36,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -30,
-        18,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 900,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
     },
-    "chuteAereo": {
-      "dano": 52,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -22,
-        22,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 1320,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
     }
-  },
+  ],
   "especial": {
-    "dano": 260,
-    "unico": true,
     "nome": "Kamehameha",
     "tipo": "kamehameha",
+    "aoe": "reta",
+    "poder": 9,
     "cor": "#5ad1ff",
-    "cor2": "#e6fbff"
+    "cor2": "#e6fbff",
+    "unico": true,
+    "recarga": 40
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

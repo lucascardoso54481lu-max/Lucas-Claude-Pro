@@ -17,86 +17,53 @@
     "sapato": "#222",
     "escala": 1.18
   },
+  "farm": false,
   "atributos": {
-    "vida": 937,
-    "ataque": 92,
-    "defesa": 47,
-    "velocidade": 96
+    "dano": 23,
+    "alcance": 2.3,
+    "recarga": 0.83,
+    "custo": 250
   },
-  "hurtbox": [
-    -8,
-    -52,
-    16,
-    52
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 40,
-      "inicio": 4,
-      "ativo": 3,
-      "recuperacao": 9,
-      "hitbox": [
-        4,
-        -42,
-        20,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.8
+  },
+  "evolucoes": [
+    {
+      "custo": 163,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "chute": {
-      "dano": 55,
-      "inicio": 6,
-      "ativo": 4,
-      "recuperacao": 14,
-      "hitbox": [
-        4,
-        -31,
-        26,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "socoAereo": {
-      "dano": 40,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -35,
-        18,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
     },
-    "chuteAereo": {
-      "dano": 55,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -26,
-        23,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
     }
-  },
+  ],
   "especial": {
-    "dano": 170,
-    "unico": false,
     "nome": "El Directo",
-    "tipo": "investida",
-    "cor": "#ff8a65"
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 6.5,
+    "cor": "#ff8a65",
+    "unico": false,
+    "recarga": 25,
+    "raio": 2
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

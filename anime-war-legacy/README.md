@@ -3,11 +3,23 @@
 Jogo para Android (WebView, funciona offline). App: `com.lucas.animewarlegacy`.
 
 - Jogo: `www/index.html` (abre direto no navegador do PC ou do celular)
-- Código em módulos (`www/js/`): `luta.js` (engine e impacto), `especiais.js`, `ia.js`, `sprites.js`,
-  `cenarios.js`, `progresso.js` (summon, feed, fuse, loja, missões), `telas.js`, `cenas.js` (intro e summon),
-  `pagamento.js` (compra com dinheiro — simulada, pronta para integrar), `dados.js` (balanceamento)
+**Tower Defense** em pixel art chibi, visão de cima (3/4). Desde a 0.3 (a 0.1/0.2 era um jogo de luta;
+o save antigo é migrado sozinho).
+
+- Código em módulos comentados (`www/js/`):
+  - `td.js` — motor do tower defense (waves, inimigos, unidades, AoE, alvo, evolução, venda, farms, ¥, base)
+  - `especiais.js` — especiais (genéricos e únicos com cut-in) e efeitos dos ataques
+  - `mapas.js` — os 8 mapas (caminhos, vagas, decoração e base de cada tema)
+  - `sprites.js` — personagens chibi (placeholder detalhado ou `spritesheet` PNG)
+  - `dados.js` — balanceamento: raridades, limites, traits, waves, recompensas, loja, missões
+  - `personagens.js` — atributos finais (nível × trait × evolução)
+  - `progresso.js` — summon, feed, fuse, Máquina de Traits, loja, missões, história, Legend Stage
+  - `save.js` — save no aparelho (com migração), `telas.js` — telas e HUD, `cenas.js` — intro e summon
 - Personagens estilo MUGEN: uma pasta por personagem em `www/personagens/<id>/personagem.json`
-  (raridade, anime, atributos, golpes com hitbox, especial e, opcionalmente, `spritesheet` PNG).
+  (raridade, anime, `atributos` {dano, alcance, recarga, custo}, `aoe` {tipo: circulo/cone/reta, raio/angulo/largura},
+  `evolucoes`, `farm`/`renda`, `especial` {nome, tipo, aoe, poder, recarga, cores} e, opcionalmente,
+  `spritesheet` e `retrato` PNG — o formato está no começo de `sprites.js`).
+  Personagens SECRETOS: crie a pasta com `"raridade": "secreto"` e eles passam a cair no Legend Stage.
   Depois de criar/editar uma pasta, rode `node anime-war-legacy/ferramentas/gerar_lista.js` (o build já roda)
 - APKs: `releases/AnimeWarLegacy_<versão>.apk`
 - Atualizar: aumente `versionCode`/`versionName` em `android/versao.json` e rode

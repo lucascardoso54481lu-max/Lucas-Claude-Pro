@@ -16,86 +16,53 @@
     "faixa": "#5a3e2b",
     "sapato": "#334"
   },
+  "farm": false,
   "atributos": {
-    "vida": 1040,
-    "ataque": 104,
-    "defesa": 52,
-    "velocidade": 112
+    "dano": 30,
+    "alcance": 3.5,
+    "recarga": 1.05,
+    "custo": 400
   },
-  "hurtbox": [
-    -8,
-    -44,
-    16,
-    44
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 33,
-      "inicio": 3,
-      "ativo": 3,
-      "recuperacao": 8,
-      "hitbox": [
-        4,
-        -36,
-        19,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 260,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "chute": {
-      "dano": 48,
-      "inicio": 5,
-      "ativo": 4,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -26,
-        25,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 400,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "socoAereo": {
-      "dano": 33,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -30,
-        17,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 600,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
     },
-    "chuteAereo": {
-      "dano": 48,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -22,
-        22,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 880,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
     }
-  },
+  ],
   "especial": {
-    "dano": 170,
-    "unico": false,
     "nome": "64 Palmas",
-    "tipo": "investida",
-    "cor": "#9ad7ff"
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 6.5,
+    "cor": "#9ad7ff",
+    "unico": false,
+    "recarga": 25,
+    "raio": 2
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

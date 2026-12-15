@@ -1,0 +1,58 @@
+{
+  "id": "bulma",
+  "nome": "Bulma",
+  "anime": "dbz",
+  "raridade": "lendario",
+  "estilo": "farm",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto_volumoso",
+    "corCabelo": "#26c6da",
+    "roupa": "#ec407a",
+    "calca": "#ec407a",
+    "faixa": "#fdd835",
+    "sapato": "#795548",
+    "acessorios": [
+      "capsula"
+    ]
+  },
+  "farm": true,
+  "atributos": {
+    "dano": 0,
+    "alcance": 0,
+    "recarga": 0,
+    "custo": 320
+  },
+  "renda": 110,
+  "aoe": null,
+  "evolucoes": [
+    {
+      "custo": 260,
+      "renda": 1.45
+    },
+    {
+      "custo": 420,
+      "renda": 1.4
+    },
+    {
+      "custo": 650,
+      "renda": 1.35
+    },
+    {
+      "custo": 950,
+      "renda": 1.35
+    }
+  ],
+  "especial": {
+    "nome": "Cápsula Hoi-Poi",
+    "tipo": "bonus",
+    "aoe": null,
+    "poder": 260,
+    "recarga": 60,
+    "cor": "#26c6da",
+    "cor2": "#ffd54f",
+    "unico": false
+  },
+  "spritesheet": null,
+  "retrato": null
+}

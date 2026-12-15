@@ -18,86 +18,53 @@
     "sapato": "#f5f5f5",
     "escala": 0.88
   },
+  "farm": false,
   "atributos": {
-    "vida": 1028,
-    "ataque": 104,
-    "defesa": 51,
-    "velocidade": 101
+    "dano": 32,
+    "alcance": 3,
+    "recarga": 1.05,
+    "custo": 400
   },
-  "hurtbox": [
-    -8,
-    -39,
-    16,
-    39
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 42,
-      "inicio": 5,
-      "ativo": 4,
-      "recuperacao": 11,
-      "hitbox": [
-        4,
-        -32,
-        30,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 75
+  },
+  "evolucoes": [
+    {
+      "custo": 260,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "chute": {
-      "dano": 50,
-      "inicio": 6,
-      "ativo": 4,
-      "recuperacao": 13,
-      "hitbox": [
-        4,
-        -23,
-        25,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 400,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
     },
-    "socoAereo": {
-      "dano": 42,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -26,
-        28,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 600,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
     },
-    "chuteAereo": {
-      "dano": 50,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -19,
-        22,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 880,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
     }
-  },
+  ],
   "especial": {
-    "dano": 180,
-    "unico": false,
     "nome": "Hyorinmaru",
-    "tipo": "golpe_arma",
-    "cor": "#b3e5fc"
+    "tipo": "corte",
+    "aoe": "cone",
+    "poder": 6.5,
+    "cor": "#b3e5fc",
+    "unico": false,
+    "recarga": 25,
+    "angulo": 110
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

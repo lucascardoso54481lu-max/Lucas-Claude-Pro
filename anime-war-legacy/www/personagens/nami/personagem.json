@@ -2,8 +2,8 @@
   "id": "nami",
   "nome": "Nami",
   "anime": "onepiece",
-  "raridade": "raro",
-  "estilo": "arma",
+  "raridade": "epico",
+  "estilo": "farm",
   "aparencia": {
     "acessorios": [
       "bastao"
@@ -16,87 +16,43 @@
     "faixa": "#4fc3f7",
     "sapato": "#ff7a1a"
   },
+  "farm": true,
   "atributos": {
-    "vida": 920,
-    "ataque": 92,
-    "defesa": 46,
-    "velocidade": 95
+    "dano": 0,
+    "alcance": 0,
+    "recarga": 0,
+    "custo": 300
   },
-  "hurtbox": [
-    -8,
-    -44,
-    16,
-    44
-  ],
-  "golpes": {
-    "soco": {
-      "dano": 44,
-      "inicio": 5,
-      "ativo": 4,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -36,
-        30,
-        10
-      ],
-      "empurrao": 2.2,
-      "hitstop": 5,
-      "tremor": 1.5
+  "renda": 70,
+  "aoe": null,
+  "evolucoes": [
+    {
+      "custo": 250,
+      "renda": 1.45
     },
-    "chute": {
-      "dano": 54,
-      "inicio": 6,
-      "ativo": 4,
-      "recuperacao": 14,
-      "hitbox": [
-        4,
-        -26,
-        27,
-        12
-      ],
-      "empurrao": 4.2,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 400,
+      "renda": 1.4
     },
-    "socoAereo": {
-      "dano": 44,
-      "inicio": 4,
-      "ativo": 5,
-      "recuperacao": 10,
-      "hitbox": [
-        4,
-        -30,
-        28,
-        14
-      ],
-      "empurrao": 2.5,
-      "hitstop": 6,
-      "tremor": 2
+    {
+      "custo": 600,
+      "renda": 1.35
     },
-    "chuteAereo": {
-      "dano": 54,
-      "inicio": 5,
-      "ativo": 6,
-      "recuperacao": 12,
-      "hitbox": [
-        4,
-        -22,
-        24,
-        16
-      ],
-      "empurrao": 3.5,
-      "hitstop": 8,
-      "tremor": 3
+    {
+      "custo": 900,
+      "renda": 1.35
     }
-  },
+  ],
   "especial": {
-    "dano": 150,
-    "unico": false,
-    "nome": "Thunderbolt Tempo",
-    "tipo": "rajada",
-    "cor": "#fff176",
-    "cor2": "#90caf9"
+    "nome": "Roubo de Tesouro",
+    "tipo": "bonus",
+    "aoe": null,
+    "poder": 160,
+    "recarga": 60,
+    "cor": "#ff8a1f",
+    "cor2": "#ffd54f",
+    "unico": false
   },
-  "spritesheet": null
+  "spritesheet": null,
+  "retrato": null
 }

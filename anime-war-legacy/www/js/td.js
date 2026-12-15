@@ -1,0 +1,611 @@
+'use strict';
+/* =====================================================================
+ * td.js — o motor do TOWER DEFENSE.
+ *
+ *  - inimigos andam pelo caminho (voadores vão em linha reta até a base)
+ *  - unidades ficam nas vagas e atacam com AoE: círculo, cone ou reta
+ *  - modo de alvo: primeiro / último / mais forte / mais fraco
+ *  - evolução (4 níveis), venda, farms (¥ por wave), especiais com recarga
+ *  - ¥ da partida, vida da base, 20 waves com chefes, 1x/2x, pausa
+ *  - números de dano, tremor, flash e partículas
+ *
+ * A interface (barra de cima, barra de unidades, painel) fica em
+ * telas.js; aqui só tem lógica e desenho no canvas.
+ * ===================================================================== */
+(function (AWL) {
+  const U = AWL.util;
+  const T = 16;
+  const MODOS_ALVO = ['primeiro', 'ultimo', 'forte', 'fraco'];
+  const NOME_ALVO = { primeiro: 'Primeiro', ultimo: 'Último', forte: 'Mais forte', fraco: 'Mais fraco' };
+
+  const TD = AWL.td = {
+    ativa: false, pausado: false, vel: 1,
+    MODOS_ALVO, NOME_ALVO,
+
+    /* =================================================================
+     * iniciar({ fi, ai, legend, equipe: [inst], aoTerminar(resultado) })
+     * ================================================================= */
+    iniciar(op) {
+      const fase = AWL.FASES[op.fi];
+      const mapaId = op.mapa || fase.mapas[op.ai < 3 ? 0 : 1];
+      this.op = op;
+      this.fase = fase;
+      this.indice = op.fi * 5 + op.ai;
+      this.legend = !!op.legend;
+      this.M = AWL.mapas.montar(mapaId);
+      this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.porId(inst.id) }));
+      this.yen = AWL.PARTIDA.yenInicial;
+      this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
+      this.onda = 0; this.ondas = AWL.PARTIDA.ondas;
+      this.estado = 'espera';     // espera → onda → intervalo → ... → fim
+      this.timer = 0;
+      this.fila = [];
+      this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0;
+      this.t = 0; this.tempo = 0;
+      this.sel = null;            // unidade selecionada (painel)
+      this.colocando = null;      // índice da equipe escolhido na barra
+      this.fantasma = null;       // { c, l } prévia antes de confirmar
+      this.mouse = null;
+      this.stats = { especiais: 0, mortos: 0, ouro: 0, ondas: 0, perdeuVida: false, chefes: 0 };
+      this.ativa = true; this.pausado = false; this.vel = 1;
+      this.aviso = null;
+    },
+    encerrar() { this.ativa = false; this.estado = 'fim'; },
+
+    /* ---------------- consultas ---------------- */
+    copias(id) { return this.unidades.filter((u) => u.d.id === id).length; },
+    limite(d) { return AWL.RARIDADES[d.raridade].limite; },
+    custo(slot) { return AWL.personagens.atributos(slot.d.id, slot.inst.nivel, slot.inst.trait, 0).custo; },
+    livre(c, l) { return this.M.vagas.has(c + ',' + l) && !this.unidades.some((u) => u.c === c && u.l === l); },
+    unidadeEm(c, l) { return this.unidades.find((u) => u.c === c && u.l === l); },
+
+    /* =================================================================
+     * waves: monta a fila de inimigos de uma onda
+     * ================================================================= */
+    montarOnda(n) {
+      const f = this.fase, ini = f.inimigos, L = this.legend;
+      const fila = [];
+      const ncam = this.M.caminhos.length;
+      let t = 0;
+      const qtd = Math.round(5 + n * 0.85 + this.op.ai * 0.6 + (L ? 4 : 0));
+      const passo = Math.max(0.45, 1.15 - n * 0.03) / (L ? 1.15 : 1);
+      for (let i = 0; i < qtd; i++) {
+        let tipo = 'normal';
+        const x = Math.random();
+        if (n >= 3 && x < 0.25) tipo = 'rapido';
+        if (n >= 5 && x > 0.8) tipo = 'tanque';
+        if (n >= 7 && x > 0.55 && x < 0.68) tipo = 'voador';
+        const lista = ini[tipo] || ini.normal;
+        fila.push({ t, tipo, id: U.escolher(lista), cam: i % ncam });
+        t += passo * (tipo === 'rapido' ? 0.7 : tipo === 'tanque' ? 1.4 : 1);
+      }
+      // chefes
+      const chefes = [];
+      if (n === 10 || n === 15) chefes.push('chefe');
+      if (L && (n === 5 || n === 12 || n === 18)) chefes.push('chefe');
+      if (n === 20) chefes.push(this.op.ai === 4 || L ? 'final' : 'chefe');
+      if (n === 20 && L) chefes.push('chefe');
+      chefes.forEach((tipo, k) => {
+        const id = tipo === 'final' ? ini.final : ini.chefe[Math.min(ini.chefe.length - 1, this.op.ai % ini.chefe.length + k)];
+        fila.push({ t: t + 1.5 + k * 2.5, tipo, id, cam: k % ncam });
+      });
+      return fila;
+    },
+    comecarOnda() {
+      if (this.estado === 'onda' || this.estado === 'fim') return;
+      this.onda++;
+      this.fila = this.montarOnda(this.onda);
+      this.timer = 0;
+      this.estado = 'onda';
+      const chefe = this.fila.find((x) => x.tipo === 'chefe' || x.tipo === 'final');
+      this.aviso = { txt: chefe ? 'WAVE ' + this.onda + ' — CHEFE!' : 'WAVE ' + this.onda, t: 0, cor: chefe ? '#ff5252' : '#ffd54f' };
+      AWL.som(chefe ? 'suspense' : 'carga');
+    },
+    criarInimigo(x) {
+      const tp = AWL.TIPOS_INIMIGO[x.tipo], d = AWL.personagens.porId(x.id) || AWL.personagens.lista[0];
+      const vida = AWL.vidaOnda(this.onda, this.indice, this.legend) * tp.vida;
+      const cam = this.M.caminhos[x.cam % this.M.caminhos.length];
+      const e = {
+        d, tipo: x.tipo, tp, vida, vidaMax: vida, dist: 0, cam,
+        vel: tp.vel * (this.legend ? 1.22 : 1) * U.alea(0.95, 1.05),
+        voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
+      };
+      if (e.voa) { // voa em linha reta do portal até a base
+        const p0 = cam.px[0], b = this.M.base;
+        e.reta = { x0: Math.max(0, p0.x), y0: U.lim(p0.y, 0, 272), total: Math.hypot(b.x - Math.max(0, p0.x), b.y - U.lim(p0.y, 0, 272)) };
+      }
+      this.posicionar(e);
+      this.inimigos.push(e);
+      if (e.chefe) { AWL.vibrar(80); this.tremor = Math.max(this.tremor, 3); }
+    },
+    posicionar(e) {
+      if (e.voa) {
+        const r = e.reta, k = Math.min(1, e.dist / r.total), b = this.M.base;
+        e.x = r.x0 + (b.x - r.x0) * k; e.y = r.y0 + (b.y - r.y0) * k; e.lado = b.x >= r.x0 ? 1 : -1;
+      } else {
+        const p = AWL.mapas.posicao(e.cam, e.dist);
+        e.x = p.x; e.y = p.y; if (p.dx) e.lado = p.dx;
+      }
+    },
+    progresso(e) { return e.voa ? e.dist / e.reta.total : e.dist / e.cam.total; },
+
+    /* =================================================================
+     * colocar, evoluir, vender
+     * ================================================================= */
+    podeColocar(i) {
+      const s = this.equipe[i];
+      if (!s) return 'vazio';
+      if (this.copias(s.d.id) >= this.limite(s.d)) return 'limite';
+      if (this.yen < this.custo(s)) return 'yen';
+      return 'ok';
+    },
+    colocar(i, c, l) {
+      const s = this.equipe[i];
+      if (!s || !this.livre(c, l) || this.podeColocar(i) !== 'ok') return null;
+      const custo = this.custo(s);
+      this.yen -= custo;
+      const u = {
+        uid: U.uid(), slot: i, inst: s.inst, d: s.d, c, l, x: c * T + 8, y: l * T + 8,
+        evo: 0, gasto: custo, alvo: 'primeiro', cd: 0.3, lado: 1, anim: 'parado', animT: 0, f: 0,
+        espCd: 0, renda: 0,
+      };
+      this.recalcular(u);
+      u.espCd = u.a.espRecarga * 0.5;
+      this.unidades.push(u);
+      AWL.som('clique');
+      for (let k = 0; k < 10; k++) this.particula(u.x, u.y + 4, U.alea(-30, 30), U.alea(-50, -10), AWL.corRaridade(u.d.raridade), 0.5, 2);
+      return u;
+    },
+    recalcular(u) { u.a = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo); },
+    custoEvo(u) { return AWL.personagens.custoEvolucao(u.d.id, u.evo, u.inst.trait); },
+    evoluir(u) {
+      const c = this.custoEvo(u);
+      if (c == null || this.yen < c) return false;
+      this.yen -= c; u.gasto += c; u.evo++;
+      this.recalcular(u);
+      AWL.som('revelar', Math.min(4, u.evo));
+      for (let k = 0; k < 18; k++) this.particula(u.x + U.alea(-6, 6), u.y + 6, U.alea(-10, 10), U.alea(-70, -30), u.evo >= 4 ? '#ffd54f' : '#69f0ae', 0.7, 2);
+      this.numero(u.x, u.y - 22, 'EVO ' + u.evo + '!', '#69f0ae');
+      return true;
+    },
+    valorVenda(u) { return Math.floor(u.gasto * AWL.PARTIDA.venda); },
+    vender(u) {
+      this.yen += this.valorVenda(u);
+      this.unidades = this.unidades.filter((x) => x !== u);
+      if (this.sel === u) this.sel = null;
+      AWL.som('moeda');
+      this.numero(u.x, u.y - 14, '+' + this.valorVenda(u) + '¥', '#ffd54f');
+    },
+    trocarAlvo(u) { u.alvo = MODOS_ALVO[(MODOS_ALVO.indexOf(u.alvo) + 1) % MODOS_ALVO.length]; },
+
+    /* =================================================================
+     * combate
+     * ================================================================= */
+    noAlcance(u, extra = 1) {
+      const r = u.a.alcance * T * extra + 4;
+      return this.inimigos.filter((e) => !e.morto && (e.x - u.x) ** 2 + (e.y - u.y) ** 2 <= r * r);
+    },
+    escolherAlvo(u, lista) {
+      if (!lista.length) return null;
+      let m = lista[0];
+      for (const e of lista) {
+        if (u.alvo === 'primeiro' ? this.progresso(e) > this.progresso(m)
+          : u.alvo === 'ultimo' ? this.progresso(e) < this.progresso(m)
+          : u.alvo === 'forte' ? e.vida > m.vida : e.vida < m.vida) m = e;
+      }
+      return m;
+    },
+    /** dá dano num inimigo e cuida de morte/recompensa */
+    acertar(e, dano, cor = '#fff', grande = false) {
+      if (e.morto) return;
+      dano = Math.max(1, Math.round(dano * U.alea(0.92, 1.08)));
+      e.vida -= dano; e.piscar = 0.08;
+      this.numero(e.x + U.alea(-4, 4), e.y - 16 - (e.chefe ? 10 : 0), U.fmt(dano), grande ? '#ffeb3b' : cor, grande);
+      if (e.vida <= 0) this.matar(e);
+    },
+    matar(e) {
+      e.morto = true;
+      this.stats.mortos++;
+      if (e.chefe) this.stats.chefes++;
+      const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen);
+      this.yen += yen;
+      // ouro dropado
+      const chance = e.chefe ? 1 : 0.22;
+      if (Math.random() < chance) {
+        const ouro = Math.round((e.chefe ? U.aleaInt(60, 140) : U.aleaInt(2, 7)) * (this.legend ? AWL.RECOMPENSA.legend : 1) * (1 + this.op.fi * 0.3));
+        this.stats.ouro += ouro;
+        this.efeitos.push({ tipo: 'moeda', x: e.x, y: e.y - 6, t: 0, dur: 0.9, valor: ouro });
+      }
+      for (let k = 0; k < (e.chefe ? 40 : 10); k++) this.particula(e.x, e.y - 6, U.alea(-60, 60), U.alea(-80, 0), k % 2 ? '#7c4dff' : '#ff3df0', 0.6, e.chefe ? 3 : 2);
+      if (e.chefe) { this.tremor = 6; AWL.som('ko'); AWL.vibrar(120); this.flash = { cor: '#fff', a: 0.5 }; }
+      else AWL.som('soco');
+    },
+    /** inimigos dentro de uma forma de AoE */
+    naArea(forma) {
+      const vivos = this.inimigos.filter((e) => !e.morto);
+      if (forma.tipo === 'full') return vivos;
+      if (forma.tipo === 'circulo') return vivos.filter((e) => (e.x - forma.x) ** 2 + (e.y - forma.y) ** 2 <= (forma.r + 4) ** 2);
+      if (forma.tipo === 'cone') return vivos.filter((e) => {
+        const dx = e.x - forma.x, dy = e.y - forma.y, dd = Math.hypot(dx, dy);
+        if (dd > forma.r + 4) return false; if (dd < 6) return true;
+        let da = Math.atan2(dy, dx) - forma.ang; da = Math.atan2(Math.sin(da), Math.cos(da));
+        return Math.abs(da) <= forma.meia;
+      });
+      if (forma.tipo === 'reta') return vivos.filter((e) => {
+        const dx = e.x - forma.x, dy = e.y - forma.y;
+        const ao = dx * Math.cos(forma.ang) + dy * Math.sin(forma.ang);
+        const lado = -dx * Math.sin(forma.ang) + dy * Math.cos(forma.ang);
+        return ao >= -6 && ao <= forma.len + 4 && Math.abs(lado) <= forma.larg / 2 + 4;
+      });
+      return [];
+    },
+    /** forma do ataque normal de uma unidade mirando num alvo */
+    formaAtaque(u, alvo) {
+      const ao = u.a.aoe || { tipo: 'circulo', raio: 0.8 };
+      const ang = Math.atan2(alvo.y - u.y, alvo.x - u.x);
+      const alc = u.a.alcance * T;
+      if (ao.tipo === 'cone') return { tipo: 'cone', x: u.x, y: u.y, ang, meia: (ao.angulo || 75) * Math.PI / 360, r: alc + 6 };
+      if (ao.tipo === 'reta') return { tipo: 'reta', x: u.x, y: u.y, ang, len: alc * 1.15, larg: ao.largura || 10 };
+      return { tipo: 'circulo', x: alvo.x, y: alvo.y, r: (ao.raio || 1) * T };
+    },
+    atacar(u, alvo) {
+      const forma = this.formaAtaque(u, alvo);
+      const alvos = this.naArea(forma);
+      if (!alvos.includes(alvo)) alvos.push(alvo);
+      u.lado = alvo.x >= u.x ? 1 : -1;
+      u.anim = 'ataque'; u.animT = 0.28;
+      const cor = (u.d.especial && u.d.especial.cor) || '#fff';
+      for (const e of alvos) this.acertar(e, u.a.dano, '#ffffff');
+      this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, dur: 0.22 });
+      const som = { ki: 'raio', tiro: 'chute', espada: 'vento', ninja: 'vento' }[u.d.estilo] || 'soco';
+      if (Math.random() < 0.5) AWL.som(som);
+    },
+
+    /* ---------------- especial ---------------- */
+    especialPronto(u) { return u.espCd <= 0; },
+    usarEspecial(u) {
+      if (!this.ativa || this.estado === 'fim' || this.cutin) return false;
+      if (u.espCd > 0) return false;
+      const esp = u.d.especial;
+      let alvo = null;
+      if (esp.tipo !== 'bonus' && esp.aoe !== 'full') {
+        alvo = this.escolherAlvo(u, this.noAlcance(u, 1.7));
+        if (!alvo) {
+          if (!this.inimigos.some((e) => !e.morto)) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
+          alvo = this.escolherAlvo({ alvo: 'primeiro' }, this.inimigos.filter((e) => !e.morto));
+        }
+      } else if (esp.aoe === 'full' && !this.inimigos.some((e) => !e.morto)) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
+      u.espCd = u.a.espRecarga;
+      this.stats.especiais++;
+      u.anim = 'especial'; u.animT = 1.0;
+      if (alvo) u.lado = alvo.x >= u.x ? 1 : -1;
+      const fazer = () => AWL.especiais.executar(this, u, alvo);
+      if (esp.unico && AWL.RARIDADES[u.d.raridade].ordem >= 3) {
+        this.cutin = { u, t: 0, dur: 1.0, depois: fazer };
+        AWL.som('especial');
+      } else { AWL.som('carga'); fazer(); }
+      return true;
+    },
+
+    /* ---------------- efeitos visuais ---------------- */
+    particula(x, y, vx, vy, cor, vida = 0.5, tam = 2, grav = 120) { if (this.parts.length < 400) this.parts.push({ x, y, vx, vy, cor, vida, max: vida, tam, grav }); },
+    numero(x, y, txt, cor = '#fff', grande = false) {
+      if (this.numeros.length > 60) this.numeros.shift();
+      this.numeros.push({ x, y, txt: String(txt), cor, t: 0, grande });
+    },
+    agendar(seg, fn) { this.agendados.push({ t: seg, fn }); },
+
+    /* =================================================================
+     * passo (60x por segundo) — 2x roda dois passos
+     * ================================================================= */
+    passo() {
+      if (!this.ativa || this.pausado) return;
+      const n = this.vel;
+      for (let i = 0; i < n; i++) this.passo1(1 / 60);
+    },
+    passo1(dt) {
+      this.t++;
+      // efeitos de tela continuam até no cut-in
+      this.tremor = Math.max(0, this.tremor - dt * 18);
+      if (this.flash) { this.flash.a -= dt * 2.5; if (this.flash.a <= 0) this.flash = null; }
+      if (this.aviso) { this.aviso.t += dt; if (this.aviso.t > (this.aviso.curto ? 1.2 : 2)) this.aviso = null; }
+      if (this.cutin) {
+        this.cutin.t += dt;
+        if (this.cutin.t >= this.cutin.dur) { const f = this.cutin.depois; this.cutin = null; f(); }
+        return;
+      }
+      if (this.estado === 'fim') { this.passoEfeitos(dt); return; }
+      this.tempo += dt;
+
+      // agendados (danos dos especiais em etapas)
+      for (const a of this.agendados) a.t -= dt;
+      const prontos = this.agendados.filter((a) => a.t <= 0);
+      this.agendados = this.agendados.filter((a) => a.t > 0);
+      for (const a of prontos) a.fn();
+
+      // fila de spawn
+      if (this.estado === 'onda') {
+        this.timer += dt;
+        while (this.fila.length && this.fila[0].t <= this.timer) this.criarInimigo(this.fila.shift());
+        this.fila.sort((a, b) => a.t - b.t);
+        if (!this.fila.length && !this.inimigos.some((e) => !e.morto)) this.fimOnda();
+      } else if (this.estado === 'intervalo') {
+        this.timer -= dt;
+        if (this.timer <= 0) this.comecarOnda();
+      }
+
+      // inimigos
+      for (const e of this.inimigos) {
+        if (e.morto) continue;
+        if (e.piscar > 0) e.piscar -= dt;
+        const lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0) e.lento -= dt;
+        e.dist += e.vel * lento * dt;
+        this.posicionar(e);
+        if (this.t % 9 === 0) e.f++;
+        if (this.progresso(e) >= 1) this.chegou(e);
+      }
+      this.inimigos = this.inimigos.filter((e) => !e.morto);
+
+      // unidades
+      for (const u of this.unidades) {
+        if (u.espCd > 0) u.espCd -= dt;
+        if (u.animT > 0) { u.animT -= dt; if (u.animT <= 0) u.anim = 'parado'; }
+        if (this.t % 24 === 0) u.f++;
+        if (u.a.farm) continue;
+        u.cd -= dt;
+        if (u.cd <= 0) {
+          const alvo = this.escolherAlvo(u, this.noAlcance(u));
+          if (alvo) { this.atacar(u, alvo); u.cd = u.a.recarga; } else u.cd = 0.1;
+        }
+      }
+      this.passoEfeitos(dt);
+    },
+    passoEfeitos(dt) {
+      for (const p of this.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.grav * dt; p.vida -= dt; }
+      this.parts = this.parts.filter((p) => p.vida > 0);
+      for (const nn of this.numeros) nn.t += dt;
+      this.numeros = this.numeros.filter((nn) => nn.t < 0.8);
+      for (const e of this.efeitos) { e.t += dt; if (e.passo) e.passo(e, dt, this); }
+      this.efeitos = this.efeitos.filter((e) => e.t < e.dur);
+      if (this.escuro > 0 && !this.efeitos.some((e) => e.escurece)) this.escuro = Math.max(0, this.escuro - dt * 2);
+    },
+    chegou(e) {
+      e.morto = true;
+      const dano = e.tp.dano;
+      this.vida = Math.max(0, this.vida - dano);
+      this.stats.perdeuVida = true;
+      this.tremor = Math.max(this.tremor, e.chefe ? 8 : 3);
+      this.flash = { cor: '#ff1744', a: 0.35 };
+      this.numero(this.M.base.x, this.M.base.y - 26, '-' + dano, '#ff5252', true);
+      AWL.som('defesa'); AWL.vibrar(60);
+      if (this.vida <= 0) this.terminar(false);
+    },
+    fimOnda() {
+      this.stats.ondas++;
+      AWL.prog.evento('onda');
+      // farms pagam no fim da wave
+      for (const u of this.unidades) if (u.a.farm) {
+        this.yen += u.a.renda; u.renda += u.a.renda;
+        this.numero(u.x, u.y - 22, '+' + u.a.renda + '¥', '#ffd54f', true);
+        for (let k = 0; k < 6; k++) this.particula(u.x, u.y - 10, U.alea(-30, 30), U.alea(-70, -30), '#ffd54f', 0.7, 2);
+      }
+      const bonus = Math.round(60 + this.onda * 9);
+      this.yen += bonus;
+      this.numero(240, 70, 'WAVE ' + this.onda + ' OK  +' + bonus + '¥', '#69f0ae', true);
+      AWL.som('moeda');
+      if (this.onda >= this.ondas) { this.terminar(true); return; }
+      this.estado = 'intervalo';
+      this.timer = AWL.PARTIDA.pausaEntreOndas;
+    },
+    /** pular a espera entre waves (ganha um bônus pequeno) */
+    pularEspera() {
+      if (this.estado === 'espera') { this.comecarOnda(); return; }
+      if (this.estado === 'intervalo') { const b = Math.round(this.timer * 6); this.yen += b; this.comecarOnda(); }
+    },
+    terminar(venceu) {
+      if (this.estado === 'fim') return;
+      this.estado = 'fim';
+      this.sel = null; this.colocando = null; this.fantasma = null;
+      const r = {
+        venceu, ondas: this.stats.ondas, especiais: this.stats.especiais, mortos: this.stats.mortos,
+        ouro: venceu ? this.stats.ouro : Math.floor(this.stats.ouro / 2), perfeito: venceu && !this.stats.perdeuVida,
+        vida: this.vida, legend: this.legend, tempo: this.tempo,
+      };
+      AWL.som(venceu ? 'vitoria' : 'derrota');
+      setTimeout(() => { this.ativa = false; if (this.op.aoTerminar) this.op.aoTerminar(r); }, 1300);
+    },
+
+    /* =================================================================
+     * toque / clique no canvas (x, y em pixels internos)
+     * ================================================================= */
+    tocar(x, y, mouse) {
+      if (!this.ativa || this.estado === 'fim' || this.cutin) return;
+      const { c, l } = AWL.mapas.tileEm(x, y);
+      // 1) botão de especial em cima de uma unidade
+      for (const u of this.unidades) {
+        const b = this.botaoEsp(u);
+        if ((x - b.x) ** 2 + (y - b.y) ** 2 <= 81 && u.espCd <= 0) { this.usarEspecial(u); return 'especial'; }
+      }
+      // 2) colocando uma unidade
+      if (this.colocando != null) {
+        if (this.livre(c, l)) {
+          if (mouse || (this.fantasma && this.fantasma.c === c && this.fantasma.l === l)) {
+            const st = this.podeColocar(this.colocando);
+            if (st === 'ok') { this.colocar(this.colocando, c, l); this.fantasma = null; if (this.podeColocar(this.colocando) !== 'ok') this.colocando = null; return 'colocou'; }
+            AWL.som('erro'); return st;
+          }
+          this.fantasma = { c, l }; AWL.som('clique'); return 'fantasma';
+        }
+        const u = this.unidadeEm(c, l);
+        if (u) { this.colocando = null; this.fantasma = null; this.sel = u; return 'sel'; }
+        this.fantasma = null; return 'fora';
+      }
+      // 3) selecionar unidade
+      const u = this.unidadeEm(c, l);
+      this.sel = u || null;
+      if (u) AWL.som('clique');
+      return u ? 'sel' : 'nada';
+    },
+    mover(x, y) { this.mouse = { x, y }; if (this.colocando != null) { const { c, l } = AWL.mapas.tileEm(x, y); this.fantasma = this.livre(c, l) ? { c, l } : null; } },
+    botaoEsp(u) { return { x: u.x + 9, y: u.y - 26 }; },
+
+    /* =================================================================
+     * desenho
+     * ================================================================= */
+    desenhar(c) {
+      if (!this.M) return;
+      const tr = this.tremor;
+      c.save();
+      if (tr > 0.3) c.translate(Math.round(U.alea(-tr, tr)), Math.round(U.alea(-tr, tr)));
+      AWL.mapas.desenhar(c, this.M, this.t);
+      // vagas livres quando está colocando
+      if (this.colocando != null) {
+        const pisca = 0.25 + Math.abs(Math.sin(this.t / 20)) * 0.25;
+        c.fillStyle = 'rgba(105,240,174,' + pisca + ')';
+        for (const k of this.M.vagas) { const [vc, vl] = k.split(',').map(Number); if (this.livre(vc, vl)) c.fillRect(vc * T + 2, vl * T + 2, 12, 12); }
+      }
+      // alcance da unidade selecionada / prévia
+      if (this.sel) this.desenharAlcance(c, this.sel.x, this.sel.y, this.sel.a, this.sel.d);
+      if (this.colocando != null && this.fantasma) {
+        const s = this.equipe[this.colocando], a = AWL.personagens.atributos(s.d.id, s.inst.nivel, s.inst.trait, 0);
+        const fx = this.fantasma.c * T + 8, fy = this.fantasma.l * T + 8;
+        this.desenharAlcance(c, fx, fy, a, s.d);
+        AWL.sprites.desenhar(c, s.d, 'parado', 0, fx, fy + 6, 1, { alfa: 0.6 });
+      }
+      // base: barra de vida
+      // personagens ordenados por profundidade
+      const lista = [];
+      for (const u of this.unidades) lista.push({ y: u.y, u });
+      for (const e of this.inimigos) lista.push({ y: e.y + (e.voa ? 20 : 0), e });
+      lista.sort((a, b) => a.y - b.y);
+      for (const o of lista) o.u ? this.desenharUnidade(c, o.u) : this.desenharInimigo(c, o.e);
+      // efeitos
+      for (const e of this.efeitos) AWL.especiais.desenhar(c, e, this);
+      for (const p of this.parts) { c.globalAlpha = Math.min(1, p.vida / p.max * 1.5); c.fillStyle = p.cor; c.fillRect(Math.round(p.x), Math.round(p.y), p.tam, p.tam); }
+      c.globalAlpha = 1;
+      // botões de especial
+      for (const u of this.unidades) this.desenharBotaoEsp(c, u);
+      // números de dano
+      c.textAlign = 'center';
+      for (const nn of this.numeros) {
+        const k = nn.t / 0.8, yy = nn.y - k * 14;
+        c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+        c.font = (nn.grande ? 8 : 6) + 'px "Press Start 2P", monospace';
+        c.fillStyle = '#000'; c.fillText(nn.txt, nn.x + 1, yy + 1); c.fillStyle = nn.cor; c.fillText(nn.txt, nn.x, yy);
+      }
+      c.globalAlpha = 1;
+      c.restore();
+      if (this.escuro > 0) { c.fillStyle = 'rgba(8,0,18,' + Math.min(0.75, this.escuro) + ')'; c.fillRect(0, 0, 480, 272); for (const e of this.efeitos) if (e.escurece) AWL.especiais.desenhar(c, e, this, true); }
+      if (this.flash) { c.globalAlpha = Math.max(0, this.flash.a); c.fillStyle = this.flash.cor; c.fillRect(0, 0, 480, 272); c.globalAlpha = 1; }
+      this.desenharChefe(c);
+      if (this.aviso) this.desenharAviso(c);
+      if (this.cutin) AWL.especiais.desenharCutin(c, this.cutin, this);
+    },
+    desenharAlcance(c, x, y, a, d) {
+      if (a.farm) { c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.strokeRect(x - 8, y - 8, 16, 16); return; }
+      const r = a.alcance * T;
+      c.fillStyle = 'rgba(77,208,255,0.13)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(77,208,255,0.75)'; c.lineWidth = 1; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.setLineDash([]);
+      // forma do AoE apontando para o ponto do caminho mais perto dentro do alcance
+      const alvo = this.pontoCaminhoPerto(x, y, r) || { x: x + r * 0.7, y };
+      const f = this.formaAtaque({ x, y, a }, { x: alvo.x, y: alvo.y });
+      c.fillStyle = 'rgba(255,82,82,0.28)'; c.strokeStyle = 'rgba(255,138,128,0.9)';
+      c.beginPath();
+      if (f.tipo === 'circulo') c.arc(f.x, f.y, f.r, 0, 7);
+      else if (f.tipo === 'cone') { c.moveTo(x, y); c.arc(x, y, f.r, f.ang - f.meia, f.ang + f.meia); c.closePath(); }
+      else { c.save(); c.translate(x, y); c.rotate(f.ang); c.rect(0, -f.larg / 2, f.len, f.larg); c.restore(); }
+      c.fill(); c.stroke();
+      void d;
+    },
+    pontoCaminhoPerto(x, y, r) {
+      let m = null, md = 1e9;
+      for (const k of this.M.noCaminho) {
+        const [pc, pl] = k.split(',').map(Number), px = pc * T + 8, py = pl * T + 8, dd = (px - x) ** 2 + (py - y) ** 2;
+        if (dd < md && dd <= r * r) { md = dd; m = { x: px, y: py }; }
+      }
+      return m;
+    },
+    desenharUnidade(c, u) {
+      const cor = AWL.corRaridade(u.d.raridade, performance.now());
+      // sombra e anel da evolução (o visual muda ao evoluir)
+      c.globalAlpha = 0.35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(u.x, u.y + 6, 7, 3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (u.evo >= 2) {
+        c.strokeStyle = u.evo >= 4 ? '#ffd54f' : u.evo >= 3 ? '#ff8a1f' : '#69f0ae'; c.lineWidth = 1;
+        c.globalAlpha = 0.6 + Math.sin(this.t / 10) * 0.3; c.beginPath(); c.ellipse(u.x, u.y + 6, 8, 3.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+      }
+      if (u.evo >= 3 && this.t % 6 === 0) this.particula(u.x + U.alea(-6, 6), u.y + 4, 0, U.alea(-30, -15), u.evo >= 4 ? '#ffd54f' : '#ff8a1f', 0.5, 1, 0);
+      const escala = 1 + u.evo * 0.04;
+      AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
+      if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(u.c * T + 0.5, u.l * T + 0.5, 15, 15); }
+      // estrelas da evolução
+      for (let i = 0; i < u.evo; i++) { c.fillStyle = '#000'; c.fillRect(u.x - 8 + i * 4, u.y + 9, 3, 3); c.fillStyle = u.evo >= 4 ? '#ffd54f' : '#69f0ae'; c.fillRect(u.x - 8 + i * 4, u.y + 9, 2, 2); }
+      // farm: saquinho de ¥
+      if (u.a.farm) { c.fillStyle = '#000'; c.fillRect(u.x + 4, u.y - 2, 7, 7); c.fillStyle = '#ffd54f'; c.fillRect(u.x + 5, u.y - 1, 5, 5); c.fillStyle = '#8d6e00'; c.fillRect(u.x + 7, u.y, 1, 3); }
+      void cor;
+    },
+    desenharBotaoEsp(c, u) {
+      const b = this.botaoEsp(u), pronto = u.espCd <= 0;
+      const k = pronto ? 1 : 1 - u.espCd / u.a.espRecarga;
+      c.fillStyle = '#000'; c.beginPath(); c.arc(b.x, b.y, 5.5, 0, 7); c.fill();
+      c.fillStyle = pronto ? (u.d.especial.cor || '#ffd54f') : '#3a3350';
+      c.beginPath(); c.arc(b.x, b.y, 4.5, 0, 7); c.fill();
+      if (!pronto) { c.strokeStyle = '#ffd54f'; c.lineWidth = 1.5; c.beginPath(); c.arc(b.x, b.y, 4, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); }
+      else {
+        const pul = 6 + Math.sin(this.t / 6) * 1.5;
+        c.strokeStyle = '#fff'; c.lineWidth = 1; c.globalAlpha = 0.8; c.beginPath(); c.arc(b.x, b.y, pul, 0, 7); c.stroke(); c.globalAlpha = 1;
+        c.fillStyle = '#fff'; c.fillRect(b.x - 0.5, b.y - 2.5, 1, 5); c.fillRect(b.x - 2.5, b.y - 0.5, 5, 1);
+      }
+    },
+    desenharInimigo(c, e) {
+      const s = e.tp.escala;
+      const yy = e.y + 6 - (e.voa ? 14 + Math.sin(this.t / 8 + e.x) * 2 : 0);
+      // aura corrompida
+      c.globalAlpha = 0.45; c.fillStyle = e.chefe ? '#ff1744' : '#4a148c'; c.beginPath(); c.ellipse(e.x, e.y + 6, 7 * s, 3 * s, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (e.voa) { c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(e.x, e.y + 6, 5, 2, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+      AWL.sprites.desenhar(c, e.d, 'andar', e.f, e.x, yy, e.lado, { escala: s, branco: e.piscar > 0 });
+      if (e.voa) { // asinhas de energia
+        c.fillStyle = 'rgba(179,136,255,0.8)'; const ab = Math.sin(this.t / 3) * 2;
+        c.fillRect(e.x - 10, yy - 18 + ab, 5, 2); c.fillRect(e.x + 5, yy - 18 + ab, 5, 2);
+      }
+      // olhos vermelhos dos corrompidos
+      if (!e.chefe && this.t % 40 < 30) { c.fillStyle = 'rgba(255,23,68,0.55)'; c.fillRect(e.x - 5, yy - 20 * s, 10, 1); }
+      if (e.chefe) { // coroa
+        const cy = yy - 37 * s;
+        c.fillStyle = '#000'; c.fillRect(e.x - 5, cy - 1, 11, 5); c.fillStyle = '#ffd54f';
+        c.fillRect(e.x - 4, cy + 1, 9, 2); c.fillRect(e.x - 4, cy - 1, 1, 2); c.fillRect(e.x, cy - 2, 1, 3); c.fillRect(e.x + 4, cy - 1, 1, 2);
+      }
+      if (!e.chefe) { // barra de vida
+        const w = 14, k = Math.max(0, e.vida / e.vidaMax);
+        const by = yy - 34 * s;
+        c.fillStyle = '#000'; c.fillRect(e.x - w / 2 - 1, by - 1, w + 2, 4);
+        c.fillStyle = '#5a1010'; c.fillRect(e.x - w / 2, by, w, 2);
+        c.fillStyle = k > 0.5 ? '#69f0ae' : k > 0.25 ? '#ffd54f' : '#ff5252'; c.fillRect(e.x - w / 2, by, Math.ceil(w * k), 2);
+      }
+      if (e.tipo === 'tanque') { c.fillStyle = '#90a4ae'; c.fillRect(e.x - 9, yy - 12, 2, 6); }
+      if (e.tipo === 'rapido') { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(e.x - e.lado * 12, yy - 10, 5, 1); c.fillRect(e.x - e.lado * 14, yy - 6, 6, 1); }
+    },
+    desenharChefe(c) {
+      const ch = this.inimigos.filter((e) => e.chefe && !e.morto);
+      ch.forEach((e, i) => {
+        const w = 200, x = 140, y = 26 + i * 14, k = Math.max(0, e.vida / e.vidaMax);
+        c.fillStyle = '#000'; c.fillRect(x - 2, y - 2, w + 4, 9);
+        c.fillStyle = '#3b0a0a'; c.fillRect(x, y, w, 5);
+        c.fillStyle = e.tipo === 'final' ? '#d500f9' : '#ff1744'; c.fillRect(x, y, Math.ceil(w * k), 5);
+        c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x, y, Math.ceil(w * k), 1);
+        c.font = '6px "Press Start 2P", monospace'; c.textAlign = 'center';
+        c.fillStyle = '#000'; c.fillText((e.tipo === 'final' ? '★ ' : '') + e.d.nome.toUpperCase(), 241, y + 13); c.fillStyle = '#fff'; c.fillText((e.tipo === 'final' ? '★ ' : '') + e.d.nome.toUpperCase(), 240, y + 12);
+      });
+    },
+    desenharAviso(c) {
+      const a = this.aviso, k = a.t;
+      const x = 240, y = 120;
+      const al = k < 0.2 ? k / 0.2 : k > (a.curto ? 0.9 : 1.6) ? Math.max(0, 1 - (k - (a.curto ? 0.9 : 1.6)) / 0.3) : 1;
+      c.globalAlpha = al * 0.6; c.fillStyle = '#000'; c.fillRect(0, y - 14, 480, 22); c.globalAlpha = al;
+      c.font = '12px "Press Start 2P", monospace'; c.textAlign = 'center';
+      const dx = k < 0.2 ? (1 - k / 0.2) * -80 : 0;
+      c.fillStyle = '#000'; c.fillText(a.txt, x + dx + 1, y + 2); c.fillStyle = a.cor; c.fillText(a.txt, x + dx, y + 1);
+      c.globalAlpha = 1;
+    },
+  };
+})(window.AWL);

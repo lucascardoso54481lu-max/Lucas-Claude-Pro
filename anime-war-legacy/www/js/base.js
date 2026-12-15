@@ -5,9 +5,9 @@
  * ===================================================================== */
 window.AWL = window.AWL || {};
 (function (AWL) {
-  // Resolução interna da luta (pixel art); o canvas é ampliado sem suavizar.
-  AWL.LARG = 384;
-  AWL.ALT = 216;
+  // Resolução interna (pixel art): 30 x 17 tiles de 16 px; o canvas é ampliado sem suavizar.
+  AWL.LARG = 480;
+  AWL.ALT = 272;
   AWL.VERSAO = '0.0';
 
   /* ---------------- utilidades ---------------- */
@@ -75,7 +75,7 @@ window.AWL = window.AWL || {};
   };
   addEventListener('keydown', (e) => {
     const a = TECLAS[e.code];
-    if (a) { if (!e.repeat) fontes.pulso[a] = true; fontes.teclado[a] = true; if (AWL.luta && AWL.luta.ativa) e.preventDefault(); }
+    if (a) { if (!e.repeat) fontes.pulso[a] = true; fontes.teclado[a] = true; if (AWL.td && AWL.td.ativa) e.preventDefault(); }
   });
   addEventListener('keyup', (e) => { const a = TECLAS[e.code]; if (a) fontes.teclado[a] = false; });
   addEventListener('blur', () => { fontes.teclado = {}; fontes.toque = {}; });
