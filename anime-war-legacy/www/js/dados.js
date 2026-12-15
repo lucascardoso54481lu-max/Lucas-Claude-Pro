@@ -77,6 +77,8 @@
   };
 
   /* ---------------- comidas (Feed) ---------------- */
+  AWL.PITY_TRAIT = 1500; // Herói do Tempo garantido a cada 1500 giros sem ele
+
   AWL.COMIDAS = {
     onigiri: { nome: 'Onigiri',       raridade: 'comum',    xp: 400 },
     ramen:   { nome: 'Ramen',         raridade: 'raro',     xp: 1500 },

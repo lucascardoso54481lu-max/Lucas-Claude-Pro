@@ -112,7 +112,10 @@
       if (!inst || it.tokens < 1) return null;
       it.tokens--;
       const pesos = {}; for (const k in AWL.TRAITS) pesos[k] = AWL.TRAITS[k].chance;
-      const t = P.sortearPeso(pesos);
+      const s = S();
+      s.pityTrait++;
+      const t = s.pityTrait >= AWL.PITY_TRAIT ? 'heroi_tempo' : P.sortearPeso(pesos);
+      if (t === 'heroi_tempo') s.pityTrait = 0;
       inst.trait = t;
       S().stats.traits++;
       P.evento('trait'); if (!semSalvar) salvar();

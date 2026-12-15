@@ -555,6 +555,7 @@
       const visor = el('div', { class: 'maq-visor' }, '?');
       const info = el('div', { class: 'col', style: 'align-items:center' });
       const tokens = el('b', { class: 't-epico' });
+      const pity = el('div', { class: 't-secreto', style: 'font-size:6px' });
       const bGirar = UI.btn('GIRAR  •  1 token', () => girar(), 'prim');
       let auto = null; // { alvos:Set, n } quando o AUTO está rodando
       const bAuto = UI.btn('⚡ AUTO', () => (auto ? pararAuto('Auto parado') : escolherAuto()), 'azul');
@@ -591,6 +592,7 @@
         const t = AWL.TRAITS[res];
         visor.textContent = t.nome; visor.className = 'maq-visor girando r-' + t.raridade + ' t-' + t.raridade;
         tokens.textContent = 'Tokens: ' + s.itens.tokens;
+        pity.textContent = 'Herói do Tempo garantido em ' + (AWL.PITY_TRAIT - s.pityTrait) + ' giros';
         txtAuto.textContent = 'AUTO: ' + auto.n + ' giros';
         if (auto.n % 4 === 0) AWL.som('letra');
         if (!auto.alvos.has(res) && auto.n % 5 !== 0) { passoAuto(); return; } // 5 giros por quadro: bem rápido
@@ -620,6 +622,7 @@
       function mostrarInfo() {
         info.innerHTML = '';
         tokens.textContent = 'Tokens: ' + s.itens.tokens;
+        pity.textContent = 'Herói do Tempo garantido em ' + (AWL.PITY_TRAIT - s.pityTrait) + ' giros';
         const inst = uid && P.inst(uid);
         if (!inst) { info.append(el('p', { class: 'fraco' }, 'Escolha um personagem abaixo')); visor.textContent = '?'; visor.className = 'maq-visor'; return; }
         const d = P.dados(inst), t = inst.trait && AWL.TRAITS[inst.trait];
@@ -673,7 +676,7 @@
       const sairMaq = () => { if (auto) pararAuto(null); sair(); };
       const tela = UI.tela('Máquina de Traits', sairMaq, el('div', { class: 'conteudo' },
         el('div', { class: 'maq' },
-          el('div', { class: 'painel col maq-caixa' }, info, visor, tokens, el('div', { class: 'linha', style: 'justify-content:center;flex-wrap:nowrap' }, bGirar, bAuto), txtAuto,
+          el('div', { class: 'painel col maq-caixa' }, info, visor, tokens, pity, el('div', { class: 'linha', style: 'justify-content:center;flex-wrap:nowrap' }, bGirar, bAuto), txtAuto,
             el('div', { class: 'fraco', style: 'font-size:6px' }, '1 trait por personagem • girar de novo substitui')),
           el('div', { class: 'painel' }, el('b', { style: 'font-size:8px' }, 'Chances'), chances)),
         el('h4', { style: 'font-size:9px;margin:10px 0 6px' }, 'Escolha o personagem'), grade));
