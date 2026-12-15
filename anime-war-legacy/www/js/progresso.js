@@ -433,6 +433,30 @@
       P.evento('desafio'); salvar();
       return e;
     },
+    /* ---------- RAID ---------- */
+    raidLiberada: () => P.faseInfo(AWL.RAID.fase).vezes > 0,
+    raidAtoLiberado: (i) => P.raidLiberada() && i <= S().raid.atos,
+    /** fase "virtual" da Raid (inimigos do Gate, chefes das sombras, Sung no fim) */
+    faseRaid() { const f = AWL.FASES.find((x) => x.id === AWL.RAID.fase);
+      return Object.assign({}, f, { id: 'raid', nome: AWL.RAID.nome, inimigos: Object.assign({}, f.inimigos, { chefe: AWL.RAID.chefes, final: AWL.RAID.final }) }); },
+    fimRaid(i, r) {
+      const s = S(), A = AWL.RAID.atos[i], fi = AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase);
+      const rec = P.fimPartida(fi, 4, Object.assign({}, r, { legend: false, desafio: 'raid' }));
+      if (r.venceu) {
+        s.raid.vezes[i] = (s.raid.vezes[i] || 0) + 1;
+        if (s.raid.atos <= i && i < AWL.RAID.atos.length - 1) { s.raid.atos = i + 1; rec.raidNovo = i + 1; }
+        if (s.raid.atos < i + 1 && i === AWL.RAID.atos.length - 1) s.raid.atos = i;
+        rec.ouro += A.ouro; rec.gemas += A.gemas; s.ouro += A.ouro; s.gemas += A.gemas;
+        const E = A.estrelas, e = { amarela: E.amarela, azul: 0, vermelha: 0, rosa: 0 }, cs = AWL.CORES_ESTRELA;
+        for (const k of cs) e[k] += E.minCada;
+        for (let q = E.minCada * cs.length; q < E.coloridas; q++) e[U.escolher(cs)]++;
+        P.darEstrelas(e); rec.estrelas = e;
+        if (Math.random() < A.chance) { rec.sung = P.adicionar(AWL.RAID.drop); s.raid.sung++; }
+        P.evento('raid');
+        salvar();
+      }
+      return rec;
+    },
     fimPartida(fi, ai, r) {
       const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
       const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, secreto: null, primeira: false, fase: false };

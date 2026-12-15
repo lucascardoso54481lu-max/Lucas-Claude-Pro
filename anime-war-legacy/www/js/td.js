@@ -26,7 +26,7 @@
      * iniciar({ fi, ai, legend, equipe: [inst], aoTerminar(resultado) })
      * ================================================================= */
     iniciar(op) {
-      const fase = AWL.FASES[op.fi];
+      const fase = op.fase || AWL.FASES[op.fi]; // a Raid passa uma fase própria
       const mapaId = op.mapa || fase.mapas[op.ai < 3 ? 0 : 1];
       this.op = op;
       this.fase = fase;

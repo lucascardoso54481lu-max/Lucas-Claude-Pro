@@ -105,6 +105,17 @@
     diario:  { nome: 'Challenge Diário',   cor: '#4dd0ff', mods: 1, ato: 4,    estrelas: { amarela: 30, coloridas: 6, minCada: 2 } },
     semanal: { nome: 'Challenge Semanal',  cor: '#ff6fd8', mods: 2, ato: 4,    estrelas: { amarela: 100, coloridas: 20, minCada: 5 } },
   };
+  /* ---------- RAID: GATE DO MONARCA ----------
+   * libera ao concluir o Gate de Jeju. Chefe final: Sung Jin-Woo. Única fonte do Sung (quanto mais difícil, maior a chance). */
+  AWL.RAID = {
+    nome: 'Gate do Monarca', fase: 'sololeveling', drop: 'sung_jinwoo',
+    chefes: ['igris', 'tank', 'baran', 'beru', 'tusk'], final: 'sung_jinwoo',
+    atos: [
+      { nome: 'Portal Vermelho',   mapa: 'gate_a', legend: false, mods: { vida: 1.15 },            chance: 0.01, ouro: 3000,  gemas: 80,  estrelas: { amarela: 8,  coloridas: 2, minCada: 0 } },
+      { nome: 'Castelo do Demônio', mapa: 'gate_b', legend: false, mods: { vida: 1.6, vel: 1.1 },   chance: 0.05, ouro: 6000,  gemas: 150, estrelas: { amarela: 15, coloridas: 4, minCada: 1 } },
+      { nome: 'Trono do Monarca',  mapa: 'gate_b', legend: true,  mods: {},                         chance: 0.15, ouro: 12000, gemas: 300, estrelas: { amarela: 25, coloridas: 8, minCada: 2 } },
+    ],
+  };
   AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
 
   /* ---------------- evolução dos Míticos (uma vez por personagem) ----------------

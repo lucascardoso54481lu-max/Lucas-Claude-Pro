@@ -40,7 +40,7 @@
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), el('h2', null, ''), UI.moedas()),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
           el('div', { class: 'grade-menu' },
@@ -53,7 +53,7 @@
             item('🛡️', 'Equipe', () => T.equipe()),
             item('🎒', 'Inventário', () => T.inventario()),
             item('🛒', 'Loja', () => T.loja()),
-            item('📜', 'Missões', () => T.missoes(), '', prontas ? String(prontas) : null)),
+            item('👁️', P.raidLiberada() ? 'Raid' : 'Raid 🔒', () => (P.raidLiberada() ? T.raid() : UI.aviso('Conclua o Gate de Jeju (fase 5) para liberar')), P.raidLiberada() ? 'roxo raid-btn' : 'trancado')),
           el('div', { class: 'equipe-mini' }, el('span', { class: 'fraco' }, 'Equipe:'),
             eq.length ? eq.map((i) => { const c = UI.carta(i, { aoClicar: () => T.equipe() }); c.style.width = '52px'; return c; }) : el('span', { class: 'fraco' }, 'vazia — faça um summon!')),
           el('div', { class: 'rodape' }, 'versão ' + AWL.VERSAO)));
@@ -142,6 +142,35 @@
         lista)), () => T.menu());
     },
 
+    /* =================== RAID: GATE DO MONARCA =================== */
+    raid() {
+      AWL.cena = cenaFundo();
+      const s = S(), R = AWL.RAID, sung = AWL.personagens.porId(R.drop), lista = el('div', { class: 'desafios' });
+      R.atos.forEach((A, i) => {
+        const lib = P.raidAtoLiberado(i), mini = AWL.mapas.miniatura(A.mapa, 200, 70); mini.className = 'cen';
+        const E = A.estrelas;
+        lista.append(el('div', { class: 'desafio raid-ato' + (lib ? '' : ' bloq'), style: 'border-color:' + ['#7c4dff', '#b45cff', '#ff3df0'][i] },
+          el('h4', { style: 'margin:0;color:' + ['#b39dff', '#d39bff', '#ff8af5'][i] }, 'Ato ' + (i + 1) + ' — ' + A.nome),
+          mini,
+          el('div', { style: 'font-size:7px', class: 'fraco' }, (A.legend ? AWL.PARTIDA.ondasLegend + ' waves (Legend)' : AWL.PARTIDA.ondas + ' waves') + (A.mods.vida ? ' • inimigos +' + Math.round((A.mods.vida - 1) * 100) + '% vida' : '') + (A.mods.vel ? ' • +' + Math.round((A.mods.vel - 1) * 100) + '% velocidade' : '')),
+          el('div', { class: 'linha', style: 'gap:6px;align-items:center' }, el('img', { src: AWL.sprites.retratoURL(sung, 32), class: 'px', style: 'width:32px;height:32px' }),
+            el('div', { class: 'col', style: 'gap:2px' }, el('b', { class: 't-mitico', style: 'font-size:10px' }, 'Sung: ' + Math.round(A.chance * 100) + '%'), el('span', { class: 'fraco', style: 'font-size:6px' }, 'chance por vitória'))),
+          el('div', { class: 'linha', style: 'gap:4px;flex-wrap:wrap' },
+            el('span', { class: 'estrela-qtd' }, el('i', { class: 'ico-ouro' }), ' ' + U.fmt(A.ouro)), el('span', { class: 'estrela-qtd' }, el('i', { class: 'ico-gema' }), ' ' + A.gemas),
+            el('span', { class: 'estrela-qtd' }, UI.estrela('amarela', 11), ' ' + E.amarela), el('span', { class: 'estrela-qtd' }, UI.estrela('azul', 11), UI.estrela('vermelha', 11), UI.estrela('rosa', 11), ' ' + E.coloridas)),
+          el('div', { class: 'fraco', style: 'font-size:7px' }, s.raid.vezes[i] ? 'Vencido ' + s.raid.vezes[i] + 'x' : 'Nunca vencido'),
+          lib ? UI.btn('Entrar no Gate', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar({ raid: i }); }, 'prim')
+            : el('div', { class: 'fraco', style: 'text-align:center;font-size:8px' }, '🔒 Vença o Ato ' + i)));
+      });
+      UI.mostrar('raid', UI.tela('Raid — ' + R.nome, () => T.menu(), el('div', { class: 'conteudo' },
+        el('div', { class: 'painel raid-topo', style: 'margin-bottom:10px' },
+          el('img', { src: AWL.sprites.retratoURL(sung, 48), class: 'px', style: 'width:56px;height:56px' }),
+          el('div', { class: 'col', style: 'gap:4px;text-align:left' }, el('b', { class: 't-mitico', style: 'font-size:12px' }, 'SUNG JIN-WOO — o Monarca das Sombras'),
+            el('span', { style: 'font-size:8px;line-height:1.8' }, 'Derrote-o no fim do Gate e ele pode se juntar a você. Quanto mais difícil o ato, maior a chance. A Raid é a ÚNICA forma de conseguir o Sung.'),
+            s.raid.sung ? el('span', { class: 'verde-t', style: 'font-size:8px' }, '✔ Você já conseguiu o Sung ' + s.raid.sung + 'x') : null)),
+        lista)), () => T.menu());
+    },
+
     /* =================== CHALLENGE =================== */
     desafio() {
       AWL.cena = cenaFundo();
@@ -182,7 +211,9 @@
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
       T._modo = modo;
       const td = TD();
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, mapa: modo.legend ? AWL.FASES[modo.fi].mapas[1] : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend, mods: A.mods, mapaRaid: A.mapa }); }
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : null, mapa: modo.mapaRaid || (modo.legend ? AWL.FASES[modo.fi].mapas[1] : null), equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      if (modo.raid != null) td.aviso = { txt: 'RAID — ' + AWL.RAID.atos[modo.raid].nome.toUpperCase(), t: 0, cor: '#b45cff' };
       if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
       td.vel = S().opcoes.vel || 1;
       if (td.vel === 3 && !P.temGamepass('vel3')) td.vel = 2;
@@ -449,10 +480,11 @@
     },
     fimPartida(modo, r) {
       if (modo.desafio) r.desafio = modo.desafio;
-      const rec = P.fimPartida(modo.fi, modo.ai, r);
-      const est = modo.desafio && r.venceu ? P.concluirDesafio(modo.desafio, modo.periodo) : null;
+      const rec = modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
+      const est = modo.desafio && r.venceu ? P.concluirDesafio(modo.desafio, modo.periodo) : rec.estrelas || null;
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
+      if (rec.sung) it(UI.carta(rec.sung), el('span', { class: 't-mitico', style: 'font-size:11px' }, 'SUNG JIN-WOO se juntou a você! (' + Math.round(AWL.RAID.atos[modo.raid].chance * 100) + '% de chance)'));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (est) for (const k in est) if (est[k]) it(UI.estrela(k, 22), el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, '+' + est[k] + ' ' + AWL.ESTRELAS[k].nome));
@@ -465,22 +497,24 @@
       const f = AWL.FASES[modo.fi];
       const botoes = [];
       if (rec.legendNovo) botoes.push(UI.btn('🏆 Legend', () => T.legend(), 'roxo'));
-      if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
+      if (modo.raid != null) { botoes.push(UI.btn('👁️ Raid', () => T.raid())); if (rec.raidNovo) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ raid: rec.raidNovo }), 'prim')); }
+      else if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
       else if (modo.legend) botoes.push(UI.btn('Legend', () => T.legend()));
       else botoes.push(UI.btn('Mapa', () => T.historia()));
       if (!(modo.desafio && r.venceu)) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
-      if (!modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
-      if (!modo.desafio && !modo.legend && r.venceu && modo.ai === 4 && modo.fi < AWL.FASES.length - 1) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
+      if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
+      if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai === 4 && modo.fi < AWL.FASES.length - 1) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
       if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
         el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.venceu ? 'VITÓRIA!' : 'DERROTA'),
         el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + (modo.legend ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas) + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
         r.perfeito ? el('p', { class: 'verde-t' }, 'PERFEITO! A base não perdeu vida.') : null,
+        rec.raidNovo ? el('p', { class: 't-mitico' }, 'Raid: Ato ' + (rec.raidNovo + 1) + ' liberado!') : null,
         rec.fase ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + f.nome + ' restaurada!') : null,
         rec.legendNovo ? el('p', { class: 't-secreto' }, '🏆 LEGEND STAGE de ' + f.nome + ' liberado!') : null,
         rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +' + AWL.RECOMPENSA.gemasPrimeira + ' gemas de bônus!') : null,
         lista, el('div', { class: 'botoes' }, botoes)));
-      UI.mostrar('resultado', box, () => (modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
+      UI.mostrar('resultado', box, () => (modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
     },
 
     /* =================== EQUIPE (6) =================== */
