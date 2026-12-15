@@ -854,7 +854,10 @@
         const custo = el('div', { class: 'linha', style: 'gap:6px;flex-wrap:wrap' }, Object.keys(ev.custo).map((k) => el('span', { class: 'estrela-qtd' + ((e[k] || 0) < ev.custo[k] ? ' falta' : '') }, UI.estrela(k, 11), ' ' + (e[k] || 0) + '/' + ev.custo[k])));
         const ganho = Math.round((ev.dano - 1) * 100);
         lista.append(el('div', { class: 'item craft-item' },
-          el('img', { src: AWL.sprites.retratoURL(dEvo, 48), class: 'px', style: 'width:44px;height:44px' }),
+          el('div', { class: 'craft-formas', title: d0.nome + ' > ' + dEvo.nome }, // retrato da forma BASE + prévia pequena da forma evoluída
+            el('img', { src: AWL.sprites.retratoURL(d0, 48), class: 'px' }),
+            el('span', { class: 'seta' }, '>'),
+            el('span', { class: 'evo' }, el('img', { src: AWL.sprites.retratoURL(dEvo, 48), class: 'px' }), el('small', null, '★ prévia'))),
           el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.icone + ' ' + ev.nome), el('small', null, d0.nome + ' > ' + dEvo.nome + ' • +' + ganho + '% dano • +2 upgrades • tem ' + tem), custo),
           el('div', { class: 'col', style: 'gap:4px' },
             UI.btn('Craftar', () => { const r = P.craftar(id); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('revelar', 3); UI.aviso(ev.nome + ' criado!', '#69f0ae'); T.craft(); } }, 'peq' + (pode ? ' verde' : '')),
