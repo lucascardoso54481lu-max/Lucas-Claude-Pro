@@ -15,7 +15,7 @@
   const P = AWL.prog = {
     /* ---------------- coleção ---------------- */
     inst: (uid) => S().colecao.find((c) => c.uid === uid),
-    dados: (inst) => AWL.personagens.porId(inst.id),
+    dados: (inst) => AWL.personagens.deInst(inst),
     adicionar(id) {
       const inst = { uid: U.uid(), id, nivel: 1, xp: 0, trait: null, fav: false };
       S().colecao.push(inst);
@@ -25,7 +25,7 @@
       return inst;
     },
     naEquipe: (uid) => S().equipe.includes(uid),
-    poder: (inst) => AWL.personagens.poder(inst.id, inst.nivel, inst.trait),
+    poder: (inst) => AWL.personagens.poder(P.dados(inst).id, inst.nivel, inst.trait),
     equipe() { return S().equipe.map(P.inst).filter(Boolean); },
     /** remove da equipe quem não existe mais e completa com os mais fortes se faltar */
     arrumarEquipe(completar = true) {
@@ -251,16 +251,55 @@
       const s = S(), id = String(txt || '').trim().toLowerCase();
       const c = AWL.CODIGOS[id];
       if (!c) return { erro: 'Código inválido' };
+      const darEstrelas = () => { for (const k in c.estrelas) s.estrelas[k] = (s.estrelas[k] || 0) + c.estrelas[k]; };
       if (s.codigos[id]) {
-        // código já usado que ganhou esmeraldas depois: entrega só a parte nova, uma vez
-        if (c.esmeraldas && !s.codigosExtra[id]) { s.codigosExtra[id] = Date.now(); s.esmeraldas += c.esmeraldas; salvar(); return { ok: true, c: { esmeraldas: c.esmeraldas } }; }
+        // código já usado que ganhou partes novas depois (esmeraldas, estrelas): entrega só o que é novo, uma vez
+        const novo = {};
+        if (c.esmeraldas && !s.codigosExtra[id]) { s.codigosExtra[id] = Date.now(); s.esmeraldas += c.esmeraldas; novo.esmeraldas = c.esmeraldas; }
+        if (c.estrelas && !s.codigosExtra[id + ':estrelas']) { s.codigosExtra[id + ':estrelas'] = Date.now(); darEstrelas(); novo.estrelas = c.estrelas; }
+        if (Object.keys(novo).length) { salvar(); return { ok: true, c: novo }; }
         return { erro: 'Código já usado' };
       }
       if (c.esmeraldas) s.codigosExtra[id] = Date.now();
+      if (c.estrelas) { s.codigosExtra[id + ':estrelas'] = Date.now(); darEstrelas(); }
       s.esmeraldas += c.esmeraldas || 0;
       s.codigos[id] = Date.now();
       s.gemas += c.gemas || 0; s.ouro += c.ouro || 0; s.itens.tokens += c.tokens || 0;
       salvar(); return { ok: true, c };
+    },
+
+    /* ---------------- estrelas, Máquina de Craft e evolução dos Míticos ---------------- */
+    temEstrelas(custo) { const e = S().estrelas; return Object.keys(custo).every((k) => (e[k] || 0) >= custo[k]); },
+    darEstrelas(q) { const e = S().estrelas; for (const k in q) e[k] = (e[k] || 0) + q[k]; },
+    qtdItemEvo: (item) => S().itens.evo[item] || 0,
+    /** quantos Míticos dá para evoluir agora (item na mão + personagem na coleção) */
+    itensEvoProntos() { const s = S(); return Object.keys(AWL.EVO_MITICA).filter((id) => s.itens.evo[AWL.EVO_MITICA[id].item] && s.colecao.some((x) => x.id === id && !x.evoluido)).length; },
+    craftar(idMitico) {
+      const ev = AWL.EVO_MITICA[idMitico], s = S();
+      if (!ev) return { erro: 'Item inválido' };
+      if (!P.temEstrelas(ev.custo)) return { erro: 'Estrelas insuficientes' };
+      for (const k in ev.custo) s.estrelas[k] -= ev.custo[k];
+      s.itens.evo[ev.item] = (s.itens.evo[ev.item] || 0) + 1;
+      P.evento('craft'); salvar(); return { ok: true };
+    },
+    /** converte estrelas: amarela → colorida (5:1) ou colorida → amarela (1:3); n = quantas de destino/origem */
+    converter(de, para, n = 1) {
+      const e = S().estrelas, C = AWL.CONVERSAO;
+      if (de === para) return { erro: 'Escolha cores diferentes' };
+      if (de === 'amarela') { const custo = n * C.amarelaPorColorida; if ((e.amarela || 0) < custo) return { erro: 'Faltam estrelas amarelas (' + (e.amarela || 0) + '/' + custo + ')' }; e.amarela -= custo; e[para] = (e[para] || 0) + n; }
+      else if (para === 'amarela') { if ((e[de] || 0) < n) return { erro: 'Estrelas insuficientes' }; e[de] -= n; e.amarela = (e.amarela || 0) + n * C.amarelasDeColorida; }
+      else return { erro: 'Colorida só vira amarela' };
+      salvar(); return { ok: true };
+    },
+    /** Mítico que pode evoluir pelo Craft (e ainda não evoluiu) */
+    podeEvoluirMitico: (inst) => !!(inst && AWL.EVO_MITICA[inst.id] && !inst.evoluido),
+    evoluirMitico(uid) {
+      const inst = P.inst(uid), s = S();
+      if (!P.podeEvoluirMitico(inst)) return { erro: inst && inst.evoluido ? 'Já evoluiu' : 'Esse personagem não tem evolução' };
+      const ev = AWL.EVO_MITICA[inst.id];
+      if (!s.itens.evo[ev.item]) return { erro: 'Falta o item: ' + ev.nome };
+      s.itens.evo[ev.item]--; inst.evoluido = true;
+      P.evento('evoMitica'); salvar(); return { ok: true };
     },
 
     /* ---------------- gamepasses e battle pass ---------------- */

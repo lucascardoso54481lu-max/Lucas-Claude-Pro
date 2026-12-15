@@ -61,17 +61,19 @@
     /** carta de personagem (instância da coleção ou dados puros) */
     carta(x, op = {}) {
       const inst = x.uid ? x : null;
-      const d = inst ? AWL.personagens.porId(inst.id) : x;
+      const d = inst ? AWL.personagens.deInst(inst) : x;
       const c = el('div', { class: 'carta r-' + d.raridade + (op.classe ? ' ' + op.classe : '') },
         el('img', { src: AWL.sprites.retratoURL(d, 64), alt: '' }),
         el('div', { class: 'nome t-' + d.raridade }, d.nome),
         inst ? el('div', { class: 'nv' }, 'LV' + inst.nivel) : null,
-        inst ? el('div', { class: 'tags' }, inst.fav ? el('span', { class: 'selo-fav' }, 'FAV') : null, AWL.prog.naEquipe(inst.uid) ? el('span', { class: 'selo-eq' }, 'EQ') : null) : null,
-        inst ? el('div', { class: 'custo-selo' }, '¥' + AWL.personagens.atributos(inst.id, inst.nivel, inst.trait).custo) : null,
+        inst ? el('div', { class: 'tags' }, inst.fav ? el('span', { class: 'selo-fav' }, 'FAV') : null, inst.evoluido ? el('span', { class: 'selo-evo-mini' }, '★') : null, AWL.prog.naEquipe(inst.uid) ? el('span', { class: 'selo-eq' }, 'EQ') : null) : null,
+        inst ? el('div', { class: 'custo-selo' }, '¥' + AWL.personagens.atributos(d.id, inst.nivel, inst.trait).custo) : null,
         el('div', { class: 'aoe-selo' + (d.farm ? ' farm' : ''), title: d.farm ? 'Farm' : AWL.AOE[d.aoe.tipo].nome }, d.farm ? '¥' : AWL.AOE[d.aoe.tipo].icone + (d.tipo && d.tipo !== 'terrestre' ? AWL.TIPOS_UNIDADE[d.tipo].icone : '')));
       if (op.aoClicar) c.addEventListener('click', () => { AWL.som('clique'); op.aoClicar(c); });
       return c;
     },
+    /** estrela colorida (amarela, azul, vermelha, rosa) */
+    estrela(k, tam = 12) { const e = AWL.ESTRELAS[k]; return el('i', { class: 'ico-estrela', style: 'width:' + tam + 'px;height:' + tam + 'px;background:' + e.cor + ';box-shadow:inset -2px -2px 0 ' + e.escura }); },
     iconeItem(tipo, id) {
       const r = tipo === 'token' ? 'epico' : tipo === 'trait' ? AWL.TRAITS[id].raridade : tipo === 'comida' ? AWL.COMIDAS[id].raridade : AWL.POCOES[id].raridade;
       const emoji = tipo === 'token' ? '🎟️' : tipo === 'trait' ? '✦' : tipo === 'pocao' ? '🧪' : { onigiri: '🍙', ramen: '🍜', carne: '🍖', senzu: '🫘' }[id];

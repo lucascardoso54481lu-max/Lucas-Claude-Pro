@@ -81,6 +81,40 @@
     heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2 • só 1 em campo', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
   };
 
+  /* ---------------- estrelas (moeda de evolução) + Máquina de Craft ----------------
+   * amarela é a básica (vira qualquer outra); azul, vermelha e rosa são as raras. */
+  AWL.ESTRELAS = {
+    amarela:  { nome: 'Estrela Amarela',  cor: '#ffd54f', escura: '#c49000' },
+    azul:     { nome: 'Estrela Azul',     cor: '#4dd0ff', escura: '#0288d1' },
+    vermelha: { nome: 'Estrela Vermelha', cor: '#ff5252', escura: '#b71c1c' },
+    rosa:     { nome: 'Estrela Rosa',     cor: '#ff8fd0', escura: '#c2185b' },
+  };
+  AWL.CORES_ESTRELA = ['azul', 'vermelha', 'rosa'];
+  AWL.CONVERSAO = { amarelaPorColorida: 5, amarelasDeColorida: 3 }; // 5 amarelas → 1 colorida • 1 colorida → 3 amarelas
+
+  /* ---------------- evolução dos Míticos (uma vez por personagem) ----------------
+   * Balanceamento: força medida no LV60 com as 4 evoluções da partida (personagens.poder):
+   *   Beru 4361 • Madara 4221 • Barba Branca 4220 • Aizen 4071 • Vegetto 4071 • Tank 3983 • Igris 3933 • Tusk 3242
+   *   (Kaioshin é buffer: ataca pouco de propósito; Broly é Secreto e já está acima de todos)
+   * dano = multiplicador do dano base para TODOS chegarem perto de ~5.900 antes das 2 evoluções extras
+   * (que valem para todos igual): fortes ganham menos, fracos ganham muito mais. */
+  AWL.EVO_EXTRA = [ // +2 níveis de upgrade na partida para quem evoluiu (custo = fração do custo de colocar)
+    { custo: 3.0, dano: 1.2, alcance: 1.04, vel: 1.05 },
+    { custo: 4.0, dano: 1.25, alcance: 1.05, vel: 1.06 },
+  ];
+  AWL.EVO_MITICA = {
+    beru:         { item: 'coroa_formiga',   nome: 'Coroa da Formiga Rainha',      icone: '👑', dano: 1.35, custo: { amarela: 35, rosa: 10, azul: 8 },        aparencia: { corCabelo: '#7c4dff', roupa: '#3d2a6a', escala: 1.08, olhos: '#e1d5ff' } },
+    madara:       { item: 'rinnegan',        nome: 'Olho Rinnegan',                icone: '👁', dano: 1.40, custo: { amarela: 35, vermelha: 8, rosa: 8 },     aparencia: { olhos: '#9c7cff', roupa: '#eeeeee', corCabelo: '#e0e0e0', faixa: '#2b2b2b' } },
+    barba_branca: { item: 'bisento_yonkou',  nome: 'Bisento do Yonkou',            icone: '🔱', dano: 1.40, custo: { amarela: 35, vermelha: 10, azul: 5 },    aparencia: { faixa: '#ffd54f', calca: '#e0e0e0', escala: 1.34 } },
+    aizen:        { item: 'hogyoku',         nome: 'Hogyoku',                      icone: '🔮', dano: 1.45, custo: { amarela: 30, rosa: 10, azul: 5 },        aparencia: { pele: '#f5f5f5', roupa: '#ffffff', calca: '#ffffff', cabelo: 'longo', corCabelo: '#4a148c', olhos: '#9c27b0' } },
+    vegetto:      { item: 'potara',          nome: 'Brincos Potara',               icone: '💎', dano: 1.45, custo: { amarela: 30, azul: 10, rosa: 5 },        aparencia: { corCabelo: '#4dd0ff', olhos: '#1e88e5' } },
+    tank:         { item: 'garras_urso',     nome: 'Garras do Urso Sombrio',       icone: '🐾', dano: 1.48, custo: { amarela: 28, azul: 8, vermelha: 5 },     aparencia: { corCabelo: '#4b2ad8', roupa: '#2d1f5a', escala: 1.35 } },
+    igris:        { item: 'espada_vermelha', nome: 'Espada do Cavaleiro Vermelho', icone: '⚔', dano: 1.50, custo: { amarela: 28, vermelha: 10, azul: 3 },    aparencia: { roupa: '#d32f2f', corCabelo: '#ff5252', faixa: '#ffd54f' } },
+    tusk:         { item: 'cajado_xama',     nome: 'Cajado do Xamã Orc',           icone: '🪄', dano: 1.82, custo: { amarela: 22, vermelha: 6, rosa: 4 },     aparencia: { faixa: '#ff3d00', roupa: '#5a2a80', olhos: '#ff9100' } },
+    kaioshin:     { item: 'espada_z',        nome: 'Espada Z',                     icone: '🗡', dano: 2.50, custo: { amarela: 22, azul: 5, rosa: 5 },        aparencia: { roupa: '#ffd54f', faixa: '#1565c0', olhos: '#ffd54f' }, buff: { dano: 0.25, evoDano: 0.042 } },
+    broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
+  };
+
   /* ---------------- comidas (Feed) ---------------- */
   AWL.BUFF_MAX = { dano: 0.60, vel: 0.25 }; // teto da soma dos buffers (fora o especial do Kaioshin)
   AWL.PITY_TRAIT = 1500; // Herói do Tempo garantido a cada 1500 giros sem ele
@@ -195,7 +229,7 @@
 
   /* ---------------- códigos (aba Códigos; o nome não diferencia maiúsculas) ---------------- */
   AWL.CODIGOS = {
-    devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000, esmeraldas: 5000 },
+    devpresent: { nome: 'Devpresent', tokens: 500, gemas: 20000, ouro: 150000, esmeraldas: 5000, estrelas: { amarela: 500, azul: 150, vermelha: 150, rosa: 150 } },
     traits5000: { nome: 'Traits5000', tokens: 5000 },
   };
 

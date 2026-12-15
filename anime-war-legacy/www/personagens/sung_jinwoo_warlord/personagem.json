@@ -26,7 +26,7 @@
   "farm": false,
   "tipo": "hibrido",
   "atributos": {
-    "dano": 160,
+    "dano": 120,
     "alcance": 4.6,
     "recarga": 1.0,
     "custo": 1500
@@ -58,6 +58,18 @@
       "dano": 1.5,
       "alcance": 1.1,
       "vel": 1.1
+    },
+    {
+      "custo": 4500,
+      "dano": 1.2,
+      "alcance": 1.04,
+      "vel": 1.05
+    },
+    {
+      "custo": 6000,
+      "dano": 1.25,
+      "alcance": 1.05,
+      "vel": 1.06
     }
   ],
   "especial": {

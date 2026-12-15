@@ -11,13 +11,28 @@
 (function (AWL) {
   const lista = AWL.LISTA_PERSONAGENS || [];
   const porId = Object.fromEntries(lista.map((d) => [d.id, d]));
+  /* formas EVOLUÍDAS dos Míticos (Máquina de Craft): entradas virtuais "<id>_evo" com nome ★, visual novo,
+   * dano rebalanceado e 2 níveis de upgrade a mais na partida. A instância guarda só inst.evoluido = true. */
+  for (const id in AWL.EVO_MITICA || {}) {
+    const b = porId[id], ev = AWL.EVO_MITICA[id];
+    if (!b) continue;
+    const d = JSON.parse(JSON.stringify(b));
+    d.id = id + '_evo'; d.base = id; d.evoluido = true; d.virtual = true; d.nome = b.nome + ' ★';
+    d.aparencia = Object.assign({}, b.aparencia, ev.aparencia);
+    d.atributos.dano = Math.round(b.atributos.dano * ev.dano);
+    d.evolucoes = b.evolucoes.concat(AWL.EVO_EXTRA.map((x) => ({ custo: Math.round(b.atributos.custo * x.custo), dano: x.dano, alcance: x.alcance, vel: x.vel })));
+    if (ev.buff && d.buff) Object.assign(d.buff, ev.buff);
+    lista.push(d); porId[d.id] = d;
+  }
 
   AWL.personagens = {
     lista,
     porId: (id) => porId[id],
     // inimigos (monstros dos Gates) não são colecionáveis; exclusivos (Raid/Orbe) não saem no summon
-    daRaridade: (r) => lista.filter((d) => d.raridade === r && !d.inimigo),
-    colecionaveis: () => lista.filter((d) => !d.inimigo),
+    daRaridade: (r) => lista.filter((d) => d.raridade === r && !d.inimigo && !d.virtual),
+    colecionaveis: () => lista.filter((d) => !d.inimigo && !d.virtual),
+    /** dados de uma instância da coleção (forma evoluída se inst.evoluido) */
+    deInst: (inst) => (inst.evoluido && porId[inst.id + '_evo']) || porId[inst.id],
     doAnime: (a) => lista.filter((d) => d.anime === a),
 
     /** efeito da trait (objeto vazio se não tiver) */

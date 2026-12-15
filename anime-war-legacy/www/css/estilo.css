@@ -7,7 +7,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #000; color: var(--texto); overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-body, button { font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 1.5; }
+body, button { font-family: 'Press Start 2P', system-ui, sans-serif; font-size: 10px; line-height: 1.5; }
 #jogo { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
 #tela { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
@@ -233,3 +233,12 @@ body.pc .lista-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; 
 .r-warlord::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#4dd0ff 1px, transparent 1px); background-size: 14px 14px; opacity: 0.25; animation: warlord-part 3s linear infinite; }
 @keyframes warlord-part { from { background-position: 0 14px; } to { background-position: 0 -14px; } }
 .t-warlord { color: #b39dff; animation: warlord-texto 1.6s ease-in-out infinite; }
+.ico-estrela { display: inline-block; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); vertical-align: middle; }
+.estrela-qtd { display: inline-flex; align-items: center; gap: 2px; font-size: 8px; background: rgba(0,0,0,0.45); padding: 2px 5px; border: 1px solid #333; }
+.estrela-qtd.falta { color: #ff8a80; border-color: #8e1c1c; }
+.estrelas-barra { gap: 6px; flex-wrap: wrap; }
+.craft-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; }
+.craft-item .info small { line-height: 1.8; }
+.selo-evo { margin-top: 6px; text-align: center; font-size: 8px; color: #fff; background: linear-gradient(90deg, #ff5252, #ffd54f, #69f0ae, #4dd0ff, #b45cff); padding: 3px; text-shadow: 1px 1px 0 #000; }
+.grade-menu { grid-template-columns: repeat(6, 1fr); }
+.selo-evo-mini { background: linear-gradient(90deg, #ff5252, #ffd54f, #4dd0ff, #b45cff); color: #fff; font-size: 7px; padding: 0 2px; font-family: system-ui, sans-serif; text-shadow: 1px 1px 0 #000; }

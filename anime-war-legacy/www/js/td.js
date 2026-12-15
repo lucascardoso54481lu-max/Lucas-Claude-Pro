@@ -33,7 +33,7 @@
       this.indice = op.fi * 5 + op.ai;
       this.legend = !!op.legend;
       this.M = AWL.mapas.montar(mapaId);
-      this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.porId(inst.id) }));
+      this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.deInst(inst) }));
       this.yen = AWL.PARTIDA.yenInicial;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
       this.onda = 0; this.ondas = op.legend ? AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas;
@@ -668,6 +668,13 @@
         }
         c.globalAlpha = 0.9; c.strokeStyle = '#8fd8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 6, 12 + pul, 4.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
         if (this.t % 3 === 0) this.particula(u.x + U.alea(-10, 10), u.y + U.alea(-10, 6), U.alea(-6, 6), U.alea(-50, -20), U.escolher(['#4dd0ff', '#7c4dff', '#b39dff']), 0.8, 2, -10);
+      }
+      // MÍTICO EVOLUÍDO (★): anel arco-íris girando e brilhos
+      if (u.d.evoluido) {
+        const cs = ['#ff5252', '#ffd54f', '#69f0ae', '#4dd0ff', '#b45cff'];
+        for (let q = 0; q < 5; q++) { const an = this.t / 14 + q * 1.2566; c.fillStyle = cs[q]; c.globalAlpha = 0.85; c.fillRect(Math.round(u.x + Math.cos(an) * 10) - 1, Math.round(u.y + 6 + Math.sin(an) * 4) - 1, 2, 2); }
+        c.globalAlpha = 1;
+        if (this.t % 10 === 0) this.particula(u.x + U.alea(-7, 7), u.y + U.alea(-14, 4), 0, U.alea(-25, -10), U.escolher(cs), 0.6, 1, 0);
       }
       // aura das traits raras: Herói do Tempo (roxo/dourado) e Lenda Viva (vermelha)
       const tr = u.inst.trait;

@@ -48,6 +48,7 @@
             item('✨', 'Summon', () => AWL.cenas.telaSummon(), 'grande'),
             item('🏆', leg ? 'Legend Stage' : 'Legend 🔒', () => (leg ? T.legend() : UI.aviso('Conclua o Ato 5 de um mapa para liberar o Legend dele')), leg ? 'roxo' : 'trancado'),
             item('🎰', maq ? 'Máq. de Traits' : 'Traits 🔒', () => (maq ? T.maquina() : UI.aviso('Conclua a Vila da Folha para liberar')), maq ? '' : 'trancado', maq && s.itens.tokens ? String(s.itens.tokens) : null),
+            item('⚒️', 'Máq. de Craft', () => T.craft(), '', P.itensEvoProntos() ? String(P.itensEvoProntos()) : null),
             item('🛡️', 'Equipe', () => T.equipe()),
             item('🎒', 'Inventário', () => T.inventario()),
             item('🛒', 'Loja', () => T.loja()),
@@ -497,10 +498,11 @@
         f.append(el('span', { style: 'width:10px' }));
         opt('Toda raridade', !filtro.raridade, () => T.inventario(aba, { ...filtro, raridade: null }));
         for (const r of AWL.ORDEM_RARIDADE) opt(AWL.RARIDADES[r].nome, filtro.raridade === r, () => T.inventario(aba, { ...filtro, raridade: r }));
+        opt('★ Evoluído', filtro.raridade === 'evo', () => T.inventario(aba, { ...filtro, raridade: 'evo' }));
         f.append(el('span', { style: 'width:10px' }));
         opt('Ordem: ' + (filtro.ordem === 'raridade' ? 'raridade' : 'nível'), true, () => T.inventario(aba, { ...filtro, ordem: filtro.ordem === 'raridade' ? 'nivel' : 'raridade' }));
         const grade = el('div', { class: 'grade' });
-        const col = S().colecao.filter((c) => { const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade); });
+        const col = S().colecao.filter((c) => { const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade || (filtro.raridade === 'evo' && c.evoluido)); });
         const ordR = (c) => ord(P.dados(c).raridade);
         col.sort(filtro.ordem === 'raridade' ? (a, b) => ordR(b) - ordR(a) || b.nivel - a.nivel : (a, b) => b.nivel - a.nivel || ordR(b) - ordR(a));
         if (!col.length) grade.append(el('div', { class: 'vazio' }, 'Nada por aqui.'));
@@ -523,6 +525,12 @@
         el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info' }, el('span', { class: 't-' + AWL.POCOES[k].raridade }, AWL.POCOES[k].nome), el('small', null, AWL.POCOES[k].desc)), el('b', null, 'x' + s.itens.pocoes[k]),
           UI.btn('Usar', () => { if (P.usarPocao(k)) { UI.aviso('Sorte ativada!', '#69f0ae'); redesenhar(); } }, 'peq verde'))));
       if (sorte) box.append(sorte);
+      grupo('Estrelas (Máquina de Craft)', Object.keys(AWL.ESTRELAS).map((k) => el('div', { class: 'item' }, UI.estrela(k, 18),
+        el('div', { class: 'info' }, el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, AWL.ESTRELAS[k].nome), el('small', null, k === 'amarela' ? 'Básica • vira qualquer outra cor na Máquina de Craft' : 'Rara • para craftar itens de evolução')), el('b', null, 'x' + (s.estrelas[k] || 0)))));
+      grupo('Itens de evolução', Object.keys(AWL.EVO_MITICA).filter((id) => s.itens.evo[AWL.EVO_MITICA[id].item]).map((id) => { const ev = AWL.EVO_MITICA[id];
+        return el('div', { class: 'item' }, el('div', { class: 'ico r-mitico', style: 'border-width:2px;border-style:solid' }, ev.icone),
+          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.nome), el('small', null, 'Evolui ' + AWL.personagens.porId(id).nome + ' (uma vez)')), el('b', null, 'x' + s.itens.evo[ev.item]),
+          UI.btn('Craft', () => T.craft(), 'peq roxo')); }));
       return box;
     },
 
@@ -530,7 +538,7 @@
     personagem(uid, voltar) {
       const inst = P.inst(uid);
       if (!inst) { voltar(); return; }
-      const d = P.dados(inst), at = AWL.personagens.atributos(inst.id, inst.nivel, inst.trait), base = AWL.personagens.atributos(inst.id, inst.nivel, null);
+      const d = P.dados(inst), at = AWL.personagens.atributos(d.id, inst.nivel, inst.trait), base = AWL.personagens.atributos(d.id, inst.nivel, null);
       const img = AWL.sprites.retrato(d, 150); img.className = 'grande px r-' + d.raridade;
       const max = inst.nivel >= AWL.NIVEL_MAX, prox = AWL.xpParaSubir(inst.nivel);
       const t = inst.trait && AWL.TRAITS[inst.trait];
@@ -568,8 +576,60 @@
             el('div', { class: 'linha' },
               UI.btn('🍙 Feed', () => T.feed(uid, voltarAqui), 'verde'),
               UI.btn('🔥 Fuse', () => T.fuse(uid, voltarAqui), 'perigo'),
-              P.maquinaLiberada() ? UI.btn('🎰 Trait', () => T.maquina(uid, voltarAqui), 'azul') : null)))));
+              P.maquinaLiberada() ? UI.btn('🎰 Trait', () => T.maquina(uid, voltarAqui), 'azul') : null,
+              P.podeEvoluirMitico(inst) ? UI.btn('★ Evoluir', () => T.evoluirMitico(uid, voltarAqui), 'roxo') : null),
+            inst.evoluido ? el('div', { class: 'selo-evo' }, '★ EVOLUÍDO') : null))));
       UI.mostrar('personagem', tela, voltar);
+    },
+
+    /* =================== MÁQUINA DE CRAFT ===================
+     * crafta os itens de evolução dos Míticos com estrelas e converte estrelas. */
+    craft() {
+      AWL.cena = cenaFundo();
+      const s = S(), e = s.estrelas, c = el('div', { class: 'conteudo' });
+      const barra = el('div', { class: 'linha estrelas-barra' }, Object.keys(AWL.ESTRELAS).map((k) => el('span', { class: 'estrela-qtd' }, UI.estrela(k, 14), ' ' + U.fmt(e[k] || 0))));
+      c.append(el('div', { class: 'painel', style: 'margin-bottom:10px' }, el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { class: 'ouro-t' }, 'SUAS ESTRELAS'), barra),
+        el('p', { class: 'fraco', style: 'font-size:7px;margin:4px 0 0' }, 'Estrelas vêm do modo Challenge. Cada Mítico evolui UMA vez: continua Mítico, ganha visual novo, mais dano e +2 níveis de upgrade na partida.')));
+      const lista = el('div', { class: 'craft-lista' });
+      for (const id in AWL.EVO_MITICA) {
+        const ev = AWL.EVO_MITICA[id], dEvo = AWL.personagens.porId(id + '_evo'), d0 = AWL.personagens.porId(id);
+        if (!dEvo) continue;
+        const tem = P.qtdItemEvo(ev.item), pode = P.temEstrelas(ev.custo);
+        const copias = s.colecao.filter((x) => x.id === id && !x.evoluido).sort((a, b) => b.nivel - a.nivel);
+        const custo = el('div', { class: 'linha', style: 'gap:6px;flex-wrap:wrap' }, Object.keys(ev.custo).map((k) => el('span', { class: 'estrela-qtd' + ((e[k] || 0) < ev.custo[k] ? ' falta' : '') }, UI.estrela(k, 11), ' ' + (e[k] || 0) + '/' + ev.custo[k])));
+        const ganho = Math.round((ev.dano - 1) * 100);
+        lista.append(el('div', { class: 'item craft-item' },
+          el('img', { src: AWL.sprites.retratoURL(dEvo, 48), class: 'px', style: 'width:44px;height:44px' }),
+          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.icone + ' ' + ev.nome), el('small', null, d0.nome + ' > ' + dEvo.nome + ' • +' + ganho + '% dano • +2 upgrades • tem ' + tem), custo),
+          el('div', { class: 'col', style: 'gap:4px' },
+            UI.btn('Craftar', () => { const r = P.craftar(id); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('revelar', 3); UI.aviso(ev.nome + ' criado!', '#69f0ae'); T.craft(); } }, 'peq' + (pode ? ' verde' : '')),
+            tem && copias.length ? UI.btn('★ Evoluir', () => T.evoluirMitico(copias[0].uid, () => T.craft()), 'peq roxo') : null)));
+      }
+      c.append(el('h4', { style: 'margin:8px 0 6px;font-size:10px' }, 'Itens de evolução'), lista);
+      // conversão de estrelas
+      const C = AWL.CONVERSAO, conv = el('div', { class: 'lista-itens' });
+      const fazer = (de, para, n) => { const r = P.converter(de, para, n); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('moeda'); T.craft(); } };
+      for (const k of AWL.CORES_ESTRELA) {
+        conv.append(el('div', { class: 'item' }, UI.estrela('amarela', 16), el('span', null, '>'), UI.estrela(k, 16),
+          el('div', { class: 'info' }, el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, C.amarelaPorColorida + ' amarelas → 1 ' + AWL.ESTRELAS[k].nome.split(' ')[1].toLowerCase())),
+          UI.btn('x1', () => fazer('amarela', k, 1), 'peq'), UI.btn('x10', () => fazer('amarela', k, 10), 'peq')));
+        conv.append(el('div', { class: 'item' }, UI.estrela(k, 16), el('span', null, '>'), UI.estrela('amarela', 16),
+          el('div', { class: 'info' }, el('span', { class: 'ouro-t' }, '1 ' + AWL.ESTRELAS[k].nome.split(' ')[1].toLowerCase() + ' → ' + C.amarelasDeColorida + ' amarelas')),
+          UI.btn('x1', () => fazer(k, 'amarela', 1), 'peq'), UI.btn('x10', () => fazer(k, 'amarela', 10), 'peq')));
+      }
+      c.append(el('h4', { style: 'margin:12px 0 6px;font-size:10px' }, 'Converter estrelas'), conv);
+      UI.mostrar('craft', UI.tela('Máquina de Craft', () => T.menu(), c), () => T.menu());
+    },
+    /** evolui um Mítico (consome o item) com animação */
+    evoluirMitico(uid, depois) {
+      const inst = P.inst(uid), d0 = P.dados(inst), ev = AWL.EVO_MITICA[inst.id];
+      if (!P.qtdItemEvo(ev.item)) { UI.aviso('Falta o item: ' + ev.nome + ' (crafte na Máquina de Craft)', '#ff5252'); T.craft(); return; }
+      UI.confirmar('Evoluir ' + d0.nome + '?', 'Usa 1 ' + ev.nome + '. A evolução é única: ' + d0.nome + ' vira ' + d0.nome + ' ★ (+' + Math.round((ev.dano - 1) * 100) + '% de dano, +2 upgrades na partida). Mantém nível, XP e trait.', () => {
+        const r = P.evoluirMitico(uid);
+        if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
+        AWL.som('revelar', 5); AWL.vibrar(200);
+        UI.caixa('EVOLUÇÃO!', el('div', { class: 'col', style: 'align-items:center' }, UI.carta(inst), el('b', { class: 't-mitico' }, P.dados(inst).nome), el('p', { class: 'fraco' }, 'Visual novo, mais dano e 6 níveis de upgrade na partida.')), [{ txt: 'Incrível!', classe: 'prim', acao: depois }]);
+      }, 'Evoluir', 'roxo');
     },
 
     /* ---------- FEED ---------- */

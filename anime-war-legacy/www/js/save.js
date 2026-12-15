@@ -22,7 +22,9 @@
         comidas: { onigiri: 0, ramen: 0, carne: 0, senzu: 0 },
         pocoes: { sorte: 0, sorte_grande: 0 },
         tokens: 0,           // trait tokens (Máquina de Traits)
+        evo: {},             // itens de evolução dos Míticos (Máquina de Craft) { potara: 1, ... }
       },
+      estrelas: { amarela: 0, azul: 0, vermelha: 0, rosa: 0 }, // moeda de evolução (Challenge)
       sorte: { summons: 0, ate: 0 }, // poção ativa
       pity: 0,
       totalSummons: 0,
