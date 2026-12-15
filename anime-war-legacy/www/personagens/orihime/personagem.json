@@ -2,7 +2,7 @@
   "id": "orihime",
   "nome": "Orihime",
   "anime": "bleach",
-  "raridade": "raro",
+  "raridade": "lendario",
   "estilo": "ki",
   "aparencia": {
     "acessorios": [],
@@ -17,10 +17,10 @@
   "farm": false,
   "tipo": "hibrido",
   "atributos": {
-    "dano": 18,
-    "alcance": 3.2,
-    "recarga": 1.1,
-    "custo": 250
+    "dano": 42,
+    "alcance": 3.4,
+    "recarga": 1.3,
+    "custo": 560
   },
   "aoe": {
     "tipo": "circulo",
@@ -56,11 +56,19 @@
     "nome": "Koten Zanshun",
     "tipo": "rajada",
     "aoe": "reta",
-    "poder": 6,
+    "poder": 7,
     "cor": "#ffcc80",
-    "unico": false,
-    "recarga": 25
+    "unico": true,
+    "recarga": 28
   },
   "spritesheet": null,
-  "retrato": null
+  "retrato": null,
+  "buff": {
+    "dano": 0.18,
+    "vel": 0.08,
+    "evoDano": 0.03,
+    "evoVel": 0.015,
+    "mapa": false,
+    "desc": "Shun Shun Rikka"
+  }
 }

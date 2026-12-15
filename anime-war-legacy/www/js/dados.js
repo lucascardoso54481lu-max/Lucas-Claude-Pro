@@ -77,6 +77,7 @@
   };
 
   /* ---------------- comidas (Feed) ---------------- */
+  AWL.BUFF_MAX = { dano: 0.60, vel: 0.25 }; // teto da soma dos buffers (fora o especial do Kaioshin)
   AWL.PITY_TRAIT = 1500; // Herói do Tempo garantido a cada 1500 giros sem ele
 
   AWL.COMIDAS = {

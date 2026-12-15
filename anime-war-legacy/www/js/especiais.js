@@ -154,29 +154,38 @@
         }
         /* ---------- full (mapa inteiro) ---------- */
         case 'kurohitsugi': {
-          const alvos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa));
+          const alvos = td.noAlcance(u, 1.7); // full: todos dentro do alcance do especial
           push({ tipo: 'kurohitsugi', alvos, cor, cor2, dur: 1.6, escurece: true });
           td.escuro = 0.7;
           td.agendar(1.0, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: '#4a148c', a: 0.5 }; AWL.som('ko'); AWL.vibrar(250); });
           break;
         }
         case 'susanoo': {
-          const alvos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa));
+          const alvos = td.noAlcance(u, 1.7); // full: todos dentro do alcance do especial
           push({ tipo: 'susanoo', x: ox, y: oy, alvos, cor, cor2, dur: 1.9, escurece: true });
           td.escuro = 0.55;
           td.agendar(1.15, () => { for (const e of alvos) td.acertar(e, dano, cor2, true); td.tremor = 10; td.flash = { cor: cor, a: 0.45 }; AWL.som('especial'); AWL.vibrar(250); });
           break;
         }
         case 'meteoro': { // Broly: esfera verde gigante cai no meio do mapa e explode tudo
-          const ax = 240, ay = 140;
-          push({ tipo: 'meteoro', x: ox, y: oy, ax, ay, cor, cor2, dur: 2.4, escurece: true });
+          const ax = u.x, ay = u.y - 8, raio = alc * 1.7; // cai em cima do Broly e explode todo o alcance
+          push({ tipo: 'meteoro', x: ox, y: oy, ax, ay: ay - 40, raio, cor, cor2, dur: 2.4, escurece: true });
           td.escuro = 0.6; AWL.som('carga');
           td.agendar(0.5, () => { AWL.som('especial'); td.tremor = 6; });
           td.agendar(1.3, () => {
-            for (const e of td.inimigos) if (!e.morto && (ar || !e.voa)) td.acertar(e, dano, cor, true);
+            for (const e of td.noAlcance(u, 1.7)) td.acertar(e, dano, cor, true);
             td.tremor = 22; td.flash = { cor: cor2, a: 0.55 }; AWL.som('ko'); AWL.vibrar(500);
             for (let k = 0; k < 80; k++) td.particula(ax, ay, U.alea(-260, 260), U.alea(-220, 120), k % 3 ? cor : cor2, 1.0, 3);
           });
+          break;
+        }
+        case 'despertar': { // Velho Kaioshin: desperta o potencial de TODAS as unidades por alguns segundos
+          td.despertar = { t: esp.duracao || 8, poder: esp.poder || 0.25 };
+          td.buffsSujos = true;
+          push({ tipo: 'despertar', x: ox, y: oy, cor, cor2, dur: 1.4 });
+          for (const v of td.unidades) if (!v.d.farm) for (let k = 0; k < 6; k++) td.particula(v.x + U.alea(-5, 5), v.y, U.alea(-15, 15), U.alea(-80, -40), k % 2 ? cor : cor2, 0.8, 2, -30);
+          td.flash = { cor: cor2, a: 0.35 }; AWL.som('especial'); AWL.vibrar(150);
+          td.numero(240, 60, 'POTENCIAL DESPERTADO! +' + Math.round((esp.poder || 0.25) * 100) + '% DANO', cor, true);
           break;
         }
         /* ---------- farm ---------- */
@@ -294,6 +303,10 @@
           }
           return;
         }
+        case 'despertar': {
+          for (let q = 0; q < 3; q++) anel(c, e.x, e.y, 8 + (k + q * 0.25) % 1 * 120, e.cor, 2, 1 - ((k + q * 0.25) % 1));
+          return;
+        }
         case 'meteoro': {
           // 0-0.5: Broly ergue a esfera • 0.5-1.3: cai no centro • 1.3+: explosão enorme
           const t = e.t;
@@ -306,9 +319,10 @@
             for (let i = 0; i < 6; i++) { const a = td.t / 5 + i; c.fillStyle = e.cor2; c.fillRect(sx + Math.cos(a) * r * 1.2, sy + Math.sin(a) * r * 1.2, 2, 2); }
           } else {
             const kk = (t - 1.3) / (e.dur - 1.3);
-            circ(c, e.ax, e.ay, 60 + kk * 360, e.cor, Math.max(0, 0.6 * (1 - kk)));
-            anel(c, e.ax, e.ay, 30 + kk * 420, e.cor2, 4, 1 - kk);
-            anel(c, e.ax, e.ay, 10 + kk * 260, e.cor, 3, 1 - kk);
+            const R = e.raio || 200;
+            circ(c, e.ax, e.ay + 40, R * (0.3 + kk * 0.7), e.cor, Math.max(0, 0.5 * (1 - kk)));
+            anel(c, e.ax, e.ay + 40, R * (0.2 + kk * 0.8), e.cor2, 4, 1 - kk);
+            anel(c, e.ax, e.ay + 40, R * kk * 0.6, e.cor, 3, 1 - kk);
           }
           return;
         }
@@ -347,8 +361,9 @@
     golpe(c, e, k) {
       const f = e.forma, est = e.estilo;
       if (f.tipo === 'full') { // onda que cobre o mapa todo (Broly)
-        anel(c, e.x, e.y + 4, 10 + k * 340, e.cor, 3, (1 - k) * 0.8);
-        anel(c, e.x, e.y + 4, 4 + k * 200, '#ffffff', 1, (1 - k) * 0.6);
+        const R = f.r || 200;
+        anel(c, e.x, e.y + 4, 6 + k * R, e.cor, 3, (1 - k) * 0.8);
+        anel(c, e.x, e.y + 4, 3 + k * R * 0.6, '#ffffff', 1, (1 - k) * 0.6);
         if (e.alvos) for (const a of e.alvos) { circ(c, a.x, a.y - 6, 4 * (1 - k) + 1, e.cor, 1 - k); }
         return;
       }

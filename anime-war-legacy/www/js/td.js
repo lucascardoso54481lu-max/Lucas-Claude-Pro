@@ -41,7 +41,7 @@
       this.timer = 0;
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
-      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0;
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.buffsSujos = true;
       this.t = 0; this.tempo = 0;
       this.sel = null;            // unidade selecionada (painel)
       this.colocando = null;      // índice da equipe escolhido na barra
@@ -167,7 +167,37 @@
       for (let k = 0; k < 10; k++) this.particula(u.x, u.y + 4, U.alea(-30, 30), U.alea(-50, -10), AWL.corRaridade(u.d.raridade), 0.5, 2);
       return u;
     },
-    recalcular(u) { u.a = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo); },
+    recalcular(u) { u.base = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo); this.aplicarBuff(u); this.buffsSujos = true; },
+    /* ---------------- buffers (Sakura, Orihime, Velho Kaioshin) ----------------
+     * cada buffer dá +dano e +velocidade; cópias do mesmo buffer não somam (vale a maior),
+     * buffers diferentes somam até o teto. Só o mítico (mapa: true) pega o mapa todo. */
+    valorBuff(v) { const b = v.d.buff; return { dano: b.dano + (b.evoDano || 0) * v.evo, vel: b.vel + (b.evoVel || 0) * v.evo }; },
+    aplicarBuff(u) {
+      const b = u.buffB || { dano: 0, vel: 0 }, a = Object.assign({}, u.base);
+      if (!a.farm) { a.dano = Math.round(a.dano * (1 + b.dano)); if (a.recarga) a.recarga = a.recarga / (1 + b.vel); }
+      u.a = a;
+    },
+    atualizarBuffs() {
+      this.buffsSujos = false;
+      const buffers = this.unidades.filter((v) => v.d.buff);
+      const desp = this.despertar && this.despertar.t > 0 ? this.despertar.poder : 0;
+      for (const u of this.unidades) {
+        if (u.d.farm) continue;
+        const porId = {};
+        for (const v of buffers) {
+          if (v === u) continue;
+          const r = v.base.alcance * T + 4;
+          if (!v.d.buff.mapa && (v.x - u.x) ** 2 + (v.y - u.y) ** 2 > r * r) continue;
+          const val = this.valorBuff(v), m = porId[v.d.id];
+          if (!m || val.dano > m.dano) porId[v.d.id] = val;
+        }
+        let dano = 0, vel = 0;
+        for (const k in porId) { dano += porId[k].dano; vel += porId[k].vel; }
+        dano = Math.min(AWL.BUFF_MAX.dano, dano) + desp; vel = Math.min(AWL.BUFF_MAX.vel, vel);
+        const ant = u.buffB || { dano: 0, vel: 0 };
+        if (Math.abs(ant.dano - dano) > 1e-6 || Math.abs(ant.vel - vel) > 1e-6) { u.buffB = { dano, vel }; this.aplicarBuff(u); }
+      }
+    },
     custoEvo(u) { return AWL.personagens.custoEvolucao(u.d.id, u.evo, u.inst.trait); },
     evoluir(u) {
       const c = this.custoEvo(u);
@@ -184,6 +214,7 @@
       this.yen += this.valorVenda(u);
       this.unidades = this.unidades.filter((x) => x !== u);
       if (this.sel === u) this.sel = null;
+      this.buffsSujos = true;
       AWL.som('moeda');
       this.numero(u.x, u.y - 14, '+' + this.valorVenda(u) + '¥', '#ffd54f');
     },
@@ -194,7 +225,6 @@
      * ================================================================= */
     noAlcance(u, extra = 1) {
       const r = u.a.alcance * T * extra + 4, ar = AWL.acertaAr(u.a.tipo);
-      if (u.a.aoe && u.a.aoe.tipo === 'full') return this.inimigos.filter((e) => !e.morto && (ar || !e.voa)); // mapa todo
       return this.inimigos.filter((e) => !e.morto && (ar || !e.voa) && (e.x - u.x) ** 2 + (e.y - u.y) ** 2 <= r * r);
     },
     escolherAlvo(u, lista) {
@@ -237,7 +267,7 @@
     naArea(forma) {
       const ar = !forma.u || AWL.acertaAr(forma.u.a.tipo); // do chão não acerta voador
       const vivos = this.inimigos.filter((e) => !e.morto && (ar || !e.voa));
-      if (forma.tipo === 'full') return vivos;
+      if (forma.tipo === 'full') return forma.r == null ? vivos : vivos.filter((e) => (e.x - forma.x) ** 2 + (e.y - forma.y) ** 2 <= (forma.r + 4) ** 2); // full: todos dentro do alcance
       if (forma.tipo === 'circulo') return vivos.filter((e) => (e.x - forma.x) ** 2 + (e.y - forma.y) ** 2 <= (forma.r + 4) ** 2);
       if (forma.tipo === 'cone') return vivos.filter((e) => {
         const dx = e.x - forma.x, dy = e.y - forma.y, dd = Math.hypot(dx, dy);
@@ -258,7 +288,7 @@
       const ao = u.a.aoe || { tipo: 'circulo', raio: 0.8 };
       const ang = Math.atan2(alvo.y - u.y, alvo.x - u.x);
       const alc = u.a.alcance * T;
-      if (ao.tipo === 'full') return { tipo: 'full', x: u.x, y: u.y, u };
+      if (ao.tipo === 'full') return { tipo: 'full', x: u.x, y: u.y, r: alc, u };
       if (ao.tipo === 'cone') return { tipo: 'cone', x: u.x, y: u.y, ang, meia: (ao.angulo || 75) * Math.PI / 360, r: alc + 6 };
       if (ao.tipo === 'reta') return { tipo: 'reta', x: u.x, y: u.y, ang, len: alc * 1.15, larg: ao.largura || 10 };
       return { tipo: 'circulo', x: alvo.x, y: alvo.y, r: (ao.raio || 1) * T };
@@ -286,13 +316,13 @@
       if (u.espCd > 0) return false;
       const esp = u.d.especial;
       let alvo = null;
-      if (esp.tipo !== 'bonus' && esp.aoe !== 'full') {
+      if (esp.tipo !== 'bonus' && esp.tipo !== 'despertar' && esp.aoe !== 'full') {
         alvo = this.escolherAlvo(u, this.noAlcance(u, 1.7));
         if (!alvo) {
           if (!this.inimigos.some((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa))) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
           alvo = this.escolherAlvo({ alvo: 'primeiro' }, this.inimigos.filter((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa)));
         }
-      } else if (esp.aoe === 'full' && !this.inimigos.some((e) => !e.morto)) { this.aviso = { txt: 'Sem inimigos!', t: 0, cor: '#ff5252', curto: true }; return false; }
+      } else if (esp.aoe === 'full' && !this.noAlcance(u, 1.7).length) { this.aviso = { txt: 'Nenhum inimigo no alcance!', t: 0, cor: '#ff5252', curto: true }; return false; }
       u.espCd = u.a.espRecarga;
       this.stats.especiais++;
       u.anim = 'especial'; u.animT = 1.0;
@@ -365,6 +395,9 @@
       }
       this.inimigos = this.inimigos.filter((e) => !e.morto);
 
+      // buffs (recalcula de vez em quando ou quando algo mudou)
+      if (this.despertar && this.despertar.t > 0) { this.despertar.t -= dt; if (this.despertar.t <= 0) this.buffsSujos = true; }
+      if (this.buffsSujos || this.t % 20 === 0) this.atualizarBuffs();
       // unidades
       for (const u of this.unidades) {
         if (u.espCd > 0) u.espCd -= dt;
@@ -532,13 +565,16 @@
     },
     desenharAlcance(c, x, y, a, d) {
       if (a.farm) { c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.strokeRect(x - 8, y - 8, 16, 16); return; }
-      if (a.aoe && a.aoe.tipo === 'full') { // mapa inteiro
-        c.fillStyle = 'rgba(125,255,58,0.10)'; c.fillRect(0, 0, 480, 272);
-        c.strokeStyle = 'rgba(125,255,58,0.8)'; c.lineWidth = 2; c.strokeRect(1, 1, 478, 270);
-        c.strokeStyle = 'rgba(125,255,58,0.9)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 12, 0, 7); c.stroke();
+      const r = a.alcance * T;
+      if (d && d.buff) { // área do buff
+        c.fillStyle = 'rgba(105,240,174,0.10)';
+        if (d.buff.mapa) c.fillRect(0, 0, 480, 272); else { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+      }
+      if (a.aoe && a.aoe.tipo === 'full') { // full: todo o alcance
+        c.fillStyle = 'rgba(255,82,82,0.22)'; c.strokeStyle = 'rgba(255,138,128,0.9)'; c.lineWidth = 1;
+        c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
         return;
       }
-      const r = a.alcance * T;
       c.fillStyle = 'rgba(77,208,255,0.13)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
       c.strokeStyle = 'rgba(77,208,255,0.75)'; c.lineWidth = 1; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.setLineDash([]);
       // forma do AoE apontando para o ponto do caminho mais perto dentro do alcance
@@ -572,6 +608,11 @@
       const escala = 1 + u.evo * 0.04;
       AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
       if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(u.c * T + 0.5, u.l * T + 0.5, 15, 15); }
+      if (u.buffB && u.buffB.dano > 0) { // setinha verde: está recebendo buff
+        const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5;
+        c.fillStyle = '#69f0ae'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 1); c.fillRect(u.x - 8, yy + 1, 1, 2);
+      }
+      if (u.d.buff && this.t % 10 === 0) this.particula(u.x + U.alea(-6, 6), u.y + 4, 0, U.alea(-25, -10), '#69f0ae', 0.6, 1, 0);
       // estrelas da evolução
       for (let i = 0; i < u.evo; i++) { c.fillStyle = '#000'; c.fillRect(u.x - 8 + i * 4, u.y + 9, 3, 3); c.fillStyle = u.evo >= 4 ? '#ffd54f' : '#69f0ae'; c.fillRect(u.x - 8 + i * 4, u.y + 9, 2, 2); }
       // farm: saquinho de ¥

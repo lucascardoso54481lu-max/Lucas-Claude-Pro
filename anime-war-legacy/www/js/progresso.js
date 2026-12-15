@@ -297,7 +297,9 @@
     faseInfo(id) { const h = S().historia; return h[id] || (h[id] = { atos: 0, vezes: 0 }); },
     atoLiberado(fi, ai) { return P.faseLiberada(fi) && ai <= P.faseInfo(AWL.FASES[fi].id).atos; },
     /** Legend Stage: depois de concluir TODOS os atos */
-    legendLiberado: () => AWL.FASES.every((f) => P.faseInfo(f.id).atos >= 5),
+    /** o Legend de cada mapa libera assim que o Ato 5 dele é concluído */
+    legendDoMapa: (fi) => P.faseInfo(AWL.FASES[fi].id).atos >= 5,
+    legendLiberado: () => AWL.FASES.some((f, fi) => P.legendDoMapa(fi)),
     legendInfo(id) { const h = S().legend; return h[id] || (h[id] = { vezes: 0 }); },
 
     /** comidas sorteadas (atos mais difíceis dão comida melhor) */
@@ -338,6 +340,7 @@
           if (rec.primeira) { rec.gemas += R.gemasPrimeira; info.atos = ai + 1; }
           if (ai === 4) { // concluiu a fase
             rec.fase = true;
+            rec.legendNovo = info.vezes === 0; // primeira vez: libera o Legend deste mapa
             rec.ouro += R.ouroFase + U.aleaInt(0, 10) * 50;
             rec.tokens += R.tokensFase;
             info.vezes++;

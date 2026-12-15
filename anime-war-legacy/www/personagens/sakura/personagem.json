@@ -2,7 +2,7 @@
   "id": "sakura",
   "nome": "Sakura",
   "anime": "naruto",
-  "raridade": "raro",
+  "raridade": "epico",
   "estilo": "briga",
   "aparencia": {
     "acessorios": [
@@ -19,10 +19,10 @@
   "farm": false,
   "tipo": "terrestre",
   "atributos": {
-    "dano": 31,
-    "alcance": 2.3,
-    "recarga": 1.08,
-    "custo": 200
+    "dano": 30,
+    "alcance": 2.8,
+    "recarga": 1.4,
+    "custo": 380
   },
   "aoe": {
     "tipo": "circulo",
@@ -65,5 +65,13 @@
     "raio": 2
   },
   "spritesheet": null,
-  "retrato": null
+  "retrato": null,
+  "buff": {
+    "dano": 0.1,
+    "vel": 0.05,
+    "evoDano": 0.025,
+    "evoVel": 0.01,
+    "mapa": false,
+    "desc": "Ninjutsu médico"
+  }
 }
