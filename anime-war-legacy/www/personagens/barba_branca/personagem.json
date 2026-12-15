@@ -1,0 +1,105 @@
+{
+  "id": "barba_branca",
+  "nome": "Barba Branca",
+  "anime": "onepiece",
+  "raridade": "mitico",
+  "estilo": "arma",
+  "aparencia": {
+    "acessorios": [
+      "bigode",
+      "capa_branca",
+      "bisento"
+    ],
+    "pele": "#e7b48a",
+    "cabelo": "bandana_cabeca",
+    "corCabelo": "#1b1b1b",
+    "roupa": "#e7b48a",
+    "calca": "#f5f5f5",
+    "faixa": "#2b2b2b",
+    "sapato": "#2b2b2b",
+    "escala": 1.28
+  },
+  "atributos": {
+    "vida": 1378,
+    "ataque": 134,
+    "defesa": 70,
+    "velocidade": 92
+  },
+  "hurtbox": [
+    -8,
+    -56,
+    16,
+    56
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 44,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -46,
+        30,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 54,
+      "inicio": 6,
+      "ativo": 4,
+      "recuperacao": 14,
+      "hitbox": [
+        4,
+        -33,
+        27,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 44,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -38,
+        28,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 54,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -28,
+        24,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 320,
+    "unico": true,
+    "nome": "Gura Gura no Mi",
+    "tipo": "gura_gura",
+    "cor": "#e0f7fa",
+    "cor2": "#80deea"
+  },
+  "spritesheet": null
+}

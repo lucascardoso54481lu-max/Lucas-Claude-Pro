@@ -1,0 +1,100 @@
+{
+  "id": "sanji",
+  "nome": "Sanji",
+  "anime": "onepiece",
+  "raridade": "epico",
+  "estilo": "perna",
+  "aparencia": {
+    "acessorios": [],
+    "pele": "#f6d2b6",
+    "cabelo": "franja",
+    "corCabelo": "#ffd54f",
+    "roupa": "#1e1e2e",
+    "calca": "#1e1e2e",
+    "faixa": "#1e1e2e",
+    "sapato": "#111",
+    "camisa": "#4a6fa5"
+  },
+  "atributos": {
+    "vida": 1040,
+    "ataque": 104,
+    "defesa": 52,
+    "velocidade": 106
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 32,
+      "inicio": 4,
+      "ativo": 3,
+      "recuperacao": 9,
+      "hitbox": [
+        4,
+        -36,
+        19,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 60,
+      "inicio": 5,
+      "ativo": 5,
+      "recuperacao": 13,
+      "hitbox": [
+        4,
+        -26,
+        30,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 32,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        17,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 60,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        27,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 170,
+    "unico": false,
+    "nome": "Diable Jambe",
+    "tipo": "investida",
+    "cor": "#ff7043"
+  },
+  "spritesheet": null
+}

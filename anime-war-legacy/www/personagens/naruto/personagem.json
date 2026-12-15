@@ -1,0 +1,104 @@
+{
+  "id": "naruto",
+  "nome": "Naruto",
+  "anime": "naruto",
+  "raridade": "lendario",
+  "estilo": "ninja",
+  "aparencia": {
+    "acessorios": [
+      "bandana_testa",
+      "bigodes"
+    ],
+    "pele": "#f3c9a4",
+    "cabelo": "espetado",
+    "corCabelo": "#ffd21f",
+    "roupa": "#ff8a1f",
+    "calca": "#ff8a1f",
+    "faixa": "#1e2a3a",
+    "sapato": "#1e2a3a",
+    "camisa": "#1e2a3a"
+  },
+  "atributos": {
+    "vida": 1180,
+    "ataque": 118,
+    "defesa": 59,
+    "velocidade": 112
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 33,
+      "inicio": 3,
+      "ativo": 3,
+      "recuperacao": 8,
+      "hitbox": [
+        4,
+        -36,
+        19,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -26,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 33,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        17,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 260,
+    "unico": true,
+    "nome": "Rasengan",
+    "tipo": "rasengan",
+    "cor": "#5ab8ff",
+    "cor2": "#e6fbff"
+  },
+  "spritesheet": null
+}

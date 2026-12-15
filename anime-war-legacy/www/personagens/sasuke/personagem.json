@@ -1,0 +1,102 @@
+{
+  "id": "sasuke",
+  "nome": "Sasuke",
+  "anime": "naruto",
+  "raridade": "lendario",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada"
+    ],
+    "pele": "#f6d2b6",
+    "cabelo": "espetado_tras",
+    "corCabelo": "#1b1f3a",
+    "roupa": "#efe8dc",
+    "calca": "#2a2a4a",
+    "faixa": "#5b2a86",
+    "sapato": "#334"
+  },
+  "atributos": {
+    "vida": 1180,
+    "ataque": 118,
+    "defesa": 59,
+    "velocidade": 100
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 42,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 11,
+      "hitbox": [
+        4,
+        -36,
+        30,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 50,
+      "inicio": 6,
+      "ativo": 4,
+      "recuperacao": 13,
+      "hitbox": [
+        4,
+        -26,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 42,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        28,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 50,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 260,
+    "unico": true,
+    "nome": "Chidori",
+    "tipo": "chidori",
+    "cor": "#8fd8ff",
+    "cor2": "#ffffff"
+  },
+  "spritesheet": null
+}

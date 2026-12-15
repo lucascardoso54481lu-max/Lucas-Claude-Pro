@@ -1,0 +1,100 @@
+{
+  "id": "kuririn",
+  "nome": "Kuririn",
+  "anime": "dbz",
+  "raridade": "raro",
+  "estilo": "ki",
+  "aparencia": {
+    "acessorios": [],
+    "pele": "#f3c9a4",
+    "cabelo": "careca",
+    "corCabelo": "#000",
+    "roupa": "#ff7a1a",
+    "calca": "#ff7a1a",
+    "faixa": "#1e40af",
+    "sapato": "#1e3a8a",
+    "escala": 0.88
+  },
+  "atributos": {
+    "vida": 909,
+    "ataque": 92,
+    "defesa": 45,
+    "velocidade": 101
+  },
+  "hurtbox": [
+    -8,
+    -39,
+    16,
+    39
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 36,
+      "inicio": 4,
+      "ativo": 3,
+      "recuperacao": 9,
+      "hitbox": [
+        4,
+        -32,
+        20,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 52,
+      "inicio": 6,
+      "ativo": 4,
+      "recuperacao": 13,
+      "hitbox": [
+        4,
+        -23,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 36,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -26,
+        18,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 52,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -19,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 150,
+    "unico": false,
+    "nome": "Kienzan",
+    "tipo": "rajada",
+    "cor": "#ffe566"
+  },
+  "spritesheet": null
+}

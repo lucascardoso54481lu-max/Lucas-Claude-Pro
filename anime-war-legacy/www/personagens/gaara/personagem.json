@@ -1,0 +1,102 @@
+{
+  "id": "gaara",
+  "nome": "Gaara",
+  "anime": "naruto",
+  "raridade": "epico",
+  "estilo": "ninja",
+  "aparencia": {
+    "acessorios": [
+      "cabaca"
+    ],
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#c62828",
+    "roupa": "#8b3a2b",
+    "calca": "#8b3a2b",
+    "faixa": "#d2b48c",
+    "sapato": "#4a3020"
+  },
+  "atributos": {
+    "vida": 1040,
+    "ataque": 104,
+    "defesa": 52,
+    "velocidade": 112
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 33,
+      "inicio": 3,
+      "ativo": 3,
+      "recuperacao": 8,
+      "hitbox": [
+        4,
+        -36,
+        19,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -26,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 33,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        17,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 150,
+    "unico": false,
+    "nome": "Caixão de Areia",
+    "tipo": "rajada",
+    "cor": "#d9b26b",
+    "cor2": "#a67c3d"
+  },
+  "spritesheet": null
+}

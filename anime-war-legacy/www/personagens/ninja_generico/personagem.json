@@ -1,0 +1,101 @@
+{
+  "id": "ninja_generico",
+  "nome": "Ninja Genérico",
+  "anime": "naruto",
+  "raridade": "comum",
+  "estilo": "ninja",
+  "aparencia": {
+    "acessorios": [
+      "bandana_testa"
+    ],
+    "pele": "#f0bf96",
+    "cabelo": "curto",
+    "corCabelo": "#3b2a1e",
+    "roupa": "#556b2f",
+    "calca": "#1e2a3a",
+    "faixa": "#556b2f",
+    "sapato": "#1e2a3a"
+  },
+  "atributos": {
+    "vida": 800,
+    "ataque": 80,
+    "defesa": 40,
+    "velocidade": 112
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 33,
+      "inicio": 3,
+      "ativo": 3,
+      "recuperacao": 8,
+      "hitbox": [
+        4,
+        -36,
+        19,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -26,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 33,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        17,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 140,
+    "unico": false,
+    "nome": "Shuriken",
+    "tipo": "shuriken",
+    "cor": "#cfd8dc"
+  },
+  "spritesheet": null
+}

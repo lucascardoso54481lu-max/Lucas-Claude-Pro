@@ -1,0 +1,272 @@
+'use strict';
+/* =====================================================================
+ * cenas.js — cenas animadas no canvas:
+ *  - Introdução da SOMBRA (primeira vez que abre o jogo)
+ *  - Tela de SUMMON e a animação de invocação com suspense
+ * ===================================================================== */
+(function (AWL) {
+  const U = AWL.util, el = U.el, UI = AWL.ui, P = AWL.prog;
+  const S = () => AWL.save.dados;
+  const W = () => AWL.LARG, H = () => AWL.ALT;
+  const r = (c, x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  const estrelas = Array.from({ length: 90 }, () => ({ x: Math.random() * 384, y: Math.random() * 216, v: Math.random() }));
+
+  function fundoCosmico(c, t, cor = '#1b0a2e') {
+    const g = c.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#05010c'); g.addColorStop(1, cor);
+    c.fillStyle = g; c.fillRect(0, 0, W(), H());
+    for (const e of estrelas) { c.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t / 40 + e.v * 9)); r(c, e.x, e.y, 1, 1, '#fff'); }
+    c.globalAlpha = 1;
+  }
+
+  /* ---------- a Sombra (pixel art) ---------- */
+  function desenharSombra(c, x, y, t, fala) {
+    const fl = Math.sin(t / 25) * 3;
+    y += fl;
+    // névoa
+    for (let i = 0; i < 6; i++) { c.globalAlpha = 0.15; r(c, x - 30 + Math.sin(t / 30 + i) * 8, y + 28 + i * 3, 60, 3, '#7c4dff'); }
+    c.globalAlpha = 1;
+    // manto
+    const cor = '#0a0612', cor2 = '#1d1030';
+    c.fillStyle = cor;
+    c.beginPath(); c.moveTo(x, y - 46); c.lineTo(x + 16, y - 30); c.lineTo(x + 22, y + 30); c.lineTo(x + 12, y + 26); c.lineTo(x + 6, y + 34); c.lineTo(x - 2, y + 27); c.lineTo(x - 10, y + 35); c.lineTo(x - 16, y + 26); c.lineTo(x - 22, y + 30); c.lineTo(x - 16, y - 30); c.closePath(); c.fill();
+    r(c, x - 12, y - 40, 24, 4, cor2); r(c, x - 3, y - 20, 6, 46, cor2);
+    // capuz e rosto escuro
+    r(c, x - 9, y - 36, 18, 16, '#000');
+    // olhos brilhando
+    const pisca = (t % 180) > 172;
+    if (!pisca) { r(c, x - 6, y - 29, 4, fala ? 2 : 2, '#ff3df0'); r(c, x + 2, y - 29, 4, 2, '#ff3df0'); c.globalAlpha = 0.4; r(c, x - 8, y - 31, 16, 6, '#ff3df0'); c.globalAlpha = 1; }
+    // mãos de energia
+    const m = Math.sin(t / 12) * 2;
+    c.globalAlpha = 0.8; r(c, x - 26, y - 4 + m, 5, 5, '#b388ff'); r(c, x + 21, y - 4 - m, 5, 5, '#b388ff'); c.globalAlpha = 1;
+  }
+  // linha do tempo rachada (fundo da introdução)
+  function linhaDoTempo(c, t) {
+    const y = 60;
+    for (let x = 0; x < W(); x += 4) {
+      const g = (Math.sin(x * 0.13 + t / 10) > 0.85) ? U.alea(-6, 6) : 0;
+      r(c, x, y + Math.sin(x / 30 + t / 40) * 4 + g, 4, 2, g ? '#ff3d71' : '#7c4dff');
+    }
+    const mundos = [['#ff8a1f', 60], ['#e8332a', 150], ['#f5f5f5', 240], ['#5cbf6a', 320]];
+    mundos.forEach(([cor, x], i) => {
+      const yy = y + Math.sin(x / 30 + t / 40) * 4;
+      const glitch = Math.sin(t / 7 + i * 3) > 0.9;
+      c.fillStyle = cor; c.beginPath(); c.arc(x + (glitch ? U.alea(-3, 3) : 0), yy, 7, 0, 7); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(x + 2, yy + 2, 5, 0, 7); c.fill();
+      if (glitch) { r(c, x - 12, yy - 2, 24, 2, '#ff3d71'); }
+    });
+  }
+
+  const FALAS = [
+    '...Finalmente. Você consegue me ouvir, viajante?',
+    'Eu sou a SOMBRA. Observo as linhas do tempo desde antes do primeiro herói.',
+    'Algo as corrompeu. Vilas ninjas, mares piratas, mundos espirituais e planetas inteiros... estão se misturando.',
+    'Os guerreiros de cada universo perderam o rumo e agora lutam contra qualquer um que cruze o seu caminho.',
+    'Por isso você foi convocado. Você é um dos HERÓIS DO TEMPO.',
+    'Sua missão: viajar de universo em universo, vencer os lutadores corrompidos e restaurar cada linha do tempo.',
+    'Mas ninguém vence sozinho. Tome estas 500 GEMAS. Use-as para invocar aliados.',
+    'Vamos. Faça o seu primeiro SUMMON x10.',
+  ];
+
+  const C = AWL.cenas = {
+    /* =================== INTRODUÇÃO =================== */
+    intro(rever = false) {
+      let i = 0, mostrado = 0, t = 0, fim = false, gemas = 0;
+      const texto = el('span');
+      const caixa = el('div', { class: 'dialogo', onclick: () => avancar() }, el('div', { class: 'quem' }, 'SOMBRA'), texto, el('div', { class: 'seta' }, '▼'));
+      const pular = UI.btn('Pular ▶▶', () => terminar(), 'pular peq');
+      const box = el('div', { class: 'sobre-canvas' }, caixa, pular);
+      UI.mostrar('intro', box, () => terminar());
+      function avancar() {
+        if (fim) return;
+        if (mostrado < FALAS[i].length) { mostrado = FALAS[i].length; return; }
+        i++; mostrado = 0;
+        if (i === 6) gemas = 1;
+        if (i >= FALAS.length) terminar();
+      }
+      function terminar() {
+        if (fim) return; fim = true;
+        if (!S().introVista) { S().introVista = true; S().gemas += 500; AWL.save.salvar(); }
+        if (rever && S().tutorialSummon) { AWL.telas.opcoes(); return; }
+        AWL.som('moeda');
+        C.telaSummon(!S().tutorialSummon);
+      }
+      AWL.cena = {
+        passo() {
+          t++;
+          if (fim) return;
+          if (mostrado < FALAS[i].length) { mostrado++; if (mostrado % 2) AWL.som('letra'); }
+          texto.textContent = FALAS[i].slice(0, mostrado);
+          if (AWL.entrada.apertou('soco') || AWL.entrada.apertou('pausa')) avancar();
+          if (gemas) gemas++;
+        },
+        desenhar(c) {
+          fundoCosmico(c, t);
+          linhaDoTempo(c, t);
+          desenharSombra(c, W() / 2, 112, t, mostrado < (FALAS[i] || '').length);
+          if (gemas) { // gemas caindo
+            for (let k = 0; k < 14; k++) {
+              const yy = ((gemas * 1.6 + k * 23) % 140) - 10, xx = 120 + ((k * 53) % 150);
+              c.save(); c.translate(xx, yy); c.rotate(Math.PI / 4); r(c, -3, -3, 6, 6, '#4dd0ff'); r(c, -3, -3, 3, 3, '#e1f5fe'); c.restore();
+            }
+            c.font = '10px "Press Start 2P", monospace'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText('+500 GEMAS', W() / 2 + 1, 31); c.fillStyle = '#4dd0ff'; c.fillText('+500 GEMAS', W() / 2, 30);
+          }
+        },
+      };
+    },
+
+    /* =================== TELA DE SUMMON =================== */
+    telaSummon(tutorial = false) {
+      const s = S();
+      const ch = P.chances();
+      const sorte = P.sorteAtiva();
+      let fundoT = 0;
+      AWL.cena = { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 95, fundoT, 0.6, '#7c4dff'); } };
+      const fazer = (n) => {
+        const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
+        if (s.gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
+        const res = P.summon(n, tutorial);
+        if (tutorial) { s.tutorialSummon = true; AWL.save.salvar(); }
+        C.animarSummon(res, tutorial);
+      };
+      const pocoes = Object.keys(AWL.POCOES).filter((k) => s.itens.pocoes[k]);
+      const tela = el('div', { class: 'tela', style: 'background:transparent' },
+        UI.topo(tutorial ? 'Summon — seu primeiro x10!' : 'Summon', tutorial ? null : () => AWL.telas.menu()),
+        el('div', { class: 'conteudo', style: 'display:flex;flex-direction:column;justify-content:flex-end;gap:8px' },
+          el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
+            el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
+            el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
+              el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - s.pity) + ' summons'),
+              sorte ? el('span', { class: 'verde-t' }, '🧪 Sorte ativa' + (s.sorte.summons ? ' (' + s.sorte.summons + ' summons)' : '') + (s.sorte.ate > Date.now() ? ' ' + Math.ceil((s.sorte.ate - Date.now()) / 60000) + 'min' : ''))
+                : pocoes.length && !tutorial ? UI.btn('Usar poção de sorte', () => {
+                  UI.caixa('Poção de sorte', el('div', { class: 'col' }, pocoes.map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info', style: 'text-align:left' }, AWL.POCOES[k].nome + ' x' + s.itens.pocoes[k], el('small', null, AWL.POCOES[k].desc)),
+                    UI.btn('Usar', () => { P.usarPocao(k); AWL.som('revelar', 2); C.telaSummon(); }, 'peq verde')))), [{ txt: 'Fechar' }]);
+                }, 'peq verde') : el('span', { class: 'fraco' }, 'Secreto: em breve'))),
+          el('div', { class: 'linha', style: 'justify-content:center' },
+            tutorial ? null : UI.btn('Summon x1  •  ' + AWL.SUMMON.preco1, () => fazer(1), 'azul'),
+            UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'))));
+      UI.mostrar('summon', tela, tutorial ? () => 'nada' : () => AWL.telas.menu());
+    },
+
+    /* =================== ANIMAÇÃO DO SUMMON ===================
+     * Cada invocação: portal → orbe que pulsa e passa pelas cores
+     * das raridades (quanto mais rara, mais suspense) → revelação. */
+    animarSummon(res, tutorial) {
+      let i = 0, t = 0, fase = 'portal', pulou = false;
+      const rapido = res.length > 1;
+      const box = el('div', { class: 'sobre-canvas', onclick: () => toque() });
+      const pular = UI.btn('Pular ▶▶', (e) => { e.stopPropagation(); pulou = true; resumo(); }, 'pular peq');
+      box.append(pular);
+      UI.mostrar('summonAnim', box, () => { pulou = true; resumo(); });
+      AWL.som('suspense');
+      function alvo() { return res[i]; }
+      function passos() { return AWL.RARIDADES[alvo().d.raridade].ordem + 1; }
+      function duracaoSusp() { return passos() * (rapido ? 12 : 18) + (AWL.RARIDADES[alvo().d.raridade].ordem >= 3 ? 30 : 0); }
+      function toque() {
+        if (fase === 'revelado') { proximo(); return; }
+        if (fase === 'portal' || fase === 'suspense') { // acelera
+          if (rapido) { fase = 'revelado'; t = 0; revelar(); }
+        }
+      }
+      function revelar() {
+        const o = AWL.RARIDADES[alvo().d.raridade].ordem;
+        AWL.som('revelar', o + 1);
+        if (o >= 3) AWL.vibrar(150);
+      }
+      function proximo() {
+        i++;
+        if (i >= res.length) { resumo(); return; }
+        fase = 'portal'; t = 0; AWL.som('suspense');
+      }
+      function resumo() {
+        if (fase === 'fim') return;
+        fase = 'fim';
+        const grade = el('div', { class: 'resultado-summon' }, res.map((x, k) => {
+          const c = UI.carta(x.inst); c.style.animationDelay = (k * 0.06) + 's';
+          if (x.novo) c.append(el('div', { class: 'novo' }, 'NOVO!'));
+          return c;
+        }));
+        const botoes = el('div', { class: 'botoes' });
+        if (tutorial) botoes.append(UI.btn('Continuar ▶', () => { UI.caixa('Equipe pronta!', 'A Sombra montou sua equipe com os 3 mais fortes. Agora vá ao MODO HISTÓRIA e comece pela Vila da Folha!', [{ txt: 'Vamos!', classe: 'prim', acao: () => AWL.telas.menu() }]); }, 'prim'));
+        else {
+          botoes.append(UI.btn('Voltar', () => C.telaSummon()));
+          botoes.append(UI.btn('Summon x1 • ' + AWL.SUMMON.preco1, () => repetir(1), 'azul'));
+          botoes.append(UI.btn('Summon x10 • ' + AWL.SUMMON.preco10, () => repetir(10), 'prim'));
+        }
+        UI.mostrar('summonRes', el('div', { class: 'tela', style: 'background:rgba(5,0,12,0.75)' }, UI.topo('Resultado', tutorial ? null : () => C.telaSummon()),
+          el('div', { class: 'conteudo' }, grade, botoes)), () => (tutorial ? 'nada' : C.telaSummon()));
+        void pulou;
+      }
+      function repetir(n) {
+        const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
+        if (S().gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
+        C.animarSummon(P.summon(n), false);
+      }
+      AWL.cena = {
+        passo() {
+          t++;
+          if (fase === 'portal' && t > (rapido ? 20 : 36)) { fase = 'suspense'; t = 0; }
+          else if (fase === 'suspense') {
+            const dur = duracaoSusp(), passo = Math.floor(dur / passos());
+            if (t % passo === 1) AWL.som('carga');
+            if (t >= dur) { fase = 'revelado'; t = 0; revelar(); }
+          }
+          if (AWL.entrada.apertou('soco')) toque();
+        },
+        desenhar(c) {
+          if (fase === 'fim' || !alvo()) { fundoCosmico(c, t, '#2a0f45'); return; }
+          const d = alvo().d, ordem = AWL.RARIDADES[d.raridade].ordem;
+          const cx = W() / 2, cy = 100;
+          let cor = '#9aa0a6', trem = 0;
+          if (fase === 'suspense') {
+            const dur = duracaoSusp(), k = Math.min(passos() - 1, Math.floor(t / (dur / passos())));
+            const rr = AWL.ORDEM_RARIDADE[k];
+            cor = AWL.corRaridade(rr, performance.now());
+            if (rr === 'secreto') cor = '#120018';
+            trem = k * 0.8 + (t / dur) * 2;
+          } else if (fase === 'revelado') cor = d.raridade === 'secreto' ? '#6a1b9a' : AWL.corRaridade(d.raridade, performance.now());
+          c.save();
+          if (trem) c.translate(U.alea(-trem, trem), U.alea(-trem, trem));
+          fundoCosmico(c, t + i * 50, fase === 'revelado' && ordem >= 4 ? '#3b0d4a' : '#2a0f45');
+          portal(c, cx, cy, t + i * 30, fase === 'portal' ? Math.min(1, t / 30) : 1, fase === 'portal' ? '#7c4dff' : cor);
+          if (fase === 'suspense') {
+            const k = t / duracaoSusp();
+            const raio = 6 + k * 10 + Math.sin(t / 2) * 2;
+            c.fillStyle = cor; c.beginPath(); c.arc(cx, cy, raio, 0, 7); c.fill();
+            c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, raio * 0.45, 0, 7); c.fill();
+            for (let q = 0; q < 6; q++) { const a = t / 8 + q; r(c, cx + Math.cos(a) * (40 - k * 30), cy + Math.sin(a) * (40 - k * 30), 2, 2, cor); }
+          }
+          if (fase === 'revelado') {
+            // raios de luz
+            c.save(); c.translate(cx, cy); c.rotate(t / 90);
+            for (let q = 0; q < 12; q++) { c.rotate(Math.PI / 6); c.globalAlpha = 0.25; c.fillStyle = ordem === 4 ? `hsl(${q * 30 + t * 3},100%,60%)` : cor; c.fillRect(0, -3, 200, 6); }
+            c.restore(); c.globalAlpha = 1;
+            if (t < 10) { c.globalAlpha = 1 - t / 10; r(c, 0, 0, W(), H(), d.raridade === 'secreto' ? '#000' : '#fff'); c.globalAlpha = 1; }
+            if (d.raridade === 'secreto') for (let q = 0; q < 20; q++) r(c, cx + U.alea(-40, 40), cy + U.alea(-40, 50), 2, 2, '#6a1b9a');
+            // personagem grande
+            c.save(); c.imageSmoothingEnabled = false; c.translate(cx, cy + 66); c.scale(2.2, 2.2);
+            AWL.sprites.desenhar(c, d, 'vitoria', Math.floor(t / 18), 0, 0, 1);
+            c.restore();
+            c.font = '12px "Press Start 2P", monospace'; c.textAlign = 'center';
+            const nomeCor = d.raridade === 'secreto' ? '#c03cff' : AWL.corRaridade(d.raridade, performance.now());
+            c.fillStyle = '#000'; c.fillText(d.nome, cx + 1, 192 + 1); c.fillStyle = '#fff'; c.fillText(d.nome, cx, 192);
+            c.font = '8px "Press Start 2P", monospace'; c.fillStyle = '#000'; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome, cx + 1, 207);
+            c.fillStyle = nomeCor; c.fillText(AWL.RARIDADES[d.raridade].nome.toUpperCase() + ' • ' + AWL.ANIMES[d.anime].nome, cx, 206);
+            if (alvo().novo) { c.fillStyle = '#69f0ae'; c.fillText('NOVO!', cx + 70, 30); }
+            c.fillStyle = '#ffffffaa'; c.textAlign = 'left'; c.fillText((i + 1) + '/' + res.length, 8, 14);
+            if (t > 30 && t % 40 < 30) { c.textAlign = 'center'; c.fillStyle = '#ffffffbb'; c.fillText('toque para continuar', cx, 24); }
+          }
+          c.restore();
+        },
+      };
+    },
+  };
+
+  // portal giratório
+  function portal(c, x, y, t, k, cor) {
+    for (let q = 0; q < 4; q++) {
+      c.strokeStyle = cor; c.globalAlpha = (0.25 + q * 0.15) * k; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(x, y, (60 - q * 12) * k, (24 - q * 5) * k, 0, t / 20 + q, t / 20 + q + 4.5); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+})(window.AWL);

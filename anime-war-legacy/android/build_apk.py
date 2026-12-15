@@ -59,8 +59,12 @@ def ler_chave(caminho, pasta):
     return pk8, crt, impressao
 
 
-def preparar_www(destino):
-    """O jogo é a pasta anime-war-legacy/www inteira (funciona offline)."""
+def preparar_www(destino, nome):
+    """O jogo é a pasta anime-war-legacy/www inteira (funciona offline).
+    Antes, junta os personagens (pastas com personagem.json) e grava a versão."""
+    rodar('node', os.path.join(PROJETO, 'ferramentas', 'gerar_lista.js'))
+    with open(os.path.join(PROJETO, 'www', 'js', 'versao.js'), 'w', encoding='utf-8') as f:
+        f.write(f"AWL.VERSAO = '{nome}';\n")
     shutil.copytree(os.path.join(PROJETO, 'www'), destino)
 
 
@@ -97,7 +101,7 @@ def main():
 
         print(f'Anime War Legacy {nome} (versionCode {codigo})')
         assets = os.path.join(BUILD, 'assets', 'www')
-        preparar_www(assets)
+        preparar_www(assets, nome)
 
         res_zip = os.path.join(BUILD, 'res.zip')
         rodar(os.path.join(bt, 'aapt2'), 'compile', '--dir', os.path.join(AQUI, 'res'), '-o', res_zip)

@@ -1,0 +1,103 @@
+{
+  "id": "madara",
+  "nome": "Madara",
+  "anime": "naruto",
+  "raridade": "mitico",
+  "estilo": "ninja",
+  "aparencia": {
+    "acessorios": [
+      "armadura"
+    ],
+    "pele": "#f3d4b8",
+    "cabelo": "longo_volumoso",
+    "corCabelo": "#151515",
+    "roupa": "#8b1a1a",
+    "calca": "#2b2b2b",
+    "faixa": "#8b1a1a",
+    "sapato": "#2b2b2b",
+    "escala": 1.06
+  },
+  "atributos": {
+    "vida": 1348,
+    "ataque": 134,
+    "defesa": 68,
+    "velocidade": 111
+  },
+  "hurtbox": [
+    -8,
+    -47,
+    16,
+    47
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 33,
+      "inicio": 3,
+      "ativo": 3,
+      "recuperacao": 8,
+      "hitbox": [
+        4,
+        -38,
+        19,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -28,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 33,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -32,
+        17,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 48,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -23,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 320,
+    "unico": true,
+    "nome": "Susanoo",
+    "tipo": "susanoo",
+    "cor": "#7c4dff",
+    "cor2": "#d1c4ff"
+  },
+  "spritesheet": null
+}

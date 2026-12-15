@@ -1,0 +1,102 @@
+{
+  "id": "nami",
+  "nome": "Nami",
+  "anime": "onepiece",
+  "raridade": "raro",
+  "estilo": "arma",
+  "aparencia": {
+    "acessorios": [
+      "bastao"
+    ],
+    "pele": "#f6d2b6",
+    "cabelo": "longo",
+    "corCabelo": "#ff7a1a",
+    "roupa": "#4fc3f7",
+    "calca": "#f5f5f5",
+    "faixa": "#4fc3f7",
+    "sapato": "#ff7a1a"
+  },
+  "atributos": {
+    "vida": 920,
+    "ataque": 92,
+    "defesa": 46,
+    "velocidade": 95
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 44,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -36,
+        30,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 54,
+      "inicio": 6,
+      "ativo": 4,
+      "recuperacao": 14,
+      "hitbox": [
+        4,
+        -26,
+        27,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 44,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        28,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 54,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        24,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 150,
+    "unico": false,
+    "nome": "Thunderbolt Tempo",
+    "tipo": "rajada",
+    "cor": "#fff176",
+    "cor2": "#90caf9"
+  },
+  "spritesheet": null
+}

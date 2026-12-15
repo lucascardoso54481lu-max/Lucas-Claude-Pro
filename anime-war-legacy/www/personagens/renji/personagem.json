@@ -1,0 +1,102 @@
+{
+  "id": "renji",
+  "nome": "Renji",
+  "anime": "bleach",
+  "raridade": "epico",
+  "estilo": "espada",
+  "aparencia": {
+    "acessorios": [
+      "espada",
+      "bandana_testa"
+    ],
+    "pele": "#f0bf96",
+    "cabelo": "rabo",
+    "corCabelo": "#d32f2f",
+    "roupa": "#151515",
+    "calca": "#151515",
+    "faixa": "#f5f5f5",
+    "sapato": "#f5f5f5"
+  },
+  "atributos": {
+    "vida": 1040,
+    "ataque": 104,
+    "defesa": 52,
+    "velocidade": 100
+  },
+  "hurtbox": [
+    -8,
+    -44,
+    16,
+    44
+  ],
+  "golpes": {
+    "soco": {
+      "dano": 42,
+      "inicio": 5,
+      "ativo": 4,
+      "recuperacao": 11,
+      "hitbox": [
+        4,
+        -36,
+        30,
+        10
+      ],
+      "empurrao": 2.2,
+      "hitstop": 5,
+      "tremor": 1.5
+    },
+    "chute": {
+      "dano": 50,
+      "inicio": 6,
+      "ativo": 4,
+      "recuperacao": 13,
+      "hitbox": [
+        4,
+        -26,
+        25,
+        12
+      ],
+      "empurrao": 4.2,
+      "hitstop": 8,
+      "tremor": 3
+    },
+    "socoAereo": {
+      "dano": 42,
+      "inicio": 4,
+      "ativo": 5,
+      "recuperacao": 10,
+      "hitbox": [
+        4,
+        -30,
+        28,
+        14
+      ],
+      "empurrao": 2.5,
+      "hitstop": 6,
+      "tremor": 2
+    },
+    "chuteAereo": {
+      "dano": 50,
+      "inicio": 5,
+      "ativo": 6,
+      "recuperacao": 12,
+      "hitbox": [
+        4,
+        -22,
+        22,
+        16
+      ],
+      "empurrao": 3.5,
+      "hitstop": 8,
+      "tremor": 3
+    }
+  },
+  "especial": {
+    "dano": 180,
+    "unico": false,
+    "nome": "Zabimaru",
+    "tipo": "golpe_arma",
+    "cor": "#ff8a80"
+  },
+  "spritesheet": null
+}
