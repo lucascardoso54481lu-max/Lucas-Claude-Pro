@@ -180,6 +180,21 @@
       if (P.sorteAtiva()) { const extra = c.lendario + c.mitico; c.lendario *= 2; c.mitico *= 2; c.comum -= extra; }
       return c;
     },
+    /* ---------------- banners: destaques que trocam a cada 15 min (iguais para todo mundo no mesmo horário) ---------------- */
+    periodoBanner: () => Math.floor(Date.now() / AWL.BANNER_ROTACAO),
+    fimRotacao: () => (P.periodoBanner() + 1) * AWL.BANNER_ROTACAO,
+    destaques(banner) {
+      const B = AWL.BANNERS[banner] || AWL.BANNERS.normal, per = P.periodoBanner(), out = {};
+      let semente = (per * 2654435761 + banner.length * 97) >>> 0;
+      const rnd = () => { semente = (semente * 1664525 + 1013904223) >>> 0; return semente / 4294967296; };
+      for (const r in B.destaques || {}) {
+        const pool = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo && !x.farm).sort((a, b) => (a.id < b.id ? -1 : 1));
+        const esc = [];
+        while (esc.length < Math.min(B.destaques[r], pool.length)) { const d = pool[Math.floor(rnd() * pool.length)]; if (!esc.includes(d)) esc.push(d); }
+        out[r] = esc;
+      }
+      return out;
+    },
     /** faz n summons; devolve [{ inst, d, novo }] ou null se faltar gema */
     summon(n, tutorial = false, banner = 'normal') {
       const s = S(), preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1 * n;
@@ -198,14 +213,18 @@
             continue;
           }
         }
-        const ch = P.chances();
+        const ch = P.chances(), kp = B.brolyMitico ? 'pityMitico' : 'pity'; // pity separado por banner
         let r = P.sortearPeso(ch);
-        s.pity++;
-        if (s.pity >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
-        if (ord(r) >= 3) s.pity = 0;
-        const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo);
-        const d = U.escolher(lista);
-        res.push({ d, r });
+        s[kp] = (s[kp] || 0) + 1;
+        if (s[kp] >= AWL.SUMMON.pity && ord(r) < 3) r = P.sortearPeso({ lendario: 5, mitico: 1.9 });
+        if (ord(r) >= 3) s[kp] = 0;
+        if (r === 'mitico' && B.brolyMitico) { // Banner Mítico: 50% Broly • 50% um dos 3 em destaque
+          if (Math.random() < B.brolyMitico) res.push({ d: AWL.personagens.porId(B.secreto), r: 'secreto' });
+          else res.push({ d: U.escolher(P.destaques(banner).mitico), r });
+        } else {
+          const lista = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo);
+          res.push({ d: U.escolher(lista), r });
+        }
         if (s.sorte.summons > 0) s.sorte.summons--;
       }
       if (tutorial && !res.some((x) => ord(x.r) >= 2)) { // o primeiro x10 garante um épico

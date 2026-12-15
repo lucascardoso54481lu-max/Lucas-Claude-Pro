@@ -190,9 +190,11 @@
   AWL.SUMMON = { preco1: 50, preco10: 500, pity: 60 }; // lendário (ou melhor) garantido a cada 60
   // banner do secreto (Broly): chance por summon; a garantia não aparece em nenhuma tela
   AWL.BANNERS = {
-    normal: { nome: 'Banner Normal' },
-    broly:  { nome: 'Banner do Broly', secreto: 'broly', chance: 0.0005, garantia: 100000 },
+    normal: { nome: 'Banner Standard', destaques: { lendario: 1, mitico: 1 } },
+    // Banner Mítico: Broly fixo + 3 Míticos em destaque; ao sair um Mítico: 50% Broly, 50% um dos 3
+    broly:  { nome: 'Banner Mítico', secreto: 'broly', chance: 0.0005, garantia: 100000, destaques: { mitico: 3 }, brolyMitico: 0.5 },
   };
+  AWL.BANNER_ROTACAO = 15 * 60 * 1000; // os destaques trocam a cada 15 minutos
 
   /* ---------------- partida ---------------- */
   AWL.TAM_EQUIPE = 6;          // vagas na equipe (farms contam)

@@ -189,13 +189,8 @@
         : { passo() { fundoT++; }, desenhar(c) { fundoCosmico(c, fundoT, '#2a0f45'); portal(c, W() / 2, 110, fundoT, 0.6, '#7c4dff'); } };
       const abas = tutorial ? null : el('div', { class: 'abas' }, Object.keys(AWL.BANNERS).map((k) =>
         el('div', { class: 'aba' + (k === banner ? ' on' : ''), onclick: () => { AWL.som('clique'); C.telaSummon(false, k); } }, AWL.BANNERS[k].nome)));
-      // banner do secreto: mostra o personagem e a chance (a garantia por gemas fica escondida)
-      const destaque = sec ? el('div', { class: 'painel linha', style: 'background:rgba(8,30,4,0.88);border-color:#7dff3a;flex-wrap:nowrap' },
-        el('img', { src: AWL.sprites.retratoURL(sec, 64), class: 'px', style: 'width:56px;height:56px;border:3px solid #7dff3a' }),
-        el('div', { class: 'col', style: 'gap:4px;text-align:left' },
-          el('b', { class: 't-secreto', style: 'font-size:11px' }, sec.nome.toUpperCase() + ' — SECRETO'),
-          el('span', { style: 'font-size:7px' }, 'Ataque normal FULL AoE (mapa todo) • Ultimate: ' + sec.especial.nome),
-          el('span', { class: 'verde-t', style: 'font-size:8px' }, 'Chance por summon: ' + String(B.chance * 100).replace('.', ',') + '%'))) : null;
+      // estampa do banner (artes grandes dos destaques; a garantia por gemas do Broly fica escondida)
+      const destaque = tutorial ? null : C.estampaBanner(banner);
       const fazer = (n) => {
         const preco = n === 10 ? AWL.SUMMON.preco10 : AWL.SUMMON.preco1;
         if (s.gemas < preco) { AWL.som('erro'); UI.aviso('Gemas insuficientes', '#ff5252'); return; }
@@ -210,7 +205,7 @@
           el('div', { class: 'painel', style: 'background:rgba(28,18,48,0.85)' },
             el('div', { class: 'chances' }, AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto' && k !== 'warlord').map((k) => el('div', null, el('div', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', { class: sorte && AWL.RARIDADES[k].ordem >= 3 ? 'verde-t' : '' }, (Math.round(ch[k] * 10) / 10).toString().replace('.', ',') + '%')))),
             el('div', { class: 'linha', style: 'justify-content:space-between;margin-top:8px;font-size:8px' },
-              el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - s.pity) + ' summons'),
+              el('span', { class: 'fraco' }, 'Lendário garantido em ' + (AWL.SUMMON.pity - (B.brolyMitico ? s.pityMitico || 0 : s.pity)) + ' summons (pity deste banner)'),
               sorte ? el('span', { class: 'verde-t' }, '🧪 Sorte ativa' + (s.sorte.summons ? ' (' + s.sorte.summons + ' summons)' : '') + (s.sorte.ate > Date.now() ? ' ' + Math.ceil((s.sorte.ate - Date.now()) / 60000) + 'min' : ''))
                 : pocoes.length && !tutorial ? UI.btn('Usar poção de sorte', () => {
                   UI.caixa('Poção de sorte', el('div', { class: 'col' }, pocoes.map((k) => el('div', { class: 'item' }, UI.iconeItem('pocao', k), el('div', { class: 'info', style: 'text-align:left' }, AWL.POCOES[k].nome + ' x' + s.itens.pocoes[k], el('small', null, AWL.POCOES[k].desc)),
@@ -218,8 +213,63 @@
                 }, 'peq verde') : el('span', { class: 't-secreto' }, sec ? sec.nome + ' só neste banner' : 'Secretos: só no Legend Stage e banners'))),
           el('div', { class: 'linha', style: 'justify-content:center' },
             tutorial ? null : UI.btn('Summon x1  •  ' + AWL.SUMMON.preco1, () => fazer(1), 'azul'),
-            UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'))));
+            UI.btn('Summon x10  •  ' + AWL.SUMMON.preco10, () => fazer(10), 'prim'),
+            tutorial ? null : UI.btn('Ver chances', () => C.verChances(banner), 'peq'))));
       UI.mostrar('summon', tela, tutorial ? () => 'nada' : () => AWL.telas.menu());
+    },
+
+    /** personagem de corpo inteiro grande (pixel art nítida) */
+    figura(d, k = 4) {
+      const cv = document.createElement('canvas'); cv.width = 44 * k; cv.height = 44 * k; cv.className = 'px';
+      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(k, k);
+      AWL.sprites.desenhar(c, d, 'parado', 0, 22, 41, 1);
+      return cv;
+    },
+    /** estampa do banner no estilo dos TD do Roblox: destaques grandes, nome e raridade, cores fortes, contador da troca */
+    estampaBanner(banner) {
+      const B = AWL.BANNERS[banner], dst = P.destaques(banner), mit = !!B.brolyMitico;
+      const card = (d, grande, rotulo) => el('div', { class: 'ban-card r-' + d.raridade + (grande ? ' grande' : '') },
+        rotulo ? el('span', { class: 'ban-rot' }, rotulo) : null,
+        C.figura(d, grande ? 4 : 3),
+        el('b', { class: 't-' + d.raridade }, d.nome),
+        el('small', { class: 't-' + d.raridade }, AWL.RARIDADES[d.raridade].nome.toUpperCase()));
+      const relogio = el('span', { class: 'ban-relogio' });
+      const atualizar = () => {
+        const ms = Math.max(0, P.fimRotacao() - Date.now()), m = Math.floor(ms / 60000), sg = Math.floor(ms / 1000) % 60;
+        relogio.textContent = '⟳ Destaques trocam em ' + m + ':' + String(sg).padStart(2, '0');
+      };
+      atualizar();
+      const per = P.periodoBanner();
+      const tm = setInterval(() => {
+        if (!relogio.isConnected) { clearInterval(tm); return; }
+        if (P.periodoBanner() !== per) { clearInterval(tm); if (AWL.ui.atual && AWL.ui.atual.nome === 'summon') C.telaSummon(false, banner); return; }
+        atualizar();
+      }, 1000);
+      const sec = AWL.personagens.porId(B.secreto);
+      const cards = mit
+        ? [card(dst.mitico[0], false, 'DESTAQUE'), card(dst.mitico[1], false, 'DESTAQUE'), card(sec, true, '★ 50% DOS MÍTICOS'), card(dst.mitico[2], false, 'DESTAQUE')]
+        : [card(dst.lendario[0], false, 'DESTAQUE'), card(dst.mitico[0], true, 'DESTAQUE')];
+      return el('div', { class: 'banner-estampa ' + (mit ? 'mitico' : 'standard') },
+        el('div', { class: 'ban-titulo' }, el('b', null, mit ? 'BANNER MÍTICO' : 'BANNER STANDARD'), el('small', null, mit ? 'Broly + 3 Míticos em destaque' : 'Todos os personagens do Summon')),
+        el('div', { class: 'ban-cards' }, cards), relogio);
+    },
+    /** chance de cada raridade e de cada destaque */
+    verChances(banner) {
+      const B = AWL.BANNERS[banner], ch = P.chances(), dst = P.destaques(banner), f = (v) => (Math.round(v * 1000) / 1000).toString().replace('.', ',') + '%';
+      const linhas = AWL.ORDEM_RARIDADE.filter((k) => k !== 'secreto' && k !== 'warlord').map((k) => el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-' + k }, AWL.RARIDADES[k].nome), el('b', null, f(ch[k]))));
+      const dl = [];
+      if (B.brolyMitico) {
+        const sec = AWL.personagens.porId(B.secreto);
+        dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-secreto' }, sec.nome + ' (50% dos Míticos)'), el('b', null, f(ch.mitico * B.brolyMitico))));
+        for (const d of dst.mitico) dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-mitico' }, d.nome), el('b', null, f(ch.mitico * (1 - B.brolyMitico) / dst.mitico.length))));
+      } else for (const r in dst) for (const d of dst[r]) {
+        const n = AWL.personagens.daRaridade(r).filter((x) => !x.banner && !x.exclusivo).length;
+        dl.push(el('div', { class: 'linha', style: 'justify-content:space-between' }, el('span', { class: 't-' + r }, d.nome + ' (destaque)'), el('b', null, f(ch[r] / n))));
+      }
+      UI.caixa('Chances — ' + B.nome, el('div', { class: 'col', style: 'gap:4px;font-size:8px;min-width:240px' },
+        el('b', { class: 'ouro-t' }, 'Por raridade'), ...linhas, el('b', { class: 'ouro-t', style: 'margin-top:6px' }, 'Destaques (agora)'), ...dl,
+        P.sorteAtiva() ? el('small', { class: 'verde-t' }, 'Poção de Sorte ativa (já contada)') : null,
+        el('small', { class: 'fraco' }, 'Pity: Lendário ou melhor a cada ' + AWL.SUMMON.pity + ' summons, separado por banner.')), [{ txt: 'Fechar' }]);
     },
 
     /* =================== ANIMAÇÃO DO SUMMON ===================
