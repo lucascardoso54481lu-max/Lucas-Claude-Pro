@@ -51,7 +51,7 @@
     const larg = s > 1.1 ? 6 : s < 0.85 ? 4 : 5;        // meia-largura do tronco
 
     // ---- atrás de tudo ----
-    if (tem('capa_branca')) { px(cx - larg - 2, ombro, larg * 2 + 3, quadril - ombro + 5, '#ececec'); px(cx - larg - 2, ombro, 2, quadril - ombro + 5, '#c9c9c9'); }
+    if (tem('capa_branca')) { const cp = a.capa || '#ececec'; px(cx - larg - 2, ombro, larg * 2 + 3, quadril - ombro + 5, cp); px(cx - larg - 2, ombro, 2, quadril - ombro + 5, a.capa ? '#000' : '#c9c9c9'); }
     if (tem('cabaca')) { px(cx - 9, ombro - 3, 6, 5, '#c8a46a'); px(cx - 10, ombro + 2, 8, 8, '#c8a46a'); px(cx - 10, ombro + 2, 2, 8, '#a8844a'); px(cx - 8, ombro + 1, 4, 1, '#8b5a2b'); }
     if (['longo', 'longo_volumoso'].includes(a.cabelo)) { // cabelo comprido cai nas costas
       const cc = a.corCabelo || '#222';

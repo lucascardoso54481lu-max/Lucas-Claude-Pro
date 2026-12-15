@@ -1,0 +1,8 @@
+{ "id": "sombra", "nome": "A Sombra", "anime": "tempo", "raridade": "secreto", "exclusivo": "sombra", "escondido": true, "estilo": "ki",
+  "aparencia": { "acessorios": ["fumaca", "capa_branca"], "pele": "#0d0716", "cabelo": "careca", "corCabelo": "#0d0716", "roupa": "#0a0612", "camisa": "#1d1030", "calca": "#0a0612", "faixa": "#7c4dff", "sapato": "#05030a", "olhos": "#ff3df0", "escala": 1.12, "capa": "#120a20" },
+  "farm": false, "tipo": "hibrido",
+  "atributos": { "dano": 104, "alcance": 4.8, "recarga": 1, "custo": 1000 },
+  "aoe": { "tipo": "circulo", "raio": 1.4 },
+  "evolucoes": [ { "custo": 650, "dano": 1.35, "alcance": 1.06, "vel": 1.05 }, { "custo": 1000, "dano": 1.35, "alcance": 1.06, "vel": 1.05 }, { "custo": 1450, "dano": 1.4, "alcance": 1.08, "vel": 1.08 }, { "custo": 2150, "dano": 1.5, "alcance": 1.1, "vel": 1.1 } ],
+  "especial": { "nome": "Corrupção Temporal", "tipo": "corrupcao", "aoe": "full", "mapaTodo": true, "poder": 8, "duracao": 7, "vulneravel": 0.35, "cor": "#7c4dff", "cor2": "#ff3df0", "unico": true, "recarga": 80 },
+  "spritesheet": null, "retrato": null }

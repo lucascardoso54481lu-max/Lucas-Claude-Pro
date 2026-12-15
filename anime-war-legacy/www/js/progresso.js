@@ -384,6 +384,15 @@
     legendAtoLiberado: (fi, ai) => P.legendDoMapa(fi) && ai <= P.legendInfo(AWL.FASES[fi].id).atos,
     /** zerou todos os atos do Legend de todos os mapas? */
     legendCompleto: () => AWL.FASES.every((f) => P.legendInfo(f.id).atos >= 5),
+    mapasLegendZerados: () => AWL.FASES.filter((f) => P.legendInfo(f.id).atos >= 5).length,
+    /** a Sombra entra na coleção (só na primeira vez que zera todo o Legend) */
+    revelarSombra() {
+      const s = S();
+      if (s.sombraRevelada || !P.legendCompleto()) return null;
+      s.sombraRevelada = true;
+      const inst = P.adicionar('sombra'); salvar();
+      return inst;
+    },
     secretoDoMapa: (fi) => AWL.personagens.porId(AWL.SECRETOS_LEGEND[AWL.FASES[fi].id]),
 
     /** comidas sorteadas (atos mais difíceis dão comida melhor) */

@@ -29,6 +29,7 @@
     bleach:   { nome: 'Bleach',        cor: '#9e9e9e' },
     dbz:      { nome: 'Dragon Ball Z', cor: '#ff9f1a' },
     sololeveling: { nome: 'Solo Leveling', cor: '#7c4dff' },
+    tempo:    { nome: 'Linhas do Tempo', cor: '#ff3df0' }, // a Sombra
   };
 
   AWL.AOE = {

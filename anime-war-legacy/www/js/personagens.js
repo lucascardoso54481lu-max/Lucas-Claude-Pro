@@ -31,6 +31,8 @@
     // inimigos (monstros dos Gates) não são colecionáveis; exclusivos (Raid/Orbe) não saem no summon
     daRaridade: (r) => lista.filter((d) => d.raridade === r && !d.inimigo && !d.virtual),
     colecionaveis: () => lista.filter((d) => !d.inimigo && !d.virtual),
+    /** escondido (a Sombra): só aparece depois de revelado */
+    visivel: (d) => !d.escondido || !!(AWL.save.dados && AWL.save.dados.sombraRevelada),
     /** dados de uma instância da coleção (forma evoluída se inst.evoluido) */
     deInst: (inst) => (inst.evoluido && porId[inst.id + '_evo']) || porId[inst.id],
     doAnime: (a) => lista.filter((d) => d.anime === a),

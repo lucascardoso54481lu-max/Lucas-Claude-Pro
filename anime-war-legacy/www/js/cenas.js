@@ -59,18 +59,37 @@
   const FALAS = [
     '...Finalmente. Você consegue me ouvir, viajante?',
     'Eu sou a SOMBRA. Observo as linhas do tempo desde antes do primeiro herói.',
-    'Algo as corrompeu. Vilas ninjas, mares piratas, mundos espirituais e planetas inteiros... estão se misturando.',
-    'Os guerreiros de cada universo foram corrompidos e marcham em ondas pelos caminhos, destruindo tudo.',
+    'Alguém... quebrou as linhas do tempo. Quem foi, não importa agora.',
+    'Vilas ninjas, mares piratas, mundos espirituais e planetas inteiros estão se misturando. Os guerreiros de cada universo marcham em ondas, destruindo tudo.',
     'Por isso você foi convocado. Você é um dos HERÓIS DO TEMPO.',
     'Sua missão: posicionar aliados nos caminhos, DEFENDER cada base e restaurar cada linha do tempo.',
     'Mas ninguém defende sozinho. Tome estas 500 GEMAS. Use-as para invocar aliados.',
+    'Mostre-me até onde vai a sua força, Herói do Tempo.',
     'Vamos. Faça o seu primeiro SUMMON x10.',
+    '(risada baixa) ...Estarei observando.',
+  ];
+  // falas ao zerar cada mapa do Legend Stage (mais sombrias a cada mapa); o 5º é a revelação
+  const FALAS_LEGEND = [
+    ['Impressionante...', 'Mas ainda não é o bastante.'],
+    ['Duas linhas do tempo restauradas.', 'Você está ficando mais forte... exatamente como eu queria.'],
+    ['Sinto a sua força crescer, Herói do Tempo.', 'Os outros que convoquei antes de você... nunca chegaram tão longe.', '(risada baixa)'],
+    ['Só falta uma.', 'Quando você terminar... nós finalmente vamos conversar de verdade.', 'Não me decepcione.'],
+  ];
+  const FALAS_REVELACAO = [
+    'HA... HA HA HA HA!',
+    'Parabéns, Herói do Tempo. Todas as linhas do tempo... restauradas.',
+    'Você ainda não percebeu? Fui EU quem corrompeu as linhas do tempo.',
+    'Eu precisava saber se algum herói seria forte o bastante para me enfrentar.',
+    'Então convoquei você... e mandei os guerreiros mais fortes de cada universo contra você.',
+    'E você venceu todos eles.',
+    'Você passou no teste.',
+    'A partir de agora... eu luto ao seu lado.',
   ];
 
   const C = AWL.cenas = {
     /* =================== INTRODUÇÃO =================== */
     intro(rever = false) {
-      let i = 0, mostrado = 0, t = 0, fim = false, gemas = 0;
+      let i = 0, mostrado = 0, t = 0, fim = false, gemas = 0, somindo = 0;
       const texto = el('span');
       const caixa = el('div', { class: 'dialogo', onclick: () => avancar() }, el('div', { class: 'quem' }, 'SOMBRA'), texto, el('div', { class: 'seta' }, '▼'));
       const pular = UI.btn('Pular ▶▶', () => terminar(), 'pular peq');
@@ -81,6 +100,7 @@
         if (mostrado < FALAS[i].length) { mostrado = FALAS[i].length; return; }
         i++; mostrado = 0;
         if (i === 6) gemas = 1;
+        if (i === FALAS.length - 1) somindo = t; // última fala: a Sombra some
         if (i >= FALAS.length) terminar();
       }
       function terminar() {
@@ -102,8 +122,10 @@
         desenhar(c) {
           fundoCosmico(c, t);
           linhaDoTempo(c, t);
+          if (somindo) c.globalAlpha = Math.max(0, 1 - (t - somindo) / 120);
           desenharSombra(c, W() / 2, 130, t, mostrado < (FALAS[i] || '').length);
-          if (gemas) { // gemas caindo
+          c.globalAlpha = 1;
+          if (gemas && !somindo) { // gemas caindo
             for (let k = 0; k < 14; k++) {
               const yy = ((gemas * 1.6 + k * 23) % 160) - 10, xx = 150 + ((k * 53) % 180);
               c.save(); c.translate(xx, yy); c.rotate(Math.PI / 4); r(c, -3, -3, 6, 6, '#4dd0ff'); r(c, -3, -3, 3, 3, '#e1f5fe'); c.restore();
@@ -112,6 +134,45 @@
           }
         },
       };
+    },
+
+    /** cena curta de diálogo com a Sombra (Legend Stage e revelação). rindo: treme e os olhos ficam vermelhos */
+    falaSombra(falas, depois, rindo = false) {
+      let i = 0, mostrado = 0, t = 0, fim = false;
+      const texto = el('span');
+      const caixa = el('div', { class: 'dialogo', onclick: () => avancar() }, el('div', { class: 'quem' }, rindo ? 'A SOMBRA' : 'SOMBRA'), texto, el('div', { class: 'seta' }, '▼'));
+      const box = el('div', { class: 'sobre-canvas' }, caixa, UI.btn('Pular ▶▶', () => terminar(), 'pular peq'));
+      UI.mostrar('falaSombra', box, () => terminar());
+      function avancar() { if (fim) return; if (mostrado < falas[i].length) { mostrado = falas[i].length; return; } i++; mostrado = 0; if (i >= falas.length) terminar(); }
+      function terminar() { if (fim) return; fim = true; depois(); }
+      AWL.som('suspense');
+      AWL.cena = {
+        passo() {
+          t++; if (fim) return;
+          if (mostrado < falas[i].length) { mostrado++; if (mostrado % 2) AWL.som('letra'); }
+          texto.textContent = falas[i].slice(0, mostrado);
+          if (AWL.entrada.apertou('soco') || AWL.entrada.apertou('pausa')) avancar();
+        },
+        desenhar(c) {
+          fundoCosmico(c, t, rindo ? '#2a0018' : '#1b0a2e');
+          linhaDoTempo(c, t);
+          const ri = rindo && /HA|risada/.test(falas[i] || '');
+          desenharSombra(c, W() / 2 + (ri ? U.alea(-2, 2) : 0), 130 + (ri ? U.alea(-2, 2) : 0), t, mostrado < (falas[i] || '').length);
+          if (ri) { c.font = '8px "Press Start 2P", monospace'; c.textAlign = 'center'; for (let k = 0; k < 3; k++) { c.globalAlpha = 0.5 + 0.5 * Math.sin(t / 6 + k); c.fillStyle = '#ff3df0'; c.fillText('HA', W() / 2 - 60 + k * 60, 70 + Math.sin(t / 8 + k * 2) * 6); } c.globalAlpha = 1; }
+        },
+      };
+    },
+    /** fala da Sombra ao zerar um mapa do Legend (n = quantos mapas já zerados) */
+    falaLegend(n, depois) {
+      if (n >= AWL.FASES.length) return C.revelacaoSombra(depois);
+      C.falaSombra(FALAS_LEGEND[Math.min(n, FALAS_LEGEND.length) - 1], depois);
+    },
+    /** zerou todo o Legend Stage: a Sombra se revela e entra na coleção (100%, uma vez) */
+    revelacaoSombra(depois) {
+      C.falaSombra(FALAS_REVELACAO, () => {
+        const inst = P.revelarSombra();
+        if (inst) AWL.telas.revelarSecreto(inst, depois); else depois();
+      }, true);
     },
 
     /* =================== TELA DE SUMMON =================== */

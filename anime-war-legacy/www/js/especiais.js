@@ -252,6 +252,17 @@
           });
           break;
         }
+        case 'corrupcao': { // A Sombra: o mapa escurece, todos levam dano e passam a levar MAIS dano por alguns segundos
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: esp.duracao || 7, rachas: Array.from({ length: 18 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 34) })) });
+          td.escuro = 0.7; AWL.som('suspense'); AWL.vibrar(250);
+          td.numero(240, 64, 'CORRUPÇÃO TEMPORAL', cor2, true);
+          td.agendar(0.9, () => {
+            td.corrupcao = { t: esp.duracao || 7, vuln: esp.vulneravel || 0.35 };
+            for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano, cor2, true);
+            td.tremor = 14; td.flash = { cor: '#2a0040', a: 0.5 }; AWL.som('ko');
+          });
+          break;
+        }
         case 'despertar': { // Velho Kaioshin: desperta o potencial de TODAS as unidades por alguns segundos
           td.despertar = { t: esp.duracao || 8, poder: esp.poder || 0.25 };
           td.buffsSujos = true;
@@ -439,6 +450,13 @@
           const al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1, rr = e.r * Math.min(1, e.t / 0.3);
           c.globalAlpha = 0.5 * al; c.fillStyle = '#12001f'; c.beginPath(); c.ellipse(e.x, e.y, rr, rr * 0.6, 0, 0, 7); c.fill();
           for (let i = 0; i < 3; i++) { c.globalAlpha = al; c.strokeStyle = i % 2 ? e.cor2 : e.cor; c.lineWidth = 2; c.beginPath(); c.ellipse(e.x, e.y, rr * (1 - i * 0.25), rr * 0.6 * (1 - i * 0.25), e.t * (3 + i), 0.3, 5.6); c.stroke(); }
+          c.globalAlpha = 1; return;
+        }
+        case 'corrupcao': { // rachaduras roxas no tempo enquanto dura
+          const al = e.t > e.dur - 0.6 ? (e.dur - e.t) / 0.6 : Math.min(1, e.t / 0.4);
+          c.globalAlpha = 0.22 * al; c.fillStyle = '#12001f'; c.fillRect(0, 0, 480, 272);
+          c.lineWidth = 1;
+          for (const r of e.rachas) { c.globalAlpha = al * (0.5 + 0.5 * Math.sin(e.t * 6 + r.x)); raio(c, r.x, r.y, r.x + Math.cos(r.a) * r.l, r.y + Math.sin(r.a) * r.l, Math.floor(r.x) % 2 ? e.cor2 : e.cor, 4, 3); }
           c.globalAlpha = 1; return;
         }
         case 'sombras': { // soldados de sombra subindo do chão (Arise)

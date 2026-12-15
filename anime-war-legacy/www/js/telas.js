@@ -623,7 +623,10 @@
       if (rec.legendNovo) botoes.push(UI.btn('🏆 Legend', () => T.legend(), 'roxo'));
       if (modo.raid != null) { botoes.push(UI.btn('👁️ Raid', () => T.raid())); if (rec.raidNovo) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ raid: rec.raidNovo }), 'prim')); }
       else if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
-      else if (modo.legend) { botoes.push(UI.btn('Legend', () => T.legend())); if (r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.preJogo({ fi: modo.fi, ai: modo.ai + 1, legend: true }), 'prim')); }
+      else if (modo.legend && rec.legendAtoNovo === 5) { // zerou um mapa do Legend: a Sombra tem algo a dizer
+        const n = P.mapasLegendZerados(), rev = n >= AWL.FASES.length && !S().sombraRevelada;
+        botoes.push(UI.btn(rev ? '👁 ...' : 'Continuar', () => AWL.cenas.falaLegend(rev ? AWL.FASES.length : Math.min(n, AWL.FASES.length - 1), () => T.legend()), 'prim'));
+      } else if (modo.legend) { botoes.push(UI.btn('Legend', () => T.legend())); if (r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.preJogo({ fi: modo.fi, ai: modo.ai + 1, legend: true }), 'prim')); }
       else botoes.push(UI.btn('Mapa', () => T.historia()));
       if (!(modo.desafio && r.venceu)) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
       if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
@@ -1227,10 +1230,27 @@
           stat('💎', U.fmt(st.gemasGastas), 'gemas gastas', 'gema-t'),
           stat('🌟', U.fmt(st.secretos), 'secretos obtidos', 't-secreto'),
           stat('📚', s.colecao.length, 'personagens')),
+        T.indice(),
         el('h4', { style: 'font-size:10px;margin:6px 0 0' }, 'Títulos'),
         el('p', { class: 'fraco', style: 'font-size:7px;margin:0' }, 'Só um fica equipado. O buff vale para todas as unidades em todas as partidas.'),
         titulos)));
       UI.mostrar('perfil', tela, () => T.menu());
+    },
+
+    /** índice de personagens: os que você tem aparecem; os outros, em silhueta; os escondidos, "???" */
+    indice() {
+      const s = S(), tem = new Set(s.colecao.map((c) => c.id));
+      const todos = AWL.personagens.colecionaveis()
+        .sort((a, b) => AWL.RARIDADES[a.raridade].ordem - AWL.RARIDADES[b.raridade].ordem || a.nome.localeCompare(b.nome));
+      const grade = el('div', { class: 'indice' });
+      let n = 0;
+      for (const d of todos) {
+        const vis = AWL.personagens.visivel(d), ok = tem.has(d.id); if (ok) n++;
+        grade.append(el('div', { class: 'ind r-' + d.raridade + (ok ? '' : ' falta'), title: vis ? d.nome : '???' },
+          vis ? el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px' + (ok ? '' : ' silhueta') }) : el('b', null, '???'),
+          el('small', null, ok ? d.nome : vis ? '—' : '???')));
+      }
+      return el('div', { class: 'col' }, el('h4', { style: 'font-size:10px;margin:6px 0 0' }, 'Índice de personagens (' + n + '/' + todos.length + ')'), grade);
     },
 
     /* =================== CÓDIGOS =================== */

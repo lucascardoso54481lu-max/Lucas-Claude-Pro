@@ -303,3 +303,10 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .rs-titulo { position: absolute; top: 18%; font-size: 18px; color: #e1bee7; letter-spacing: 4px; text-shadow: 0 0 10px #c03cff, 3px 3px 0 #000; animation: arise-grita 2.2s 0.3s ease-out both; }
 .rs-info { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; animation: arise-rev 0.8s 2.1s ease-out both; }
 .rs-info .carta { width: 120px; flex: none; box-shadow: 0 0 24px #c03cff; }
+/* ---------- índice de personagens ---------- */
+.indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
+.ind { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; background: #120b20; border: 2px solid; font-size: 5px; text-align: center; overflow: hidden; }
+.ind img { width: 32px; height: 32px; }
+.ind b { height: 32px; display: flex; align-items: center; font-size: 9px; color: #c03cff; }
+.ind small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ind.falta { opacity: 0.55; }

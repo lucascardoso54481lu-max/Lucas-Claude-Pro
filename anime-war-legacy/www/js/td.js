@@ -42,7 +42,7 @@
       this.timer = 0;
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
-      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.buffsSujos = true;
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.buffsSujos = true;
       this.t = 0; this.tempo = 0;
       this.sel = null;            // unidade selecionada (painel)
       this.colocando = null;      // índice da equipe escolhido na barra
@@ -272,6 +272,7 @@
     /** dá dano num inimigo e cuida de morte/recompensa */
     acertar(e, dano, cor = '#fff', grande = false) {
       if (e.morto) return;
+      if (this.corrupcao) dano *= 1 + this.corrupcao.vuln; // Corrupção Temporal: inimigos levam mais dano
       dano = Math.max(1, Math.round(dano * U.alea(0.92, 1.08)));
       e.vida -= dano; e.piscar = 0.08;
       this.numero(e.x + U.alea(-4, 4), e.y - 16 - (e.chefe ? 10 : 0), U.fmt(dano), grande ? '#ffeb3b' : cor, grande);
@@ -388,6 +389,7 @@
       // efeitos de tela continuam até no cut-in
       this.tremor = Math.max(0, this.tremor - dt * 18);
       if (this.flash) { this.flash.a -= dt * 2.5; if (this.flash.a <= 0) this.flash = null; }
+      if (this.corrupcao && (this.corrupcao.t -= dt) <= 0) this.corrupcao = null;
       if (this.aviso) { this.aviso.t += dt; if (this.aviso.t > (this.aviso.curto ? 1.2 : 2)) this.aviso = null; }
       if (this.cutin) {
         this.cutin.t += dt;
@@ -670,6 +672,12 @@
         }
         c.globalAlpha = 0.9; c.strokeStyle = '#8fd8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 6, 12 + pul, 4.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
         if (this.t % 3 === 0) this.particula(u.x + U.alea(-10, 10), u.y + U.alea(-10, 6), U.alea(-6, 6), U.alea(-50, -20), U.escolher(['#4dd0ff', '#7c4dff', '#b39dff']), 0.8, 2, -10);
+      }
+      // A SOMBRA: fumaça preta subindo e olhos brilhando
+      if (u.d.id === 'sombra') {
+        c.globalAlpha = 0.35; c.fillStyle = '#05000a'; c.beginPath(); c.ellipse(u.x, u.y + 4, 12, 5, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+        if (this.t % 3 === 0) this.particula(u.x + U.alea(-8, 8), u.y + U.alea(-4, 6), U.alea(-5, 5), U.alea(-30, -12), U.escolher(['#0a0612', '#1d1030', '#2a0040']), 0.9, 3, -15);
+        if (this.t % 12 === 0) this.particula(u.x + U.alea(-6, 6), u.y - 14, 0, -10, '#ff3df0', 0.4, 1, 0);
       }
       // MÍTICO EVOLUÍDO (★): anel arco-íris girando e brilhos
       if (u.d.evoluido) {
