@@ -19,27 +19,29 @@
   const U = AWL.util;
   const T = 16, COLS = 30, LINS = 17, LIN_MIN = 3, LIN_MAX = 13; // vagas só entre LIN_MIN e LIN_MAX (fora das barras)
 
+  // pontos nas LINHAS da grade (cantos dos tiles): o caminho tem 2 tiles de largura
+  // (32 px), mais largo que qualquer inimigo, e eles andam pelo meio dele.
   AWL.MAPAS = {
     folha_a: { nome: 'Portões da Vila', tema: 'folha', seed: 11,
-      caminhos: [[[-1, 3], [6, 3], [6, 10], [13, 10], [13, 4], [20, 4], [20, 10], [27, 10]]] },
+      caminhos: [[[-1, 4], [7, 4], [7, 11], [15, 11], [15, 4], [22, 4], [22, 11], [27, 11]]] },
     folha_b: { nome: 'Floresta da Morte', tema: 'folha', seed: 23,
-      caminhos: [[[-1, 3], [9, 3], [9, 7], [16, 7], [16, 4], [23, 4], [23, 10], [27, 10]],
-                 [[-1, 12], [9, 12], [9, 7], [16, 7], [16, 4], [23, 4], [23, 10], [27, 10]]] },
+      caminhos: [[[-1, 3], [9, 3], [9, 8], [16, 8], [16, 4], [23, 4], [23, 11], [28, 11]],
+                 [[-1, 13], [9, 13], [9, 8], [16, 8], [16, 4], [23, 4], [23, 11], [28, 11]]] },
     grandline_a: { nome: 'Porto de Water 7', tema: 'grandline', seed: 5,
-      caminhos: [[[-1, 7], [4, 7], [4, 3], [11, 3], [11, 11], [18, 11], [18, 3], [25, 3], [25, 8], [28, 8]]] },
+      caminhos: [[[-1, 7], [4, 7], [4, 3], [11, 3], [11, 12], [18, 12], [18, 3], [25, 3], [25, 8], [28, 8]]] },
     grandline_b: { nome: 'Marineford', tema: 'grandline', seed: 37,
-      caminhos: [[[-1, 3], [8, 3], [8, 7], [21, 7], [21, 10], [27, 10]],
-                 [[-1, 11], [15, 11], [15, 7], [21, 7], [21, 10], [27, 10]]] },
+      caminhos: [[[-1, 3], [8, 3], [8, 7], [21, 7], [21, 11], [28, 11]],
+                 [[-1, 12], [15, 12], [15, 7], [21, 7], [21, 11], [28, 11]]] },
     soulsociety_a: { nome: 'Seireitei', tema: 'soulsociety', seed: 8,
-      caminhos: [[[-1, 3], [26, 3], [26, 12], [3, 12], [3, 6], [21, 6], [21, 9], [14, 9]]] },
+      caminhos: [[[-1, 3], [26, 3], [26, 13], [4, 13], [4, 8], [19, 8]]] },
     soulsociety_b: { nome: 'Colina Sōkyoku', tema: 'soulsociety', seed: 41,
-      caminhos: [[[-1, 4], [10, 4], [10, 9], [20, 9], [20, 5], [27, 5]],
-                 [[16, -1], [16, 3], [24, 3], [24, 12], [16, 12], [16, 9], [20, 9], [20, 5], [27, 5]]] },
+      caminhos: [[[-1, 5], [10, 5], [10, 10], [21, 10], [21, 6], [28, 6]],
+                 [[16, -1], [16, 10], [21, 10], [21, 6], [28, 6]]] },
     namekusei_a: { nome: 'Planícies de Namek', tema: 'namekusei', seed: 3,
-      caminhos: [[[-1, 10], [5, 10], [5, 3], [10, 3], [10, 12], [16, 12], [16, 3], [21, 3], [21, 12], [26, 12], [26, 6], [28, 6]]] },
+      caminhos: [[[-1, 11], [5, 11], [5, 4], [10, 4], [10, 12], [16, 12], [16, 4], [21, 4], [21, 12], [26, 12], [26, 7], [28, 7]]] },
     namekusei_b: { nome: 'Nave do Freeza', tema: 'namekusei', seed: 29,
-      caminhos: [[[-1, 3], [7, 3], [7, 7], [19, 7], [19, 11], [27, 11]],
-                 [[-1, 12], [12, 12], [12, 7], [19, 7], [19, 11], [27, 11]]] },
+      caminhos: [[[-1, 3], [7, 3], [7, 8], [19, 8], [19, 12], [28, 12]],
+                 [[-1, 13], [12, 13], [12, 8], [19, 8], [19, 12], [28, 12]]] },
   };
 
   /* ---------------- temas (cores) ---------------- */
@@ -62,7 +64,7 @@
     const r = rng(def.seed);
     const noCaminho = new Set();
     const caminhos = def.caminhos.map((pts) => {
-      const px = pts.map(([c, l]) => ({ x: c * T + 8, y: l * T + 8 }));
+      const px = pts.map(([c, l]) => ({ x: c * T, y: l * T }));
       const segs = []; let total = 0;
       for (let i = 0; i < px.length - 1; i++) {
         const a = px[i], b = px[i + 1], len = Math.hypot(b.x - a.x, b.y - a.y);
@@ -73,14 +75,15 @@
         const [c1, l1] = pts[i], [c2, l2] = pts[i + 1];
         const n = Math.max(Math.abs(c2 - c1), Math.abs(l2 - l1));
         for (let k = 0; k <= n; k++) {
-          const c = c1 + Math.sign(c2 - c1) * k, l = l1 + Math.sign(l2 - l1) * k;
-          if (c >= 0 && c < COLS && l >= 0 && l < LINS) noCaminho.add(c + ',' + l);
+          const c0 = c1 + Math.sign(c2 - c1) * k, l0 = l1 + Math.sign(l2 - l1) * k;
+          for (const [c, l] of [[c0 - 1, l0 - 1], [c0, l0 - 1], [c0 - 1, l0], [c0, l0]]) // 2 x 2 tiles em volta do ponto
+            if (c >= 0 && c < COLS && l >= 0 && l < LINS) noCaminho.add(c + ',' + l);
         }
       }
       return { px, segs, total };
     });
     const fim = def.caminhos[0][def.caminhos[0].length - 1];
-    const base = { c: fim[0], l: fim[1], x: fim[0] * T + 8, y: fim[1] * T + 8 };
+    const base = { c: fim[0], l: fim[1], x: fim[0] * T, y: fim[1] * T };
     // distância de cada tile ao caminho (Chebyshev)
     const dist = (c, l) => {
       let m = 99;
@@ -92,7 +95,7 @@
       const k = c + ',' + l;
       if (noCaminho.has(k)) continue;
       const dd = dist(c, l);
-      const pertoBase = Math.abs(c - base.c) <= 1 && Math.abs(l - base.l) <= 1;
+      const pertoBase = c >= base.c - 2 && c <= base.c + 1 && l >= base.l - 3 && l <= base.l + 1;
       const x = r(), y = r();
       const lago = def.tema === 'grandline' || Math.sin(c * 0.45 + def.seed) + Math.cos(l * 0.6 + def.seed * 0.3) > 1.1; // lagos de Namek
       if (tem.agua && dd >= 4 && lago) { agua.add(k); continue; }
@@ -306,8 +309,8 @@
         for (let q = 0; q < 3; q++) {
           ctx.strokeStyle = ['#7c4dff', '#b388ff', '#ff3df0'][q]; ctx.lineWidth = 2; ctx.globalAlpha = 0.8 - q * 0.2;
           ctx.beginPath();
-          if (vertical) ctx.ellipse(x, y, 10 - q * 3, 4 - q, 0, t / 15 + q, t / 15 + q + 4.6);
-          else ctx.ellipse(x, y, 4 - q, 10 - q * 3, 0, t / 15 + q, t / 15 + q + 4.6);
+          if (vertical) ctx.ellipse(x, y, 16 - q * 4, 5 - q, 0, t / 15 + q, t / 15 + q + 4.6);
+          else ctx.ellipse(x, y, 5 - q, 16 - q * 4, 0, t / 15 + q, t / 15 + q + 4.6);
           ctx.stroke();
         }
         ctx.globalAlpha = 1;

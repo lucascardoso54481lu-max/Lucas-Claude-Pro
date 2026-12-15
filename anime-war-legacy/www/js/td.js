@@ -109,7 +109,8 @@
       const e = {
         d, tipo: x.tipo, tp, vida, vidaMax: vida, dist: 0, cam,
         vel: tp.vel * (this.legend ? 1.22 : 1) * U.alea(0.95, 1.05),
-        voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
+        voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : U.alea(-6, 6), // desvio para os lados dentro do caminho largo
+        lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
       };
       if (e.voa) { // voa em linha reta do portal até a base
         const p0 = cam.px[0], b = this.M.base;
@@ -125,7 +126,7 @@
         e.x = r.x0 + (b.x - r.x0) * k; e.y = r.y0 + (b.y - r.y0) * k; e.lado = b.x >= r.x0 ? 1 : -1;
       } else {
         const p = AWL.mapas.posicao(e.cam, e.dist);
-        e.x = p.x; e.y = p.y; if (p.dx) e.lado = p.dx;
+        e.x = p.x - p.dy * e.faixa; e.y = p.y + p.dx * e.faixa; if (p.dx) e.lado = p.dx;
       }
     },
     progresso(e) { return e.voa ? e.dist / e.reta.total : e.dist / e.cam.total; },
