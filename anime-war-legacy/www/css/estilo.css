@@ -208,3 +208,4 @@ img.px, canvas.px { image-rendering: pixelated; }
 
 .equipe-mini .carta .tags, .equipe-mini .carta .nv, .equipe-mini .carta .aoe-selo { display: none; }
 .engrenagem { font-family: system-ui, sans-serif; font-size: 14px; padding: 2px 8px; }
+.hud-slot .num-slot { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #120b20; border: 1px solid #fff; color: #fff; font-size: 7px; padding: 1px 3px; line-height: 1; z-index: 1; }

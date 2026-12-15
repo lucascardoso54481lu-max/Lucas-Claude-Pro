@@ -1,0 +1,5 @@
+node_modules/
+dist/
+www/
+icon.png
+package-lock.json

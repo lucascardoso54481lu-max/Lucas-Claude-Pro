@@ -211,6 +211,7 @@
           redesenharPainel(); barra();
         } },
         el('img', { src: AWL.sprites.retratoURL(s.d, 48) }),
+        el('span', { class: 'num-slot' }, String(i + 1)),
         el('span', { class: 'custo' }, '¥' + custo), cont,
         el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone),
         s.d.tipo && s.d.tipo !== 'terrestre' ? el('span', { class: 'tipo-mini' }, AWL.TIPOS_UNIDADE[s.d.tipo].icone) : null);
@@ -218,6 +219,7 @@
         slots.append(b);
         return b;
       });
+      AWL._slotsPartida = slotEls; // teclas 1..6 escolhem a unidade (principal.js)
       for (let i = td.equipe.length; i < AWL.TAM_EQUIPE; i++) slots.append(el('div', { class: 'hud-slot vazio' }));
       const dica = el('div', { class: 'hud-dica' });
 

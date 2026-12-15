@@ -42,6 +42,13 @@
     const r = a.voltar();
     return r === 'nada' ? 'ok' : 'ok';
   };
+  // teclado na partida: 1..6 escolhem a unidade da barra (mesmo número mostrado no slot; apertar de novo cancela)
+  addEventListener('keydown', (e) => {
+    const a = AWL.ui.atual, td = AWL.td;
+    if (!a || a.nome !== 'partida' || !td.ativa || e.repeat || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+    const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+    if (m) { const b = (AWL._slotsPartida || [])[+m[1] - 1]; if (b) { e.preventDefault(); b.click(); } return; }
+  });
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa)) AWL.voltar();
   });
