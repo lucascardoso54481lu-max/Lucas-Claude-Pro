@@ -173,6 +173,13 @@
     igris:        { item: 'espada_vermelha', nome: 'Espada do Cavaleiro Vermelho', icone: '⚔', dano: 1.50, custo: { amarela: 28, vermelha: 10, azul: 3 },    aparencia: { roupa: '#d32f2f', corCabelo: '#ff5252', faixa: '#ffd54f' } },
     tusk:         { item: 'cajado_xama',     nome: 'Cajado do Xamã Orc',           icone: '🪄', dano: 1.82, custo: { amarela: 22, vermelha: 6, rosa: 4 },     aparencia: { faixa: '#ff3d00', roupa: '#5a2a80', olhos: '#ff9100' } },
     kaioshin:     { item: 'espada_z',        nome: 'Espada Z',                     icone: '🗡', dano: 2.50, custo: { amarela: 22, azul: 5, rosa: 5 },        aparencia: { roupa: '#ffd54f', faixa: '#1565c0', olhos: '#ffd54f' }, buff: { dano: 0.25, evoDano: 0.042 } },
+    // SECRETOS do Legend Stage (e a Sombra): evolução pelo Craft, como os Míticos
+    kaguya:       { item: 'esfera_verdade',  nome: 'Esfera da Busca da Verdade',  icone: '⚫', dano: 1.30, custo: { amarela: 40, rosa: 12, azul: 8, vermelha: 8 },   aparencia: { roupa: '#2a1840', calca: '#1e1030', corCabelo: '#ffffff', olhos: '#c03cff', escala: 1.1 } },
+    kaido:        { item: 'fruta_dragao',    nome: 'Fruta do Dragão Azul',        icone: '🐉', dano: 1.30, custo: { amarela: 40, azul: 12, vermelha: 8, rosa: 8 },   aparencia: { roupa: '#6a1b9a', corCabelo: '#2b2b2b', olhos: '#ffd54f', corChifre: '#ffd54f', escala: 1.32 } },
+    yamamoto:     { item: 'chama_bankai',    nome: 'Chama do Bankai',             icone: '🔥', dano: 1.30, custo: { amarela: 40, vermelha: 12, azul: 8, rosa: 8 },   aparencia: { roupa: '#3a0d00', faixa: '#ff6d00', olhos: '#ff9100', escala: 1.06 } },
+    janemba:      { item: 'espada_dimensional', nome: 'Espada Dimensional',       icone: '🗡', dano: 1.30, custo: { amarela: 40, vermelha: 10, rosa: 10, azul: 8 },  aparencia: { pele: '#c62828', roupa: '#4a148c', corChifre: '#ff1744', olhos: '#ffeb3b', escala: 1.28 } },
+    thomas_andre: { item: 'nucleo_golias',   nome: 'Núcleo do Golias',            icone: '🛡', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 8 },  aparencia: { roupa: '#ffb300', olhos: '#ffd54f', escala: 1.3 } },
+    sombra:       { item: 'ampulheta_partida', nome: 'Ampulheta Partida',         icone: '⏳', dano: 1.30, custo: { amarela: 45, azul: 12, vermelha: 12, rosa: 12 }, aparencia: { camisa: '#4a148c', olhos: '#ff1744', escala: 1.12 } },
     broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
   };
 
