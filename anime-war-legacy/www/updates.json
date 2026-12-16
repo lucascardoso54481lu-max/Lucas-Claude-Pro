@@ -1,4 +1,7 @@
 [
+  { "versao": "2.6.4", "nome": "Ícone Novo", "data": "2026-12-16", "novidades": [
+    "Ícone do jogo novo, no tema da update Um Mundo Bizarro (Jotaro com o Stand, ゴゴゴ)"
+  ] },
   { "versao": "2.6.3", "nome": "Aplicativo do PC", "data": "2026-12-16", "novidades": [
     "PC: o jogo agora é um aplicativo instalado (Menu Iniciar e Área de Trabalho), igual a um jogo de verdade",
     "PC: quando sair versão nova, o próprio jogo avisa e atualiza sozinho — sem baixar .exe de novo, e o save continua",
