@@ -366,7 +366,7 @@ body.cel .desafios { grid-template-columns: repeat(3, 1fr); }
 .um { display: none; position: absolute; z-index: 6; background: rgba(14,8,28,0.96); border: 2px solid var(--borda); box-shadow: 0 3px 0 #000; flex-direction: column; font-size: 7px; }
 .um.on { display: flex; }
 body:not(.cel) .um { right: 4px; top: 44px; bottom: 90px; width: 236px; }
-body.cel .um { left: 0; right: 0; bottom: 0; height: 50%; border-width: 2px 0 0; }
+body.cel .um { right: 0; top: 46px; bottom: 0; width: min(300px, 40vw); border-width: 2px 0 0 2px; }
 .partida.um-on .hud-painel, .partida.um-on .hud-painel.esq { right: auto; left: 4px; }
 .um-topo { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-bottom: 2px solid var(--borda); background: var(--painel); }
 .um-topo b { flex: 1; font-size: 8px; color: var(--ouro); white-space: nowrap; }
@@ -425,3 +425,11 @@ body.cel .macro-ind { max-width: 200px; } body.cel .macro-ind .btn.peq { min-hei
 .macro-escolha { gap: 4px; max-height: 50vh; overflow-y: auto; min-width: 240px; }
 .btn.macro-op { text-align: left; padding: 6px 8px; font-size: 8px; }
 .um-todas { padding-bottom: 2px; grid-column: 1 / -1; } .um-uni { border: 2px solid #3a2760; border-left-width: 2px; } body.cel .um-uni { align-self: start; }
+/* Unit Manager no celular: painel lateral (direita); a barra de unidades se centraliza no resto da tela */
+body.cel .partida.um-on .hud-unidades, body.cel .partida.um-on .hud-dica { left: calc((100% - min(300px, 40vw)) / 2); }
+body.cel .um-topo b { font-size: 7px; }
+body.cel .um-topo { gap: 4px; padding: 3px 4px; }
+.um-auto-lista { display: flex; flex-direction: column; gap: 3px; }
+.um-chip.um-auto-op { text-align: left; padding: 6px 8px; }
+.um .btn.peq.um-b.um-auto-bt { font-size: 7px; }
+.um-todas.col .um-auto-bt { align-self: stretch; }

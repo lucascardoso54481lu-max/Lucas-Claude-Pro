@@ -30,6 +30,26 @@
     const chip = (txt, on, fn, titulo) => { const b = el('button', { class: 'um-chip' + (on ? ' on' : ''), title: titulo || '', onclick: (e) => { e.stopPropagation(); AWL.som('clique'); fn(b); } }, txt); return b; };
     const mini = (txt, fn, cls = '', titulo = '') => el('button', { class: 'btn peq um-b ' + cls, title: titulo, onclick: (e) => { e.stopPropagation(); AWL.som('clique'); fn(); } }, txt);
 
+    /** CELULAR: um botão "⚙ Auto" que abre as automações enfileiradas na vertical */
+    const menusAbertos = new Set();
+    function menuAuto(chaveMenu, itens, titulo) {
+      const ligado = () => itens.some((it) => it.on());
+      const lista = el('div', { class: 'um-auto-lista' });
+      const bt = el('button', { class: 'btn peq um-b um-auto-bt', onclick: (e) => { e.stopPropagation(); AWL.som('clique'); menusAbertos.has(chaveMenu) ? menusAbertos.delete(chaveMenu) : menusAbertos.add(chaveMenu); sinc(); } });
+      const linhas = itens.map((it) => { const b = el('button', { class: 'um-chip um-auto-op', onclick: (e) => { e.stopPropagation(); AWL.som('clique'); it.fn(); sinc(); } }); b._it = it; return b; });
+      lista.append(...linhas);
+      function sinc() {
+        const ab = menusAbertos.has(chaveMenu);
+        bt.textContent = '⚙ ' + titulo + (ligado() ? ' ●' : '') + (ab ? ' ▴' : ' ▾');
+        bt.classList.toggle('verde', ligado());
+        lista.style.display = ab ? '' : 'none';
+        for (const b of linhas) { const on = b._it.on(); b.textContent = b._it.txt + ': ' + (on ? 'SIM' : 'NÃO'); b.classList.toggle('on', on); }
+      }
+      sinc();
+      return { bt, lista, sinc };
+    }
+    const cel = () => AWL.modoUI !== 'pc';
+
     /** um card por unidade colocada (na ordem em que foram colocadas: a 1ª fica em cima) */
     function linhaUnidade(u, i) {
       const d = u.d, farm = u.a.farm;
@@ -46,7 +66,13 @@
         el('div', { class: 'um-l2' }, r.bUp, r.bEsp, r.bAlvo,
           mini(el('span', { class: 'um-ic' }, '⌖'), () => { td.focar(u); td.sel = u; depois(); if (AWL.modoUI !== 'pc') fechar(); }, '', 'Mostrar no mapa'),
           mini('Vender', () => vender(u), 'perigo', 'Vender +¥')),
-        el('div', { class: 'um-l2' }, r.tUp, r.tEsp));
+        cel() ? null : el('div', { class: 'um-l2' }, r.tUp, r.tEsp));
+      if (cel()) {
+        const m = menuAuto(u.uid, [
+          { txt: 'Auto Upgrade', on: () => !!u.autoUp, fn: () => { u.autoUp = !u.autoUp; } },
+          { txt: 'Auto Habilidade', on: () => !!u.autoEsp, fn: () => { u.autoEsp = !u.autoEsp; } }], 'Auto');
+        linha.children[1].append(m.bt); linha.append(m.lista);
+      }
       refs.push(r);
       // Sung Warlord: as 4 sombras (Igris, Tank, Tusk, Beru) e o dano de cada uma
       if (d.id === AWL.ORBE.warlord) {
@@ -84,7 +110,12 @@
       if (modo === 'ranking') { lista.append(ranking()); rodape.textContent = 'Toque numa unidade para vê-la no mapa'; return; }
       const us = td.unidades.filter((u) => !u.sombra); // já estão na ordem de colocação
       if (!us.length) { lista.append(txtVazio); rodape.textContent = ''; return; }
-      lista.append(el('div', { class: 'um-l2 um-todas' },
+      if (cel()) {
+        const m = menuAuto('todas', [
+          { txt: 'Auto Upgrade em todas', on: () => us.every((u) => u.autoUp), fn: () => todas('autoUp') },
+          { txt: 'Auto Habilidade em todas', on: () => us.every((u) => u.autoEsp), fn: () => todas('autoEsp') }], 'Automação (todas)');
+        lista.append(el('div', { class: 'um-todas col', style: 'gap:3px' }, m.bt, m.lista));
+      } else lista.append(el('div', { class: 'um-l2 um-todas' },
         chip('Auto ▲ todas', us.every((u) => u.autoUp), () => todas('autoUp'), 'Auto Upgrade em todas as unidades'),
         chip('Auto ★ todas', us.every((u) => u.autoEsp), () => todas('autoEsp'), 'Auto Habilidade em todas as unidades')));
       us.forEach((u, i) => lista.append(linhaUnidade(u, i)));
