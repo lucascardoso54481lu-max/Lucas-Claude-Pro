@@ -310,7 +310,7 @@
       return cv;
     },
     retratoURL(d, tam = 48) {
-      const k = 'url|' + d.id + '|' + tam;
+      const k = 'url|' + (d.skinId || d.id) + '|' + tam;
       if (!cache.has(k)) { try { cache.set(k, this.retrato(d, tam).toDataURL()); } catch (e) { cache.set(k, ''); } }
       return cache.get(k);
     },

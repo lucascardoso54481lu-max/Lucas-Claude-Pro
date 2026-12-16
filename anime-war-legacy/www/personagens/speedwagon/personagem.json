@@ -1,0 +1,57 @@
+{
+  "id": "speedwagon",
+  "nome": "Speedwagon",
+  "anime": "jojo",
+  "raridade": "lendario",
+  "estilo": "farm",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#e8c45a",
+    "roupa": "#6a3020",
+    "calca": "#6a3020",
+    "faixa": "#6a3020",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": true,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 0,
+    "alcance": 0,
+    "recarga": 0,
+    "custo": 250
+  },
+  "renda": 160,
+  "aoe": null,
+  "evolucoes": [
+    {
+      "custo": 250,
+      "renda": 1.45
+    },
+    {
+      "custo": 410,
+      "renda": 1.4
+    },
+    {
+      "custo": 640,
+      "renda": 1.35
+    },
+    {
+      "custo": 940,
+      "renda": 1.35
+    }
+  ],
+  "especial": {
+    "nome": "Fundação Speedwagon",
+    "tipo": "bonus",
+    "aoe": null,
+    "poder": 280,
+    "recarga": 60,
+    "cor": "#ffcc33",
+    "cor2": "#fff3c0",
+    "unico": false
+  },
+  "spritesheet": null,
+  "retrato": null
+}

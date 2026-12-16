@@ -597,6 +597,11 @@
   function qual(d) {
     if (!d) return null;
     const id = d.id, PX = AWL.SPRITES_PX || {};
+    if (d.skinId && AWL.SKINS && AWL.SKINS[d.skin]) { // skin: o mesmo mapa com a paleta trocada
+      const base = PX[d.id] || PX[d.id.replace(/_evo$/, '')];
+      if (base && !PX[d.skinId]) PX[d.skinId] = { g: base.g, p: Object.assign({}, base.p, AWL.SKINS[d.skin].p) };
+      if (PX[d.skinId]) return { f: 'px', v: { chave: d.skinId, evo: /_evo/.test(d.id) } };
+    }
     // pixel art feita à mão tem prioridade (sombra_<id> = invocação do Sung com a paleta escura)
     const sbp = /^sombra_(.+)$/.exec(id); if (sbp && PX[sbp[1]]) return { f: 'px', v: { chave: sbp[1], sombra: true } };
     if (PX[id]) return { f: 'px', v: { chave: id, evo: /_evo$/.test(id) } };
@@ -612,12 +617,14 @@
   const MEIO = ['#7a1520', '#4a0c14', '#e8283a', '#cfe6f3', '#9cc3dc'];
   const paletaSombra = (cor) => DESTAQUE.includes(cor) ? mistura(cor, '#1a1030', 0.3) : MEIO.includes(cor) ? mistura(cor, '#120c24', 0.4) : mistura(cor, '#120c24', 0.62);
 
+  // retrato de quem tem um stand atrás (forma ascendida): recorte no rosto do personagem [x, y a partir do topo do desenho, tamanho]
+  const RETRATO_PX = { jotaro_evo: [18, 14, 30], dio_evo: [18, 14, 30], giorno_evo: [18, 14, 30], kira_evo: [18, 14, 30], diavolo_evo: [18, 14, 30] };
   const cache = new Map();
   AWL.spritesHD = {
     S, AXH, AYH,
     tem: (d) => !!qual(d),
     quadro(d, anim, f, branco) {
-      const k = d.id + '|' + anim + '|' + f + (branco ? '|b' : '');
+      const k = (d.skinId || d.id) + '|' + anim + '|' + f + (branco ? '|b' : '');
       if (cache.has(k)) return cache.get(k);
       let cv;
       if (branco) {
@@ -634,14 +641,14 @@
     },
     /** retrato 96x96: rosto e busto (recorte 48x48 do quadro parado, ampliado 2x) com fundo */
     retrato(d) {
-      const k = d.id + '|retrato';
+      const k = (d.skinId || d.id) + '|retrato';
       if (cache.has(k)) return cache.get(k);
       const w = qual(d), cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
       const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'], px: ['#10101c', '#3a3a5a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
-      const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], recorte = pxm ? [16, Math.max(0, 62 - pxm.g.length - 1), 32] : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
+      const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], rx = pxm && RETRATO_PX[w.v.chave.split('@')[0]], recorte = rx ? [rx[0], Math.max(0, 62 - pxm.g.length + rx[1]), rx[2]] : pxm ? [16, Math.max(0, 62 - pxm.g.length - 1), 32] : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
       c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], recorte[2] || 48, recorte[2] || 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;

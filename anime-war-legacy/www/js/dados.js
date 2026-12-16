@@ -29,6 +29,7 @@
     bleach:   { nome: 'Bleach',        cor: '#9e9e9e' },
     dbz:      { nome: 'Dragon Ball Z', cor: '#ff9f1a' },
     sololeveling: { nome: 'Solo Leveling', cor: '#7c4dff' },
+    jojo:     { nome: "JoJo's Bizarre Adventure", cor: '#d0408a' },
     tempo:    { nome: 'Linhas do Tempo', cor: '#ff3df0' }, // a Sombra
   };
 
@@ -60,9 +61,10 @@
     capitao:     { nome: 'Capitão do Gotei 13', fase: 'bleach',   desc: '+10% de alcance • especiais recarregam 20% mais rápido', efeito: { alcance: 0.10, especial: 0.20 } },
     saiyajin:    { nome: 'Saiyajin Lendário',   fase: 'dbz',      desc: '+15% de velocidade de ataque • +5% de dano',          efeito: { vel: 0.15, dano: 0.05 } },
     cacador_s:   { nome: 'Caçador Rank S',      fase: 'sololeveling', desc: '+10% de dano • +10% de alcance',                 efeito: { dano: 0.10, alcance: 0.10 } },
+    portador:    { nome: 'Portador da Flecha',  fase: 'jojo',     desc: '+12% de dano • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, especial: 0.10 } },
   };
   // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
-  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre' };
+  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira' };
   AWL.LEGEND_ATOS = 3;                          // Legend Stage: 3 atos por mapa
   AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
   AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
@@ -180,6 +182,12 @@
     janemba:      { item: 'espada_dimensional', nome: 'Espada Dimensional',       icone: '🗡', dano: 1.30, custo: { amarela: 40, vermelha: 10, rosa: 10, azul: 8 },  aparencia: { pele: '#c62828', roupa: '#4a148c', corChifre: '#ff1744', olhos: '#ffeb3b', escala: 1.28 } },
     thomas_andre: { item: 'nucleo_golias',   nome: 'Núcleo do Golias',            icone: '🛡', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 8 },  aparencia: { roupa: '#ffb300', olhos: '#ffd54f', escala: 1.3 } },
     sombra:       { item: 'ampulheta_partida', nome: 'Ampulheta Partida',         icone: '⏳', dano: 1.30, custo: { amarela: 45, azul: 12, vermelha: 12, rosa: 12 }, aparencia: { camisa: '#4a148c', olhos: '#ff1744', escala: 1.12 } },
+    jotaro:       { item: 'bone_estelar',    nome: 'Boné Estelar',                 icone: '⭐', dano: 1.40, custo: { amarela: 32, azul: 10, rosa: 6 },        aparencia: { roupa: '#1d2448' }, especial: { duracao: 4, poder: 11 } },
+    dio:          { item: 'diario_dio',      nome: 'Diário do Céu',                icone: '📖', dano: 1.42, custo: { amarela: 32, vermelha: 10, rosa: 6 },    aparencia: { roupa: '#f2c018' }, especial: { duracao: 4.5, poder: 10 } },
+    giorno:       { item: 'flecha_requiem',  nome: 'Flecha do Requiem',            icone: '🏹', dano: 1.42, custo: { amarela: 32, rosa: 10, azul: 6 },        aparencia: { roupa: '#d0408a' }, especial: { nome: 'Requiem: Retorno ao Zero', tipo: 'requiem', raio: 3.6, poder: 10, recarga: 55 } },
+    // SECRETOS do JoJo: Kira (Legend Stage) e Diavolo (evento)
+    kira:         { item: 'botao_kq',        nome: 'Gatilho de Killer Queen',      icone: '💣', dano: 1.30, custo: { amarela: 40, rosa: 12, vermelha: 8, azul: 8 },   aparencia: { roupa: '#a08ad8' }, especial: { nome: 'Bites the Dust', tipo: 'bites_dust', alvos: 10, poder: 10 } },
+    diavolo:      { item: 'epitafio',        nome: 'Epitáfio Carmesim',            icone: '🩸', dano: 1.30, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 },  aparencia: { roupa: '#4a2a5a' }, especial: { duracao: 5.5, vulneravel: 0.7 } },
     broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
   };
 
@@ -258,6 +266,8 @@
       inimigos: { normal: ['soldado_freeza'], rapido: ['kuririn', 'yamcha'], tanque: ['tenshinhan', 'piccolo'], voador: ['gohan'], chefe: ['trunks', 'piccolo', 'goku', 'vegeta'], final: 'vegetto' } },
     { id: 'sololeveling', nome: 'Gate de Jeju', anime: 'sololeveling', mapas: ['gate_a', 'gate_b'],
       inimigos: { normal: ['goblin_gate'], rapido: ['formiga_soldado'], tanque: ['cavaleiro_gate', 'alto_orc'], voador: ['formiga_alada'], chefe: ['baran', 'cha_haein', 'igris', 'tank'], final: 'beru' } },
+    { id: 'jojo', nome: 'Morioh & Cairo', anime: 'jojo', mapas: ['morioh_a', 'cairo_b'],
+      inimigos: { normal: ['zumbi_vampiro'], rapido: ['koichi', 'mista'], tanque: ['guerreiro_pilar', 'okuyasu'], voador: ['pet_shop'], chefe: ['vanilla_ice', 'kakyoin', 'kira', 'dio'], final: 'pucci' } },
   ];
   // recompensas de um ato vencido
   AWL.RECOMPENSA = {
@@ -292,6 +302,7 @@
       { id: 'c_bleach', nome: 'Conclua a Soul Society', evento: 'fase_bleach', alvo: 1, gemas: 500 },
       { id: 'c_dbz', nome: 'Conclua Namekusei', evento: 'fase_dbz', alvo: 1, gemas: 1000 },
       { id: 'c_sololeveling', nome: 'Conclua o Gate de Jeju', evento: 'fase_sololeveling', alvo: 1, gemas: 1500 },
+      { id: 'c_jojo', nome: 'Conclua Morioh & Cairo', evento: 'fase_jojo', alvo: 1, gemas: 1500 },
       { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
       { id: 'c_secreto', nome: 'Consiga um personagem Secreto', evento: 'secreto', alvo: 1, gemas: 2000 },
@@ -351,5 +362,59 @@
   AWL.BUNDLE = {
     id: 'bundle_heroi', nome: 'Bundle do Herói do Tempo', ouro: 50000,
     conteudo: { gemas: 10000, tokens: 50, pocoes: { sorte: 5, sorte_grande: 2 } },
+  };
+
+  /* ---------------- EVENTO: A FLECHA ESTELAR ----------------
+   * moeda do evento (Flechas) cai em TODA vitória (o mapa Morioh & Cairo dá mais), compra na Loja do Evento,
+   * abre Cápsulas, compra skins e o Diavolo (Secreto exclusivo do evento). Missões do evento dão Flechas. */
+  AWL.EVENTO = {
+    nome: 'A Flecha Estelar', moeda: 'Flechas', icone: '🏹', cor: '#d0408a', fase: 'jojo',
+    ganho: { vitoria: 8, faseEvento: 22, legend: 2, ato: 1 },   // por vitória: base + ato; ×2 no Legend; o mapa do evento dá faseEvento
+    capsula: { preco: 60, preco10: 540 },
+    // sorteio da cápsula (peso relativo). skin: uma skin que ainda não tem (se tiver todas, vira gemas)
+    premios: [
+      { tipo: 'gemas', q: 60, peso: 30 },
+      { tipo: 'ouro', q: 4000, peso: 22 },
+      { tipo: 'tokens', q: 4, peso: 14 },
+      { tipo: 'comida', id: 'carne', q: 2, peso: 9 },
+      { tipo: 'estrela', id: 'amarela', q: 3, peso: 8 },
+      { tipo: 'flechas', q: 45, peso: 8 },
+      { tipo: 'pocao', id: 'sorte', q: 1, peso: 4 },
+      { tipo: 'skin', peso: 3.5 },
+      { tipo: 'diavolo', peso: 0.5 },
+    ],
+    pityDiavolo: 150, // o Diavolo é garantido na 150ª cápsula sem ele
+    loja: [
+      { id: 'diavolo', tipo: 'personagem', pers: 'diavolo', preco: 2400, limite: 1, desc: 'Secreto exclusivo do evento' },
+      { id: 'sk_jotaro', tipo: 'skin', skin: 'jotaro_branco', preco: 450, limite: 1 },
+      { id: 'sk_dio', tipo: 'skin', skin: 'dio_vampiro', preco: 450, limite: 1 },
+      { id: 'sk_giorno', tipo: 'skin', skin: 'giorno_azul', preco: 450, limite: 1 },
+      { id: 'sk_kira', tipo: 'skin', skin: 'kira_kosaku', preco: 450, limite: 1 },
+      { id: 'sk_josuke', tipo: 'skin', skin: 'josuke_branco', preco: 300, limite: 1 },
+      { id: 'sk_polnareff', tipo: 'skin', skin: 'polnareff_rosa', preco: 200, limite: 1 },
+      { id: 'gemas', tipo: 'gemas', q: 150, preco: 90, limite: 20, desc: '150 gemas' },
+      { id: 'tokens', tipo: 'tokens', q: 6, preco: 50, limite: 30, desc: '6 trait tokens' },
+      { id: 'estrelas', tipo: 'estrelas', q: { amarela: 4, azul: 1, vermelha: 1, rosa: 1 }, preco: 140, limite: 15, desc: '4 amarelas + 1 de cada cor' },
+      { id: 'sorte', tipo: 'pocao', pocao: 'sorte', preco: 160, limite: 5, desc: 'Poção de Sorte' },
+      { id: 'senzu', tipo: 'comida', comida: 'senzu', preco: 70, limite: 20, desc: 'Feijão Mágico (XP)' },
+    ],
+    missoes: [
+      { id: 'ev_ondas', nome: 'Complete 150 waves', evento: 'onda', alvo: 150, flechas: 80 },
+      { id: 'ev_especial', nome: 'Use o especial 40 vezes', evento: 'especial', alvo: 40, flechas: 60 },
+      { id: 'ev_atos', nome: 'Vença 15 atos', evento: 'ato', alvo: 15, flechas: 120 },
+      { id: 'ev_fase', nome: 'Conclua Morioh & Cairo', evento: 'fase_jojo', alvo: 1, flechas: 250 },
+      { id: 'ev_legend', nome: 'Vença 5 atos do Legend Stage', evento: 'legend', alvo: 5, flechas: 200 },
+      { id: 'ev_summon', nome: 'Faça 50 summons', evento: 'summon', alvo: 50, flechas: 100 },
+      { id: 'ev_capsula', nome: 'Abra 20 cápsulas', evento: 'capsula', alvo: 20, flechas: 150 },
+    ],
+  };
+  /* SKINS: troca de cores do desenho (mesmo pixel art, paleta nova). Equipa no personagem (vale na forma ascendida também). */
+  AWL.SKINS = {
+    jotaro_branco:  { base: 'jotaro',    nome: 'Casaco Branco',      p: { C: '#e8e8f2', c: '#a4a4ba', D: '#ffffff', N: '#3a8a6a', n: '#1e5a42', H: '#e8e8f2', h: '#a4a4ba', I: '#ffffff' } },
+    dio_vampiro:    { base: 'dio',       nome: 'Vampiro Clássico',   p: { Y: '#2a8a3a', y: '#145020', O: '#5ac070', B: '#3a1a1a', b: '#1e0a0a', G: '#c02a2a', g: '#701414' } },
+    giorno_azul:    { base: 'giorno',    nome: 'Terno da Gangue',    p: { M: '#2a2a6a', m: '#14143a', N: '#4a4aa0' } },
+    kira_kosaku:    { base: 'kira',      nome: 'Rosto Novo',         p: { V: '#4a6ab0', v: '#2a3a70', U: '#7a9ad8', G: '#e0e0e8', g: '#9a9aa8' } },
+    josuke_branco:  { base: 'josuke',    nome: 'Marinheiro Branco',  p: { C: '#eef2f8', c: '#aab4c8', D: '#ffffff', N: '#2a4a8a', n: '#14284a' } },
+    polnareff_rosa: { base: 'polnareff', nome: 'Cavaleiro de Prata', p: { B: '#8a2a5a', b: '#4a1030', Z: '#b04a80', C: '#dde4f2', c: '#9aa2bc', D: '#ffffff' } },
   };
 })(window.AWL);

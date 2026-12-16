@@ -1,0 +1,69 @@
+{
+  "id": "joseph",
+  "nome": "Joseph",
+  "anime": "jojo",
+  "raridade": "epico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#6a3a20",
+    "roupa": "#8a2a4a",
+    "calca": "#8a2a4a",
+    "faixa": "#8a2a4a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 38,
+    "alcance": 2.9,
+    "recarga": 1.25,
+    "custo": 340
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.9
+  },
+  "evolucoes": [
+    {
+      "custo": 221,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 340,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 510,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 748,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Overdrive de Hamon",
+    "tipo": "hamon",
+    "aoe": "circulo",
+    "raio": 2,
+    "poder": 6.5,
+    "duracao": 1.4,
+    "cor": "#ffe14a",
+    "cor2": "#ff9a2a",
+    "unico": false,
+    "recarga": 25
+  },
+  "spritesheet": null,
+  "retrato": null
+}

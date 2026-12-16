@@ -1,0 +1,68 @@
+{
+  "id": "kakyoin",
+  "nome": "Kakyoin",
+  "anime": "jojo",
+  "raridade": "epico",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#b0283a",
+    "roupa": "#2a7a4a",
+    "calca": "#2a7a4a",
+    "faixa": "#2a7a4a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 30,
+    "alcance": 3.8,
+    "recarga": 1.05,
+    "custo": 400
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.0
+  },
+  "evolucoes": [
+    {
+      "custo": 260,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 400,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 600,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 880,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Emerald Splash",
+    "tipo": "esmeralda",
+    "aoe": "circulo",
+    "raio": 2.4,
+    "poder": 7,
+    "cor": "#40e070",
+    "cor2": "#c0ffd0",
+    "unico": false,
+    "recarga": 25
+  },
+  "spritesheet": null,
+  "retrato": null
+}

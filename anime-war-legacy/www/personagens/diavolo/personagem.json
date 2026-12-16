@@ -1,0 +1,70 @@
+{
+  "id": "diavolo",
+  "nome": "Diavolo",
+  "anime": "jojo",
+  "raridade": "secreto",
+  "exclusivo": "evento",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#f070a8",
+    "roupa": "#4a2a5a",
+    "calca": "#4a2a5a",
+    "faixa": "#4a2a5a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 128,
+    "alcance": 3.8,
+    "recarga": 1.05,
+    "custo": 1000
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 100
+  },
+  "evolucoes": [
+    {
+      "custo": 650,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1000,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1500,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2200,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "King Crimson: Epitáfio",
+    "tipo": "epitafio",
+    "aoe": "circulo",
+    "poder": 7,
+    "duracao": 4,
+    "vulneravel": 0.5,
+    "cor": "#c0283a",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 70
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,70 @@
+{
+  "id": "kira",
+  "nome": "Yoshikage Kira",
+  "anime": "jojo",
+  "raridade": "secreto",
+  "exclusivo": "legend",
+  "estilo": "ki",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#f0d060",
+    "roupa": "#a08ad8",
+    "calca": "#a08ad8",
+    "faixa": "#a08ad8",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 112,
+    "alcance": 4.4,
+    "recarga": 1.05,
+    "custo": 950
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.3
+  },
+  "evolucoes": [
+    {
+      "custo": 618,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 950,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1425,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2090,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Killer Queen: Bomba",
+    "tipo": "bomba",
+    "aoe": "circulo",
+    "raio": 1.6,
+    "poder": 8,
+    "alvos": 6,
+    "cor": "#f0a8d8",
+    "cor2": "#ffb030",
+    "unico": true,
+    "recarga": 45
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,68 @@
+{
+  "id": "guerreiro_pilar",
+  "nome": "Guerreiro do Pilar",
+  "anime": "jojo",
+  "raridade": "epico",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#c88a5a",
+    "cabelo": "curto",
+    "corCabelo": "#333",
+    "roupa": "#6a2a8a",
+    "calca": "#6a2a8a",
+    "faixa": "#6a2a8a",
+    "sapato": "#222",
+    "escala": 1.2
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 30,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 350
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 228,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 350,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 525,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 770,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Modo Luz",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#e8c040",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -92,3 +92,9 @@ def tira(d,pts,c):
     for p in pts: d[p]=c
     return d
 SK={'S':'#f6d2b6','s':'#d9a98a'}
+def sobrepor(t,j):
+    """cola a tela j por cima da tela t (mesmo tamanho)"""
+    for y in range(t.H):
+        for x in range(t.W):
+            if j.G[y][x]!=' ': t.G[y][x]=j.G[y][x]
+    return t

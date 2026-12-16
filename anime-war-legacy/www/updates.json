@@ -1,4 +1,11 @@
 [
+  { "versao": "2.6", "nome": "Um Mundo Bizarro", "data": "2026-12-16", "novidades": [
+    "Um anime NOVO chegou: 13 personagens (do Comum ao Mítico), 3 Míticos com forma ascendida e um Secreto no Legend Stage",
+    "Mundo novo no Modo História com 2 mapas inéditos, chefes e um título novo no Legend",
+    "EVENTO: A Flecha Estelar — moeda nova (Flechas) em toda vitória, loja do evento, cápsulas e missões próprias",
+    "Um Secreto EXCLUSIVO do evento e SKINS (troque o visual na ficha do personagem: 🎨 Skin)",
+    "Mecânicas novas: parar o tempo, sangramento, atordoar, empurrar inimigos de volta, bombas e cura da base"
+  ] },
   { "versao": "2.5.1", "nome": "Ajustes", "data": "2026-12-16", "novidades": [
     "Unit Manager no celular: Auto Upgrade e Auto Habilidade voltaram a ficar lado a lado (sem o menu ⚙)",
     "Aizen ascendido: cores corrigidas, não parece mais uma foto em negativo"

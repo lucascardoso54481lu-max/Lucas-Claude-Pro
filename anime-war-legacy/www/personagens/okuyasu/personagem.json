@@ -1,0 +1,67 @@
+{
+  "id": "okuyasu",
+  "nome": "Okuyasu",
+  "anime": "jojo",
+  "raridade": "raro",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1e1a22",
+    "roupa": "#3a2a5a",
+    "calca": "#3a2a5a",
+    "faixa": "#3a2a5a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 20,
+    "alcance": 3.0,
+    "recarga": 1.15,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 12
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "The Hand: Apagar",
+    "tipo": "the_hand",
+    "aoe": "reta",
+    "poder": 5,
+    "cor": "#4ab0ff",
+    "cor2": "#e0f4ff",
+    "unico": false,
+    "recarga": 28
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -433,3 +433,11 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 .um-chip.um-auto-op { text-align: left; padding: 6px 8px; }
 .um .btn.peq.um-b.um-auto-bt { font-size: 7px; }
 .um-todas.col .um-auto-bt { align-self: stretch; }
+
+/* EVENTO: faixa no menu */
+.btn.evento-faixa { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 900px; width: calc(100% - 36px); margin: 4px auto 0; padding: 6px 10px; font-size: 9px; position: relative;
+  background: linear-gradient(90deg, #4a0f3a, #d0408a, #ffd23a, #d0408a, #4a0f3a); background-size: 300% 100%; animation: evFaixa 6s linear infinite; border-color: #ffd23a; color: #fff; text-shadow: 1px 1px 0 #000; }
+.btn.evento-faixa .ic { font-family: system-ui, sans-serif; font-size: 14px; }
+.btn.evento-faixa b { color: #fff6b0; }
+@keyframes evFaixa { from { background-position: 0% 0; } to { background-position: 300% 0; } }
+.painel.evento-topo { border-color: #d0408a; box-shadow: 0 0 10px #d0408a55; margin-bottom: 10px; }

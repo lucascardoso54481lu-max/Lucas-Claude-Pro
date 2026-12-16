@@ -406,6 +406,7 @@
       P.renovarMissoes();
       const m = S().missoes;
       for (const grupo of Object.values(AWL.MISSOES)) for (const x of grupo) if (x.evento === ev) m.prog[x.id] = Math.min(x.alvo, (m.prog[x.id] || 0) + q);
+      if (AWL.EVENTO) { const E = S().evento; for (const x of AWL.EVENTO.missoes) if (x.evento === ev) E.prog[x.id] = Math.min(x.alvo, (E.prog[x.id] || 0) + q); }
     },
     missoesProntas() {
       P.renovarMissoes();
@@ -548,6 +549,65 @@
       }
       return rec;
     },
+    /* =================== EVENTO: A FLECHA ESTELAR =================== */
+    darFlechas(q) { const E = S().evento; E.flechas += q; E.ganhas += q; },
+    eventoProntas() { const E = S().evento; return AWL.EVENTO ? AWL.EVENTO.missoes.filter((x) => (E.prog[x.id] || 0) >= x.alvo && !E.resgatadas[x.id]).length : 0; },
+    resgatarEvento(x) {
+      const E = S().evento;
+      if ((E.prog[x.id] || 0) < x.alvo || E.resgatadas[x.id]) return false;
+      E.resgatadas[x.id] = true; P.darFlechas(x.flechas); salvar(); return true;
+    },
+    temSkin: (sk) => S().skins.includes(sk),
+    darSkin(sk) { if (!P.temSkin(sk)) S().skins.push(sk); },
+    skinsDe: (id) => Object.keys(AWL.SKINS || {}).filter((k) => AWL.SKINS[k].base === id),
+    equiparSkin(uid, sk) { const inst = P.inst(uid); if (!inst || (sk && !P.temSkin(sk))) return false; inst.skin = sk || null; salvar(); return true; },
+    compradosEvento: (id) => S().evento.compras[id] || 0,
+    comprarEvento(id) {
+      const E = S().evento, x = AWL.EVENTO.loja.find((k) => k.id === id);
+      if (!x) return { ok: false, msg: '?' };
+      if (x.limite && P.compradosEvento(id) >= x.limite) return { ok: false, msg: 'Esgotado' };
+      if (x.tipo === 'skin' && P.temSkin(x.skin)) return { ok: false, msg: 'Você já tem essa skin' };
+      if (E.flechas < x.preco) return { ok: false, msg: 'Flechas insuficientes' };
+      E.flechas -= x.preco; E.compras[id] = (E.compras[id] || 0) + 1;
+      let inst = null;
+      if (x.tipo === 'personagem') inst = P.adicionar(x.pers);
+      else if (x.tipo === 'skin') P.darSkin(x.skin);
+      else if (x.tipo === 'gemas') S().gemas += x.q;
+      else if (x.tipo === 'tokens') S().itens.tokens += x.q;
+      else if (x.tipo === 'estrelas') P.darEstrelas(x.q);
+      else if (x.tipo === 'pocao') S().itens.pocoes[x.pocao] = (S().itens.pocoes[x.pocao] || 0) + 1;
+      else if (x.tipo === 'comida') S().itens.comidas[x.comida] = (S().itens.comidas[x.comida] || 0) + 1;
+      salvar(); return { ok: true, inst };
+    },
+    /** abre n cápsulas: devolve a lista de prêmios (o Diavolo tem garantia na cápsula AWL.EVENTO.pityDiavolo) */
+    abrirCapsulas(n) {
+      const E = S().evento, C = AWL.EVENTO, preco = n >= 10 ? C.capsula.preco10 : C.capsula.preco * n;
+      if (E.flechas < preco) return null;
+      E.flechas -= preco;
+      const temDiavolo = () => S().colecao.some((c) => c.id === 'diavolo');
+      const saida = [];
+      for (let i = 0; i < n; i++) {
+        E.capsulas++; E.pityDiavolo++;
+        let pr = E.pityDiavolo >= C.pityDiavolo && !temDiavolo() ? C.premios.find((x) => x.tipo === 'diavolo') : null;
+        if (!pr) { const pool = C.premios.filter((x) => x.tipo !== 'diavolo' || !temDiavolo()); let r = Math.random() * pool.reduce((a, x) => a + x.peso, 0); pr = pool.find((x) => (r -= x.peso) < 0) || pool[0]; }
+        const o = { tipo: pr.tipo, q: pr.q, id: pr.id };
+        if (pr.tipo === 'diavolo') { o.inst = P.adicionar('diavolo'); E.pityDiavolo = 0; }
+        else if (pr.tipo === 'skin') {
+          const falta = Object.keys(AWL.SKINS).filter((k) => !P.temSkin(k));
+          if (falta.length) { o.skin = U.escolher(falta); P.darSkin(o.skin); } else { o.tipo = 'gemas'; o.q = 300; S().gemas += 300; }
+        }
+        else if (pr.tipo === 'gemas') S().gemas += pr.q;
+        else if (pr.tipo === 'ouro') S().ouro += pr.q;
+        else if (pr.tipo === 'tokens') S().itens.tokens += pr.q;
+        else if (pr.tipo === 'comida') S().itens.comidas[pr.id] = (S().itens.comidas[pr.id] || 0) + pr.q;
+        else if (pr.tipo === 'estrela') P.darEstrelas({ [pr.id]: pr.q });
+        else if (pr.tipo === 'pocao') S().itens.pocoes[pr.id] = (S().itens.pocoes[pr.id] || 0) + pr.q;
+        else if (pr.tipo === 'flechas') E.flechas += pr.q;
+        saida.push(o);
+      }
+      P.evento('capsula', n); salvar();
+      return saida;
+    },
     fimPartida(fi, ai, r) {
       const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
       const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, secreto: null, primeira: false, fase: false };
@@ -587,6 +647,11 @@
             P.evento('fase_' + fase.id);
           }
         }
+      }
+      if (r.venceu && AWL.EVENTO) { // EVENTO: Flechas em toda vitória (o mapa do evento dá mais)
+        const G = AWL.EVENTO.ganho;
+        rec.flechas = Math.round((G.vitoria + ai * G.ato + (fase && fase.id === AWL.EVENTO.fase ? G.faseEvento : 0)) * (r.legend ? G.legend : 1));
+        P.darFlechas(rec.flechas);
       }
       if (r.venceu) rec.passeNivel = P.xpPasse(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1));
       rec.passeXp = r.venceu ? Math.round(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1)) : 0;

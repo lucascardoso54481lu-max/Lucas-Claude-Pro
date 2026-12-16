@@ -1,0 +1,67 @@
+{
+  "id": "mista",
+  "nome": "Mista",
+  "anime": "jojo",
+  "raridade": "comum",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#3a6ad0",
+    "roupa": "#3a6ad0",
+    "calca": "#3a6ad0",
+    "faixa": "#3a6ad0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 11,
+    "alcance": 3.9,
+    "recarga": 1.1,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Sex Pistols",
+    "tipo": "pistols",
+    "aoe": "reta",
+    "poder": 2.4,
+    "cor": "#ffdd30",
+    "cor2": "#fff6b0",
+    "unico": false,
+    "recarga": 25
+  },
+  "spritesheet": null,
+  "retrato": null
+}

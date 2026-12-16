@@ -48,6 +48,8 @@
       titulo: null,          // título equipado
       stats: { tempo: 0, traits: 0, gemasGastas: 0, secretos: 0, summons: 0 }, // perfil (tempo em segundos)
       banner: { gastas: 0 }, // gemas no banner do secreto           // códigos já usados → quando
+      evento: { flechas: 0, ganhas: 0, compras: {}, capsulas: 0, pityDiavolo: 0, prog: {}, resgatadas: {} }, // EVENTO: A Flecha Estelar
+      skins: [],             // skins compradas/ganhas (AWL.SKINS); cada instância guarda inst.skin
       avisos: {},            // avisos que já apareceram (ex.: máquina liberada)
     };
   }

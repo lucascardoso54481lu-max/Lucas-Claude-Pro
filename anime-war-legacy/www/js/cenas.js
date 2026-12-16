@@ -73,6 +73,7 @@
     ['Impressionante...', 'Mas ainda não é o bastante.'],
     ['Duas linhas do tempo restauradas.', 'Você está ficando mais forte... exatamente como eu queria.'],
     ['Sinto a sua força crescer, Herói do Tempo.', 'Os outros que convoquei antes de você... nunca chegaram tão longe.', '(risada baixa)'],
+    ['Quatro linhas do tempo restauradas.', 'Mas ainda resta um mundo... bizarro até para mim.'],
     ['Só falta uma.', 'Quando você terminar... nós finalmente vamos conversar de verdade.', 'Não me decepcione.'],
   ];
   const FALAS_REVELACAO = [

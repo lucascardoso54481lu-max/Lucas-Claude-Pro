@@ -22,6 +22,7 @@
     d.atributos.dano = Math.round(b.atributos.dano * ev.dano);
     d.evolucoes = b.evolucoes.concat(AWL.EVO_EXTRA.map((x) => ({ custo: Math.round(b.atributos.custo * x.custo), dano: x.dano, alcance: x.alcance, vel: x.vel })));
     if (ev.buff && d.buff) Object.assign(d.buff, ev.buff);
+    if (ev.especial) Object.assign(d.especial, ev.especial); // o especial muda ao ascender (ex.: Requiem)
     lista.push(d); porId[d.id] = d;
   }
 
@@ -40,6 +41,14 @@
     lista.push(d); porId[d.id] = d;
   }
 
+  /* SKINS (Evento): cópia rasa dos dados com skinId (o desenho troca a paleta; atributos iguais) */
+  const skins = {};
+  function comSkin(d, sk) {
+    const S = AWL.SKINS || {};
+    if (!d || !sk || !S[sk] || S[sk].base !== (d.base || d.id)) return d;
+    const k = d.id + '@' + sk;
+    return skins[k] || (skins[k] = Object.assign({}, d, { skinId: k, skin: sk }));
+  }
   AWL.personagens = {
     lista,
     porId: (id) => porId[id],
@@ -49,7 +58,8 @@
     /** escondido (a Sombra): só aparece depois de revelado */
     visivel: (d) => !d.escondido || !!(AWL.save.dados && AWL.save.dados.sombraRevelada),
     /** dados de uma instância da coleção (forma evoluída se inst.evoluido) */
-    deInst: (inst) => (inst.evoluido && porId[inst.id + '_evo']) || porId[inst.id],
+    deInst: (inst) => comSkin((inst.evoluido && porId[inst.id + '_evo']) || porId[inst.id], inst.skin),
+    comSkin: (d, sk) => comSkin(d, sk),
     doAnime: (a) => lista.filter((d) => d.anime === a),
 
     /** efeito da trait (objeto vazio se não tiver) */

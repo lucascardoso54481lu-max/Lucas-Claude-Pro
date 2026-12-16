@@ -1,0 +1,68 @@
+{
+  "id": "zumbi_vampiro",
+  "nome": "Zumbi Vampiro",
+  "anime": "jojo",
+  "raridade": "comum",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#8aa878",
+    "cabelo": "curto",
+    "corCabelo": "#333",
+    "roupa": "#6a4a30",
+    "calca": "#6a4a30",
+    "faixa": "#6a4a30",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 10,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Mordida",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#ff2a3a",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

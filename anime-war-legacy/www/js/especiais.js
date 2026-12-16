@@ -411,6 +411,156 @@
           td.numero(240, 60, 'POTENCIAL DESPERTADO! +' + Math.round((esp.poder || 0.25) * 100) + '% DANO', cor, true);
           break;
         }
+        /* ---------- JOJO: mecânicas novas (time stop, bleed, stun, backward, cura da base, bombas) ---------- */
+        case 'freeze': { // Koichi: 3 Freeze — esmaga no chão (dano) e ATORDOA (stun)
+          const r = (esp.raio || 1.8) * T, ax = alvo.x, ay = alvo.y - 2, dur = esp.duracao || 2;
+          push({ tipo: 'esfera', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.2, tam: 4 });
+          td.agendar(0.2, () => {
+            push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 0.7, linhas: Array.from({ length: 6 }, (_, i) => i * 1.05) });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? dur * 0.35 : dur); });
+            td.numero(ax, ay - 22, 'S-H-A-A!', cor, true); td.tremor = Math.max(td.tremor, 5); AWL.som('soco3');
+          });
+          break;
+        }
+        case 'pistols': { // Mista: 6 balas, cada uma num inimigo diferente (desviadas pelos Sex Pistols)
+          const vivos = td.noAlcance(u, 1.6).filter((e) => !e.morto).sort((a, b) => td.progresso(b) - td.progresso(a)).slice(0, 6);
+          vivos.forEach((e, i) => {
+            td.agendar(i * 0.08, () => { push({ tipo: 'projetil', x: ox, y: oy, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.14, tam: 2, rastro: true }); AWL.som('defesa'); });
+            td.agendar(i * 0.08 + 0.14, () => { if (!e.morto) { td.acertar(e, dano, cor, true); for (let k = 0; k < 4; k++) td.particula(e.x, e.y - 6, U.alea(-40, 40), U.alea(-50, 0), k % 2 ? cor : '#fff', 0.3, 2); } });
+          });
+          td.numero(ox, oy - 24, 'NUMBER 5!', cor, true);
+          break;
+        }
+        case 'sangria': { // Polnareff: estocadas em cone + BLEED (sangra por alguns segundos)
+          const meia = (esp.angulo || 110) * Math.PI / 360, r = alc * 1.5, seg = esp.duracao || 5;
+          push({ tipo: 'corte', x: ox, y: oy, ang, meia, r, cor, cor2, dur: 0.35 });
+          td.agendar(0.1, () => push({ tipo: 'corte', x: ox, y: oy, ang: ang - 0.2, meia: meia * 0.8, r: r * 0.92, cor: cor2, cor2: cor, dur: 0.3, volta: true }));
+          td.agendar(0.08, () => {
+            let n = 0;
+            danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano * 0.6, cor, (e) => {
+              if (e.morto) return;
+              e.sangra = { t: seg, dps: u.a.dano * 0.9 * (e.chefe ? 1.5 : 1), acc: 0, fonte: u };
+              if (n++ < 6) push({ tipo: 'talho', x: e.x, y: e.y - 7, cor: cor2, dur: 0.4, duplo: true, a: U.alea(-0.4, 0.4) });
+            });
+            AWL.som('vento');
+          });
+          break;
+        }
+        case 'the_hand': { // Okuyasu: apaga o espaço — dano em linha e PUXA os inimigos de volta pelo caminho (backward)
+          const len = alc * 2, P = paleta(cor), ex = ox + Math.cos(ang) * len, ey = oy + Math.sin(ang) * len;
+          push({ tipo: 'raioHD', x: ox, y: oy, ang, len, larg: 10, pal: P, ex, ey, carga: 0, fimRaio: 0.35, dur: 0.35 });
+          td.agendar(0.05, () => {
+            danoForma(td, u, { tipo: 'reta', x: ox, y: oy, ang, len, larg: 16 }, dano, cor, (e) => {
+              if (e.morto) return;
+              e.dist = Math.max(0, e.dist - (e.chefe ? 1.2 : 3) * T); td.posicionar(e); e.piscar = 0.2;
+              push({ tipo: 'portal', x: e.x, y: e.y - 4, r: 7, cor, cor2, dur: 0.4 });
+            });
+            td.numero(ox, oy - 24, 'ZA HANDO!', cor, true); AWL.som('especial');
+          });
+          break;
+        }
+        case 'esmeralda': { // Kakyoin: chuva de esmeraldas sobre a área
+          const r = (esp.raio || 2.4) * T, ax = alvo.x, ay = alvo.y - 4;
+          for (let i = 0; i < 12; i++) {
+            const px = ax + U.alea(-r * 0.8, r * 0.8), py = ay + U.alea(-r * 0.5, r * 0.5), d = i * 0.04;
+            td.agendar(d, () => push({ tipo: 'projetil', x: ox, y: oy, ax: px, ay: py, cor, cor2, dur: 0.22, tam: 3, forma: 'gema' }));
+            td.agendar(d + 0.22, () => { for (let k = 0; k < 3; k++) td.particula(px, py, U.alea(-40, 40), U.alea(-50, 0), k % 2 ? cor : cor2, 0.3, 2); });
+          }
+          td.agendar(0.3, () => { danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor); impacto(td, ax, ay, r * 0.5, cor, cor2, 1); td.numero(ax, ay - 26, 'EMERALD SPLASH!', cor, true); AWL.som('soco3'); });
+          break;
+        }
+        case 'hamon': { // Joseph: overdrive — explosão de energia do sol que ATORDOA
+          const r = (esp.raio || 2) * T, ax = alvo.x, ay = alvo.y - 4;
+          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.2, tam: 5, rastro: true, forma: 'punho' });
+          td.agendar(0.2, () => {
+            push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.5 }); impacto(td, ax, ay, r * 0.7, cor, cor2, 2, 'raio');
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.5 : (esp.duracao || 1.4)); });
+            td.numero(ax, ay - 24, 'OVERDRIVE!', cor, true); AWL.som('raio');
+          });
+          break;
+        }
+        case 'diamante': { // Josuke: soco que conserta — dano em área e RESTAURA vida da base
+          const r = (esp.raio || 2.2) * T, ax = alvo.x, ay = alvo.y - 4;
+          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.18, tam: 5, rastro: true, forma: 'punho' });
+          td.agendar(0.18, () => {
+            push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.45 }); impacto(td, ax, ay, r * 0.6, cor, cor2, 2);
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor);
+            const cura = Math.min(td.vidaMax - td.vida, esp.cura || 4);
+            if (cura > 0) { td.vida += cura; td.numero(td.M.base.x, td.M.base.y - 26, '+' + cura + ' ♥', '#ff7ad0', true); for (let k = 0; k < 14; k++) td.particula(td.M.base.x, td.M.base.y - 8, U.alea(-30, 30), U.alea(-70, -20), k % 2 ? cor : cor2, 0.8, 2, -20); }
+            td.numero(ax, ay - 24, 'DORARARA!', cor, true); AWL.som('soco3');
+          });
+          break;
+        }
+        case 'za_warudo': { // DIO / Jotaro: PARA O TEMPO e ataca à vontade enquanto ninguém se mexe
+          const seg = esp.duracao || 2.5, dio = /^dio/.test(u.d.id), r = (esp.raio || 3) * T;
+          td.pararTempo(seg + 0.3, dio ? '#ffd23a' : '#b890ff');
+          td.numero(240, 70, dio ? 'ZA WARUDO! TOKI WO TOMARE!' : 'STAR PLATINUM: THE WORLD!', dio ? '#ffd23a' : '#b890ff', true);
+          td.flash = { cor: '#ffffff', a: 0.6 }; AWL.som('suspense'); AWL.vibrar(200);
+          const n = dio ? 16 : 12;
+          for (let i = 0; i < n; i++) td.agendar(0.35 + i * (seg * 0.6 / n), () => {
+            const vivos = td.inimigos.filter((e) => !e.morto && Math.hypot(e.x - ox, e.y - oy) < alc * 1.9);
+            const e = vivos.length ? (td.escolherAlvo(u, vivos) || vivos[0]) : null; if (!e) return;
+            const fx = e.x + U.alea(-r * 0.25, r * 0.25), fy = e.y - 6 + U.alea(-6, 6);
+            if (dio) { const sx = e.x + U.alea(-40, 40), sy = e.y - 60; push({ tipo: 'projetil', x: sx, y: sy, ax: fx, ay: fy, cor: '#e0e6f0', cor2: '#ffffff', dur: 0.12, tam: 3, forma: 'faca' }); }
+            else push({ tipo: 'projetil', x: e.x + U.alea(-14, 14), y: e.y - 6 + U.alea(-10, 10), ax: fx, ay: fy, cor, cor2, dur: 0.06, tam: 4, forma: 'punho' });
+            td.agendar(dio ? 0.12 : 0.06, () => { danoForma(td, u, { tipo: 'circulo', x: fx, y: fy + 4, r: r * 0.35 }, dano / n * 2.2, cor); AWL.som(dio ? 'vento' : 'soco'); });
+          });
+          td.agendar(0.35 + seg * 0.6, () => td.numero(ox, oy - 30, dio ? 'MUDA MUDA MUDA!' : 'ORA ORA ORA!', cor, true));
+          td.agendar(seg + 0.3, () => { td.flash = { cor: '#ffffff', a: 0.4 }; td.numero(240, 70, 'O TEMPO VOLTA A ANDAR', '#ffffff', true); td.tremor = 10; AWL.som('ko'); });
+          break;
+        }
+        case 'gold_exp': { // Giorno: dá vida demais — dano, lento e BLEED de energia vital
+          const r = (esp.raio || 2.6) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 5;
+          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.2, tam: 5, rastro: true, forma: 'punho' });
+          td.agendar(0.2, () => {
+            push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.6 }); impacto(td, ax, ay, r * 0.6, cor, cor2, 2);
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (e.morto) return; e.lento = Math.max(e.lento, 2.5); e.sangra = { t: seg, dps: u.a.dano * 0.7, acc: 0, fonte: u }; });
+            for (let k = 0; k < 18; k++) td.particula(ax + U.alea(-r, r), ay + U.alea(-r * 0.5, r * 0.5), 0, U.alea(-40, -15), k % 3 ? '#7ee07e' : cor2, 0.9, 2, -10);
+            td.numero(ax, ay - 24, 'MUDA MUDA!', cor, true); AWL.som('soco3');
+          });
+          break;
+        }
+        case 'requiem': { // Giorno ★: RETORNO AO ZERO — todos na área voltam ao começo (chefes voltam metade) e levam dano
+          const r = (esp.raio || 3.6) * T, ax = alvo.x, ay = alvo.y - 4;
+          td.escuro = 0.5; td.numero(240, 70, 'RETORNO AO ZERO', cor, true); AWL.som('suspense');
+          push({ tipo: 'portal', x: ax, y: ay, r, cor, cor2, dur: 1.5 });
+          td.agendar(0.6, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => {
+              if (e.morto) return;
+              for (let k = 0; k < 6; k++) td.particula(e.x, e.y - 6, U.alea(-40, 40), U.alea(-60, 10), k % 2 ? cor : cor2, 0.5, 2);
+              e.dist = e.chefe ? e.dist * 0.5 : 0; td.posicionar(e); e.piscar = 0.3; e.sangra = { t: 4, dps: u.a.dano * 0.8, acc: 0, fonte: u };
+            });
+            impacto(td, ax, ay, r * 0.5, cor, cor2, 3); td.flash = { cor: cor, a: 0.35 }; td.tremor = 12; AWL.vibrar(220); AWL.som('especial');
+          });
+          break;
+        }
+        case 'bomba': case 'bites_dust': { // Kira: transforma inimigos em BOMBAS que explodem depois de um instante
+          const bites = esp.tipo === 'bites_dust', qt = esp.alvos || 6, r = (esp.raio || 1.6) * T;
+          const alvos = td.noAlcance(u, bites ? 2.2 : 1.6).filter((e) => !e.morto).sort((a, b) => b.vida - a.vida).slice(0, qt);
+          alvos.forEach((e) => { e.bomba = true; push({ tipo: 'esfera', x: ox, y: oy, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.25, tam: 2 }); });
+          td.numero(ox, oy - 26, bites ? 'BITES THE DUST' : 'KILLER QUEEN!', cor, true); AWL.som('carga');
+          td.agendar(1.1, () => {
+            for (const e of alvos) {
+              e.bomba = false; const x = e.x, y = e.y - 4;
+              push({ tipo: 'explosao', x, y, r, cor: cor2, dur: 0.5 }); impacto(td, x, y, r * 0.6, cor2, '#ffffff', 2, 'fogo');
+              danoForma(td, u, { tipo: 'circulo', x, y, r }, dano, cor2, (k) => { if (bites && !k.morto) { k.dist = Math.max(0, k.dist - (k.chefe ? 1 : 2.5) * T); td.posicionar(k); } });
+            }
+            td.numero(ox, oy - 26, 'KATCHI!', '#ffffff', true); td.tremor = 12; AWL.som('ko'); AWL.vibrar(200);
+          });
+          break;
+        }
+        case 'epitafio': { // Diavolo: APAGA O TEMPO — o mapa todo fica ATORDOADO e leva MAIS dano; o que vem é cortado
+          const seg = esp.duracao || 4;
+          td.numero(240, 70, 'KING CRIMSON!', cor, true); td.escuro = 0.55; AWL.som('suspense'); AWL.vibrar(250);
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 22 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 30) })) });
+          td.agendar(0.5, () => {
+            td.corrupcao = { t: seg, vuln: esp.vulneravel || 0.5 };
+            for (const e of td.inimigos) if (!e.morto) { e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.4 : seg); td.acertar(e, dano * 0.5, cor, true); }
+            td.flash = { cor: '#c0283a', a: 0.45 }; td.tremor = 12; AWL.som('ko');
+          });
+          for (let i = 0; i < 3; i++) td.agendar(1 + i * 0.8, () => { const vivos = td.inimigos.filter((e) => !e.morto); const e = vivos.length && (td.escolherAlvo(u, vivos) || vivos[0]); if (!e) return; push({ tipo: 'corte', x: e.x - 10, y: e.y - 8, ang: 0.3, meia: 0.6, r: 26, cor, cor2, dur: 0.35 }); danoForma(td, u, { tipo: 'circulo', x: e.x, y: e.y - 4, r: T * 1.4 }, dano * 0.6, cor); AWL.som('vento'); });
+          break;
+        }
         /* ---------- farm ---------- */
         case 'bonus': {
           const v = Math.round(esp.poder * (1 + u.evo * 0.25) * (1 + (AWL.personagens.efeitoTrait(u.inst.trait).renda || 0)));
@@ -465,6 +615,8 @@
           const kk = Math.min(1, e.t / e.dur), x = e.x + (e.ax - e.x) * kk, y = e.y + (e.ay - e.y) * kk;
           if (e.rastro) for (let i = 4; i >= 1; i--) { const q = Math.max(0, kk - i * 0.07); circ(c, e.x + (e.ax - e.x) * q, e.y + (e.ay - e.y) * q, e.tam * (1 - i * 0.18), e.cor, 0.45 - i * 0.09); }
           if (e.forma === 'shuriken') { c.save(); c.translate(x, y); c.rotate(e.t * 30); c.fillStyle = '#263238'; c.fillRect(-e.tam - 1, -1.5, e.tam * 2 + 2, 3); c.fillRect(-1.5, -e.tam - 1, 3, e.tam * 2 + 2); c.fillStyle = '#cfd8dc'; c.fillRect(-e.tam, -0.5, e.tam * 2, 1); c.fillRect(-0.5, -e.tam, 1, e.tam * 2); c.restore(); return; }
+          if (e.forma === 'faca') { const a = Math.atan2(e.ay - e.y, e.ax - e.x); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#000'; c.fillRect(-6, -1.5, 11, 3); c.fillStyle = '#e0e6f0'; c.fillRect(-1, -1, 6, 2); c.fillStyle = '#ffd23a'; c.fillRect(-5, -1, 3, 2); c.restore(); return; }
+          if (e.forma === 'gema') { c.fillStyle = '#0a3a1a'; c.beginPath(); c.moveTo(x, y - e.tam - 1); c.lineTo(x + e.tam + 1, y); c.lineTo(x, y + e.tam + 1); c.lineTo(x - e.tam - 1, y); c.fill(); c.fillStyle = e.cor; c.beginPath(); c.moveTo(x, y - e.tam); c.lineTo(x + e.tam, y); c.lineTo(x, y + e.tam); c.lineTo(x - e.tam, y); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 1 | 0, y - 1 | 0, 1, 1); return; }
           if (e.forma === 'punho') { circ(c, x, y, e.tam + 3, e.cor, 0.35); c.fillStyle = '#000'; c.fillRect(x - 4 | 0, y - 3 | 0, 8, 7); c.fillStyle = e.cor; c.fillRect(x - 3 | 0, y - 2 | 0, 6, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 2 | 0, y - 2 | 0, 2, 1); return; }
           circ(c, x, y, e.tam + 2, e.cor, 0.4); circ(c, x, y, e.tam, e.cor); circ(c, x, y, e.tam * 0.5, e.cor2 || '#fff');
           if (e.tipo === 'esfera') for (let i = 0; i < 4; i++) { const a = e.t * 30 + i * 1.6; c.fillStyle = '#fff'; c.fillRect(x + Math.cos(a) * e.tam, y + Math.sin(a) * e.tam, 1, 1); }

@@ -1,0 +1,77 @@
+{
+  "id": "josuke",
+  "nome": "Josuke",
+  "anime": "jojo",
+  "raridade": "lendario",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1e1a2a",
+    "roupa": "#3a3a78",
+    "calca": "#3a3a78",
+    "faixa": "#3a3a78",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 58,
+    "alcance": 3.0,
+    "recarga": 0.95,
+    "custo": 560
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.1
+  },
+  "evolucoes": [
+    {
+      "custo": 364,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 560,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 840,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1232,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Crazy Diamond: Restaurar",
+    "tipo": "diamante",
+    "aoe": "circulo",
+    "raio": 2.2,
+    "poder": 8,
+    "cura": 4,
+    "cor": "#ff7ad0",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 35
+  },
+  "buff": {
+    "dano": 0,
+    "vel": 0.08,
+    "evoDano": 0,
+    "evoVel": 0.015,
+    "mapa": false,
+    "desc": "Crazy Diamond conserta tudo por perto"
+  },
+  "spritesheet": null,
+  "retrato": null
+}

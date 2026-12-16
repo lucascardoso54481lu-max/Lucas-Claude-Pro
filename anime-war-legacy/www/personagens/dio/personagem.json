@@ -1,0 +1,69 @@
+{
+  "id": "dio",
+  "nome": "DIO",
+  "anime": "jojo",
+  "raridade": "mitico",
+  "estilo": "ki",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ffd23a",
+    "roupa": "#f2c018",
+    "calca": "#f2c018",
+    "faixa": "#f2c018",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 92,
+    "alcance": 3.9,
+    "recarga": 1.0,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.1
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "The World: Facas",
+    "tipo": "za_warudo",
+    "aoe": "circulo",
+    "raio": 3.4,
+    "poder": 8,
+    "duracao": 3,
+    "cor": "#ffd23a",
+    "cor2": "#2aa84a",
+    "unico": true,
+    "recarga": 65
+  },
+  "spritesheet": null,
+  "retrato": null
+}

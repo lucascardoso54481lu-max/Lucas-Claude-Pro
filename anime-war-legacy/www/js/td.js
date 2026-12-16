@@ -42,7 +42,7 @@
       this.timer = 0;
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
-      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.tempoParado = 0; this.tempoMax = 0; this.tempoCor = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
       this.t = 0; this.tempo = 0; this.tOnda = 0;
       this.gravacao = null; this.macro = null; this.auto = false; // MACRO: gravação / reprodução (auto = ação automática, não grava)
       this.sel = null;            // unidade selecionada (painel)
@@ -557,6 +557,7 @@
       this.tremor = Math.max(0, this.tremor - dt * 18);
       if (this.flash) { this.flash.a -= dt * 2.5; if (this.flash.a <= 0) this.flash = null; }
       if (this.corrupcao && (this.corrupcao.t -= dt) <= 0) this.corrupcao = null;
+      if (this.tempoParado > 0) this.tempoParado = Math.max(0, this.tempoParado - dt); // TIME STOP: inimigos e spawns congelados
       if (this.aviso) { this.aviso.t += dt; if (this.aviso.t > (this.aviso.curto ? 1.2 : 2)) this.aviso = null; }
       if (this.cutin) {
         this.cutin.t += dt;
@@ -575,7 +576,7 @@
 
       // fila de spawn
       if (this.estado === 'onda') {
-        this.timer += dt;
+        if (!(this.tempoParado > 0)) this.timer += dt;
         while (this.fila.length && this.fila[0].t <= this.timer) this.criarInimigo(this.fila.shift());
         this.fila.sort((a, b) => a.t - b.t);
         if (!this.fila.length && !this.inimigos.some((e) => !e.morto)) this.fimOnda();
@@ -589,11 +590,19 @@
       for (const e of this.inimigos) {
         if (e.morto) continue;
         if (e.piscar > 0) e.piscar -= dt;
-        let lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0) e.lento -= dt;
+        if (e.sangra) { // BLEED: dano por segundo (pulsos de 0,5 s) enquanto sangra
+          const b = e.sangra; b.t -= dt; b.acc += dt;
+          if (b.acc >= 0.5) { b.acc -= 0.5; this.fonte = b.fonte || null; this.acertar(e, b.dps * 0.5, '#ff1744'); this.fonte = null; if (Math.random() < 0.5) this.particula(e.x, e.y - 8, U.alea(-15, 15), U.alea(-10, 20), '#c4001d', 0.5, 2, 80); }
+          if (b.t <= 0) e.sangra = null;
+          if (e.morto) continue;
+        }
+        const parado = this.tempoParado > 0 || e.atordoado > 0; // TIME STOP / atordoado (stun): não anda
+        if (e.atordoado > 0) e.atordoado -= dt;
+        let lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0 && !parado) e.lento -= dt;
         if (e.lentoS > 0) { lento *= 1 - e.lentoK; e.lentoS -= dt; }
-        if (!(e.bloq && !e.bloq.morto)) e.dist += e.vel * lento * dt; // lutando com uma sombra aliada: fica parado
+        if (!parado && !(e.bloq && !e.bloq.morto)) e.dist += e.vel * lento * dt; // lutando com uma sombra aliada: fica parado
         this.posicionar(e);
-        if (this.t % 9 === 0) e.f++;
+        if (this.t % 9 === 0 && !parado) e.f++;
         if (this.progresso(e) >= 1) this.chegou(e);
       }
       this.inimigos = this.inimigos.filter((e) => !e.morto);
@@ -835,12 +844,28 @@
       }
       c.globalAlpha = 1;
       c.restore();
+      if (this.tempoParado > 0) this.desenharTempoParado(c);
       if (this.escuro > 0) { c.fillStyle = 'rgba(8,0,18,' + Math.min(0.75, this.escuro) + ')'; c.fillRect(0, 0, 480, 272); c.save(); if (cam.z !== 1) { c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); } for (const e of this.efeitos) if (e.escurece) AWL.especiais.desenhar(c, e, this, true); c.restore(); }
       if (this.flash) { c.globalAlpha = Math.max(0, this.flash.a); c.fillStyle = this.flash.cor; c.fillRect(0, 0, 480, 272); c.globalAlpha = 1; }
       this.desenharChefe(c);
       if (this.aviso) this.desenharAviso(c);
       if (this.cutin) AWL.especiais.desenharCutin(c, this.cutin, this);
     },
+    /** TIME STOP: o mundo perde a cor (flash invertido no começo) e um relógio conta o tempo */
+    desenharTempoParado(c) {
+      const passou = this.tempoMax - this.tempoParado, fim = Math.min(1, this.tempoParado / 0.35);
+      c.save();
+      if (passou < 0.3) { c.globalCompositeOperation = 'difference'; c.globalAlpha = 1 - passou / 0.3; c.fillStyle = '#ffffff'; c.fillRect(0, 0, 480, 272); }
+      c.globalCompositeOperation = 'saturation'; c.globalAlpha = 0.9 * fim; c.fillStyle = '#808080'; c.fillRect(0, 0, 480, 272);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.14 * fim; c.fillStyle = this.tempoCor || '#ffd54f'; c.fillRect(0, 0, 480, 272);
+      c.globalAlpha = fim; c.fillStyle = '#000'; c.beginPath(); c.arc(240, 28, 13, 0, 7); c.fill();
+      c.strokeStyle = this.tempoCor || '#ffd54f'; c.lineWidth = 2; c.beginPath(); c.arc(240, 28, 11, 0, 7); c.stroke();
+      c.fillStyle = this.tempoCor || '#ffd54f'; c.beginPath(); c.moveTo(240, 28); c.arc(240, 28, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (this.tempoParado / (this.tempoMax || 1))); c.fill();
+      c.font = '6px "Press Start 2P", monospace'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(this.tempoParado.toFixed(1) + 's', 240, 50);
+      c.restore();
+    },
+    /** para o tempo (DIO / Jotaro): congela inimigos e spawns */
+    pararTempo(seg, cor) { this.tempoParado = Math.max(this.tempoParado, seg); this.tempoMax = this.tempoParado; this.tempoCor = cor; },
     desenharAlcance(c, x, y, a, d) {
       if (a.farm) { c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.strokeRect(x - 8, y - 8, 16, 16); return; }
       const r = a.alcance * T;
@@ -1008,6 +1033,9 @@
         c.fillStyle = k > 0.5 ? '#69f0ae' : k > 0.25 ? '#ffd54f' : '#ff5252'; c.fillRect(e.x - w / 2, by, Math.ceil(w * k), 2);
       }
       if (e.tipo === 'tanque') { c.fillStyle = '#90a4ae'; c.fillRect(e.x - 9, yy - 12, 2, 6); }
+      if (e.sangra) { c.fillStyle = '#c4001d'; for (let i = 0; i < 3; i++) c.fillRect(e.x - 4 + i * 4, yy - 10 + ((this.t / 4 + i * 5) % 8), 1, 2); }
+      if (e.atordoado > 0) { c.fillStyle = '#ffeb3b'; for (let i = 0; i < 3; i++) { const a = this.t / 10 + i * 2.1; c.fillRect(Math.round(e.x + Math.cos(a) * 7), Math.round(yy - 30 * s + Math.sin(a) * 2), 2, 2); } }
+      if (e.bomba) { c.fillStyle = this.t % 20 < 10 ? '#ff4081' : '#ffd54f'; c.fillRect(e.x - 1, yy - 26 * s, 3, 3); }
       if (e.tipo === 'rapido') { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(e.x - e.lado * 12, yy - 10, 5, 1); c.fillRect(e.x - e.lado * 14, yy - 6, 6, 1); }
     },
     desenharChefe(c) {
