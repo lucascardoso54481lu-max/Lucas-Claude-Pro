@@ -1,4 +1,9 @@
 [
+  { "versao": "2.5", "nome": "Pixel Art Nova", "data": "2026-12-16", "novidades": [
+    "Todos os 64 personagens redesenhados à mão em pixel art chibi 16-bit, cada um com pose de batalha própria",
+    "Os 16 Míticos ascendíveis ganharam uma forma nova ao ascender (Super Vegetto, Broly Lendário, Rikudō Madara, Kaido Dragão, Aizen com Hōgyoku, Bankai do Yamamoto, Igris Vermelho-Sangue, Beru Alado e mais)",
+    "Sombras do Sung usam o mesmo visual novo em versão sombria"
+  ] },
   { "versao": "2.4.9", "nome": "Ascender", "data": "2026-12-16", "novidades": [
     "A evolução por estrelas agora se chama ASCENDER",
     "Janemba redesenhado em pixel art: começa como o Janemba gordo amarelo e, ao ascender, vira o Super Janemba com a Espada Dimensional"
