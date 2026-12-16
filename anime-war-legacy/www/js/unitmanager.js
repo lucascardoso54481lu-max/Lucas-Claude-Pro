@@ -72,6 +72,28 @@
       chave = '';
     };
 
+    /** RANKING: dano causado por unidade (e ¥ gerado pelos farms) */
+    function ranking() {
+      const box = el('div', { class: 'um-rank' });
+      const lutam = td.unidades.filter((u) => !u.a.farm).sort((a, b) => (b.danoTot || 0) - (a.danoTot || 0));
+      const max = Math.max(1, ...lutam.map((u) => u.danoTot || 0)), soma = lutam.reduce((s, u) => s + (u.danoTot || 0), 0) || 1;
+      if (!lutam.length) box.append(el('p', { class: 'fraco' }, 'Nenhuma unidade de ataque em campo.'));
+      lutam.forEach((u, i) => {
+        const barra = el('i', { style: 'width:' + Math.round((u.danoTot || 0) / max * 100) + '%;background:' + AWL.corRaridade(u.d.raridade) });
+        box.append(el('div', { class: 'um-rk', onclick: () => { td.focar(u); td.sel = u; depois(); } },
+          el('b', null, (i + 1) + '.'), retrato(u.d),
+          el('div', { class: 'um-info' }, el('span', { class: u.sombra ? '' : 't-' + u.d.raridade }, u.d.nome + (u.sombra ? '' : ' Upg ' + u.evo)),
+            el('div', { class: 'um-barra' }, barra), el('small', null, fmt(u.danoTot) + ' (' + Math.round((u.danoTot || 0) / soma * 100) + '%)'))));
+      });
+      const farms = td.unidades.filter((u) => u.a.farm);
+      if (farms.length) {
+        box.append(el('div', { class: 'um-sub' }, 'Farms — ¥ gerado'));
+        farms.sort((a, b) => b.renda - a.renda).forEach((u) => box.append(el('div', { class: 'um-rk', onclick: () => { td.focar(u); td.sel = u; depois(); } },
+          retrato(u.d), el('div', { class: 'um-info' }, el('span', { class: 't-' + u.d.raridade }, u.d.nome + ' Upg ' + u.evo), el('small', { class: 'ouro-t' }, '+' + fmt(u.renda) + '¥ (+' + u.a.renda + '/wave)')))));
+      }
+      return box;
+    }
+
     const lista = el('div', { class: 'um-lista' });
     const bModo = el('button', { class: 'btn peq', onclick: () => { AWL.som('clique'); modo = modo === 'grupos' ? 'ranking' : 'grupos'; bModo.textContent = modo === 'grupos' ? 'Ranking' : 'Unidades'; chave = ''; } }, 'Ranking');
     const txtVazio = el('p', { class: 'fraco um-vazio' }, 'Nenhuma unidade em campo. Coloque personagens pela barra de baixo.');

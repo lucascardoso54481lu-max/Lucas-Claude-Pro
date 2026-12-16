@@ -103,5 +103,37 @@
       try { localStorage.removeItem(CHAVE); } catch (e) { /* */ }
       this.dados = novo();
     },
+    /* TRANSFERIR SAVE entre dispositivos: o progresso vira um CÓDIGO de texto (comprimido) para copiar e colar.
+     * AWL2: = deflate + base64 • AWL1: = só base64 (aparelho sem CompressionStream) */
+    async exportar() {
+      const json = JSON.stringify(this.dados), bytes = new TextEncoder().encode(json);
+      const b64 = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+      if (typeof CompressionStream === 'function') {
+        try { const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); return 'AWL2:' + b64(z); } catch (e) { /* sem compressão */ }
+      }
+      return 'AWL1:' + b64(bytes);
+    },
+    /** lê um código de save; devolve os dados (sem aplicar) ou lança erro com mensagem */
+    async lerCodigo(txt) {
+      txt = String(txt || '').replace(/\s+/g, '');
+      const m = /^AWL([12]):(.+)$/.exec(txt);
+      if (!m) throw new Error('Código inválido');
+      let u8;
+      try { const bin = atob(m[2]); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); } catch (e) { throw new Error('Código incompleto ou corrompido'); }
+      if (m[1] === '2') {
+        if (typeof DecompressionStream !== 'function') throw new Error('Este aparelho não lê esse código');
+        try { u8 = new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { throw new Error('Código incompleto ou corrompido'); }
+      }
+      let d;
+      try { d = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { throw new Error('Código corrompido'); }
+      if (!d || typeof d !== 'object' || !Array.isArray(d.colecao)) throw new Error('Isso não é um save do Anime War Legacy');
+      return d;
+    },
+    /** troca o progresso atual pelo do código (com as migrações de saves antigos) */
+    importar(d) {
+      migrar(d);
+      this.dados = completar(d, novo());
+      this.salvar();
+    },
   };
 })(window.AWL);

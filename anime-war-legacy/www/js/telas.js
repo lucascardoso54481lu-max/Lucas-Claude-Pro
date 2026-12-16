@@ -1528,7 +1528,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const c = el('div', { class: 'conteudo' });
       c.append(el('div', { class: 'painel evento-topo' },
         el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, EV.icone + ' ' + EV.nome.toUpperCase()), el('span', null, 'Você tem ', fl(E.flechas))),
-        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (o mapa Morioh & Cairo dá muito mais, e o Legend dá o dobro). Troque na loja, abra cápsulas e complete as missões do evento.')));
+        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (o mapa Morioh & Cairo dá muito mais, e o Legend dá 2,5×). Troque na loja, abra cápsulas e complete as missões do evento.')));
       const lista = el('div', { class: 'col' });
       if (aba === 'loja') {
         for (const x of EV.loja) {
@@ -1608,6 +1608,36 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const { fechar } = UI.caixa('Skins', el('div', { class: 'linha', style: 'justify-content:center;gap:14px;flex-wrap:wrap' }, opcao(null), P.skinsDe(inst.id).map(opcao)), [{ txt: 'Fechar' }]);
     },
 
+    /* =================== TRANSFERIR SAVE =================== */
+    async exportarSave() {
+      AWL.save.salvar();
+      const cod = await AWL.save.exportar();
+      const area = el('textarea', { readonly: true, class: 'save-codigo' }); area.value = cod;
+      const copiar = async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(cod); ok = true; } catch (e) { try { area.focus(); area.select(); ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
+        UI.aviso(ok ? 'Código copiado!' : 'Selecione o texto e copie manualmente', ok ? '#69f0ae' : '#ffd54f');
+      };
+      const baixar = () => { const a = el('a', { href: URL.createObjectURL(new Blob([cod], { type: 'text/plain' })), download: 'AnimeWarLegacy_save.txt' }); document.body.append(a); a.click(); a.remove(); };
+      UI.caixa('Exportar save', el('div', { class: 'col' },
+        el('p', { class: 'fraco', style: 'font-size:7px;line-height:1.8' }, 'Copie este código e cole em "Importar save" no outro aparelho (mande pra você mesmo no WhatsApp, e-mail...). Não precisa de internet no jogo.'),
+        area), [{ txt: '📋 Copiar', classe: 'prim', manter: true, acao: copiar }, { txt: '💾 Arquivo', manter: true, acao: baixar }, { txt: 'Fechar' }]);
+      setTimeout(() => { try { area.focus(); area.select(); } catch (e) { /* */ } }, 50);
+    },
+    importarSave() {
+      const area = el('textarea', { class: 'save-codigo', placeholder: 'Cole aqui o código (começa com AWL)' });
+      const arq = el('input', { type: 'file', accept: '.txt,text/plain', style: 'display:none', onchange: () => { const f = arq.files[0]; if (f) f.text().then((t) => { area.value = t.trim(); }); } });
+      const aplicar = async (fechar) => {
+        let d;
+        try { d = await AWL.save.lerCodigo(area.value); } catch (e) { AWL.som('erro'); UI.aviso(e.message, '#ff5252'); return; }
+        const n = d.colecao.length;
+        UI.confirmar('Importar este save?', 'O progresso DESTE aparelho será substituído pelo do código (' + n + ' personagens, ' + U.fmt(d.gemas || 0) + ' gemas). Não dá para desfazer.', () => {
+          AWL.save.importar(d); fechar(); AWL.som('revelar', 3); UI.aviso('Save importado!', '#69f0ae'); T.menu();
+        }, 'Importar', 'perigo');
+      };
+      UI.caixa('Importar save', el('div', { class: 'col' }, area, arq), [{ txt: '📂 Arquivo', manter: true, acao: () => arq.click() }, { txt: 'Importar', classe: 'prim', manter: true, acao: aplicar }, { txt: 'Cancelar' }]);
+    },
+
     /* =================== OPÇÕES =================== */
     opcoes() {
       AWL.cena = cenaFundo();
@@ -1628,6 +1658,9 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           '7. AUTO (barra de cima) pula a espera entre as waves sozinho, e você ainda ganha o bônus de ¥ por pular.', el('br'),
           '8. MACRO: na partida, ● grava suas ações; na pré-partida, escolha a macro para repetir sozinho. UNIDADES (Tab) abre o Unit Manager.', el('br'),
           'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F ou Tab Unit Manager • V velocidade • Esc cancela/pausa • F11 tela cheia.'),
+        el('div', { class: 'painel' }, el('b', { class: 'ouro-t', style: 'font-size:9px' }, 'TRANSFERIR SAVE'),
+          el('p', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin:6px 0' }, 'Passe seu progresso para outro aparelho (celular ↔ PC): exporte aqui, copie o código e importe no outro.'),
+          el('div', { class: 'linha' }, UI.btn('📤 Exportar save', () => T.exportarSave(), 'azul'), UI.btn('📥 Importar save', () => T.importarSave(), 'roxo'))),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),
         el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Anime War Legacy versão ' + AWL.VERSAO + ' • jogo de fã, sem fins lucrativos')));

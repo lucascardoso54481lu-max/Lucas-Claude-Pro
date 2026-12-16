@@ -369,7 +369,7 @@
    * abre Cápsulas, compra skins e o Diavolo (Secreto exclusivo do evento). Missões do evento dão Flechas. */
   AWL.EVENTO = {
     nome: 'A Flecha Estelar', moeda: 'Flechas', icone: '🏹', cor: '#d0408a', fase: 'jojo',
-    ganho: { vitoria: 8, faseEvento: 22, legend: 2, ato: 1 },   // por vitória: base + ato; ×2 no Legend; o mapa do evento dá faseEvento
+    ganho: { vitoria: 20, faseEvento: 55, legend: 2.5, ato: 3 },   // por vitória: base + ato; ×2,5 no Legend; o mapa do evento dá faseEvento
     capsula: { preco: 60, preco10: 540 },
     // sorteio da cápsula (peso relativo). skin: uma skin que ainda não tem (se tiver todas, vira gemas)
     premios: [

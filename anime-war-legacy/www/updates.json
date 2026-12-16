@@ -1,4 +1,9 @@
 [
+  { "versao": "2.6.2", "nome": "Transferir Save", "data": "2026-12-16", "novidades": [
+    "Opções → TRANSFERIR SAVE: exporte seu progresso como um código e importe em outro aparelho (celular ↔ PC)",
+    "Corrigido: o botão Ranking do Unit Manager travava o jogo inteiro",
+    "Evento: muito mais Flechas por vitória (cerca de 2,5×; o mapa do evento e o Legend dão ainda mais)"
+  ] },
   { "versao": "2.6", "nome": "Um Mundo Bizarro", "data": "2026-12-16", "novidades": [
     "Um anime NOVO chegou: 13 personagens (do Comum ao Mítico), 3 Míticos com forma ascendida e um Secreto no Legend Stage",
     "Mundo novo no Modo História com 2 mapas inéditos, chefes e um título novo no Legend",

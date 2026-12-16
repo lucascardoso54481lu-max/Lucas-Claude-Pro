@@ -441,3 +441,5 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 .btn.evento-faixa b { color: #fff6b0; }
 @keyframes evFaixa { from { background-position: 0% 0; } to { background-position: 300% 0; } }
 .painel.evento-topo { border-color: #d0408a; box-shadow: 0 0 10px #d0408a55; margin-bottom: 10px; }
+
+.save-codigo { width: 100%; min-width: 260px; height: 90px; font-family: monospace; font-size: 9px; background: #0c0a14; color: #b9f6ca; border: 2px solid #444; padding: 6px; word-break: break-all; resize: none; }
