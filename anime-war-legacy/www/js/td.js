@@ -6,7 +6,7 @@
  *  - unidades ficam nas vagas e atacam com AoE: círculo, cone ou reta
  *  - modo de alvo: primeiro / último / mais forte / mais fraco
  *  - evolução (4 níveis), venda, farms (¥ por wave), especiais com recarga
- *  - ¥ da partida, vida da base, 20 waves com chefes, 1x/2x, pausa
+ *  - ¥ da partida, vida da base, 15 waves (História) / 20 (Raid) com chefes, 1x/2x, pausa
  *  - números de dano, tremor, flash e partículas
  *
  * A interface (barra de cima, barra de unidades, painel) fica em
@@ -37,7 +37,7 @@
       this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.deInst(inst) }));
       this.yen = AWL.PARTIDA.yenInicial;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
-      this.onda = 0; this.ondas = AWL.ondasDe(op.legend, op.ai);
+      this.onda = 0; this.ondas = AWL.ondasDe(op.legend, op.ai, !!op.fase);
       this.estado = 'espera';     // espera → onda → intervalo → ... → fim
       this.timer = 0;
       this.fila = [];
@@ -129,7 +129,7 @@
       }
       // chefes
       const chefes = [];
-      if (n === 10 || n === 15) chefes.push('chefe');
+      if (L ? (n === 10 || n === 15) : this.ondas <= 15 ? (n === 5 || n === 10) : (n === 10 || n === 15)) chefes.push('chefe'); // chefes no meio do ato
       if (L && (n === 5 || n === 12 || n === 18 || n === 20 || n === 25)) chefes.push('chefe');
       if (n === this.ondas) chefes.push(AWL.atoFinal(this.legend, this.op.ai, !!this.op.fase) ? 'final' : 'chefe');
       if (n === this.ondas && L) chefes.push('chefe');

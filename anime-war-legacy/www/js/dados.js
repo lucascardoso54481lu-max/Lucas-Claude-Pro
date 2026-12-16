@@ -67,7 +67,7 @@
   AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
   AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
   /** waves de uma partida: Legend atos 1–4 têm 20, o Ato 5 do Legend tem 30 */
-  AWL.ondasDe = (legend, ai) => (legend ? AWL.LEGEND_ONDAS[ai] || AWL.PARTIDA.ondasLegend : AWL.PARTIDA.ondas); // (a Raid usa legend no ato 4: 30 waves)
+  AWL.ondasDe = (legend, ai, raid) => (legend ? AWL.LEGEND_ONDAS[ai] || AWL.PARTIDA.ondasLegend : raid ? AWL.PARTIDA.ondas : AWL.PARTIDA.ondasHistoria); // História/Challenge: 15 • Raid normal: 20 (a Raid usa legend no ato 4: 30 waves)
   AWL.atoFinal = (legend, ai, raid) => (legend && !raid ? ai === AWL.LEGEND_ATOS - 1 : ai === 4);
   AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
 
@@ -213,7 +213,8 @@
     vidaBase: 100,
     venda: 0.6,               // vender devolve 60% do que foi gasto
     pausaEntreOndas: 4,       // segundos
-    ondas: 20,
+    ondas: 20,               // Raid (atos normais)
+    ondasHistoria: 15,       // Modo História e Challenge
     ondasLegend: 30,         // o Legend Stage tem 30 waves
   };
   // custo das evoluções: fração do custo de colocar
