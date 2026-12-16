@@ -355,15 +355,281 @@
     if (q.atk === 2) for (let i = 0; i < 6; i++) P.p(58 + (i % 2) * 2, 30 + i * 2, i % 2 ? fogo : fogo2, 1);
   }
 
+  /* =================================================================
+   * SECRETOS (Legend Stage) — Kaguya, Kaido, Yamamoto, Janemba, Thomas Andre e A Sombra.
+   * Variante evo (★): visual da evolução do Craft.
+   * ================================================================= */
+  /** olhos grandes do chibi (2 olhos virados para a direita) */
+  function olhosChibi(P, hx, hy, iris, o = {}) {
+    for (const ox of [hx + 3, hx + 9]) {
+      P.re(ox - 1, hy + 1, 4, 1, o.cilio || '#0c0a14', { liso: true });
+      P.re(ox, hy + 2, 3, o.alto || 4, o.branco || iris, { liso: true });
+      if (o.pupila !== false) P.re(ox + 1, hy + 3, 1, (o.alto || 4) - 1, o.pupila || tom(iris, 0.4), { liso: true });
+      P.p(ox, hy + 2, '#ffffff', 1);
+    }
+  }
+  const pernasCurtas = (P, q, calca, bota, larg = 5) => {
+    const pl = q.passo;
+    P.li(29, 50, 28 - pl, 56, larg, calca).li(35, 50, 36 + pl, 56, larg, calca);
+    P.re(24 - pl, 55, 7, 6, bota).re(34 + pl, 55, 8, 6, bota);
+  };
+  const faisca = (P, x, y, cor, n, q, r = 6) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + q.f * 0.9; P.p(x + Math.cos(a) * (r * (0.4 + (i % 3) * 0.3)), y + Math.sin(a) * (r * (0.4 + (i % 3) * 0.3)), cor, 1); } };
+
+  /* KAGUYA — cabelo branco enorme até o chão, dois chifres, terceiro olho vermelho na testa,
+   * Byakugan (olhos claros com veias), quimono branco longo com mangas largas. ★: quimono roxo-escuro, dourado e aura. */
+  function kaguya(P, q, v) {
+    const b = q.bob, ev = v.evo, pele = '#f7eef2', cab = ev ? '#ece6ff' : '#f6f4fb', robe = ev ? '#3b2460' : '#f2eff8', robe2 = ev ? '#241440' : '#cfc6e2', trim = ev ? '#ffd54f' : '#8a6cc0', chifre = '#efe9f5';
+    const hx = 33, hy = 22 + b, fl = [0, 1, 2, 1][q.f % 4];
+    if (ev) for (let i = 0; i < 9; i++) P.p(14 + i * 4, 58 - ((i * 9 + q.f * 5) % 44), i % 2 ? '#c03cff' : '#e1bee7', 1);
+    // cabelo comprido atrás (até o chão)
+    P.po([[hx - 10, hy - 8], [hx - 15, hy + 6], [hx - 19 - fl, hy + 22], [hx - 20 - fl, 61], [hx - 6, 61], [hx - 8, hy + 22], [hx - 2, hy + 6]], cab);
+    P.li(hx - 13, hy + 4, hx - 17 - fl, 58, 1, tom(cab, 0.8), { liso: true });
+    // manga de trás
+    const mb = q.esp ? [16, 34] : q.atk === 2 ? [18, 42] : [21, 50 + b];
+    P.po([[25, 38 + b], [mb[0] - 3, mb[1]], [mb[0] + 3, mb[1] + 4], [29, 44 + b]], robe2);
+    // quimono até o chão
+    P.po([[25, 36 + b], [41, 36 + b], [45, 61], [21, 61]], robe);
+    P.li(33, 38 + b, 33, 60, 1, robe2, { liso: true });
+    P.po([[29, 36 + b], [37, 36 + b], [33, 44 + b]], robe2); // gola em V
+    P.re(24, 46 + b, 19, 3, trim, { liso: true }); // faixa (obi)
+    P.re(22, 59, 24, 2, trim, { liso: true }); // barra
+    if (!ev) for (const [x, y] of [[27, 53], [38, 55]]) P.el(x, y, 1.5, 1.5, '#b39ddb', { liso: true }); // pétalas
+    // cabeça
+    P.el(hx + 1, hy + 2, 11, 10, pele);
+    P.el(hx - 2, hy - 5, 13, 7, cab);
+    P.po([[hx - 13, hy + 6], [hx - 12, hy - 8], [hx - 3, hy - 14], [hx + 7, hy - 13], [hx + 13, hy - 7], [hx + 14, hy - 1], [hx + 11, hy - 3], [hx + 8, hy - 1], [hx + 5, hy - 4], [hx + 2, hy - 1], [hx - 2, hy - 3], [hx - 4, hy + 3]], cab);
+    P.li(hx + 14, hy - 3, hx + 15, hy + 14, 3, cab); // mecha da frente
+    P.li(hx - 5, hy - 2, hx - 6, hy + 12, 3, cab); // mecha do outro lado
+    P.li(hx - 6, hy - 10, hx + 6, hy - 12, 1, '#ffffff', { liso: true });
+    // chifres
+    P.po([[hx - 7, hy - 10], [hx - 11, hy - 20], [hx - 3, hy - 12]], chifre);
+    P.po([[hx + 5, hy - 12], [hx + 7, hy - 21], [hx + 10, hy - 11]], chifre);
+    // terceiro olho (Rinne-Sharingan) na testa
+    P.el(hx + 6, hy - 5, 2, 1.5, '#d0102a', { liso: true }); P.p(hx + 6, hy - 5, '#1a0004', 1);
+    // Byakugan: olhos claros com veias
+    olhosChibi(P, hx, hy, ev ? '#c9a8ff' : '#ddd4f2', { pupila: false, cilio: '#3a2a4a' });
+    for (const ox of [hx + 3, hx + 9]) { P.re(ox, hy + 2, 3, 4, ev ? '#c9a8ff' : '#ddd4f2', { liso: true }); P.re(ox + 2, hy + 2, 1, 4, ev ? '#8a5ad0' : '#9a8ab8', { liso: true }); P.p(ox, hy + 2, '#ffffff', 1); P.p(ox - 1, hy + 4, '#b8a0d0', 1); }
+    P.p(hx + 2, hy + 7, '#f0b8c8', 1).p(hx + 12, hy + 7, '#f0b8c8', 1); // blush
+    P.re(hx + 6, hy + 9, 2, 1, '#c0607a', { liso: true });
+    // manga da frente
+    const mf = q.atk === 1 ? [44, 30] : q.atk === 2 ? [52, 40] : q.esp ? [48, 30] : [43, 50 + b];
+    P.po([[38, 38 + b], [mf[0] - 3, mf[1] - 3], [mf[0] + 3, mf[1] + 3], [40, 46 + b]], robe);
+    P.el(mf[0] + 1, mf[1], 2, 2, pele);
+    if (q.atk === 2 || q.esp) { // ossos (Ossos de Cinzas Totais)
+      const osso = '#f4efe2';
+      P.li(mf[0] + 2, mf[1], mf[0] + 10, mf[1] - 2, 2, osso, { liso: true }); P.p(mf[0] + 11, mf[1] - 2, '#ffffff', 1);
+      if (q.esp) for (let i = 0; i < 3; i++) P.li(40 + i * 7, 10 + i * 2, 44 + i * 7, 4 + i * 2, 2, osso, { liso: true });
+    }
+  }
+
+  /* KAIDO — enorme, pele morena, cabelo preto comprido, chifres grandes e curvos, bigode,
+   * casaco branco aberto, peito com tatuagem, clava de ferro com espinhos (Hassaikai).
+   * ★ (Fruta do Dragão Azul): pele de escamas azuis, olhos e chifres dourados, aura. */
+  function kaido(P, q, v) {
+    const b = q.bob, ev = v.evo, pele = ev ? '#4a7fd6' : '#d29a6e', cab = '#16141c', chifre = ev ? '#ffd54f' : '#e8e2d6';
+    const casaco = ev ? '#6a1b9a' : '#ece7f0', calca = '#3a2a4a', bota = '#1a1420', clava = '#4a4a5a', esp = '#d7d7e0';
+    const hx = 33, hy = 21 + b;
+    if (ev) for (let i = 0; i < 8; i++) P.p(12 + i * 6, 50 - ((i * 11 + q.f * 6) % 40), i % 2 ? '#4dd0ff' : '#ffd54f', 1);
+    // cabelo comprido caindo nas costas
+    P.po([[hx - 9, hy - 6], [hx - 18, hy + 8], [hx - 20, hy + 30], [hx - 12, hy + 28], [hx - 8, hy + 12], [hx - 2, hy + 2]], cab);
+    // clava atrás (pose parada) ou erguida
+    const cl = q.atk === 1 ? { m: [44, 30], a: -1.9 } : q.atk === 2 ? { m: [50, 42], a: 0.2 } : q.esp ? { m: [44, 28], a: -1.57 } : { m: [45, 46 + b], a: -1.25 };
+    // braço de trás
+    P.li(25, 39 + b, 21, 49 + b, 6, pele);
+    // pernas grossas
+    pernasCurtas(P, q, calca, bota, 7);
+    // tronco largo, casaco aberto
+    P.po([[22, 35 + b], [44, 35 + b], [45, 47], [42, 53], [24, 53], [21, 47]], casaco);
+    P.po([[28, 36 + b], [38, 36 + b], [37, 51], [29, 51]], pele); // peito à mostra
+    P.li(30, 43 + b, 36, 43 + b, 1, ev ? '#2d5fb0' : tom(pele, 0.75), { liso: true }).li(33, 38 + b, 33, 49 + b, 1, ev ? '#2d5fb0' : tom(pele, 0.75), { liso: true }); // músculos
+    if (ev) for (let y = 38; y < 50; y += 3) for (let x = 30; x < 37; x += 3) P.p(x + (y % 2), y + b, '#2d5fb0', 1); // escamas
+    P.re(23, 48, 21, 3, '#c62828', { liso: true }); // faixa vermelha
+    P.el(22, 37 + b, 5, 4, casaco).el(44, 37 + b, 5, 4, casaco);
+    // cabeça
+    P.el(hx + 1, hy + 2, 11, 10, pele);
+    P.el(hx - 2, hy - 5, 12, 6, cab);
+    P.po([[hx - 12, hy + 6], [hx - 11, hy - 7], [hx - 2, hy - 12], [hx + 8, hy - 11], [hx + 12, hy - 6], [hx + 9, hy - 5], [hx + 4, hy - 6], [hx - 1, hy - 3], [hx - 5, hy + 6]], cab);
+    P.li(hx - 6, hy - 1, hx + 12, hy - 3, 1, '#c62828', { liso: true }); // faixa na testa
+    // chifres grandes curvos
+    P.po([[hx - 4, hy - 9], [hx - 10, hy - 16], [hx - 14, hy - 24], [hx - 9, hy - 22], [hx - 3, hy - 14], [hx, hy - 10]], chifre);
+    P.po([[hx + 5, hy - 10], [hx + 10, hy - 17], [hx + 13, hy - 25], [hx + 15, hy - 20], [hx + 11, hy - 11], [hx + 9, hy - 8]], chifre);
+    // olhos bravos
+    olhosChibi(P, hx, hy, ev ? '#ffd54f' : '#e0b040', { alto: 3 });
+    P.li(hx + 2, hy, hx + 7, hy + 1, 1, cab, { liso: true }).li(hx + 9, hy + 1, hx + 13, hy, 1, cab, { liso: true });
+    // bigode longo e barba
+    P.li(hx + 5, hy + 8, hx + 1, hy + 14, 2, cab).li(hx + 9, hy + 8, hx + 13, hy + 14, 2, cab);
+    P.re(hx + 5, hy + 7, 5, 2, cab, { liso: true });
+    // braço da frente + clava
+    P.li(40, 38 + b, cl.m[0], cl.m[1], 6, pele);
+    P.el(cl.m[0], cl.m[1], 3, 3, pele);
+    const L = 22, ex = cl.m[0] + Math.cos(cl.a) * L, ey = cl.m[1] + Math.sin(cl.a) * L;
+    P.li(cl.m[0] - Math.cos(cl.a) * 3, cl.m[1] - Math.sin(cl.a) * 3, ex, ey, 5, clava);
+    for (let i = 0; i < 4; i++) { const t = 0.45 + i * 0.17, x = cl.m[0] + Math.cos(cl.a) * L * t, y = cl.m[1] + Math.sin(cl.a) * L * t, nx = Math.cos(cl.a + 1.57) * 4, ny = Math.sin(cl.a + 1.57) * 4; P.p(x + nx, y + ny, esp, 1).p(x - nx, y - ny, esp, 1); }
+    if (q.atk === 2) for (let i = 0; i < 7; i++) P.p(52 + i, 54 - (i % 3) * 3, i % 2 ? '#ffd54f' : '#ffffff', 1);
+    if (q.esp) faisca(P, ex, ey, ev ? '#4dd0ff' : '#ff8a1f', 10, q, 7);
+  }
+
+  /* YAMAMOTO — velho careca com cicatrizes, sobrancelhas e barba branca enorme,
+   * shihakusho preto, haori branco de capitão (1ª Divisão), bengala que vira a espada Ryujin Jakka.
+   * ★ (Bankai): haori queimando, espada negra com fio em brasa, chamas em volta. */
+  function yamamoto(P, q, v) {
+    const b = q.bob, ev = v.evo, pele = '#e8c3a0', barba = '#f4f4f4', preto = '#1b1b22', haori = '#f2f2f2', bota = '#e8e8e8';
+    const hx = 33, hy = 22 + b, chama = ['#ff6d00', '#ffb300', '#ff3d00'];
+    if (ev) for (let i = 0; i < 12; i++) P.p(12 + i * 3.5, 60 - ((i * 7 + q.f * 4) % 26), chama[i % 3], 1);
+    // haori (capa) atrás
+    P.po([[22, 36 + b], [44, 36 + b], [46, 60], [20, 60]], haori);
+    if (ev) for (let x = 20; x < 46; x += 2) P.p(x, 60 - (x % 4), chama[x % 3], 1); // barra queimando
+    else P.re(20, 57, 26, 2, '#b0b0b8', { liso: true });
+    // braço de trás
+    P.li(25, 39 + b, 21, 49 + b, 5, haori);
+    pernasCurtas(P, q, preto, bota);
+    // shihakusho (preto) na frente
+    P.po([[26, 36 + b], [40, 36 + b], [40, 52], [26, 52]], preto);
+    P.po([[30, 36 + b], [36, 36 + b], [33, 42 + b]], '#ffffff'); // gola branca
+    P.re(26, 46, 14, 2, '#3a3a44', { liso: true });
+    // cabeça careca
+    P.el(hx + 1, hy, 11, 11, pele);
+    P.li(hx - 4, hy - 9, hx + 2, hy - 3, 1, tom(pele, 0.7), { liso: true }).li(hx + 2, hy - 9, hx - 4, hy - 3, 1, tom(pele, 0.7), { liso: true }); // cicatriz em X
+    P.el(hx - 5, hy + 1, 2, 2.5, tom(pele, 0.9));
+    // sobrancelhas brancas longas caindo
+    P.po([[hx + 2, hy - 1], [hx + 7, hy - 3], [hx + 12, hy - 3], [hx + 15, hy - 2], [hx + 18, hy + 4], [hx + 13, hy], [hx + 3, hy]], barba);
+    // olhos fechados/sérios (abre no especial)
+    for (const ox of [hx + 3, hx + 8]) { P.re(ox, hy + 1, 3, 3, '#1a0c00', { liso: true }); P.re(ox, hy + 2, 3, 2, ev || q.esp ? '#ff9100' : '#6a4a2a', { liso: true }); P.p(ox, hy + 2, '#ffffff', 1); }
+    // barba enorme (até o peito) com 2 pontas
+    P.po([[hx, hy + 5], [hx + 14, hy + 5], [hx + 13, hy + 14], [hx + 10, hy + 24], [hx + 8, hy + 18], [hx + 5, hy + 26], [hx + 2, hy + 16], [hx, hy + 10]], barba);
+    P.li(hx + 6, hy + 8, hx + 6, hy + 20, 1, '#cfcfd8', { liso: true });
+    P.re(hx + 5, hy + 7, 5, 1, '#9a8070', { liso: true }); // boca
+    // braço da frente + espada (Ryujin Jakka)
+    const sw = q.atk === 1 ? { m: [42, 30], a: -2.1 } : q.atk === 2 ? { m: [49, 42], a: 0.3 } : q.esp ? { m: [43, 28], a: -1.57 } : { m: [44, 48 + b], a: -1.5 };
+    P.li(39, 39 + b, sw.m[0], sw.m[1], 5, haori);
+    P.el(sw.m[0], sw.m[1], 2.5, 2.5, pele);
+    const L = 18, ex = sw.m[0] + Math.cos(sw.a) * L, ey = sw.m[1] + Math.sin(sw.a) * L;
+    if (!q.atk && !q.esp && !ev) { P.li(sw.m[0], sw.m[1] - 2, sw.m[0], 60, 3, '#6d4c2f'); } // bengala de madeira
+    else {
+      P.li(sw.m[0] + Math.cos(sw.a) * 2, sw.m[1] + Math.sin(sw.a) * 2, ex, ey, 2, ev ? '#2a1a14' : '#c9ccd6', { liso: true });
+      P.li(sw.m[0] + Math.cos(sw.a) * 3, sw.m[1] + Math.sin(sw.a) * 3 - 1, ex, ey - 1, 1, ev ? '#ff6d00' : '#ffffff', { liso: true });
+      if (q.esp || q.atk === 2 || ev) for (let i = 0; i < 8; i++) { const t = i / 8; P.p(sw.m[0] + Math.cos(sw.a) * L * t + (i % 2 ? 2 : -2), sw.m[1] + Math.sin(sw.a) * L * t - 2 - (i % 3), chama[i % 3], 1); }
+    }
+  }
+
+  /* JANEMBA (Super Janemba) — corpo vermelho, cabeça com cristas/chifres amarelos, olhos amarelos,
+   * sorriso de dentes, rabo comprido, espinhos pretos nos ombros. ★: maior, peito roxo e a Espada Dimensional. */
+  function janemba(P, q, v) {
+    const b = q.bob, ev = v.evo, ver = ev ? '#c62828' : '#e53935', ver2 = tom(ver, 0.7), crista = ev ? '#ff1744' : '#ffd54f', preto = '#1a1020', peito = ev ? '#5e2a90' : '#f0d050';
+    const hx = 33, hy = 22 + b, rab = [0, 2, 3, 1][q.f % 4];
+    // rabo
+    P.li(26, 50, 16, 54 - rab, 4, ver).li(16, 54 - rab, 10, 46 - rab, 3, ver);
+    P.po([[10, 46 - rab], [6, 42 - rab], [12, 43 - rab]], preto);
+    // braço de trás
+    P.li(25, 39 + b, 20, 48 + b, 5, ver2);
+    P.po([[18, 47 + b], [16, 52 + b], [21, 50 + b]], preto); // garra
+    pernasCurtas(P, q, ver2, preto, 6);
+    // tronco
+    P.po([[24, 36 + b], [42, 36 + b], [41, 52], [25, 52]], ver);
+    P.el(33, 45 + b, 6, 5, peito); // barriga / peitoral
+    P.re(24, 49, 18, 3, preto, { liso: true });
+    // espinhos nos ombros
+    P.po([[22, 37 + b], [17, 32 + b], [26, 35 + b]], preto).po([[43, 35 + b], [49, 31 + b], [44, 39 + b]], preto);
+    // cabeça
+    P.el(hx + 1, hy + 2, 11, 10, ver);
+    // cristas/chifres
+    P.po([[hx - 8, hy - 4], [hx - 14, hy - 16], [hx - 5, hy - 8]], crista);
+    P.po([[hx - 2, hy - 7], [hx - 3, hy - 20], [hx + 3, hy - 8]], crista);
+    P.po([[hx + 5, hy - 7], [hx + 10, hy - 18], [hx + 10, hy - 5]], crista);
+    P.po([[hx - 10, hy + 1], [hx - 17, hy - 2], [hx - 10, hy + 5]], crista);
+    // olhos amarelos sem pupila, maldosos
+    for (const ox of [hx + 3, hx + 9]) { P.po([[ox - 1, hy + 1], [ox + 4, hy + 2], [ox + 3, hy + 5], [ox, hy + 5]], ev ? '#ffeb3b' : '#ffe082', { liso: true }); P.p(ox + 1, hy + 3, '#ff6f00', 1); }
+    P.li(hx + 1, hy, hx + 6, hy + 2, 1, preto, { liso: true }).li(hx + 8, hy + 2, hx + 13, hy, 1, preto, { liso: true });
+    // sorriso de dentes
+    P.re(hx + 3, hy + 8, 9, 3, preto, { liso: true });
+    for (let x = hx + 3; x < hx + 12; x += 2) P.p(x, hy + 8, '#ffffff', 1).p(x + 1, hy + 10, '#ffffff', 1);
+    // braço da frente (+ espada no ★)
+    const hf = q.atk === 1 ? [43, 31] : q.atk === 2 ? [51, 42] : q.esp ? [47, 30] : [44, 47 + b];
+    P.li(40, 39 + b, hf[0], hf[1], 5, ver);
+    P.po([[hf[0], hf[1] - 2], [hf[0] + 5, hf[1]], [hf[0], hf[1] + 3]], preto);
+    if (ev) {
+      const a = q.atk === 2 ? 0.1 : q.atk === 1 ? -2.2 : q.esp ? -1.3 : -1.2, L = 18, ex = hf[0] + Math.cos(a) * L, ey = hf[1] + Math.sin(a) * L;
+      P.li(hf[0], hf[1], ex, ey, 3, '#7a1fa2', { liso: true }).li(hf[0] + 1, hf[1] - 1, ex, ey - 1, 1, '#e1bee7', { liso: true });
+      faisca(P, ex, ey, '#c03cff', 6, q, 4);
+    }
+    if (q.esp) faisca(P, 50, 22, '#ff1744', 12, q, 9); // portal
+  }
+
+  /* THOMAS ANDRE — gigante loiro, cabelo curto penteado, óculos escuros, camisa branca justa,
+   * jaqueta/calça preta, punhos enormes. ★ (Golias): armadura dourada por cima, aura dourada. */
+  function thomas_andre(P, q, v) {
+    const b = q.bob, ev = v.evo, pele = '#f0c8a4', cab = '#e8c45a', camisa = '#f6f6f6', jaq = ev ? '#c9a227' : '#202028', calca = '#1c1c24', bota = '#101014', ouro = '#ffd54f';
+    const hx = 33, hy = 23 + b;
+    if (ev) for (let i = 0; i < 10; i++) P.p(12 + i * 4.5, 58 - ((i * 9 + q.f * 5) % 40), i % 2 ? ouro : '#fff3b0', 1);
+    // braço de trás (enorme)
+    P.li(24, 39 + b, 19, 48 + b, 8, jaq);
+    P.el(18, 50 + b, 4, 4, pele);
+    pernasCurtas(P, q, calca, bota, 7);
+    // tronco largo: jaqueta aberta + camisa
+    P.po([[20, 35 + b], [46, 35 + b], [44, 52], [22, 52]], jaq);
+    P.po([[27, 36 + b], [39, 36 + b], [38, 51], [28, 51]], camisa);
+    if (ev) { P.re(21, 36 + b, 6, 6, ouro).re(39, 36 + b, 6, 6, ouro); P.li(28, 44 + b, 38, 44 + b, 1, '#b8860b', { liso: true }); }
+    P.el(20, 37 + b, 6, 5, jaq).el(46, 37 + b, 6, 5, jaq); // ombros enormes
+    // pescoço grosso + cabeça
+    P.re(29, 31 + b, 9, 5, pele);
+    P.el(hx + 1, hy, 11, 10, pele);
+    P.po([[hx - 11, hy - 1], [hx - 10, hy - 9], [hx - 2, hy - 13], [hx + 7, hy - 12], [hx + 12, hy - 7], [hx + 12, hy - 3], [hx + 8, hy - 6], [hx + 3, hy - 5], [hx - 2, hy - 6], [hx - 7, hy - 3]], cab);
+    P.li(hx - 4, hy - 10, hx + 6, hy - 10, 1, '#fff0a0', { liso: true });
+    P.el(hx - 5, hy + 1, 2, 2.5, tom(pele, 0.9));
+    // óculos escuros
+    P.re(hx + 1, hy, 13, 1, '#0c0c10', { liso: true });
+    P.re(hx + 2, hy, 5, 4, '#0c0c10', { liso: true }).re(hx + 8, hy, 5, 4, '#0c0c10', { liso: true });
+    P.p(hx + 3, hy + 1, '#7a7a90', 1).p(hx + 9, hy + 1, '#7a7a90', 1);
+    P.re(hx + 5, hy + 8, 5, 1, tom(pele, 0.6), { liso: true }); // sorriso de lado
+    P.p(hx + 10, hy + 7, tom(pele, 0.6), 1);
+    // braço da frente: soco
+    const hf = q.atk === 1 ? [40, 34] : q.atk === 2 ? [54, 40] : q.esp ? [48, 30] : [46, 48 + b];
+    P.li(41, 39 + b, hf[0], hf[1], 8, jaq);
+    P.el(hf[0] + 1, hf[1], 4.5, 4.5, pele);
+    if (q.atk === 2) for (let i = 0; i < 5; i++) P.p(58 + (i % 2), 34 + i * 3, i % 2 ? '#ffffff' : ouro, 1);
+    if (q.esp) faisca(P, hf[0] + 1, hf[1], ouro, 10, q, 8);
+  }
+
+  /* A SOMBRA — vilã da linha do tempo: manto preto esfumaçado com capuz, rosto vazio
+   * com olhos brilhando, ampulheta rachada no peito, fumaça roxa. ★: olhos vermelhos e ampulheta em brasa. */
+  function sombra(P, q, v) {
+    const b = q.bob, ev = v.evo, manto = '#14081f', manto2 = '#24123a', olho = ev ? '#ff1744' : '#e040fb', fum = ev ? '#4a0d2a' : '#3a1d5e', vidro = ev ? '#ff6d6d' : '#b388ff';
+    const hx = 33, hy = 22 + b, on = q.f % 4;
+    // fumaça embaixo
+    for (let i = 0; i < 5; i++) P.el(18 + i * 7, 58 - ((i + on) % 3), 5, 3, fum, { liso: true });
+    // manto (sem pernas, flutua)
+    P.po([[24, 32 + b], [42, 32 + b], [47, 58], [40, 55], [36, 59], [31, 55], [26, 59], [19, 57]], manto);
+    P.po([[27, 34 + b], [39, 34 + b], [41, 52], [25, 52]], manto2);
+    // braço de trás (manga)
+    P.po([[25, 36 + b], [17, 47 + b], [21, 50 + b], [28, 42 + b]], manto);
+    // capuz grande (cabeça)
+    P.el(hx, hy, 13, 12, manto);
+    P.po([[hx - 10, hy - 8], [hx - 4, hy - 17], [hx + 2, hy - 12]], manto); // ponta do capuz
+    P.el(hx + 4, hy + 3, 8, 8, '#05010a', { liso: true }); // rosto vazio
+    // olhos brilhando
+    for (const ox of [hx + 1, hx + 7]) { P.re(ox, hy + 2, 3, 2, olho, { liso: true }); P.p(ox + 1, hy + 2, '#ffffff', 1); }
+    if (q.esp || ev) for (let i = 0; i < 4; i++) P.p(hx + 2 + i * 2, hy + 6 + (i % 2), tom(olho, 0.6), 1);
+    // ampulheta rachada no peito
+    P.po([[30, 38 + b], [36, 38 + b], [33, 42 + b]], vidro).po([[30, 46 + b], [36, 46 + b], [33, 42 + b]], vidro);
+    P.re(29, 37 + b, 8, 1, '#ffd54f', { liso: true }).re(29, 46 + b, 8, 1, '#ffd54f', { liso: true });
+    P.p(32, 40 + b, '#ffffff', 1).p(34, 44 + b, '#1a0010', 1).p(33, 45 + b, '#1a0010', 1);
+    // braço da frente (mão espectral)
+    const hf = q.atk === 1 ? [43, 31] : q.atk === 2 ? [51, 41] : q.esp ? [47, 29] : [44, 46 + b];
+    P.po([[38, 36 + b], [hf[0] - 2, hf[1] - 3], [hf[0] + 2, hf[1] + 3], [40, 43 + b]], manto);
+    P.el(hf[0] + 1, hf[1], 2, 2, '#2a1a3a');
+    if (q.atk === 2 || q.esp) faisca(P, hf[0] + 3, hf[1], olho, q.esp ? 12 : 6, q, q.esp ? 9 : 5);
+    for (let i = 0; i < 4; i++) P.p(16 + ((i * 13 + on * 3) % 34), 30 - ((i * 7 + on * 4) % 20), olho, 1); // partículas
+  }
+
   /* ---------------- registro: id do personagem → desenho + variante ---------------- */
-  const DESENHOS = { sung, igris, beru, tank, tusk };
+  const DESENHOS = { sung, igris, beru, tank, tusk, kaguya, kaido, yamamoto, janemba, thomas_andre, sombra };
   function qual(d) {
     if (!d) return null;
     const id = d.id;
     if (id === 'sung_jinwoo') return { f: 'sung', v: {} };
     if (id === 'sung_jinwoo_warlord') return { f: 'sung', v: { warlord: true } };
     const sb = /^sombra_(igris|tank|beru|tusk)$/.exec(id); if (sb) return { f: sb[1], v: { sombra: true } };
-    const m = /^(igris|tank|beru|tusk)(_evo)?$/.exec(id); if (m) return { f: m[1], v: { evo: !!m[2] } };
+    const m = /^(igris|tank|beru|tusk|kaguya|kaido|yamamoto|janemba|thomas_andre|sombra)(_evo)?$/.exec(id); if (m) return { f: m[1], v: { evo: !!m[2] } };
     return null;
   }
   // versão SOMBRA (invocação): tudo mais escuro, cor de destaque própria preservada, contorno roxo
@@ -397,10 +663,10 @@
       if (cache.has(k)) return cache.get(k);
       const w = qual(d), cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-      const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'] }[w.f];
+      const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
-      const recorte = { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2] }[w.f];
+      const recorte = { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [10, 2], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
       c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], 48, 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;
