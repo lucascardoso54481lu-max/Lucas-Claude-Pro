@@ -74,7 +74,8 @@
     if (e.code === 'KeyQ') h.evo();
     else if (e.code === 'KeyE') h.esp();
     else if (e.code === 'KeyX') h.vender();
-    else if (e.code === 'KeyF') h.vel();
+    else if (e.code === 'KeyF') { if (h.um) h.um(); }
+    else if (e.code === 'KeyV') h.vel();
     else if (e.code === 'Tab') { e.preventDefault(); if (h.um) h.um(); }
     else if (e.code === 'Escape') { e.stopImmediatePropagation(); if (!h.cancelar()) AWL.telas.pausar(); }
   });

@@ -238,7 +238,7 @@
      * o inimigo derrotado pelo Sung volta saindo da BASE, como sombra, e anda no sentido contrário */
     levantar(e, sung) {
       const X = AWL.EXERCITO;
-      if (this.aliados.length >= X.max) { const v = this.aliados.shift(); this.desfazer(v); }
+      if (this.aliados.filter((a) => !a.morto).length >= X.max) return; // exército cheio: não invoca mais (antes trocava a mais antiga e a nova voltava do começo)
       const a = {
         d: e.d, tp: e.tp, cam: e.cam, dist: e.cam.total, vel: e.tp.vel * 0.9, voa: e.voa, faixa: U.alea(-5, 5),
         vida: e.vidaMax * X.vida, vidaMax: e.vidaMax * X.vida, dano: Math.max(1, sung.a.dano * X.dano), revide: e.vidaMax * X.revide,
@@ -622,18 +622,16 @@
       this.passoEfeitos(dt);
     },
     /* ---------------- Unit Manager: auto upgrade / auto especial ---------------- */
-    /** ordem de prioridade dos personagens (arrastável no Unit Manager); quem não está na lista vem depois */
-    ordemPrioridade() {
-      const ids = [...new Set(this.unidades.filter((u) => !u.sombra).map((u) => u.d.id))];
-      const p = this.prioridade || [];
-      return ids.sort((a, b) => { const ia = p.indexOf(a), ib = p.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
-    },
-    /** compra upgrades em ordem de prioridade: se a 1ª da fila não dá, espera juntar ¥ (não pula) */
+    /** compra upgrades na ordem de colocação (a 1ª unidade colocada primeiro): se a da vez não dá, espera juntar ¥ (não pula) */
     autoUpgrade() {
       if (this.estado === 'fim' || !this.ativa) return;
-      for (const id of this.ordemPrioridade()) {
-        const fila = this.unidades.filter((u) => u.autoUp && !u.sombra && u.d.id === id && this.custoEvo(u) != null).sort((a, b) => this.custoEvo(a) - this.custoEvo(b));
-        for (const u of fila) { if (this.yen < this.custoEvo(u)) return; this.auto = true; this.evoluir(u); this.auto = false; }
+      for (const u of this.unidades) {
+        if (!u.autoUp || u.sombra) continue;
+        const c = this.custoEvo(u);
+        if (c == null) continue;
+        if (this.yen < c) return;
+        this.auto = true; this.evoluir(u); this.auto = false;
+        return; // um upgrade por vez
       }
     },
     /** só solta o especial automático se ele tiver em quem acertar (não fica avisando "sem inimigos") */

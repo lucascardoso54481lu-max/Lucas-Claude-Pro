@@ -516,7 +516,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       // Unit Manager (Tab no PC): painel com todas as unidades em campo
       const um = AWL.unitManager(td, { depois: () => { redesenharPainel(); barra(); }, mudou: (on) => { raiz.classList.toggle('um-on', on); bUM.classList.toggle('on', on); } });
       const bUM = UI.btn('UNIDADES', () => um.alternar(), 'peq um-abrir');
-      bUM.title = 'Unit Manager (Tab)';
+      bUM.title = 'Unit Manager (F ou Tab)';
       // MACRO: gravar (círculo vermelho) e indicador da reprodução
       const MC = AWL.macro;
       const bRec = UI.btn('', () => {
@@ -570,7 +570,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         return b;
       });
       AWL._slotsPartida = slotEls; // teclas 1..6 escolhem a unidade (principal.js)
-      // atalhos do PC (principal.js): Q evolui, E especial, X vende, F velocidade, Esc cancela
+      // atalhos do PC (principal.js): Q evolui, E especial, X vende, F Unit Manager, V velocidade, Esc cancela
       AWL._hud = {
         evo: () => { if (td.sel) bEvo.click(); },
         esp: () => { if (td.sel && !bEsp.disabled) bEsp.click(); },
@@ -622,6 +622,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           u.buffB && u.buffB.dano > 0 ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '▲ Recebendo +' + Math.round(u.buffB.dano * 100) + '% dano') : null,
           a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
           bEsp, bEvo,
+          (() => { const b = UI.btn('Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'), () => { u.autoEsp = !u.autoEsp; b.textContent = 'Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'); b.classList.toggle('verde', !!u.autoEsp); }, 'peq' + (u.autoEsp ? ' verde' : '')); b.title = 'Auto Habilidade: usa o especial sozinha'; return b; })(),
           bVend = UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
         bEvo.onclick = () => { AWL.som('clique'); if (!td.evoluir(u)) { AWL.som('erro'); UI.aviso(prox == null ? 'Evolução máxima' : '¥ insuficiente', '#ff5252'); } redesenharPainel(); };
         bEsp.onclick = () => { AWL.som('clique'); td.usarEspecial(u); };
@@ -745,7 +746,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const o = S().opcoes;
       const bSom = UI.btn('Som: ' + (o.som ? 'SIM' : 'NÃO'), () => { o.som = !o.som; AWL.save.salvar(); bSom.textContent = 'Som: ' + (o.som ? 'SIM' : 'NÃO'); }, 'peq');
       UI.caixa('PAUSA', el('div', { class: 'col' },
-        el('p', { class: 'fraco' }, AWL.modoUI === 'pc' ? 'Teclas: 1-6 escolhem a unidade • clique no mapa para colocar • Q evolui • E especial • X vende • F velocidade • Esc cancela/pausa.' : 'Toque num personagem da barra e depois no mapa (fora do caminho) para ver a prévia; toque nela de novo para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. Pinça dá zoom, arrastar move o mapa.'),
+        el('p', { class: 'fraco' }, AWL.modoUI === 'pc' ? 'Teclas: 1-6 escolhem a unidade • clique no mapa para colocar • Q evolui • E especial • X vende • F/Tab Unit Manager • V velocidade • Esc cancela/pausa.' : 'Toque num personagem da barra e depois no mapa (fora do caminho) para ver a prévia; toque nela de novo para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. Pinça dá zoom, arrastar move o mapa.'),
         el('div', { class: 'linha', style: 'justify-content:center' }, bSom),
         T.botoesModo(() => { document.querySelector('#ui .fundo-modal') && document.querySelector('#ui .fundo-modal').remove(); td.pausado = false; T.pausar(); })),
       [{ txt: 'Desistir', classe: 'perigo', acao: () => UI.confirmar('Desistir?', 'Você recebe só metade do ouro que caiu dos inimigos.', () => { td.pausado = false; td.terminar(false); }, 'Desistir', 'perigo') },
@@ -1534,7 +1535,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           '6. Inimigos VOADORES só morrem para aéreos e híbridos!', el('br'),
           '7. AUTO (barra de cima) pula a espera entre as waves sozinho, e você ainda ganha o bônus de ¥ por pular.', el('br'),
           '8. MACRO: na partida, ● grava suas ações; na pré-partida, escolha a macro para repetir sozinho. UNIDADES (Tab) abre o Unit Manager.', el('br'),
-          'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F velocidade • Tab Unit Manager • Esc cancela/pausa • F11 tela cheia.'),
+          'Teclado (PC): 1-6 escolhem a unidade • Q evolui • E especial • X vende • F ou Tab Unit Manager • V velocidade • Esc cancela/pausa • F11 tela cheia.'),
         UI.btn('Rever a introdução', () => AWL.cenas.intro(true)),
         UI.btn('Apagar todo o progresso', () => UI.confirmar('Apagar tudo?', 'Coleção, itens, gemas, ouro e história serão apagados. Não dá para desfazer.', () => UI.confirmar('Última chance', 'Apagar mesmo?', () => { AWL.save.apagar(); AWL.save.salvar(); AWL.iniciarJogo(); }, 'Apagar', 'perigo'), 'Apagar', 'perigo'), 'perigo'),
         el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Anime War Legacy versão ' + AWL.VERSAO + ' • jogo de fã, sem fins lucrativos')));
