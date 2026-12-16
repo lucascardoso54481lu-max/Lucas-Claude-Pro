@@ -1,4 +1,8 @@
 [
+  { "versao": "2.5.1", "nome": "Ajustes", "data": "2026-12-16", "novidades": [
+    "Unit Manager no celular: Auto Upgrade e Auto Habilidade voltaram a ficar lado a lado (sem o menu ⚙)",
+    "Aizen ascendido: cores corrigidas, não parece mais uma foto em negativo"
+  ] },
   { "versao": "2.5", "nome": "Pixel Art Nova", "data": "2026-12-16", "novidades": [
     "Todos os 64 personagens redesenhados à mão em pixel art chibi 16-bit, cada um com pose de batalha própria",
     "Os 16 Míticos ascendíveis ganharam uma forma nova ao ascender (Super Vegetto, Broly Lendário, Rikudō Madara, Kaido Dragão, Aizen com Hōgyoku, Bankai do Yamamoto, Igris Vermelho-Sangue, Beru Alado e mais)",

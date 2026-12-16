@@ -40,6 +40,6 @@ def build():
 PAL={'K':'#160e14',**SK,'H':'#8a5a3a','h':'#5a361e','I':'#b88a62','C':'#f6f6f2','c':'#b8bcc4','A':'#ffffff','X':'#1c1c24','x':'#0c0c10',
      'P':'#7a3ab8','p':'#4a1a7a','Q':'#c89aff','B':'#c8d0e0','b':'#6a7490','Y':'#d8b040','E':'#6a3a1a','W':'#ffffff','w':'#b8b4d0','M':'#8a4a3a',
      'S2':'#f0ecf4','s2':'#c0b8cc'}
-if evo: PAL.update({'H':'#3a2a22','h':'#1e140e','I':'#6a4e3e'})
+if evo: PAL.update({'S2':'#f6d2b6','s2':'#d9a98a','W':'#ece4ff','w':'#9a86d0'})
 PAL={k.replace('S2','T').replace('s2','t'):v for k,v in PAL.items()}
 salvar('aizen_evo' if evo else 'aizen',build(),PAL)
