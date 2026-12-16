@@ -1,4 +1,9 @@
 [
+  { "versao": "2.6.5", "nome": "Segundo Plano no Celular", "data": "2026-12-16", "novidades": [
+    "Celular: o jogo continua a partida com o app fora da tela (aparece uma notificação \"O jogo continua rodando\"; toque nela para voltar)",
+    "O jogo recupera o tempo certinho mesmo se o sistema deixar ele mais lento fora da tela",
+    "Para desligar: Opções → Rodar em segundo plano"
+  ] },
   { "versao": "2.6.4", "nome": "Ícone Novo", "data": "2026-12-16", "novidades": [
     "Ícone do jogo novo, no tema da update Um Mundo Bizarro (Jotaro com o Stand, ゴゴゴ)"
   ] },

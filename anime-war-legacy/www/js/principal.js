@@ -60,10 +60,15 @@
   // segundo plano: com a janela minimizada ou escondida o navegador para de desenhar quadros;
   // aí o jogo continua andando por este relógio (sem desenhar), até a pessoa voltar.
   AWL.segundoPlano = () => { const o = AWL.save.dados && AWL.save.dados.opcoes; return !o || o.segundoPlano !== false; };
+  let avisado = null;
   setInterval(() => {
+    const liga = AWL.segundoPlano();
+    // Android: o app sabe se deve continuar rodando fora da tela
+    if (liga !== avisado && window.AWLAndroid) { try { AWLAndroid.segundoPlano(liga); avisado = liga; } catch (e) { /* */ } }
     if (!ultimoQuadro || performance.now() - ultimoQuadro < 250) return;
-    if (!AWL.segundoPlano()) { ultimo = performance.now(); acc = 0; return; }
-    avancar(240);
+    if (!liga) { ultimo = performance.now(); acc = 0; return; }
+    // fora da tela o sistema pode rodar este relógio bem devagar (até 1 vez por minuto): aí recupera o tempo todo
+    avancar(document.hidden || AWL.emFundo ? 3600 : 240);
   }, 50);
 
   // botão voltar do Android (MainActivity chama AWL.voltar()); Esc nos menus faz o mesmo

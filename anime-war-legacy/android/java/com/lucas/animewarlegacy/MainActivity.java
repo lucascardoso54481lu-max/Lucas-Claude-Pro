@@ -12,6 +12,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -33,6 +34,24 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String INICIO = "https://" + HOST + "/index.html";
     private WebView web;
+    /** o jogo avisa (Opções → Rodar em segundo plano); começa ligado */
+    private volatile boolean segundoPlano = true;
+    private boolean foraDaTela = false;
+
+    /** WebView que continua "visível" para o jogo quando o app sai da tela em segundo plano */
+    private final class WebJogo extends WebView {
+        WebJogo(Activity a) { super(a); }
+        @Override
+        protected void onWindowVisibilityChanged(int v) {
+            super.onWindowVisibilityChanged(segundoPlano && v != View.VISIBLE ? View.VISIBLE : v);
+        }
+    }
+
+    /** ponte que o jogo chama: window.AWLAndroid.segundoPlano(true/false) */
+    private final class Ponte {
+        @JavascriptInterface
+        public void segundoPlano(boolean ligado) { segundoPlano = ligado; }
+    }
 
     @Override
     protected void onCreate(Bundle salvo) {
@@ -40,7 +59,12 @@ public class MainActivity extends Activity {
         Window janela = getWindow();
         janela.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        web = new WebView(this);
+        web = new WebJogo(this);
+        web.addJavascriptInterface(new Ponte(), "AWLAndroid");
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try { requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1); } catch (Exception e) { /* */ }
+        }
         web.setBackgroundColor(Color.rgb(10, 8, 20));
         WebSettings cfg = web.getSettings();
         cfg.setJavaScriptEnabled(true);
@@ -92,18 +116,33 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (web != null) web.onPause();
+        if (web == null) return;
+        foraDaTela = true;
+        if (segundoPlano) {
+            // segundo plano: a página continua rodando; só o som fica mudo
+            web.evaluateJavascript("window.AWL && (AWL.emFundo = true)", null);
+            web.resumeTimers();
+            SegundoPlano.ligar(this);
+        } else {
+            web.onPause();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        SegundoPlano.desligar(this);
+        if (web != null) {
+            web.onResume();
+            if (foraDaTela) web.evaluateJavascript("window.AWL && (AWL.emFundo = false)", null);
+        }
+        foraDaTela = false;
         telaCheia();
     }
 
     @Override
     protected void onDestroy() {
+        SegundoPlano.desligar(this);
         if (web != null) {
             web.destroy();
             web = null;
