@@ -342,7 +342,7 @@
     podeEvoluirMitico: (inst) => !!(inst && AWL.EVO_MITICA[inst.id] && !inst.evoluido),
     evoluirMitico(uid) {
       const inst = P.inst(uid), s = S();
-      if (!P.podeEvoluirMitico(inst)) return { erro: inst && inst.evoluido ? 'Já evoluiu' : 'Esse personagem não tem evolução' };
+      if (!P.podeEvoluirMitico(inst)) return { erro: inst && inst.evoluido ? 'Já ascendeu' : 'Esse personagem não pode ascender' };
       const ev = AWL.EVO_MITICA[inst.id];
       if (!s.itens.evo[ev.item]) return { erro: 'Falta o item: ' + ev.nome };
       s.itens.evo[ev.item]--; inst.evoluido = true;

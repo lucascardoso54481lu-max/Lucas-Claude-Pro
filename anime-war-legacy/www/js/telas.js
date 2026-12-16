@@ -281,7 +281,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             el('p', null, 'As 4 sombras se uniram na Orbe e forjaram as Adagas do Monarca. Use no Sung Jin-Woo!')), [{ txt: 'Incrível!', classe: 'prim' }]);
         }, 'Sacrificar', 'perigo');
       } })));
-      caixa = UI.caixa('Escolha o ' + d0.nome + ' (precisa estar EVOLUÍDO ★)', grade, [{ txt: 'Fechar' }]);
+      caixa = UI.caixa('Escolha o ' + d0.nome + ' (precisa estar ASCENDIDO ★)', grade, [{ txt: 'Fechar' }]);
     },
     usarAdagas(uid, depois) {
       const inst = P.inst(uid);
@@ -365,7 +365,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const raiz = UI.tela('Challenge', () => T.menu(), el('div', { class: 'conteudo' },
         el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
           'Fases que você já concluiu, com modificadores. Cada Challenge dá estrelas UMA vez por reset.', el('br'),
-          el('span', { class: 'ouro-t' }, 'Estrelas servem na Máquina de Craft para evoluir Míticos.')), lista));
+          el('span', { class: 'ouro-t' }, 'Estrelas servem na Máquina de Craft para ascender Míticos.')), lista));
       UI.mostrar('desafio', raiz, () => T.menu());
       const iv = setInterval(() => {
         if (!raiz.isConnected) { clearInterval(iv); return; }
@@ -910,7 +910,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         f.append(el('span', { style: 'width:10px' }));
         opt('Toda raridade', !filtro.raridade, () => T.inventario(aba, { ...filtro, raridade: null }));
         for (const r of AWL.ORDEM_RARIDADE) opt(AWL.RARIDADES[r].nome, filtro.raridade === r, () => T.inventario(aba, { ...filtro, raridade: r }));
-        opt('★ Evoluído', filtro.raridade === 'evo', () => T.inventario(aba, { ...filtro, raridade: 'evo' }));
+        opt('★ Ascendido', filtro.raridade === 'evo', () => T.inventario(aba, { ...filtro, raridade: 'evo' }));
         f.append(el('span', { style: 'width:10px' }));
         opt('Ordem: ' + (filtro.ordem === 'raridade' ? 'raridade' : 'nível'), true, () => T.inventario(aba, { ...filtro, ordem: filtro.ordem === 'raridade' ? 'nivel' : 'raridade' }));
         const grade = el('div', { class: 'grade' });
@@ -930,7 +930,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const grupo = (titulo, itens) => { box.append(el('h4', { style: 'margin:6px 0 0;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); if (!itens.length) l.append(el('div', { class: 'fraco' }, 'nenhum')); box.append(l); };
       if (P.temOrbe()) {
         const o = s.orbe, acesos = AWL.ORBE.sombras.filter((k) => o[k]).length;
-        grupo('Orbe do Monarca', [el('div', { class: 'item item-orbe' }, el('i', { class: 'mini-orbe' }), el('div', { class: 'info' }, el('span', { class: 't-warlord' }, 'Orbe do Monarca'), el('small', null, acesos + '/4 sombras • sacrifique Igris, Tank, Beru e Tusk EVOLUÍDOS')),
+        grupo('Orbe do Monarca', [el('div', { class: 'item item-orbe' }, el('i', { class: 'mini-orbe' }), el('div', { class: 'info' }, el('span', { class: 't-warlord' }, 'Orbe do Monarca'), el('small', null, acesos + '/4 sombras • sacrifique Igris, Tank, Beru e Tusk ASCENDIDOS')),
             UI.btn('Abrir', () => T.orbe(), 'peq roxo'))].concat(o.adagas ? [el('div', { class: 'item item-orbe' }, el('div', { class: 'ico', style: 'border:2px solid #5b3df0' }, '🗡️'),
             el('div', { class: 'info' }, el('span', { class: 't-warlord' }, 'Adagas do Monarca'), el('small', null, 'Use no Sung Jin-Woo para despertar o Monarca (Warlord)')), el('b', null, 'x' + o.adagas), UI.btn('Usar', () => T.orbe(), 'peq roxo'))] : []));
       }
@@ -944,10 +944,10 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           UI.btn('Usar', () => { if (P.usarPocao(k)) { UI.aviso('Sorte ativada!', '#69f0ae'); redesenhar(); } }, 'peq verde'))));
       if (sorte) box.append(sorte);
       grupo('Estrelas (Máquina de Craft)', Object.keys(AWL.ESTRELAS).map((k) => el('div', { class: 'item' }, UI.estrela(k, 18),
-        el('div', { class: 'info' }, el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, AWL.ESTRELAS[k].nome), el('small', null, k === 'amarela' ? 'Básica • vira qualquer outra cor na Máquina de Craft' : 'Rara • para craftar itens de evolução')), el('b', null, 'x' + (s.estrelas[k] || 0)))));
-      grupo('Itens de evolução', Object.keys(AWL.EVO_MITICA).filter((id) => s.itens.evo[AWL.EVO_MITICA[id].item]).map((id) => { const ev = AWL.EVO_MITICA[id];
+        el('div', { class: 'info' }, el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, AWL.ESTRELAS[k].nome), el('small', null, k === 'amarela' ? 'Básica • vira qualquer outra cor na Máquina de Craft' : 'Rara • para craftar itens de ascensão')), el('b', null, 'x' + (s.estrelas[k] || 0)))));
+      grupo('Itens de ascensão', Object.keys(AWL.EVO_MITICA).filter((id) => s.itens.evo[AWL.EVO_MITICA[id].item]).map((id) => { const ev = AWL.EVO_MITICA[id];
         return el('div', { class: 'item' }, el('div', { class: 'ico r-mitico', style: 'border-width:2px;border-style:solid' }, ev.icone),
-          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.nome), el('small', null, 'Evolui ' + AWL.personagens.porId(id).nome + ' (uma vez)')), el('b', null, 'x' + s.itens.evo[ev.item]),
+          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.nome), el('small', null, 'Ascende ' + AWL.personagens.porId(id).nome + ' (uma vez)')), el('b', null, 'x' + s.itens.evo[ev.item]),
           UI.btn('Craft', () => T.craft(), 'peq roxo')); }));
       return box;
     },
@@ -996,9 +996,9 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               UI.btn('🍙 Feed', () => T.feed(uid, voltarAqui), 'verde'),
               UI.btn('🔥 Fuse', () => T.fuse(uid, voltarAqui), 'perigo'),
               P.maquinaLiberada() ? UI.btn('🎰 Trait', () => T.maquina(uid, voltarAqui), 'azul') : null,
-              P.podeEvoluirMitico(inst) ? UI.btn('★ Evoluir', () => T.evoluirMitico(uid, voltarAqui), 'roxo') : null,
+              P.podeEvoluirMitico(inst) ? UI.btn('★ Ascender', () => T.evoluirMitico(uid, voltarAqui), 'roxo') : null,
               inst.id === AWL.ORBE.sung && S().orbe.adagas ? UI.btn('🗡️ Adagas', () => T.usarAdagas(uid, voltarAqui), 'roxo') : null),
-            inst.evoluido ? el('div', { class: 'selo-evo' }, '★ EVOLUÍDO') : null))));
+            inst.evoluido ? el('div', { class: 'selo-evo' }, '★ ASCENDIDO') : null))));
       UI.mostrar('personagem', tela, voltar);
     },
 
@@ -1009,7 +1009,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const s = S(), e = s.estrelas, c = el('div', { class: 'conteudo' });
       const barra = el('div', { class: 'linha estrelas-barra' }, Object.keys(AWL.ESTRELAS).map((k) => el('span', { class: 'estrela-qtd' }, UI.estrela(k, 14), ' ' + U.fmt(e[k] || 0))));
       c.append(el('div', { class: 'painel', style: 'margin-bottom:10px' }, el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { class: 'ouro-t' }, 'SUAS ESTRELAS'), barra),
-        el('p', { class: 'fraco', style: 'font-size:7px;margin:4px 0 0' }, 'Estrelas vêm do modo Challenge. Cada Mítico evolui UMA vez: continua Mítico, ganha visual novo, mais dano e +2 níveis de upgrade na partida.')));
+        el('p', { class: 'fraco', style: 'font-size:7px;margin:4px 0 0' }, 'Estrelas vêm do modo Challenge. Cada Mítico ascende UMA vez: continua Mítico, ganha forma nova, mais dano e +2 níveis de upgrade na partida.')));
       const lista = el('div', { class: 'craft-lista' });
       for (const id in AWL.EVO_MITICA) {
         const ev = AWL.EVO_MITICA[id], dEvo = AWL.personagens.porId(id + '_evo'), d0 = AWL.personagens.porId(id);
@@ -1026,9 +1026,9 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.icone + ' ' + ev.nome), el('small', null, d0.nome + ' > ' + dEvo.nome + ' • +' + ganho + '% dano • +2 upgrades • tem ' + tem), custo),
           el('div', { class: 'col', style: 'gap:4px' },
             UI.btn('Craftar', () => { const r = P.craftar(id); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('revelar', 3); UI.aviso(ev.nome + ' criado!', '#69f0ae'); T.craft(); } }, 'peq' + (pode ? ' verde' : '')),
-            tem && copias.length ? UI.btn('★ Evoluir', () => T.evoluirMitico(copias[0].uid, () => T.craft()), 'peq roxo') : null)));
+            tem && copias.length ? UI.btn('★ Ascender', () => T.evoluirMitico(copias[0].uid, () => T.craft()), 'peq roxo') : null)));
       }
-      c.append(el('h4', { style: 'margin:8px 0 6px;font-size:10px' }, 'Itens de evolução'), lista);
+      c.append(el('h4', { style: 'margin:8px 0 6px;font-size:10px' }, 'Itens de ascensão'), lista);
       // conversão de estrelas
       const C = AWL.CONVERSAO, conv = el('div', { class: 'lista-itens' });
       const fazer = (de, para, n) => { const r = P.converter(de, para, n); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('moeda'); T.craft(); } };
@@ -1047,12 +1047,12 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     evoluirMitico(uid, depois) {
       const inst = P.inst(uid), d0 = P.dados(inst), ev = AWL.EVO_MITICA[inst.id];
       if (!P.qtdItemEvo(ev.item)) { UI.aviso('Falta o item: ' + ev.nome + ' (crafte na Máquina de Craft)', '#ff5252'); T.craft(); return; }
-      UI.confirmar('Evoluir ' + d0.nome + '?', 'Usa 1 ' + ev.nome + '. A evolução é única: ' + d0.nome + ' vira ' + d0.nome + ' ★ (+' + Math.round((ev.dano - 1) * 100) + '% de dano, +2 upgrades na partida). Mantém nível, XP e trait.', () => {
+      UI.confirmar('Ascender ' + d0.nome + '?', 'Usa 1 ' + ev.nome + '. A ascensão é única: ' + d0.nome + ' vira ' + d0.nome + ' ★ (+' + Math.round((ev.dano - 1) * 100) + '% de dano, +2 upgrades na partida). Mantém nível, XP e trait.', () => {
         const r = P.evoluirMitico(uid);
         if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
         AWL.som('revelar', 5); AWL.vibrar(200);
-        UI.caixa('EVOLUÇÃO!', el('div', { class: 'col', style: 'align-items:center' }, UI.carta(inst), el('b', { class: 't-mitico' }, P.dados(inst).nome), el('p', { class: 'fraco' }, 'Visual novo, mais dano e 6 níveis de upgrade na partida.')), [{ txt: 'Incrível!', classe: 'prim', acao: depois }]);
-      }, 'Evoluir', 'roxo');
+        UI.caixa('ASCENSÃO!', el('div', { class: 'col', style: 'align-items:center' }, UI.carta(inst), el('b', { class: 't-mitico' }, P.dados(inst).nome), el('p', { class: 'fraco' }, 'Visual novo, mais dano e 6 níveis de upgrade na partida.')), [{ txt: 'Incrível!', classe: 'prim', acao: depois }]);
+      }, 'Ascender', 'roxo');
     },
 
     /* ---------- FEED ---------- */

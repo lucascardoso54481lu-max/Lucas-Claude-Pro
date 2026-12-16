@@ -1,4 +1,8 @@
 [
+  { "versao": "2.4.9", "nome": "Ascender", "data": "2026-12-16", "novidades": [
+    "A evolução por estrelas agora se chama ASCENDER",
+    "Janemba redesenhado em pixel art: começa como o Janemba gordo amarelo e, ao ascender, vira o Super Janemba com a Espada Dimensional"
+  ] },
   { "versao": "2.4", "nome": "Summon Automático", "data": "2026-12-15", "novidades": [
     "Auto Sell: escolha as raridades que são vendidas sozinhas depois do summon",
     "Auto Fuse: escolha um personagem e as raridades que ele absorve sozinho depois do summon",
