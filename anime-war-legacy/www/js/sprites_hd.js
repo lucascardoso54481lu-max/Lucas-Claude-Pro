@@ -512,14 +512,10 @@
     }
   }
 
-  /* JANEMBA — pixel art feita à mão, vista de frente.
-   * Base: Janemba gordo (bebê gigante amarelo, chifrinhos, bocão, barriga com manchas, mangas/short roxos).
-   * ASCENDIDO (★): Super Janemba — capuz lilás com chifres curvos, rosto vermelho, olhos amarelos,
-   * barriga vermelha, braceletes/botas brancos, cauda e a Espada Dimensional rosa.
-   * Animação: respira, avança no golpe, salta no especial. */
-  const MAPA_JANEMBA = {"janemba": {"g": ["              KK                  KK              ", "             KYYK       KK       KYYK             ", "             KYYYK  KKKKHyKKKK  KYYYK             ", "             KYYYYKKHHHHYYYYYyKKYYYK              ", "              KYYKKHYYYYYYYYYYyKKYYK              ", "              KYKHHYYYYYYYYYYYYYyKYK              ", "               KKHYYYYYYYYYYYYYYyKK               ", "               KHYYYYYYYYYYYYYYYYyK               ", "               KHYYYYKKYYYYYKKYYYyK               ", "              KHYYYYYWWYYYYYWWYYYYyK              ", "              KHYYYYYWEYYYYYWEYYYYyK              ", "              KYYYYYYYYYYYYYYYYYYYyK              ", "              KyYYYYYYYYYYYYYYYYYYyK              ", "               KYYYYYKKKKKKKKKYYYyK               ", "           KKK KyYYYKMMMMMMMMMKYYyK KKK           ", "          KHHyK KYYYKMMMMMMMMMKYyK KyHHK          ", "         KHYYYyKKyyYKMmmmmmmmMKyyKKyYYYHK         ", "         KHYYYyK KKyYKKKKKKKKKyKK KyYYYHK         ", "        KKyYYYyKKKHKyyyyYYyyyyKyKKKyYYYyKK        ", "       KPPKyyyKKHHYYKKKKyyKKKKYYYyKKyyyKPPK       ", "      KPPPPKKKKHYYYYYYYYKKYYYYYYYYyKKKKPPPPK      ", "      KPPPPPpKHYYYYRYYYYYYYYYYYRYYYyKpPPPPPK      ", "      KPPPPPpKYYYYRDRYYYYYYYYYRDRYYYKpPPPPPK      ", "      KYYPPPpKYYYYYRYYYYYYYYYYYRYYYYKpPPPYYK      ", "     KYYYYppKYYYYYYYYYYYYYYYYYYYYYYYYKppYYYYK     ", "    KYYYYKKKHYYYYYYYYYYYYRYYYYYYYYYYYyKKKYYYYK    ", "  KKYYYYYKKyYYYYYYYYYYYYRDRYYYYYYYYYYYyKKYYYYYKK  ", " KYYYyYYK  KYYYYYYYYYYYYYRYYYYYYYYYYYyK  KYYyYYYK ", "KYYYYYyK   KYYYYYYYYRYYYYYYYYYRYYYYYYyK  KKyYYYYYK", "KYYYYYyK   KyYYYYYYRDRYYYYYYYRDRYYYYYyK  KKyYYYYYK", "KyYYYYyK    KyYYYYYYRYYYYYYYYYRYYYYYyK    KyYYYYyK", " KyyyyK     KKyYYYYYYYYYYYYYYYYYYYYyKK   KYKyyyyK ", "  KKKK     KPPKyYYYYYYYYYYYYYYYYYYyKPpKKKYYYKKKK  ", "          KPPPPKyyYYYYYYYYYYYYYYyyKPPPpKYYYYK     ", "          KPPPPPKKyyyYYYYYYYYyyyKKPPPPpKYYYK      ", "          KPPPPPPPKKKyyyyyyyyKKKPPPPPPpKYYK       ", "          KKKKKKKPPPpKKKKKKKKpPPPKKKKKKKKK        ", "          KYYYYYyKppK        KppKYYYYYyK          ", "         KyYYYYYYyKK          KKyYYYYYYyK         ", "          KyyyyyyK              KyyyyyyK          ", "           KKKKKK                KKKKKK           "], "p": {"D": "#5a3e10", "E": "#1a1008", "H": "#fff2a0", "K": "#2a1a08", "M": "#b8283e", "P": "#8b72c9", "R": "#a8841e", "W": "#ffffff", "Y": "#f2d24e", "m": "#ff8fa6", "p": "#584394", "y": "#c0952a"}}, "janemba_evo": {"g": ["         KNK              KNK         ", "       KKNNK              KNNKK       ", "      KNNNK                KNNNK      ", "      KNNK                  KNNK   K  ", "      KNNK                  KNNK  KSK ", "     KNNNNK                KNNNNK KSK ", "      KNNNNKKKKKKKKKKKKKKKKNNNNK KZSsK", "       KNNNNNJJLLLLLLLLLLNNNNNK  KZSsK", "       KNNNJJJLLLLLLLLLLLLlNNNK  KZSsK", "        KNJLLLLLLLLLLLLLLLLlNK   KZSsK", "         KJLLLLLLLLLLLLLLLLlK   KZSsK ", "       K KJLLKKKKKKKKKKKKLLlK K KZSsK ", "      KRKKJLLKrrrrrrrrrrKLLlKKrKKZSsK ", "      KRRKJLLKRKKRRRRKKRKLLlKrrKKZSsK ", "       KRKJLLKRYYKRRKYYRKLLlKrK KZSsK ", "        KKJLLKRRRRRRRRRRKLLlKK  KZSsK ", "          KJLKRRRKKKKRRrKLlK   KZSsK  ", "           KKLKrRRRRRRrKlKK    KZSsK  ", "             KLKrrrrrrKlK      KZSsK  ", "           KKKKKKKKKKKKKKKK    KZSsK  ", "       KKKKJLLLLLLLLLLLLLllKKKKKZSsK  ", "      KRRRKLLLLLLLLLLLLLLLKRRRrKZSsK  ", "     KRRRrKLLLLLLLLLLLLLLLlKRRKGGGGGK ", "     KRRRrKLLlLLLLLLLLlLLLllKWWKKKKK  ", "    KWWWwKKLLLLRRRRRRRRLlllKKWwwRRrK  ", "    KWwwWKKLLLLRRrRRrRRLlllK KKKKKK   ", "    KRRRrKKLLLLRRRRRRRrLlllK     K    ", "    KRKRKrKKLLLRRrRRrRrLllK           ", "     K K K KKKKKKKKKKKKKKKK           ", "   K      KLLLLLLLLLLLLLLllK          ", "  KRK     KLLLLLLlKKLLLLLllK          ", " KRRrK    KLLLLLLlKKLLLLLllK          ", " KRRK     KLLLLLLlKKLLLLLllK          ", "KRRRK    KRKLLLLlK  KLLLLlK           ", "KrRRK   KRKWWWWWwK KWWWWWwK           ", " KRRRKKKRRKWWWWWwK KWWWWWwK           ", " KrRRRRRRKKWwwwWwK KWwwwWwK           ", "  KrrrrrKLLLLLLLlKKLLLLLLLlK          ", "   KKKKKKKKKKKKKK  KKKKKKKK           "], "p": {"G": "#3e2357", "J": "#ebe2f8", "K": "#1d0f22", "L": "#c8b0e8", "N": "#c8b0e8", "R": "#d9343e", "S": "#ff4f80", "W": "#f3efe8", "Y": "#ffe14a", "Z": "#ffc6d8", "l": "#8f74b8", "r": "#8e1a28", "s": "#b0123f", "w": "#bab2c6"}}};
-  function janemba(P, q, v) {
-    const m = MAPA_JANEMBA[v.evo ? 'janemba_evo' : 'janemba'], g = m.g, w = g[0].length;
+  /* PIXEL ART FEITA À MÃO (js/sprites_px.js): um mapa de letras + paleta por personagem, vista de frente.
+   * "<id>_evo" é a forma ASCENDIDA. Animação: respira, avança no golpe, salta no especial. */
+  function px(P, q, v) {
+    const m = AWL.SPRITES_PX[v.chave], g = m.g, w = g[0].length;
     const dx = Math.round(32 - w / 2) + (q.atk === 2 ? 2 : q.atk === 1 ? -1 : 0), dy = 62 - g.length + q.bob - (q.esp ? 2 : 0);
     const vazio = (x, y) => y < 0 || y >= g.length || x < 0 || x >= w || g[y][x] === ' ';
     for (let y = 0; y < g.length; y++) for (let x = 0; x < w; x++) {
@@ -527,7 +523,7 @@
       if (c === ' ' || (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1)))) continue; // o contorno de fora vem do P.final
       P.p(dx + x, dy + y, m.p[c]);
     }
-    if (q.esp) faisca(P, v.evo ? dx + w - 3 : dx + w / 2, v.evo ? dy + 2 : dy + 14, v.evo ? '#ff4f80' : '#ffe14a', 10, q, 7);
+    if (q.esp) faisca(P, dx + w / 2, dy + 4, m.efeito || '#ffe14a', 10, q, 9);
   }
 
   /* THOMAS ANDRE — gigante loiro, cabelo curto penteado, óculos escuros, camisa branca justa,
@@ -597,14 +593,18 @@
   }
 
   /* ---------------- registro: id do personagem → desenho + variante ---------------- */
-  const DESENHOS = { sung, igris, beru, tank, tusk, kaguya, kaido, yamamoto, janemba, thomas_andre, sombra };
+  const DESENHOS = { sung, igris, beru, tank, tusk, kaguya, kaido, yamamoto, thomas_andre, sombra, px };
   function qual(d) {
     if (!d) return null;
-    const id = d.id;
+    const id = d.id, PX = AWL.SPRITES_PX || {};
+    // pixel art feita à mão tem prioridade (sombra_<id> = invocação do Sung com a paleta escura)
+    const sbp = /^sombra_(.+)$/.exec(id); if (sbp && PX[sbp[1]]) return { f: 'px', v: { chave: sbp[1], sombra: true } };
+    if (PX[id]) return { f: 'px', v: { chave: id, evo: /_evo$/.test(id) } };
+    const evp = /^(.+)_evo$/.exec(id); if (evp && PX[evp[1]]) return { f: 'px', v: { chave: evp[1], evo: true } };
     if (id === 'sung_jinwoo') return { f: 'sung', v: {} };
     if (id === 'sung_jinwoo_warlord') return { f: 'sung', v: { warlord: true } };
     const sb = /^sombra_(igris|tank|beru|tusk)$/.exec(id); if (sb) return { f: sb[1], v: { sombra: true } };
-    const m = /^(igris|tank|beru|tusk|kaguya|kaido|yamamoto|janemba|thomas_andre|sombra)(_evo)?$/.exec(id); if (m) return { f: m[1], v: { evo: !!m[2] } };
+    const m = /^(igris|tank|beru|tusk|kaguya|kaido|yamamoto|thomas_andre|sombra)(_evo)?$/.exec(id); if (m) return { f: m[1], v: { evo: !!m[2] } };
     return null;
   }
   // versão SOMBRA (invocação): tudo mais escuro, cor de destaque própria preservada, contorno roxo
@@ -638,11 +638,11 @@
       if (cache.has(k)) return cache.get(k);
       const w = qual(d), cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-      const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'] }[w.f];
+      const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'], px: ['#10101c', '#3a3a5a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
-      const recorte = { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
-      c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], 48, 48, 0, 0, 96, 96);
+      const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], recorte = pxm ? [16, Math.max(0, 62 - pxm.g.length - 1), 32] : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
+      c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], recorte[2] || 48, recorte[2] || 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;
     },
