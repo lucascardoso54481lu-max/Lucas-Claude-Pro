@@ -1,4 +1,10 @@
 [
+  { "versao": "2.6.3", "nome": "Aplicativo do PC", "data": "2026-12-16", "novidades": [
+    "PC: o jogo agora é um aplicativo instalado (Menu Iniciar e Área de Trabalho), igual a um jogo de verdade",
+    "PC: quando sair versão nova, o próprio jogo avisa e atualiza sozinho — sem baixar .exe de novo, e o save continua",
+    "Segundo plano: minimize o jogo e vá jogar outra coisa — a partida continua rodando (Opções → Rodar em segundo plano)",
+    "O save do PC ganha uma cópia de segurança em arquivo, que volta sozinha se o save da janela sumir"
+  ] },
   { "versao": "2.6.2", "nome": "Transferir Save", "data": "2026-12-16", "novidades": [
     "Opções → TRANSFERIR SAVE: exporte seu progresso como um código e importe em outro aparelho (celular ↔ PC)",
     "Corrigido: o botão Ranking do Unit Manager travava o jogo inteiro",

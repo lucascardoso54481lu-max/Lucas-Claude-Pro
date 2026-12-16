@@ -1646,6 +1646,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const c = el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:540px;margin:0 auto' },
         alterna('Som', 'som'), alterna('Vibração', 'vibrar'),
         alterna('Macro: pular passos de unidades que faltam', 'macroPular'),
+        alterna('Rodar em segundo plano (minimizado)', 'segundoPlano'),
+        el('p', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin:-4px 0 0;text-align:center' }, 'Com SIM, a partida continua andando enquanto você joga outra coisa (o som fica mudo até você voltar).'),
         el('div', { class: 'painel' }, T.botoesModo(() => T.opcoes())),
         el('div', { class: 'painel fraco', style: 'font-size:8px;line-height:2' },
           el('b', { class: 'ouro-t' }, 'COMO JOGAR'), el('br'),

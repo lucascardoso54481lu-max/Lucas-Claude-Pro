@@ -1,5 +1,5 @@
-node_modules/
+icone.ico
 dist/
+cache/
+node_modules/
 www/
-icon.png
-package-lock.json

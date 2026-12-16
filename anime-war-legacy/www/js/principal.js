@@ -38,20 +38,33 @@
   }
   addEventListener('resize', ajustar); ajustar();
 
-  let ultimo = performance.now(), acc = 0;
+  let ultimo = performance.now(), acc = 0, ultimoQuadro = 0;
   const DT = 1000 / 60;
-  function quadro(agora) {
-    acc += Math.min(100, agora - ultimo); ultimo = agora;
+  function avancar(max) {
+    const agora = performance.now();
+    acc += Math.min(max * DT, agora - ultimo); ultimo = agora;
     let passos = 0;
-    while (acc >= DT && passos < 4) {
+    while (acc >= DT && passos < max) {
       AWL.entrada.atualizar();
       const c = AWL.cena;
       if (c && c.passo) c.passo();
       acc -= DT; passos++;
     }
+  }
+  function quadro() {
+    ultimoQuadro = performance.now();
+    avancar(4);
     if (AWL.cena) { ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; AWL.cena.desenhar(ctx); }
     requestAnimationFrame(quadro);
   }
+  // segundo plano: com a janela minimizada ou escondida o navegador para de desenhar quadros;
+  // aí o jogo continua andando por este relógio (sem desenhar), até a pessoa voltar.
+  AWL.segundoPlano = () => { const o = AWL.save.dados && AWL.save.dados.opcoes; return !o || o.segundoPlano !== false; };
+  setInterval(() => {
+    if (!ultimoQuadro || performance.now() - ultimoQuadro < 250) return;
+    if (!AWL.segundoPlano()) { ultimo = performance.now(); acc = 0; return; }
+    avancar(240);
+  }, 50);
 
   // botão voltar do Android (MainActivity chama AWL.voltar()); Esc nos menus faz o mesmo
   AWL.voltar = function () {

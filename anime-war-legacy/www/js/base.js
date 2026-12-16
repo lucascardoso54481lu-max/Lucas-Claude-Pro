@@ -151,6 +151,7 @@ window.AWL = window.AWL || {};
     derrota() { [392, 330, 262, 196].forEach((n, i) => tom('triangle', n, n, 0.25, 0.2, i * 0.18)); },
   };
   AWL.som = function (nome, ...args) {
+    if (document.hidden) return; // em segundo plano o jogo roda calado
     if (AWL.save && AWL.save.dados && AWL.save.dados.opcoes && !AWL.save.dados.opcoes.som) return;
     if (!audio() || !SONS[nome]) return;
     try { SONS[nome](...args); } catch (e) { /* sem som */ }
