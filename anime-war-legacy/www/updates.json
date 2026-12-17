@@ -1,4 +1,11 @@
 [
+  { "versao": "3.2.1", "nome": "Polimento do Visual", "data": "2026-12-17", "novidades": [
+    "Contornos mais finos em todos os personagens",
+    "Olhos refeitos: ninguém mais vesgo (Trunks!) e todos com a parte branca do olho",
+    "Personagens com amarelo (Naruto, Meliodas, Dio, Netero...) não perdem mais os olhos",
+    "Escanor The One refeito: menos brilho, bigode visível e bem mais musculoso",
+    "Polimento geral das cores de todos"
+  ]},
   { "versao": "3.2", "nome": "Visual Novo em Todo o Jogo", "data": "2026-12-17", "novidades": [
     "TODOS os personagens no visual novo: pixels maiores, contorno preto grosso e cores mais vivas — Naruto, One Piece, Bleach, Dragon Ball, JoJo, Hunter x Hunter, Nanatsu, a Sombra, formas ★, Stands e inimigos",
     "Todos andam e correm com o ciclo de passos novo",

@@ -531,6 +531,7 @@
         else { oy = -2 * q.bob; if (y < pernaY * 0.55) ox = 1; }                                                                                               // cabeça/tronco inclinados
       }
       if (z === 1) { if (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1))) continue; P.p(dx + x + ox, dy + y + oy, m.p[c]); continue; } // o contorno de fora vem do P.final
+      if (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1))) continue; // contorno de fora fino: quem desenha é o P.final (1px)
       for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) P.p(dx + x * z + a + ox, dy + y * z + b + oy, m.p[c]);
     }
     if (q.esp) faisca(P, dx + w * z / 2, dy + 4, m.efeito || '#ffe14a', 10, q, 9);

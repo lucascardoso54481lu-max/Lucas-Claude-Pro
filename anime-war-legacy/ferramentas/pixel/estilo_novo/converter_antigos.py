@@ -24,7 +24,50 @@ def conv(n):
   for r in g:
     for c in r:
       if c!=' ':freq[c]=freq.get(c,0)+1
-  tot=sum(freq.values());raro={c for c in freq if freq[c]/tot<0.015 and c!='K'}
+  tot=sum(freq.values());raro={c for c in freq if freq[c]/tot<0.015 and c!='K' and min(rgb(p[c]))<215}  # brilho branco do olho não ganha prioridade (deixava vesgo)
+  # OLHOS: acha os dois olhos no desenho antigo (manchinhas no meio da pele, na mesma altura) e redesenha
+  # cada um como pupila + branco, os dois virados pro mesmo lado (nada de vesgo, sempre com a parte branca)
+  def lum(c): return sum(rgb(p[c]))
+  def pele(c):
+    r,gg,b=rgb(p[c]);return r>200 and 0.66*r<=gg<=0.93*r and 0.5*r<=b<=0.9*r and gg>b  # pele de verdade (amarelo/laranja não conta)
+  y0,y1=int(H*0.12),int(H*0.62)
+  cont={}
+  for y in range(y0,y1):
+    for c in g[y]:
+      if c!=' ' and pele(c): cont[c]=cont.get(c,0)+1
+  par=None
+  if cont:
+    sk=max(cont,key=cont.get);clus=[];vis=set()
+    for y in range(y0,y1):
+      for x in range(W):
+        c=g[y][x]
+        if c in(' ',sk) or (y,x) in vis or pele(c): continue
+        L=[xx for xx in range(max(0,x-3),x) if g[y][xx]==sk or (g[y][xx]!=' ' and pele(g[y][xx]))];R=[xx for xx in range(x+1,min(W,x+7)) if g[y][xx]==sk or (g[y][xx]!=' ' and pele(g[y][xx]))]
+        esc=lum(c)<250  # olho fechado/traço preto: só espalha pelo escuro (não gruda na sobrancelha)
+        if not(L and R): continue
+        pil=[(y,x)];cl=[];vl=set()
+        while pil:
+          yy,xx=pil.pop()
+          if (yy,xx) in vis or (yy,xx) in vl or not(y0<=yy<y1 and 0<=xx<W): continue
+          cc=g[yy][xx]
+          if cc in(' ',sk) or pele(cc) or abs(yy-y)>2 or abs(xx-x)>3 or (cc!='K' and freq[cc]/tot>=0.03): continue  # olho = manchinha de cor rara, perto
+          vl.add((yy,xx));cl.append((yy,xx,cc));pil+=[(yy+1,xx),(yy-1,xx),(yy,xx+1),(yy,xx-1)]
+        if 1<=len(cl)<=12: clus.append(cl);vis|=vl
+    pares=[]
+    for i in range(len(clus)):
+      for j in range(i+1,len(clus)):
+        a,b=clus[i],clus[j];ya=sum(q[0] for q in a)/len(a);yb=sum(q[0] for q in b)/len(b)
+        xa=sum(q[1] for q in a)/len(a);xb=sum(q[1] for q in b)/len(b)
+        if abs(ya-yb)<=1 and 3<=abs(xa-xb)<=14: pares.append((ya,a,b,xa,xb) if xa<xb else (ya,b,a,xb,xa))
+    # o par mais de cima (cabeça); se logo abaixo tiver outro par no mesmo lugar, o de cima era a sobrancelha
+    pares.sort(key=lambda q:q[0])
+    if pares:
+      par=pares[0]
+      for q in pares[1:]:
+        if 1<=q[0]-par[0]<=4 and abs(q[3]-par[3])<=3 and abs(q[4]-par[4])<=3: par=q
+    if par:
+      for q in par[1]+par[2]: g[q[0]]=g[q[0]][:q[1]]+sk+g[q[0]][q[1]+1:]   # apaga os olhos antigos (redesenhados depois)
+  OLHOS=par if cont else None
   Wn=math.ceil(W/s);Hn=math.ceil(H/s)
   ng=[[' ']*Wn for _ in range(Hn)]
   for y in range(Hn):
@@ -36,8 +79,20 @@ def conv(n):
       nk=[c for c in cheio if c!='K']
       if not nk or len(nk)<0.4*len(cheio): ng[y][x]='K';continue
       rr=[c for c in nk if c in raro]
-      if rr: ng[y][x]=max(set(rr),key=rr.count);continue
+      if rr: ng[y][x]=min(set(rr),key=lambda c:sum(rgb(p[c])));continue  # olhos: fica a pupila (a mais escura), o brilho some — não fica vesgo
       ng[y][x]=max(set(nk),key=nk.count)
+  if OLHOS:
+    ya,a,b,xa,xb=OLHOS
+    for cl,xc in ((a,xa),(b,xb)):
+      cs={q[2] for q in cl};pup=min((cs-{'K'}) or cs,key=lum)  # pupila colorida quando tiver
+      if lum(pup)>420: pup='K'  # olho clarinho (tipo byakugan): pupila preta pra dar pra ver
+      ny=int(ya/s);nx=int(xc/s)
+      if 0<=ny<Hn and 0<=nx+1<Wn:
+        ng[ny][nx]=pup;ng[ny][nx+1]='Ẃ'
+  # tira a camada de contorno antiga (a borda preta que veio do desenho) — o contorno novo é uma camada só
+  vz=lambda yy,xx: not(0<=yy<Hn and 0<=xx<Wn) or ng[yy][xx]==' '
+  tira=[(y,x) for y in range(Hn) for x in range(Wn) if ng[y][x]=='K' and (vz(y-1,x) or vz(y+1,x) or vz(y,x-1) or vz(y,x+1))]
+  for y,x in tira: ng[y][x]=' '
   # contorno grosso por fora
   out=[[' ']*(Wn+2) for _ in range(Hn+2)]
   for y in range(Hn):
@@ -50,7 +105,9 @@ def conv(n):
   out=[''.join('K' if c=='#' else c for c in r) for r in out]
   while not out[0].strip(): out.pop(0)
   while not out[-1].strip(): out.pop()
+  out=[r.replace('Ẃ','0') for r in out]
   us=set(''.join(out))-{' '}
+  p=dict(p);p['0']='#ffffff'
   pal={c:(p[c] if c=='K' else viva(p[c])) for c in us}
   if 'K' not in p: pal['K']='#0b0714'
   json.dump({'g':out,'p':pal,'z':2},open(OUT+n+'.json','w'))
