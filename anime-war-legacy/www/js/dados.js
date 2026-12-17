@@ -602,7 +602,7 @@
     leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio',      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
     netero_jovem:     { base: 'netero',   nome: 'Netero Jovem',       marco: true, p: { M: '#3a2a20', m: '#1e140e', W: '#2a2a3a', w: '#14141e', A: '#c03030', a: '#801818' } },
     /* SKINS DA LOJA (gemas) — para personagens de updates antigas */
-    sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { Q: '#e6e9f2', I: '#c8ccd8', M: '#ffffff' } },
+    sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { I: '#c8ccd8', M: '#ffffff' } },
     goku_whis:        { base: 'goku',        nome: 'Treino com Whis',  loja: 800,  p: { O: '#3a68c8', o: '#22408a', Q: '#6a92e8', B: '#ff8a1f', b: '#c75e0a' } },
     naruto_hokage:    { base: 'naruto',      nome: 'Capa de Hokage',   loja: 800,  p: { O: '#f2f0ea', o: '#bcb8ac', Q: '#ffffff', B: '#ff6a1a', b: '#c04a0a' } },
     luffy_gear5:      { base: 'luffy',       nome: 'Gear 5',           loja: 1200, p: { H: '#f4f4f8', h: '#b8b8c8', I: '#ffffff', R: '#f2f0f4', r: '#c0bcc8', Q: '#ffffff', B: '#e0dce6', b: '#a8a4b0', F: '#ffffff' } },

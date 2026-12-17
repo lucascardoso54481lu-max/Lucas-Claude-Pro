@@ -1,4 +1,9 @@
 [
+  { "versao": "3.1.1", "nome": "Polimento do Visual", "data": "2026-12-17", "novidades": [
+    "Personagens de Solo Leveling retocados à mão: rostos redesenhados (Sung, Monarca, Cha Hae-In, Choi com os óculos, Thomas Andre e Thomas ★)",
+    "Olhos laranja do Igris de volta, Tank com contraste e olho vermelho",
+    "Menos pixels sujos e tons repetidos em todos os bonecos do visual novo"
+  ]},
   { "versao": "3.1", "nome": "Visual Novo: Solo Leveling", "data": "2026-12-17", "novidades": [
     "TESTE DO VISUAL NOVO: todos os personagens de Solo Leveling (Sung, sombras, Cha Hae-In, Choi, Thomas Andre e os inimigos do Gate) redesenhados com pixels maiores, contorno grosso e cores fortes",
     "Os personagens não começam mais pequenos: ficam do tamanho final a partida toda",
