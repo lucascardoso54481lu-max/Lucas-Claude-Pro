@@ -1,4 +1,8 @@
 [
+  { "versao": "3.3.1", "nome": "Rostos Redesenhados", "data": "2026-12-17", "novidades": [
+    "Rosto de todos os personagens redesenhado: olhos maiores (cílio + íris + brilho) e boca, bem visíveis dentro da partida",
+    "Personagens que tinham ficado sem olho (Pucci, Usopp, Uvogin, Kakyoin, Estarossa, Kaioshin, Piccolo...) ganharam rosto de novo"
+  ]},
   { "versao": "3.3", "nome": "Nível de Jogador, Hard e Cursores", "data": "2026-12-17", "novidades": [
     "NÍVEL DE JOGADOR até o 500: toda partida dá XP de jogador (vitória vale mais; Legend e Hard dão bônus). Quem já jogava ganha nível pelo tempo de jogo / vitórias que já tinha",
     "LEVEL MILESTONES: prêmio a cada 5 níveis (gemas, trait tokens e ouro) e um prêmio GRANDE a cada 50 — Perfil → Level Milestones",
