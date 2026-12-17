@@ -1,4 +1,9 @@
 [
+  { "versao": "3.2", "nome": "Visual Novo em Todo o Jogo", "data": "2026-12-17", "novidades": [
+    "TODOS os personagens no visual novo: pixels maiores, contorno preto grosso e cores mais vivas — Naruto, One Piece, Bleach, Dragon Ball, JoJo, Hunter x Hunter, Nanatsu, a Sombra, formas ★, Stands e inimigos",
+    "Todos andam e correm com o ciclo de passos novo",
+    "As skins continuam funcionando no visual novo"
+  ]},
   { "versao": "3.1.2", "nome": "Ajustes do Monarca", "data": "2026-12-17", "novidades": [
     "Sung (Monarca): olhos roxos e maiores, e a capa roxa sem as bordas pretas (com pontas rasgadas)",
     "Personagens do visual novo um pouco menores, do mesmo tamanho do resto"
