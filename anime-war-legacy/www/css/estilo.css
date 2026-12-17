@@ -457,3 +457,11 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 .trait-ico { image-rendering: pixelated; flex: none; }
 .carta .carta-trait { position: absolute; top: 18px; right: 2px; filter: drop-shadow(0 1px 0 #000); z-index: 1; }
 .hud-slot .hud-trait { position: absolute; right: 1px; bottom: 10px; filter: drop-shadow(0 1px 0 #000); }
+/* ---------- PORTAIS ---------- */
+.btn.portal-btn { background: linear-gradient(135deg, #0a2a3d, #1565c0 60%, #7c4dff); border-color: #7ec8ff; box-shadow: 0 0 8px #4dd0ff; }
+.portal-card { position: relative; overflow: hidden; }
+.portal-card::before { content: ''; position: absolute; inset: -40%; background: conic-gradient(from 0deg, transparent, rgba(126,200,255,0.10), transparent 40%); animation: portalGira 6s linear infinite; pointer-events: none; }
+.portal-raro::before { background: conic-gradient(from 0deg, transparent, rgba(180,92,255,0.14), transparent 40%); }
+.portal-lendario::before { background: conic-gradient(from 0deg, transparent, rgba(255,179,0,0.18), transparent 40%); }
+.portal-lendario { box-shadow: 0 0 10px rgba(255,179,0,0.45); }
+@keyframes portalGira { to { transform: rotate(360deg); } }

@@ -23,11 +23,13 @@
     modoNome(modo) { return modo.torre ? 'Torre Celestial' : modo.raid != null ? 'Raid' : modo.desafio ? 'Challenge' : modo.legend ? 'Legend Stage' : 'História'; },
     chave(modo) {
       if (modo.raid != null) return 'raid:' + modo.raid;
+      if (modo.portal) return 'portal:' + modo.mapaP;
       if (modo.torre) return 'torre';
       return (modo.desafio ? 'des' : modo.legend ? 'leg' : 'his') + ':' + modo.fi + ':' + modo.ai;
     },
     nomeMapa(modo) {
       if (modo.torre) return 'Torre Celestial';
+      if (modo.portal) { const d = AWL.mapas.def ? AWL.mapas.def(modo.mapaP) : null; return 'Portal — ' + (d ? d.nome : modo.mapaP); }
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; return 'Raid Ato ' + (modo.raid + 1) + (A ? ' — ' + A.nome : ''); }
       const f = AWL.FASES[modo.fi];
       return (f ? f.nome : '?') + ' Ato ' + (modo.ai + 1);

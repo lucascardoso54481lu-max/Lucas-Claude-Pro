@@ -62,6 +62,8 @@
   function elemento(u) {
     const esp = u.d.especial, n = (esp.nome || '').toLowerCase();
     if (esp.tipo === 'godspeed') return 'raio';
+    if (['sol_cruel', 'the_one'].includes(esp.tipo)) return 'fogo';
+    if (['piedade', 'misericordia', 'assalto'].includes(esp.tipo)) return 'sombra';
     if (['hiken', 'bolo_breath', 'zanka', 'sol_nascente'].includes(esp.tipo) || /fogo|chama|jambe|meteoros|ardente/.test(n)) return 'fogo';
     if (esp.tipo === 'chidori' || /raikiri|raio/.test(n)) return 'raio';
     if (/hyorinmaru|some no mai|gelo/.test(n)) return 'gelo';
@@ -589,7 +591,7 @@
           }
           push({ tipo: 'corrente', pts, cor, cor2, dur: 0.5 });
           pts.slice(1).forEach((p, i) => td.agendar(i * 0.04, () => { const e = p.e; if (e.morto) return; td.acertar(e, dano * Math.max(0.45, 1 - i * 0.06), cor, true); e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.3 : (esp.duracao || 0.9)); for (let k = 0; k < 4; k++) td.particula(e.x, e.y - 6, U.alea(-40, 40), U.alea(-50, 0), k % 2 ? cor : '#ffffff', 0.25, 1); }));
-          td.numero(ox, oy - 26, esp.alvos > 8 ? 'GODSPEED!' : 'NARUKAMI!', cor, true); td.flash = { cor: cor2, a: 0.25 }; AWL.som('raio');
+          td.numero(ox, oy - 26, esp.grito || (esp.alvos > 8 ? 'GODSPEED!' : 'NARUKAMI!'), cor, true); td.flash = { cor: cor2, a: 0.25 }; AWL.som('raio');
           break;
         }
         case 'bungee': { // Hisoka: BUNGEE GUM — gruda e PUXA todo mundo da área até o alvo (amontoa), deixa lento e manda cartas
@@ -672,6 +674,147 @@
           E.disparar(td, Object.assign({}, u, { d: Object.assign({}, u.d, { especial: Object.assign({}, esp, { tipo: 'bonus' }) }) }), alvo);
           const cura = Math.min(td.vidaMax - td.vida, esp.cura || 3);
           if (cura > 0) { td.vida += cura; td.numero(td.M.base.x, td.M.base.y - 26, '+' + cura + ' ♥', '#ff9ad5', true); }
+          break;
+        }
+        /* ---------- PECADOS & MANDAMENTOS: mecânicas novas (barreira, tornado que empurra, terra que atordoa,
+         *            pesadelo que faz andar pra trás, lanças múltiplas, roubo de velocidade, graça que cura,
+         *            Full Counter por % da vida, ciclo do SOL, cubo que prende + recarrega aliados, Piedade, Misericórdia) ---------- */
+        case 'barreira': { // Griamore: BARREIRA — uma cúpula prende e atordoa quem está dentro
+          const r = (esp.raio || 1.6) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 1.6;
+          push({ tipo: 'cupula', x: ax, y: ay, r, cor, cor2, dur: seg + 0.3 });
+          danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.3 : seg); });
+          td.numero(ax, ay - 28, 'BARREIRA!', cor, true); AWL.som('carga');
+          break;
+        }
+        case 'tornado': { // Howzer: TORNADO — leque de vento que EMPURRA os inimigos pra trás e deixa lento
+          const r = alc * 1.3, meia = 0.7;
+          push({ tipo: 'tornado', x: ox, y: oy + 6, ang, len: r, cor, cor2, dur: 0.7 });
+          td.numero(ox, oy - 26, esp.grito || 'TORNADO!', cor, true); AWL.som('vento');
+          td.agendar(0.15, () => danoForma(td, u, { tipo: 'cone', x: ox, y: oy, ang, meia, r }, dano, cor, (e) => {
+            if (e.morto) return; e.dist = Math.max(0, e.dist - (e.chefe ? 0.4 : esp.empurra || 1.6) * T); td.posicionar(e); e.lento = Math.max(e.lento || 0, esp.duracao || 2);
+          }));
+          break;
+        }
+        case 'terra': { // Diane: o chão se levanta — dano em área e ATORDOA (mais forte que uma explosão comum)
+          const r = (esp.raio || 2.4) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 2;
+          td.numero(ax, ay - 30, esp.grito || 'HEAVY METAL!', cor, true); AWL.som('carga');
+          push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 0.9, linhas: Array.from({ length: 8 }, (_, i) => i * 0.785) });
+          td.agendar(0.2, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.3 : seg); });
+            impacto(td, ax, ay, r * 0.6, cor, cor2, 2); td.tremor = Math.max(td.tremor, 10); AWL.som('ko'); AWL.vibrar(150);
+          });
+          break;
+        }
+        case 'pesadelo': { // Gowther: NIGHTMARE TELLER — quem está na área ANDA PRA TRÁS por alguns segundos
+          const r = (esp.raio || 2.4) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 3;
+          push({ tipo: 'portal', x: ax, y: ay, r, cor, cor2, dur: 0.9 });
+          td.numero(ax, ay - 30, 'NIGHTMARE TELLER', cor, true); AWL.som('suspense');
+          td.agendar(0.3, () => danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.pesadelo = Math.max(e.pesadelo || 0, e.chefe ? seg * 0.35 : seg); }));
+          break;
+        }
+        case 'chastiefol': { // King: CHASTIEFOL — lanças voam nos inimigos MAIS FORTES (várias de uma vez)
+          const vivos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa) && Math.hypot(e.x - ox, e.y - oy) < alc * 1.6).sort((a, b) => b.vida - a.vida);
+          const n = esp.alvos || 6;
+          td.numero(ox, oy - 28, esp.grito || 'CHASTIEFOL!', cor, true); AWL.som('vento');
+          for (let i = 0; i < n && vivos.length; i++) {
+            const e = vivos[i % vivos.length];
+            td.agendar(i * 0.07, () => {
+              push({ tipo: 'projetil', x: ox + U.alea(-10, 10), y: oy - 14, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.16, tam: 3, rastro: true });
+              td.agendar(0.16, () => { if (e.morto) return; td.acertar(e, dano * (i < vivos.length ? 1 : 0.6), cor, true); impacto(td, e.x, e.y - 6, 8, cor, cor2, 1); });
+            });
+          }
+          break;
+        }
+        case 'snatch': { // Ban: SNATCH — rouba a força da área: deixa lento e Ban fica MAIS RÁPIDO por inimigo roubado
+          const r = (esp.raio || 2.2) * T, ax = alvo.x, ay = alvo.y - 4;
+          push({ tipo: 'chiclete', x: ox, y: oy, pts: td.naArea({ tipo: 'circulo', x: ax, y: ay, r, u }).slice(0, 12).map((e) => ({ x: e.x, y: e.y - 6 })), cor, cor2, dur: 0.5 });
+          td.agendar(0.2, () => {
+            const n = danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.lento = Math.max(e.lento || 0, esp.duracao || 3); });
+            u.roubo = Math.min(esp.max || 30, (u.rouboT > 0 ? u.roubo || 0 : 0) + n); u.rouboT = 10;
+            td.numero(ox, oy - 28, 'SNATCH! +' + Math.round(u.roubo * 2) + '% VEL', cor, true); AWL.som('soco3');
+          });
+          break;
+        }
+        case 'graca': { // Elizabeth: GRAÇA DA DEUSA — cura a base e dá +dano a TODAS as unidades por alguns segundos
+          const cura = Math.min(td.vidaMax - td.vida, esp.cura || 6);
+          if (cura > 0) { td.vida += cura; td.numero(td.M.base.x, td.M.base.y - 26, '+' + cura + ' ♥', '#ff9ad5', true); }
+          const p = esp.buff || 0.15;
+          if (!td.despertar || td.despertar.t <= 0 || td.despertar.poder <= p) { td.despertar = { t: esp.duracao || 8, poder: p }; td.buffsSujos = true; }
+          push({ tipo: 'despertar', x: ox, y: oy, cor, cor2, dur: 1.4 });
+          for (const v of td.unidades) if (!v.d.farm) for (let k = 0; k < 4; k++) td.particula(v.x + U.alea(-5, 5), v.y, U.alea(-15, 15), U.alea(-70, -40), k % 2 ? cor : cor2, 0.8, 2, -30);
+          td.flash = { cor: cor2, a: 0.3 }; AWL.som('especial');
+          td.numero(240, 60, 'BÊNÇÃO DA DEUSA! +' + Math.round(p * 100) + '% DANO', cor, true);
+          break;
+        }
+        case 'full_counter': case 'assalto': { // Meliodas: FULL COUNTER — devolve um golpe que tira % da VIDA MÁXIMA; ★ Modo Assalto: em todos do alcance
+          const todos = esp.tipo === 'assalto', pct = esp.pct || 0.1;
+          const vivos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa) && Math.hypot(e.x - ox, e.y - oy) < alc * (todos ? 1.8 : 1.5)).sort((a, b) => b.vida - a.vida);
+          const alvos = todos ? vivos.slice(0, 20) : vivos.slice(0, 1);
+          td.numero(ox, oy - 30, todos ? 'MODO ASSALTO!' : 'FULL COUNTER!', cor, true); if (todos) td.escuro = Math.max(td.escuro, 0.45); AWL.som(todos ? 'suspense' : 'carga');
+          alvos.forEach((e, i) => td.agendar(0.12 + i * 0.05, () => {
+            if (e.morto) return;
+            push({ tipo: 'corte', x: e.x - 8, y: e.y - 8, ang: 0.4, meia: 0.7, r: 24, cor, cor2, dur: 0.35 });
+            td.acertar(e, dano * (todos ? 0.7 : 1) + e.vidaMax * pct * (e.chefe ? 0.5 : 1), cor, true);
+            if (todos && !e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.4 : 1.2);
+            impacto(td, e.x, e.y - 6, todos ? 12 : 16, cor, cor2, todos ? 1 : 2, todos ? 'sombra' : null);
+          }));
+          if (!todos && alvos[0]) { const e = alvos[0]; td.agendar(0.2, () => danoForma(td, u, { tipo: 'circulo', x: e.x, y: e.y - 4, r: 1.2 * T }, dano * 0.4, cor)); }
+          td.agendar(0.15, () => { td.tremor = Math.max(td.tremor, todos ? 14 : 8); AWL.som('ko'); AWL.vibrar(todos ? 250 : 120); });
+          break;
+        }
+        case 'sol_cruel': case 'the_one': { // Escanor: CRUEL SUN — um sol que queima a área (mais forte ao meio-dia); ★ THE ONE: é sempre meio-dia por alguns segundos
+          const one = esp.tipo === 'the_one', r = (esp.raio || 2.6) * T, ax = one ? 240 : alvo.x, ay = one ? 120 : alvo.y - 10, seg = esp.duracao || 5;
+          if (one) { td.meioDia = Math.max(td.meioDia || 0, esp.meioDia || 10); td.flash = { cor: '#fff3b0', a: 0.6 }; }
+          td.numero(ax, ay - 34, one ? 'THE ONE!' : 'CRUEL SUN!', cor, true); AWL.som('carga'); td.escuro = Math.max(td.escuro, 0.25);
+          push({ tipo: 'sol', x: ax, y: ay - 20, r: one ? r * 2.2 : r, cor, cor2, dur: one ? 1.6 : 1.1, escurece: true });
+          td.agendar(one ? 0.8 : 0.55, () => {
+            const f = { tipo: 'circulo', x: ax, y: ay + 10, r: one ? 999 : r };
+            danoForma(td, Object.assign({}, u, { a: Object.assign({}, u.a, { tipo: 'hibrido' }) }), f, dano, cor, (e) => { if (!e.morto) e.queima = { t: seg, dps: u.a.dano * 0.6, acc: 0, fonte: u, espalha: one ? 0 : 1 }; });
+            impacto(td, ax, ay + 10, (one ? r * 1.4 : r * 0.7), cor, cor2, 3, 'fogo'); td.tremor = Math.max(td.tremor, one ? 18 : 10); AWL.som('ko'); AWL.vibrar(one ? 400 : 180);
+          });
+          break;
+        }
+        case 'cubo': { // Merlin: CUBO PERFEITO — prende os inimigos MAIS FORTES (até chefe) e RECARREGA o especial dos aliados
+          const seg = esp.duracao || 4, presos = td.inimigos.filter((e) => !e.morto).sort((a, b) => b.vida - a.vida).slice(0, esp.alvos || 2);
+          td.numero(ox, oy - 28, esp.alvos > 2 ? 'INFINITY!' : 'CUBO PERFEITO!', cor, true); AWL.som('carga');
+          presos.forEach((e, i) => td.agendar(0.15 + i * 0.08, () => {
+            if (e.morto) return; e.atordoado = Math.max(e.atordoado || 0, seg); e.preso = seg; td.acertar(e, dano, cor, true);
+            push({ tipo: 'cubo', alvoE: e, x: e.x, y: e.y - 8, cor, cor2, dur: seg });
+          }));
+          let n = 0; for (const v of td.unidades) if (v !== u && v.espCd > 0) { v.espCd = Math.max(0, v.espCd - (esp.carga || 5)); n++; }
+          if (n) td.numero(ox, oy - 40, 'ESPECIAIS −' + (esp.carga || 5) + 's', cor2, true);
+          break;
+        }
+        case 'piedade': { // Zeldris: PIEDADE — quem der as costas é puxado: o mapa todo ATORDOADO e cortado; ★ ira: deixa as trevas queimando
+          const seg = esp.duracao || 3;
+          td.numero(240, 64, esp.trevas ? 'IRA DO REI DEMÔNIO' : 'PIEDADE', cor, true); td.escuro = 0.55; AWL.som('suspense'); AWL.vibrar(220);
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 16 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 26) })) });
+          td.agendar(0.45, () => {
+            for (const e of td.inimigos) if (!e.morto) {
+              e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.35 : seg); td.acertar(e, dano * 0.6, cor, true);
+              if (esp.trevas && !e.morto) e.queima = { t: 6, dps: u.a.dano * 0.7, acc: 0, fonte: u, espalha: 0, veneno: true };
+            }
+            td.flash = { cor: '#2a0010', a: 0.5 }; td.tremor = 12; AWL.som('ko');
+          });
+          for (let i = 0; i < 4; i++) td.agendar(0.8 + i * 0.25, () => { const vivos = td.inimigos.filter((e) => !e.morto); if (!vivos.length) return; const e = vivos.sort((a, b) => b.vida - a.vida)[0]; push({ tipo: 'corte', x: e.x - 10, y: e.y - 8, ang: -0.4 + i * 0.3, meia: 0.6, r: 28, cor, cor2, dur: 0.3 }); td.acertar(e, dano * 0.5, cor, true); AWL.som('vento'); });
+          break;
+        }
+        case 'misericordia': case 'mael': { // Estarossa: MISERICÓRDIA — cortes das trevas: quem é cortado fica VULNERÁVEL; ★ Mael: lanças de luz no mapa todo
+          const mael = esp.tipo === 'mael', n = esp.golpes || 8, seg = esp.duracao || 6;
+          td.numero(240, 64, mael ? 'SUNSHINE!' : 'MISERICÓRDIA', cor, true); td.escuro = mael ? 0.2 : 0.5; AWL.som('suspense'); AWL.vibrar(200);
+          if (mael) { td.flash = { cor: '#fff8d0', a: 0.55 }; push({ tipo: 'sol', x: ox, y: oy - 40, r: 60, cor, cor2, dur: 1.4, escurece: true }); }
+          for (let i = 0; i < n; i++) td.agendar(0.4 + i * 0.1, () => {
+            const vivos = td.inimigos.filter((e) => !e.morto); if (!vivos.length) return;
+            const e = vivos[Math.floor(td.rnd() * vivos.length)];
+            if (mael) push({ tipo: 'projetil', x: e.x + 30, y: e.y - 80, ax: e.x, ay: e.y - 6, cor: cor2, cor2: '#ffffff', dur: 0.12, tam: 3, rastro: true });
+            else push({ tipo: 'corte', x: e.x - 10, y: e.y - 8, ang: U.alea(-1, 1), meia: 0.6, r: 26, cor, cor2, dur: 0.3 });
+            td.agendar(mael ? 0.12 : 0, () => {
+              if (e.morto) return; td.acertar(e, dano * (mael ? 0.55 : 0.5), cor, true);
+              if (!e.morto) e.juros = { t: seg, k: Math.max(e.juros ? e.juros.k : 0, esp.vulneravel || 0.35), taxa: 0, max: esp.vulneravel || 0.35 };
+              impacto(td, e.x, e.y - 6, 9, cor, cor2, 1, mael ? null : 'sombra');
+            });
+            AWL.som('vento');
+          });
           break;
         }
         /* ---------- farm ---------- */
@@ -956,6 +1099,27 @@
           const al = 1 - k, puxa = Math.min(1, e.t / 0.35); c.lineWidth = 2; c.globalAlpha = al;
           for (const p of e.pts) { c.strokeStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.quadraticCurveTo((e.x + p.x) / 2, (e.y + p.y) / 2 + 8, e.x + (p.x - e.x) * (1 - puxa * 0.85), e.y + (p.y - e.y) * (1 - puxa * 0.85)); c.stroke(); }
           circ(c, e.x, e.y, 5, e.cor2, al); c.lineWidth = 1; c.globalAlpha = 1; return;
+        }
+        case 'cupula': { // Barreira do Griamore: cúpula translúcida
+          const al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : Math.min(1, e.t / 0.15);
+          c.globalAlpha = 0.22 * al; c.fillStyle = e.cor; c.beginPath(); c.arc(e.x, e.y, e.r, Math.PI, 0); c.fill();
+          c.globalAlpha = 0.8 * al; c.strokeStyle = e.cor2; c.lineWidth = 1; c.beginPath(); c.arc(e.x, e.y, e.r, Math.PI, 0); c.stroke();
+          for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5; c.fillStyle = '#ffffff'; c.fillRect(e.x + Math.cos(a) * e.r * 0.8 | 0, e.y + Math.sin(a) * e.r * 0.8 | 0, 1, 1); }
+          c.globalAlpha = 1; return;
+        }
+        case 'tornado': { // Howzer: redemoinho de vento que avança
+          const d = e.len * k, x = e.x + Math.cos(e.ang) * d, y = e.y + Math.sin(e.ang) * d, al = 1 - k * 0.6;
+          for (let i = 0; i < 6; i++) { const w = 4 + i * 2.2, yy = y - i * 4, s = Math.sin(e.t * 30 + i) * 2; c.globalAlpha = al * (0.5 + i * 0.07); c.strokeStyle = i % 2 ? e.cor : e.cor2; c.lineWidth = 2; c.beginPath(); c.ellipse(x + s, yy, w, 1.8, 0, 0, 7); c.stroke(); }
+          c.globalAlpha = 1; c.lineWidth = 1; return;
+        }
+        case 'cubo': { // Merlin: cubo de luz em volta do inimigo preso
+          const a = e.alvoE, x = a && !a.morto ? a.x : e.x, y = a && !a.morto ? a.y - 8 : e.y, al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1;
+          if (a && a.morto && e.t < e.dur - 0.3) e.t = e.dur - 0.3;
+          const s = 10 + Math.sin(e.t * 6) * 0.6;
+          c.globalAlpha = 0.25 * al; c.fillStyle = e.cor; c.fillRect(x - s, y - s, s * 2, s * 2);
+          c.globalAlpha = 0.9 * al; c.strokeStyle = e.cor2; c.lineWidth = 1; c.strokeRect(x - s + 0.5, y - s + 0.5, s * 2 - 1, s * 2 - 1);
+          c.strokeStyle = e.cor; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x - s + 4, y - s - 4); c.lineTo(x + s + 4, y - s - 4); c.lineTo(x + s, y - s); c.moveTo(x + s + 4, y - s - 4); c.lineTo(x + s + 4, y + s - 4); c.lineTo(x + s, y + s); c.stroke();
+          c.globalAlpha = 1; return;
         }
         case 'sol': { // Rising Sun: um sol vermelho em miniatura sobe e explode
           const kk = Math.min(1, e.t / 0.6), al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1, rr = e.r * 0.35 * kk;

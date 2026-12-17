@@ -63,6 +63,15 @@
     palacio_c: { nome: 'Palácio de East Gorteau', tema: 'palacio', seed: 113,
       caminhos: [[[-1, 3], [12, 3], [12, 7], [18, 7], [18, 12], [28, 12]],
                  [[-1, 9], [6, 9], [6, 12], [12, 12], [12, 7], [18, 7], [18, 12], [28, 12]]] },
+    // Reino de Britannia: 3 mapas — Reino de Liones (atos 1-2), Floresta do Rei Fada (atos 3-4), Reino dos Demônios (ato 5)
+    liones_a: { nome: 'Reino de Liones', tema: 'liones', seed: 127,
+      caminhos: [[[-1, 4], [6, 4], [6, 11], [12, 11], [12, 5], [19, 5], [19, 12], [24, 12], [24, 7], [28, 7]]] },
+    fada_b: { nome: 'Floresta do Rei Fada', tema: 'fada', seed: 139,
+      caminhos: [[[-1, 3], [9, 3], [9, 8], [16, 8], [16, 4], [23, 4], [23, 10], [28, 10]],
+                 [[-1, 12], [5, 12], [5, 8], [16, 8], [16, 4], [23, 4], [23, 10], [28, 10]]] },
+    demonio_c: { nome: 'Reino dos Demônios', tema: 'demonio', seed: 151,
+      caminhos: [[[-1, 2], [7, 2], [7, 7], [14, 7], [14, 12], [21, 12], [21, 6], [28, 6]],
+                 [[-1, 10], [10, 10], [10, 7], [14, 7], [14, 12], [21, 12], [21, 6], [28, 6]]] },
   };
 
   /* ---------------- temas (cores) ---------------- */
@@ -76,6 +85,9 @@
     cairo:       { chao: ['#4a3a52', '#44354c', '#504059'], det: '#5e4c68', cam: '#b8a074', camB: '#8a7450', camD: '#d0b88a', vaga: '#ffe8b0', base: '#ffd23a' },
     torre:       { chao: ['#5a6272', '#555d6c', '#606878'], det: '#6e7686', cam: '#c8b89a', camB: '#9a8a6c', camD: '#ddd0b4', vaga: '#e8f0ff', base: '#2e9e4a' },
     greed:       { chao: ['#5aa060', '#52985a', '#62a868'], det: '#7cc080', cam: '#c8a878', camB: '#987850', camD: '#dcc098', vaga: '#eaffe0', base: '#ffc830', agua: '#3a9ad8' },
+    liones:      { chao: ['#6aa84a', '#62a042', '#72b052'], det: '#88c468', cam: '#a8a090', camB: '#7a7466', camD: '#c4bcac', vaga: '#f0f8e0', base: '#c62838' },
+    fada:        { chao: ['#2e6a4a', '#2a6244', '#327250'], det: '#4a9a6a', cam: '#6a5a3a', camB: '#4a3e28', camD: '#8a7a52', vaga: '#d8ffe8', base: '#9ccc65', agua: '#3ab8c8' },
+    demonio:     { chao: ['#2a1a24', '#261620', '#2e1e28'], det: '#3e2634', cam: '#3a2a2a', camB: '#241818', camD: '#4e3434', vaga: '#ffb0b0', base: '#b71c1c' },
     palacio:     { chao: ['#3a2e2a', '#342824', '#40332e'], det: '#4e3e36', cam: '#8a1e2a', camB: '#5a1018', camD: '#a83040', vaga: '#ffd8a0', base: '#c8a040' },
     jeju:        { chao: ['#3d4a3e', '#384538', '#435244'], det: '#56664f', cam: '#6f6458', camB: '#4e463d', camD: '#857a6c', vaga: '#d7ccff', base: '#5b3df0', agua: '#1d3550' },
   };
@@ -129,7 +141,7 @@
     }
     /* posicionamento LIVRE: não há mais vagas fixas. Obstáculos (árvores, pedras, casas...) bloqueiam
      * unidades do chão; perto do caminho fica quase limpo para as curvas e retas longas serem disputadas. */
-    const BLOQUEIA = new Set(['coluna', 'estatua', 'placa_carta', 'poste', 'obelisco', 'caixao', 'tocha_c', 'arvore', 'casa', 'pedra', 'palmeira', 'barril', 'caixote', 'cerejeira', 'casa_s', 'lanterna', 'arvore_n', 'domo', 'pedra_n', 'cristal', 'pilar', 'tocha', 'casulo']);
+    const BLOQUEIA = new Set(['arvore_f', 'estandarte', 'chifre', 'coluna', 'estatua', 'placa_carta', 'poste', 'obelisco', 'caixao', 'tocha_c', 'arvore', 'casa', 'pedra', 'palmeira', 'barril', 'caixote', 'cerejeira', 'casa_s', 'lanterna', 'arvore_n', 'domo', 'pedra_n', 'cristal', 'pilar', 'tocha', 'casulo']);
     const bloqueio = new Set(), proibido = new Set();
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) if (pertoBase(c, l)) proibido.add(c + ',' + l);
     for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
@@ -139,7 +151,7 @@
       const dens = dd <= 1 ? 0.06 : dd <= 2 ? 0.14 : dd <= 4 ? 0.3 : 0.55;
       if (y >= dens) continue;
       let tipo = decoTema(def.tema, r());
-      if (dd <= 1 && BLOQUEIA.has(tipo)) tipo = def.tema === 'grandline' ? 'concha' : def.tema === 'namekusei' ? 'arbusto_n' : def.tema === 'gate' || def.tema === 'jeju' || def.tema === 'cairo' || def.tema === 'palacio' ? 'osso' : 'arbusto'; // colado no caminho: só enfeite baixo
+      if (dd <= 1 && BLOQUEIA.has(tipo)) tipo = def.tema === 'grandline' ? 'concha' : def.tema === 'namekusei' ? 'arbusto_n' : def.tema === 'gate' || def.tema === 'jeju' || def.tema === 'cairo' || def.tema === 'palacio' || def.tema === 'demonio' ? 'osso' : def.tema === 'fada' ? 'cogumelo' : 'arbusto'; // colado no caminho: só enfeite baixo
       deco.push({ c, l, tipo, v: r() });
       if (BLOQUEIA.has(tipo)) bloqueio.add(k);
     }
@@ -158,6 +170,9 @@
       torre: [['coluna', 0.3], ['pedra', 0.5], ['arbusto', 0.8], ['flores', 1]],
       greed: [['arvore', 0.35], ['pedra', 0.52], ['placa_carta', 0.62], ['arbusto', 0.84], ['flores', 1]],
       palacio: [['coluna', 0.25], ['estatua', 0.38], ['tocha_c', 0.58], ['casulo', 0.72], ['osso', 1]],
+      liones: [['arvore', 0.3], ['casa', 0.45], ['estandarte', 0.55], ['pedra', 0.68], ['arbusto', 0.84], ['flores', 1]],
+      fada: [['arvore_f', 0.38], ['cogumelo', 0.6], ['arbusto', 0.78], ['flores', 1]],
+      demonio: [['chifre', 0.3], ['fenda', 0.52], ['osso', 0.72], ['pedra', 0.86], ['tocha_d', 1]],
       jeju: [['casulo', 0.3], ['pedra', 0.55], ['cristal', 0.7], ['osso', 1]],
     }[tema];
     return L.find(([, p]) => x <= p)[0];
@@ -204,6 +219,17 @@
         px(x + 1, y + 1, 4, 1, tem.camD); px(x + 8, y + 9, 3, 1, tem.camD);
       } else if (tema === 'torre') { // piso da arena (placas quadradas)
         px(x, y + 15, T, 1, tem.camB); px(x + 15, y, 1, T, tem.camB); px(x + 1, y + 1, 6, 1, tem.camD); px(x + 9, y + 9, 3, 1, tem.camD);
+      } else if (tema === 'liones') { // calçamento de pedra redonda
+        px(x + 1, y + 1, 6, 5, tem.camD); px(x + 9, y + 2, 5, 5, tem.camD); px(x + 3, y + 8, 5, 6, tem.camD); px(x + 10, y + 9, 5, 5, tem.camD);
+        px(x + 1, y + 6, 6, 1, tem.camB); px(x + 9, y + 7, 5, 1, tem.camB); px(x + 3, y + 14, 5, 1, tem.camB); px(x + 10, y + 14, 5, 1, tem.camB);
+      } else if (tema === 'fada') { // trilha de terra com musgo e pontinhos de luz
+        for (let i = 0; i < 3; i++) px(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 2, 1, tem.camB);
+        if (r() < 0.5) px(x + Math.floor(r() * 13), y + Math.floor(r() * 13), 2, 2, '#4a7a3a');
+        if (r() < 0.35) px(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 1, 1, '#c8ff9a');
+      } else if (tema === 'demonio') { // pedra escura rachada com lava
+        px(x, y + 7, T, 1, tem.camB); px(x + (l % 2 ? 5 : 11), y, 1, 7, tem.camB);
+        if ((ci * 7 + l * 3) % 5 === 0) { px(x + 3, y + 10, 5, 1, '#ff3d00'); px(x + 7, y + 11, 4, 1, '#ff6d00'); px(x + 10, y + 12, 2, 1, '#ffab00'); }
+        px(x + 1, y + 1, 4, 1, tem.camD);
       } else if (tema === 'palacio') { // tapete vermelho com bordado dourado
         for (let i = 0; i < 2; i++) px(x + Math.floor(r() * 15), y + Math.floor(r() * 15), 1, 1, tem.camD);
         if ((ci + l) % 3 === 0) { px(x + 6, y + 6, 4, 4, '#c8a040'); px(x + 7, y + 7, 2, 2, tem.cam); }
@@ -325,6 +351,25 @@
       case 'coluna': { sombra(6, 3); px(5, 1, 6, 13, '#d8d0c0'); px(5, 1, 2, 13, '#f0eadc'); px(10, 1, 1, 13, '#a8a090'); px(4, 0, 8, 2, '#bcb4a4'); px(4, 13, 8, 2, '#8a8274'); break; }
       case 'estatua': { sombra(6, 3); px(4, 11, 8, 4, '#6a6058'); bola(8, 4, 3, '#8a8a7a'); px(6, 7, 4, 5, '#8a8a7a'); px(5, 1, 1, 3, '#8a8a7a'); px(10, 1, 1, 3, '#8a8a7a'); px(7, 4, 1, 1, '#ff1744'); break; }
       case 'placa_carta': { sombra(5, 2); px(7, 8, 2, 6, '#5b3a22'); px(3, 0, 10, 9, '#1a1a1a'); px(4, 1, 8, 7, '#f0e8d0'); px(6, 2, 4, 1, '#c03030'); px(5, 4, 6, 1, '#2a2a2a'); px(5, 6, 4, 1, '#2a2a2a'); break; }
+      case 'arvore_f': { // árvore gigante da floresta das fadas (copa azul-esverdeada com brilhos)
+        sombra(8); px(6, 6, 4, 9, '#4a3020'); px(6, 6, 1, 9, '#6a4a30'); px(4, 13, 8, 2, '#3a2414');
+        const g = v < 0.5 ? '#2a8a6a' : '#3a9a5a'; bola(8, 4, 7, U.tom(g, 0.7)); bola(7, 3, 6, g); bola(5, 1, 3, U.tom(g, 1.25));
+        px(4, 5, 1, 1, '#d8ff9a'); px(11, 2, 1, 1, '#d8ff9a'); px(8, -1, 1, 1, '#ffffff'); break;
+      }
+      case 'cogumelo': { // cogumelo que brilha
+        const g = v < 0.5 ? '#4dd0e1' : '#ce93d8'; sombra(4, 2); px(7, 8, 2, 5, '#e8e0d0');
+        c.fillStyle = g; c.beginPath(); c.arc(x + 8, y + 8, 4, Math.PI, 0); c.fill(); px(6, 5, 1, 1, '#ffffff'); px(9, 6, 1, 1, '#ffffff');
+        c.globalAlpha = 0.25; bola(8, 7, 6, g); c.globalAlpha = 1; break;
+      }
+      case 'estandarte': { // bandeira de Liones (leão vermelho)
+        sombra(4, 2); px(7, 0, 2, 14, '#5b3a22'); px(4, 1, 8, 9, '#c62838'); px(4, 1, 8, 1, '#ffd54f'); px(6, 4, 4, 3, '#ffd54f'); px(5, 10, 2, 2, '#c62838'); px(9, 10, 2, 2, '#c62838'); break;
+      }
+      case 'chifre': { // rocha em forma de chifre do reino dos demônios
+        sombra(5, 3); c.fillStyle = '#1a0e14'; c.beginPath(); c.moveTo(x + 3, y + 14); c.quadraticCurveTo(x + 4, y + 2, x + 11, y - 2); c.quadraticCurveTo(x + 8, y + 6, x + 12, y + 14); c.fill();
+        px(5, 8, 1, 4, '#4a2a34'); px(9, 1, 1, 2, '#6a3a44'); break;
+      }
+      case 'fenda': { px(2, 8, 5, 1, '#ff3d00'); px(6, 9, 5, 1, '#ff6d00'); px(10, 10, 3, 1, '#ffab00'); px(4, 9, 2, 1, '#8a1a00'); c.globalAlpha = 0.25; bola(8, 9, 5, '#ff3d00'); c.globalAlpha = 1; break; }
+      case 'tocha_d': { sombra(4, 2); px(7, 5, 2, 9, '#2a1a1a'); px(6, 4, 4, 2, '#4a2a2a'); bola(8, 2, 2.5, '#d50000'); bola(8, 1, 1.5, '#ff8a80'); break; }
       case 'osso': { px(3, 10, 7, 2, '#d9d4c7'); px(2, 9, 2, 2, '#ece8dd'); px(9, 9, 2, 2, '#ece8dd'); px(11, 5, 3, 3, '#d9d4c7'); px(12, 6, 1, 1, '#3a3a3a'); break; }
       case 'tocha': { sombra(4, 2); px(7, 5, 2, 9, '#5b3a22'); px(6, 4, 4, 2, '#3a3a3a'); bola(8, 2, 2.5, '#5b3df0'); bola(8, 1, 1.5, '#8fd8ff'); break; }
       case 'casulo': { // ninho de formiga de Jeju
@@ -384,6 +429,26 @@
         px(-17, -14, 34, 22, '#e8dcc0'); px(-17, -16, 34, 3, '#c8a040'); c.fillStyle = '#2e7a5a'; c.beginPath(); c.arc(x, y - 16, 11, Math.PI, 0); c.fill();
         px(-1, -32, 2, 6, '#c8a040'); px(-6, -8, 12, 16, '#5a1018'); px(-5, -7, 10, 15, '#8a1e2a'); px(-1, -7, 2, 15, '#c8a040');
         px(-14, -10, 4, 5, '#3a2e2a'); px(10, -10, 4, 5, '#3a2e2a'); break;
+      case 'liones': { // o Chapéu do Javali: a taverna nas costas do porco gigante Hawk Mama
+        c.fillStyle = '#e8a0a8'; c.beginPath(); c.ellipse(x, y + 2, 17, 8, 0, 0, 7); c.fill();
+        px(-17, 0, 34, 2, '#d08890'); px(-14, 7, 5, 4, '#d08890'); px(9, 7, 5, 4, '#d08890'); px(15, -2, 4, 3, '#d08890'); px(17, -1, 1, 1, '#3a2a2a');
+        px(-11, -14, 20, 14, '#c8a878'); px(-11, -14, 20, 2, '#a88858'); px(-12, -20, 22, 7, '#6a4a2a'); px(-10, -22, 18, 3, '#7a5a3a');
+        px(-3, -8, 6, 8, '#4a2a14'); px(-9, -11, 4, 4, '#ffe8a0'); px(4, -11, 4, 4, '#ffe8a0');
+        px(-8, -31, 16, 10, '#6a4a2a'); px(-7, -30, 14, 8, '#c62838'); px(-4, -28, 8, 4, '#2a2a2a'); px(-2, -27, 1, 1, '#ffffff'); px(1, -27, 1, 1, '#ffffff'); break;
+      }
+      case 'fada': { // a Árvore Sagrada do Rei Fada
+        px(-5, -18, 10, 26, '#5a3a22'); px(-5, -18, 3, 26, '#7a5233'); px(-12, 5, 24, 3, '#4a2e18'); px(-9, 3, 4, 3, '#4a2e18'); px(5, 3, 4, 3, '#4a2e18');
+        c.fillStyle = '#1e6a4a'; c.beginPath(); c.ellipse(x, y - 24, 19, 12, 0, 0, 7); c.fill();
+        c.fillStyle = '#2e8a5a'; c.beginPath(); c.ellipse(x - 2, y - 26, 15, 9, 0, 0, 7); c.fill();
+        c.fillStyle = '#5ab07a'; c.beginPath(); c.ellipse(x - 5, y - 29, 7, 4, 0, 0, 7); c.fill();
+        px(-12, -22, 2, 2, '#d8ff9a'); px(9, -28, 2, 2, '#d8ff9a'); px(2, -33, 2, 2, '#ffffff'); px(-2, -6, 4, 6, '#ffd54f'); px(-1, -5, 2, 4, '#fff3b0'); break;
+      }
+      case 'demonio': { // o selo das Deusas na porta do Purgatório (o que eles querem quebrar)
+        px(-16, -22, 6, 30, '#2a1a24'); px(10, -22, 6, 30, '#2a1a24'); px(-18, -26, 36, 5, '#3e2634');
+        c.fillStyle = '#0a0006'; c.beginPath(); c.ellipse(x, y - 6, 10, 14, 0, 0, 7); c.fill();
+        c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.beginPath(); c.arc(x, y - 6, 8, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x, y + 2); c.moveTo(x - 8, y - 6); c.lineTo(x + 8, y - 6); c.stroke();
+        px(-1, -8, 2, 4, '#fff3b0'); px(-15, -30, 3, 4, '#d50000'); px(12, -30, 3, 4, '#d50000'); break;
+      }
       case 'namekusei': // casa-domo namekuseijin
         c.fillStyle = '#e8f1ec'; c.beginPath(); c.arc(x, y + 2, 15, Math.PI, 0); c.fill();
         px(-15, 2, 30, 6, '#c5d3cc'); px(-5, -6, 10, 14, '#3d5a50'); px(-10, -8, 3, 3, '#7fe0c8'); px(7, -8, 3, 3, '#7fe0c8');
@@ -395,6 +460,7 @@
   AWL.mapas = {
     T, COLS, LINS, LIN_MAX,
     montar(id) { const M = montar(id); M.fundo = desenharFundo(M); return M; },
+    def: (id) => AWL.MAPAS[id] || null,
     /** posição a uma distância do início do caminho */
     posicao(cam, d) {
       if (d <= 0) return { x: cam.px[0].x, y: cam.px[0].y, dx: 1, dy: 0 };

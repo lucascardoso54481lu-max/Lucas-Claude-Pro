@@ -1,0 +1,70 @@
+{
+  "id": "ban",
+  "nome": "Ban",
+  "anime": "nanatsu",
+  "raridade": "lendario",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#e8e8f0",
+    "roupa": "#c62828",
+    "calca": "#5a3a2a",
+    "faixa": "#c62828",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 62,
+    "alcance": 2.8,
+    "recarga": 0.85,
+    "custo": 600
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.0
+  },
+  "evolucoes": [
+    {
+      "custo": 390,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 600,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1320,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Snatch",
+    "tipo": "snatch",
+    "aoe": "circulo",
+    "raio": 2.2,
+    "poder": 6,
+    "duracao": 3,
+    "max": 30,
+    "cor": "#d32f2f",
+    "cor2": "#ffcdd2",
+    "unico": true,
+    "recarga": 36
+  },
+  "spritesheet": null,
+  "retrato": null
+}

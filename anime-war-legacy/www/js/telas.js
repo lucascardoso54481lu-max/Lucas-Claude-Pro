@@ -57,6 +57,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             item('🛡️', 'Equipe', () => T.equipe()),
             item('🎒', 'Inventário', () => T.inventario()),
             item('🛒', 'Loja', () => T.loja()),
+            item('🌀', P.portaisLiberados() ? 'Portais' : 'Portais 🔒', () => (P.portaisLiberados() ? T.portais() : UI.aviso('Conclua o Reino de Britannia (fase 9) para liberar')), P.portaisLiberados() ? 'azul portal-btn' : 'trancado', P.portaisLiberados() && s.portais.inv.length ? String(s.portais.inv.length) : null),
             item('👁️', P.raidLiberada() ? 'Raid' : 'Raid 🔒', () => (P.raidLiberada() ? T.raid() : UI.aviso('Conclua o Gate de Jeju (fase 5) para liberar')), P.raidLiberada() ? 'roxo raid-btn' : 'trancado')),
           el('div', { class: 'equipe-mini' }, el('span', { class: 'fraco' }, 'Equipe:'),
             eq.length ? eq.map((i) => { const c = UI.carta(i, { aoClicar: () => T.equipe() }); c.style.width = '52px'; return c; }) : el('span', { class: 'fraco' }, 'vazia — faça um summon!')),
@@ -356,6 +357,42 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         lista)), () => T.menu());
     },
 
+    /* =================== PORTAIS =================== */
+    cartaoPortal(p, acao) {
+      const PT = AWL.PORTAIS, T0 = PT.tiers[p.tier], B = PT.bencaos[p.bencao], def = AWL.mapas.def(p.mapa);
+      const mini = AWL.mapas.miniatura(p.mapa, 200, 64); mini.className = 'cen';
+      return el('div', { class: 'desafio portal-card portal-' + p.tier, style: 'border-color:' + T0.cor },
+        el('div', { class: 'linha', style: 'justify-content:space-between;align-items:center' }, el('h4', { style: 'margin:0;color:' + T0.cor }, '🌀 ' + T0.nome), el('span', { class: 'fraco', style: 'font-size:7px' }, def ? def.nome : p.mapa)),
+        mini,
+        el('div', { class: 'col', style: 'gap:3px' },
+          p.maldicoes.map((k) => { const m = AWL.MODIFICADORES[k]; return el('div', { class: 'modif' }, el('span', { style: 'font-family:system-ui' }, m.ic), ' ', el('b', { class: 'verm-t' }, m.nome), el('span', { class: 'fraco' }, ' — ' + m.desc)); }),
+          el('div', { class: 'modif' }, el('span', { style: 'font-family:system-ui' }, B.ic), ' ', el('b', { class: 'verde-t' }, 'Bênção: ' + B.nome), el('span', { class: 'fraco' }, ' — ' + B.desc))),
+        acao);
+    },
+    portais() {
+      AWL.cena = cenaFundo();
+      const s = S(), PT = AWL.PORTAIS, inv = s.portais.inv.slice().sort((a, b) => PT.ordem.indexOf(b.tier) - PT.ordem.indexOf(a.tier)), esta = AWL.personagens.porId(PT.drop);
+      const lista = el('div', { class: 'desafios' });
+      for (const p of inv) {
+        const modo = { portal: p.id, tier: p.tier, mapaP: p.mapa };
+        lista.append(T.cartaoPortal(p, el('div', { class: 'col', style: 'gap:4px' }, T.botaoMacro(modo),
+          UI.btn('Abrir portal', () => { if (!P.equipe().length) { UI.aviso('Monte sua equipe primeiro!'); return; } T.jogar(modo); }, 'prim'))));
+      }
+      const T0 = (t) => PT.tiers[t];
+      UI.mostrar('portais', UI.tela('Portais (' + inv.length + '/' + PT.max + ')', () => T.menu(), el('div', { class: 'conteudo' },
+        el('div', { class: 'painel raid-topo', style: 'margin-bottom:10px' },
+          el('img', { src: AWL.sprites.retratoURL(esta, 48), class: 'px', style: 'width:56px;height:56px' }),
+          el('div', { class: 'col', style: 'gap:4px;text-align:left' },
+            el('b', { class: 't-secreto', style: 'font-size:11px' }, 'ESTAROSSA — o Mandamento do Amor'),
+            el('span', { style: 'font-size:7px;line-height:1.9' }, 'Cada portal leva a um mapa aleatório, com maldições e uma bênção. O portal é gasto ao abrir. No fim, o Estarossa pode se juntar a você: ',
+              el('b', null, Math.round(T0('raro').chance * 100) + '% no Raro, ' + Math.round(T0('lendario').chance * 100) + '% no Lendário'), ' (garantido em ' + PT.pity + ' vitórias desses portais: faltam ' + Math.max(0, PT.pity - s.portais.pity) + ').'),
+            el('span', { class: 'fraco', style: 'font-size:6px;line-height:1.8' }, 'Vencer pode dar um portal do tipo de cima. Portais caem nas vitórias (mais no Reino de Britannia e no Legend dele).'),
+            s.portais.estarossa ? el('span', { class: 'verde-t', style: 'font-size:7px' }, '✔ Você já conseguiu o Estarossa ' + s.portais.estarossa + 'x') : null)),
+        el('div', { class: 'linha', style: 'justify-content:center;gap:6px;margin-bottom:8px' },
+          UI.btn('Comprar Portal Comum (' + PT.loja + ' gemas)', () => { const r = P.comprarPortal(); if (!r.ok) UI.aviso(r.msg); else { AWL.som('moeda'); T.portais(); } }, 'peq')),
+        inv.length ? lista : el('p', { class: 'fraco', style: 'text-align:center;font-size:8px' }, 'Nenhum portal. Vença atos para conseguir!'))), () => T.menu());
+    },
+
     /* =================== CHALLENGE =================== */
     desafio() {
       AWL.cena = cenaFundo();
@@ -407,9 +444,15 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       }
       T._modo = modo;
       const td = TD();
+      if (modo.portal) {
+        const p = P.portal(modo.portal); if (!p) { UI.aviso('Esse portal já foi aberto'); T.portais(); return false; }
+        const T0 = AWL.PORTAIS.tiers[p.tier];
+        Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.PORTAIS.fase), ai: T0.ai, legend: T0.legend, mods: P.modsPortal(p), mapaRaid: p.mapa, tier: p.tier, mapaP: p.mapa });
+      }
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend, mods: A.mods, mapaRaid: A.mapa }); }
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : null, mapa: modo.torre ? AWL.EVENTO_HXH.torre.mapa : modo.mapaRaid || null, infinito: !!modo.torre, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : modo.portal ? P.fasePortal() : null, mapa: modo.torre ? AWL.EVENTO_HXH.torre.mapa : modo.mapaRaid || null, infinito: !!modo.torre, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
       if (modo.torre) td.aviso = { txt: 'TORRE CELESTIAL — ATÉ ONDE VOCÊ SOBE?', t: 0, cor: '#2e9e4a' };
+      if (modo.portal) td.aviso = { txt: AWL.PORTAIS.tiers[modo.tier].nome.toUpperCase() + ': ' + P.portal(modo.portal).maldicoes.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.PORTAIS.tiers[modo.tier].cor };
       if (modo.raid != null) td.aviso = { txt: 'RAID — ' + AWL.RAID.atos[modo.raid].nome.toUpperCase(), t: 0, cor: '#b45cff' };
       if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
       td.vel = S().opcoes.vel || 1;
@@ -789,11 +832,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (modo.desafio) r.desafio = modo.desafio;
       const grav = TD().gravacao; TD().gravacao = null;
       if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
-      const rec = modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
+      const rec = modo.portal ? P.fimPortal(modo.portal, r) : modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
       const est = modo.desafio && r.venceu ? P.concluirDesafio(modo.desafio, modo.periodo) : rec.estrelas || null;
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
       if (rec.sung) it(UI.carta(rec.sung), el('span', { class: 't-mitico', style: 'font-size:11px' }, 'SUNG JIN-WOO se juntou a você! (' + Math.round(AWL.RAID.atos[modo.raid].chance * 100) + '% de chance)'));
+      if (rec.estarossa) it(UI.carta(rec.estarossa), el('span', { class: 't-secreto', style: 'font-size:11px' }, 'ESTAROSSA se juntou a você!' + (rec.pityPortal ? ' (garantia)' : '')));
+      for (const p of rec.portalNovo || []) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🌀'), el('span', { style: 'color:' + AWL.PORTAIS.tiers[p.tier].cor }, '+1 ' + AWL.PORTAIS.tiers[p.tier].nome));
+      if (rec.portaisLiberados) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🌀'), el('span', { class: 't-secreto' }, 'MODO PORTAIS LIBERADO! (Menu → Portais)'));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!' + (rec.pityLegend ? ' (garantia)' : '')));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (est) for (const k in est) if (est[k]) it(UI.estrela(k, 22), el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, '+' + est[k] + ' ' + AWL.ESTRELAS[k].nome));
@@ -807,20 +853,21 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const f = AWL.FASES[modo.fi];
       const botoes = [];
       if (rec.legendNovo) botoes.push(UI.btn('🏆 Legend', () => T.legend(), 'roxo'));
-      if (modo.raid != null) { botoes.push(UI.btn('👁️ Raid', () => T.raid())); if (rec.raidNovo) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ raid: rec.raidNovo }), 'prim')); }
+      if (modo.portal) { botoes.push(UI.btn('🌀 Portais', () => T.portais(), 'prim')); const prox = P.proximoPortal(modo.tier); if (prox) botoes.push(UI.btn('Abrir outro', () => T.jogar({ portal: prox.id, tier: prox.tier, mapaP: prox.mapa }))); }
+      else if (modo.raid != null) { botoes.push(UI.btn('👁️ Raid', () => T.raid())); if (rec.raidNovo) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ raid: rec.raidNovo }), 'prim')); }
       else if (modo.desafio) botoes.push(UI.btn('🏁 Challenge', () => T.desafio(), r.venceu ? 'prim' : ''));
       else if (modo.legend && rec.legendAtoNovo === AWL.LEGEND_ATOS) { // zerou um mapa do Legend: a Sombra tem algo a dizer
         const n = P.mapasLegendZerados(), rev = n >= AWL.FASES.length && !S().sombraRevelada;
         botoes.push(UI.btn(rev ? '👁 ...' : 'Continuar', () => AWL.cenas.falaLegend(rev ? AWL.FASES.length : Math.min(n, AWL.FASES.length - 1), () => T.legend()), 'prim'));
       } else if (modo.legend) { botoes.push(UI.btn('Legend', () => T.legend())); if (r.venceu && modo.ai < AWL.LEGEND_ATOS - 1) botoes.push(UI.btn('Próximo ato ▶', () => T.preJogo({ fi: modo.fi, ai: modo.ai + 1, legend: true }), 'prim')); }
       else botoes.push(UI.btn('Mapa', () => T.historia()));
-      if (!(modo.desafio && r.venceu)) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
+      if (!(modo.desafio && r.venceu) && !modo.portal) botoes.push(UI.btn(r.venceu ? 'Repetir' : 'Tentar de novo', () => T.jogar(modo), r.venceu ? '' : 'prim'));
       if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai < 4) botoes.push(UI.btn('Próximo ato ▶', () => T.jogar({ fi: modo.fi, ai: modo.ai + 1 }), 'prim'));
       if (modo.raid == null && !modo.desafio && !modo.legend && r.venceu && modo.ai === 4 && modo.fi < AWL.FASES.length - 1) botoes.push(UI.btn('Próxima fase ▶', () => T.preJogo({ fi: modo.fi + 1, ai: 0 }), 'prim'));
       if (!r.venceu) botoes.push(UI.btn('Equipe', () => T.equipe()));
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
         el('h3', { class: r.venceu ? 'ouro-t' : 'verm-t', style: 'font-size:20px' }, r.venceu ? 'VITÓRIA!' : 'DERROTA'),
-        el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + AWL.ondasDe(modo.legend, modo.ai, modo.raid != null) + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
+        el('p', { class: 'fraco' }, 'Waves ' + r.ondas + '/' + AWL.ondasDe(modo.legend, modo.ai, modo.raid != null || !!modo.portal) + ' • Inimigos ' + r.mortos + ' • Especiais ' + r.especiais + (r.venceu ? ' • Base ' + r.vida + '♥' : '')),
         r.perfeito ? el('p', { class: 'verde-t' }, 'PERFEITO! A base não perdeu vida.') : null,
         rec.raidNovo ? el('p', { class: 't-mitico' }, 'Raid: Ato ' + (rec.raidNovo + 1) + ' liberado!') : null,
         rec.fase ? el('p', { class: 'verde-t' }, 'Linha do tempo de ' + f.nome + ' restaurada!') : null,
@@ -828,7 +875,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         rec.primeira ? el('p', { class: 'verde-t' }, 'Primeira vitória: +' + AWL.RECOMPENSA.gemasPrimeira + ' gemas de bônus!') : null,
         lista, el('div', { class: 'botoes' }, botoes), T.blocoAuto(modo, r, rec)));
       if (rec.secreto && P.dados(rec.secreto).raridade === 'secreto') setTimeout(() => T.revelarSecreto(rec.secreto), 400);
-      UI.mostrar('resultado', box, () => (modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
+      if (rec.estarossa) setTimeout(() => T.revelarSecreto(rec.estarossa), 400);
+      UI.mostrar('resultado', box, () => (modo.portal ? T.portais() : modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
     },
 
     /** fim de uma subida da Torre Celestial */
@@ -881,14 +929,16 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         clearInterval(timer); caixa.innerHTML = '';
         const o = S().opcoes, tipo = o.autoRetry ? 'retry' : o.autoNext ? 'next' : null;
         let alvo = null, motivo = '';
-        if (tipo === 'retry') {
+        if (modo.portal && tipo) { // Portais: Retry/Next abrem o próximo portal do mesmo tipo
+          const p = P.proximoPortal(modo.tier); alvo = p ? { portal: p.id, tier: p.tier, mapaP: p.mapa } : null; if (!alvo) motivo = 'Acabaram os portais deste tipo';
+        } else if (tipo === 'retry') {
           alvo = modo;
           if (modo.desafio && (r.venceu || S().desafios[modo.desafio] === modo.periodo || P.periodo(modo.desafio) !== modo.periodo)) { alvo = null; motivo = 'Challenge já concluído neste reset'; }
         } else if (tipo === 'next') {
           alvo = r.venceu ? T.proximoAto(modo) : null;
           if (!alvo) motivo = r.venceu ? 'Não há próximo ato liberado' : 'Derrota: Auto Next parado';
         }
-        if (alvo && (rec.sung || rec.legendAtoNovo === AWL.LEGEND_ATOS && modo.legend)) { alvo = null; motivo = 'Parado: drop especial!'; }
+        if (alvo && (rec.sung || rec.estarossa || rec.legendAtoNovo === AWL.LEGEND_ATOS && modo.legend)) { alvo = null; motivo = 'Parado: drop especial!'; }
         caixa.append(el('div', { class: 'linha', style: 'justify-content:center;gap:4px;margin-top:6px' }, ...T.botoesAuto(montar)));
         if (!tipo) return;
         if (!alvo) { caixa.append(el('div', { class: 'fraco', style: 'font-size:7px;margin-top:4px' }, motivo)); return; }

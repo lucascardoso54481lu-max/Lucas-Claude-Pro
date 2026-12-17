@@ -1,0 +1,69 @@
+{
+  "id": "gowther",
+  "nome": "Gowther",
+  "anime": "nanatsu",
+  "raridade": "epico",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ff8ac8",
+    "roupa": "#e8b8d0",
+    "calca": "#e8b8d0",
+    "faixa": "#e8b8d0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 32,
+    "alcance": 3.8,
+    "recarga": 1.0,
+    "custo": 370
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 240,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 370,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 555,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 814,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Nightmare Teller",
+    "tipo": "pesadelo",
+    "aoe": "circulo",
+    "raio": 2.4,
+    "poder": 4,
+    "duracao": 3,
+    "cor": "#ff6ec7",
+    "cor2": "#ffe0f4",
+    "unico": false,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

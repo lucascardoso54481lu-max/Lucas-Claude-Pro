@@ -1,0 +1,69 @@
+{
+  "id": "howzer",
+  "nome": "Howzer",
+  "anime": "nanatsu",
+  "raridade": "raro",
+  "estilo": "espada",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#d8b860",
+    "roupa": "#7a8a9a",
+    "calca": "#7a8a9a",
+    "faixa": "#7a8a9a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 19,
+    "alcance": 3.4,
+    "recarga": 1.05,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 80
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Tornado da Lança",
+    "tipo": "tornado",
+    "aoe": "cone",
+    "poder": 4,
+    "empurra": 1.6,
+    "duracao": 2,
+    "cor": "#b2ebf2",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 28
+  },
+  "spritesheet": null,
+  "retrato": null
+}

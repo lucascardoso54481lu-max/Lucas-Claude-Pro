@@ -1,0 +1,71 @@
+{
+  "id": "gilthunder",
+  "nome": "Gilthunder",
+  "anime": "nanatsu",
+  "raridade": "raro",
+  "estilo": "espada",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ff9ec8",
+    "roupa": "#c8ccd8",
+    "calca": "#c8ccd8",
+    "faixa": "#c8ccd8",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 20,
+    "alcance": 3.8,
+    "recarga": 1.0,
+    "custo": 260
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 169,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 260,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 390,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 572,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Thunder Bolt",
+    "tipo": "godspeed",
+    "aoe": "circulo",
+    "poder": 4,
+    "alvos": 4,
+    "salto": 2.2,
+    "duracao": 0.7,
+    "grito": "THUNDER BOLT!",
+    "cor": "#7c9bff",
+    "cor2": "#e8eeff",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

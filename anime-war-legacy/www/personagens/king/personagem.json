@@ -1,0 +1,68 @@
+{
+  "id": "king",
+  "nome": "King",
+  "anime": "nanatsu",
+  "raridade": "lendario",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#c88a3a",
+    "roupa": "#4a7a3a",
+    "calca": "#4a7a3a",
+    "faixa": "#4a7a3a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 56,
+    "alcance": 4.0,
+    "recarga": 1.0,
+    "custo": 580
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 377,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 580,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 870,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1276,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Chastiefol",
+    "tipo": "chastiefol",
+    "aoe": "circulo",
+    "alvos": 6,
+    "poder": 4,
+    "cor": "#9ccc65",
+    "cor2": "#f1f8e9",
+    "unico": true,
+    "recarga": 36
+  },
+  "spritesheet": null,
+  "retrato": null
+}

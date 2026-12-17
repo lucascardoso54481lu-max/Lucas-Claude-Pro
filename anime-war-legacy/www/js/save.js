@@ -29,6 +29,7 @@
       estrelas: { amarela: 0, azul: 0, vermelha: 0, rosa: 0 },
       desafios: { comum: -1, diario: -1, semanal: -1 },
       raid: { atos: 0, vezes: [0, 0, 0], sung: 0 }, // Gate do Monarca
+      portais: { inv: [], abertos: 0, vencidos: 0, pity: 0, estarossa: 0, presente: false }, // PORTAIS
       orbe: { igris: false, tank: false, beru: false, tusk: false, adagas: 0, forjadas: 0 }, // Orbe do Monarca // período da última vitória em cada Challenge // moeda de evolução (Challenge)
       sorte: { summons: 0, ate: 0 }, // poção ativa
       pity: 0, pityMitico: 0, pityMitBanner: 0, // pity separado de cada banner

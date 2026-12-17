@@ -1,0 +1,69 @@
+{
+  "id": "zeldris",
+  "nome": "Zeldris",
+  "anime": "nanatsu",
+  "raridade": "secreto",
+  "exclusivo": "legend",
+  "estilo": "espada",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1a1a1a",
+    "roupa": "#1a1a1a",
+    "calca": "#1a1a1a",
+    "faixa": "#8a1a1a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 128,
+    "alcance": 3.2,
+    "recarga": 0.95,
+    "custo": 1000
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.4
+  },
+  "evolucoes": [
+    {
+      "custo": 650,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1000,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1500,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2200,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Piedade",
+    "tipo": "piedade",
+    "aoe": "full",
+    "poder": 9,
+    "duracao": 3,
+    "cor": "#b71c1c",
+    "cor2": "#ff8a80",
+    "unico": true,
+    "recarga": 52
+  },
+  "spritesheet": null,
+  "retrato": null
+}

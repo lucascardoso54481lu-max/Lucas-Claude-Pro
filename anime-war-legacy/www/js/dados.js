@@ -31,6 +31,7 @@
     sololeveling: { nome: 'Solo Leveling', cor: '#7c4dff' },
     jojo:     { nome: "JoJo's Bizarre Adventure", cor: '#d0408a' },
     hxh:      { nome: 'Hunter x Hunter', cor: '#2e9e4a' },
+    nanatsu:  { nome: 'Nanatsu no Taizai', cor: '#c62838' },
     tempo:    { nome: 'Linhas do Tempo', cor: '#ff3df0' }, // a Sombra
   };
 
@@ -64,9 +65,10 @@
     cacador_s:   { nome: 'Caçador Rank S',      fase: 'sololeveling', desc: '+10% de dano • +10% de alcance',                 efeito: { dano: 0.10, alcance: 0.10 } },
     portador:    { nome: 'Portador da Flecha',  fase: 'jojo',     desc: '+12% de dano • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, especial: 0.10 } },
     estrela_tripla: { nome: 'Hunter Estrela Tripla', fase: 'hxh', desc: '+10% de dano • +10% de velocidade de ataque • farms +10% de ¥', efeito: { dano: 0.10, vel: 0.10, renda: 0.10 } },
+    pecado_capital: { nome: 'Pecado Capital', fase: 'nanatsu', desc: '+12% de dano • +8% de alcance • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, alcance: 0.08, especial: 0.10 } },
   };
   // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
-  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira', hxh: 'meruem' };
+  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira', hxh: 'meruem', nanatsu: 'zeldris' };
   AWL.LEGEND_ATOS = 3;                          // Legend Stage: 3 atos por mapa
   AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
   AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
@@ -119,6 +121,11 @@
     luffy:   { cores: ['#ffffff', '#ffcdd2', '#ff8a80'], tipo: 'vapor', desde: 2 },
     killua:  { cores: ['#40c4ff', '#e0f7ff', '#2979ff'], tipo: 'raio', desde: 2 },
     meruem:  { cores: ['#9c4dff', '#c6ff00', '#4a148c'], tipo: 'chama', desde: 0, soEvo: true },
+    meliodas:{ cores: ['#1a0a10', '#5a1a2a', '#000000'], tipo: 'escura', desde: 0, soEvo: true },  // Modo Assalto: trevas
+    escanor: { cores: ['#ffb300', '#fff3b0', '#ff6d00'], tipo: 'fogo', desde: 3 },                  // o orgulho do sol
+    zeldris: { cores: ['#1a0a10', '#b71c1c', '#3a0a14'], tipo: 'escura', desde: 2 },
+    estarossa:{ cores: ['#2a1a4a', '#d1b3ff', '#120a2a'], tipo: 'escura', desde: 2 },
+    gilthunder:{ cores: ['#7c9bff', '#e8eeff', '#3d5afe'], tipo: 'raio', desde: 3 },
   };
 
   /* ---------------- estrelas (moeda de evolução) + Máquina de Craft ----------------
@@ -155,6 +162,28 @@
       { nome: 'Castelo do Demônio', mapa: 'gate_b', legend: false, mods: { vida: 1.6, vel: 1.1 },   chance: 0.05, ouro: 6000,  gemas: 150, estrelas: { amarela: 15, coloridas: 4, minCada: 1 } },
       { nome: 'Trono do Monarca',  mapa: 'gate_b', legend: true,  mods: {},                         chance: 0.15, ouro: 12000, gemas: 300, estrelas: { amarela: 25, coloridas: 8, minCada: 2 } },
     ],
+  };
+  /* ---------- PORTAIS (modo permanente) ----------
+   * itens que caem nas vitórias (mais no Reino de Britannia). Cada portal sai com um MAPA aleatório (de qualquer mundo),
+   * MALDIÇÕES (os modificadores do Challenge) e uma BÊNÇÃO. Abrir gasta o portal. Os chefes são os Mandamentos e o último
+   * é o Estarossa, que pode se juntar a você (garantido na pity). Vencer pode dar um portal do tipo de cima. */
+  AWL.PORTAIS = {
+    nome: 'Portais', fase: 'nanatsu', chefes: ['galand', 'fraudrin', 'derieri', 'zeldris'], final: 'estarossa', drop: 'estarossa',
+    max: 40, pity: 60, loja: 250, ordem: ['comum', 'raro', 'lendario'],
+    tiers: {
+      comum:    { nome: 'Portal Comum',    cor: '#7ec8ff', maldicoes: 1, ai: 2, legend: false, gemas: 70,  ouro: 3000,  tokens: 3,  estrelas: { amarela: 5,  coloridas: 1, minCada: 0 }, sobe: 0.22, chance: 0 },
+      raro:     { nome: 'Portal Raro',     cor: '#b45cff', maldicoes: 2, ai: 4, legend: false, gemas: 150, ouro: 6000,  tokens: 6,  estrelas: { amarela: 10, coloridas: 3, minCada: 0 }, sobe: 0.15, chance: 0.02 },
+      lendario: { nome: 'Portal Lendário', cor: '#ffb300', maldicoes: 3, ai: 2, legend: true,  gemas: 320, ouro: 12000, tokens: 12, estrelas: { amarela: 20, coloridas: 6, minCada: 1 }, sobe: 0, chance: 0.06 },
+    },
+    bencaos: {
+      riqueza:  { nome: 'Riqueza',  ic: '💰', desc: '+30% de ¥ por inimigo',               mods: { yen: 1.3 } },
+      visao:    { nome: 'Visão',    ic: '🔭', desc: 'Unidades com +10% de alcance',         mods: { alcance: 1.1 } },
+      foco:     { nome: 'Foco',     ic: '⚡', desc: 'Especiais recarregam 20% mais rápido', mods: { espRecarga: 0.8 } },
+      fraqueza: { nome: 'Fraqueza', ic: '🩸', desc: 'Inimigos com -15% de vida',            mods: { vida: 0.85 } },
+    },
+    // chance de cair um portal numa vitória: no Reino de Britannia (história / Legend) e em qualquer outro mundo
+    queda: { historia: 0.35, legend: 0.6, legendRaro: 0.15, outros: 0.08 },
+    primeira: { comum: 3, raro: 1 }, // presente ao concluir o Reino de Britannia pela 1ª vez
   };
   /* ---------- ORBE DO MONARCA ----------
    * aparece ao conseguir o Sung. Sacrifique as 4 sombras EVOLUÍDAS → Adagas do Monarca.
@@ -223,6 +252,11 @@
     hisoka:       { item: 'carta_coringa',   nome: 'Carta Coringa',                icone: '🃏', dano: 1.42, custo: { amarela: 32, rosa: 10, vermelha: 6 },    aparencia: { roupa: '#e8e0f0' }, especial: { nome: 'Bungee Gum + Texture Surprise', raio: 3.4, poder: 10, duracao: 4 } },
     meruem:       { item: 'rosa_miniatura',  nome: 'Tabuleiro de Gungi',           icone: '♟', dano: 1.30, custo: { amarela: 40, vermelha: 12, azul: 8, rosa: 8 },  aparencia: { roupa: '#2a6a4a' }, especial: { nome: 'O Rei: Aura Envenenada', veneno: true, poder: 10, forca: 14 } },
     netero:       { item: 'conta_rosario',   nome: 'Rosário do Presidente',        icone: '📿', dano: 1.30, custo: { amarela: 45, vermelha: 12, rosa: 12, azul: 8 }, aparencia: { roupa: '#e8e8e8' }, especial: { nome: 'Zero Hand + Miniature Rose', tipo: 'rosa', golpes: 12, poder: 11, recarga: 60 } },
+    meliodas:     { item: 'espada_lostvayne', nome: 'Lostvayne',                  icone: '🗡', dano: 1.36, custo: { amarela: 34, azul: 10, vermelha: 8 },  aparencia: { roupa: '#1a1a1a' }, especial: { nome: 'Full Counter: Modo Assalto', tipo: 'assalto', poder: 9, pct: 0.08, recarga: 48 } },
+    escanor:      { item: 'rhitta',          nome: 'Machado Divino Rhitta',        icone: '🪓', dano: 1.34, custo: { amarela: 34, vermelha: 12, rosa: 6 },  aparencia: { roupa: '#e8e8f0' }, especial: { nome: 'The One: Ultimate', tipo: 'the_one', poder: 10, meioDia: 10, duracao: 6, recarga: 58 } },
+    merlin:       { item: 'aldan',           nome: 'Aldan (orbe de Merlin)',       icone: '🔮', dano: 1.40, custo: { amarela: 34, azul: 12, rosa: 6 },      aparencia: { roupa: '#3a2a6a' }, especial: { nome: 'Infinity: Cubo Perfeito', alvos: 4, duracao: 6, carga: 10, poder: 9, recarga: 48 } },
+    zeldris:      { item: 'graca_ira',       nome: 'Graça do Rei Demônio',         icone: '😈', dano: 1.30, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 }, aparencia: { roupa: '#1a1a1a' }, especial: { nome: 'Ira do Rei Demônio', trevas: true, duracao: 3.6, poder: 10, recarga: 55 } },
+    estarossa:    { item: 'ark_mael',        nome: 'Graça Sunshine',               icone: '☀', dano: 1.30, custo: { amarela: 45, azul: 14, rosa: 10, vermelha: 8 }, aparencia: { roupa: '#f0f0f8' }, especial: { nome: 'Mael: Sunshine', tipo: 'mael', golpes: 14, poder: 10, vulneravel: 0.4, recarga: 55 } },
     broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
   };
 
@@ -244,6 +278,11 @@
     godspeed: 'raio que PULA de inimigo em inimigo e atordoa', bungee: 'PUXA e amontoa a área no alvo, deixa lento', corrente_juiz: 'PRENDE o inimigo mais forte (até chefe)',
     hakoware: 'JUROS: o dano que levam cresce a cada segundo', sol_nascente: 'QUEIMA a área; o fogo pula pros vizinhos', soco_remoto: 'soco no inimigo mais perto da base, em qualquer lugar',
     rei_formiga: 'golpe em volta que dá FORÇA DO REI (+dano por abate)', guanyin: 'mãos gigantes caem no mapa todo', rosa: 'mãos gigantes + explosão no mapa todo com VENENO', joias: 'dá ¥ e cura a base',
+    barreira: 'cúpula que ATORDOA quem está dentro', tornado: 'vento em leque que EMPURRA pra trás e deixa lento', terra: 'o chão levanta: dano e ATORDOA a área',
+    pesadelo: 'quem está na área ANDA PRA TRÁS', chastiefol: 'lanças nos inimigos mais fortes', snatch: 'rouba força: deixa lento e +velocidade por inimigo',
+    graca: 'cura a base e dá +dano a TODAS as unidades', full_counter: 'devolve um golpe que tira % da VIDA MÁXIMA', assalto: 'Full Counter em todos do alcance + atordoa',
+    sol_cruel: 'sol que QUEIMA a área (mais forte ao meio-dia)', the_one: 'É SEMPRE MEIO-DIA: o sol queima o mapa todo', cubo: 'PRENDE os mais fortes e recarrega os especiais aliados',
+    piedade: 'o mapa todo ATORDOADO e cortado', misericordia: 'cortes que deixam VULNERÁVEL', mael: 'lanças de luz no mapa todo: VULNERÁVEL',
   };
   /** texto curto do especial: nome — o que faz (+ números que mudam) */
   AWL.textoEspecial = (esp) => {
@@ -333,6 +372,9 @@
     // 3 mapas: Torre Celestial (atos 1-2), Greed Island (atos 3-4) e o Palácio de East Gorteau (ato 5)
     { id: 'hxh', nome: 'Terra dos Caçadores', anime: 'hxh', mapas: ['torre_a', 'greed_b', 'palacio_c'],
       inimigos: { normal: ['formiga_quimera'], rapido: ['cheetu', 'killua'], tanque: ['youpi', 'uvogin'], voador: ['pouf'], chefe: ['hisoka', 'feitan', 'pitou', 'youpi'], final: 'meruem' } },
+    // 3 mapas: Reino de Liones (atos 1-2), Floresta do Rei Fada (atos 3-4) e o Reino dos Demônios (ato 5)
+    { id: 'nanatsu', nome: 'Reino de Britannia', anime: 'nanatsu', mapas: ['liones_a', 'fada_b', 'demonio_c'],
+      inimigos: { normal: ['demonio_vermelho'], rapido: ['cavaleiro_sagrado', 'gilthunder'], tanque: ['demonio_cinza', 'diane'], voador: ['demonio_alado'], chefe: ['galand', 'ban', 'fraudrin', 'derieri'], final: 'rei_demonio' } },
   ];
   // recompensas de um ato vencido
   AWL.RECOMPENSA = {
@@ -369,6 +411,8 @@
       { id: 'c_sololeveling', nome: 'Conclua o Gate de Jeju', evento: 'fase_sololeveling', alvo: 1, gemas: 1500 },
       { id: 'c_jojo', nome: 'Conclua Morioh & Cairo', evento: 'fase_jojo', alvo: 1, gemas: 1500 },
       { id: 'c_hxh', nome: 'Conclua a Terra dos Caçadores', evento: 'fase_hxh', alvo: 1, gemas: 2000 },
+      { id: 'c_nanatsu', nome: 'Conclua o Reino de Britannia', evento: 'fase_nanatsu', alvo: 1, gemas: 2000 },
+      { id: 'c_portal', nome: 'Vença 10 portais', evento: 'portal', alvo: 10, gemas: 1500 },
       { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
       { id: 'c_secreto', nome: 'Consiga um personagem Secreto', evento: 'secreto', alvo: 1, gemas: 2000 },
@@ -391,6 +435,10 @@
     jajanken:      { nome: 'JAJANKEN', esmeraldas: 100 },
     licencahunter: { nome: 'LICENCAHUNTER', esmeraldas: 150 },
     godspeed:      { nome: 'GODSPEED', esmeraldas: 250 },
+    // update 3.0 (só esmeraldas)
+    fullcounter:   { nome: 'FULLCOUNTER', esmeraldas: 100 },
+    setepecados:   { nome: 'SETEPECADOS', esmeraldas: 150 },
+    theone:        { nome: 'THEONE', esmeraldas: 300 },
   };
 
   /* ---------------- esmeraldas, gamepasses e battle pass ----------------
@@ -553,6 +601,12 @@
     luffy_gear5:      { base: 'luffy',       nome: 'Gear 5',           loja: 1200, p: { H: '#f4f4f8', h: '#b8b8c8', I: '#ffffff', R: '#f2f0f4', r: '#c0bcc8', Q: '#ffffff', B: '#e0dce6', b: '#a8a4b0', F: '#ffffff' } },
     ichigo_vasto:     { base: 'ichigo',      nome: 'Vasto Lorde',      loja: 1000, p: { X: '#f0f0f4', x: '#b0b0bc', Z: '#ffffff', B: '#3a3a48', b: '#1c1c24' } },
     vegeta_ego:       { base: 'vegeta',      nome: 'Ultra Ego',        loja: 1000, p: { H: '#6a2a9a', h: '#3a1060', I: '#a86ae0', E: '#ff60c0', e: '#c02a8a' } },
+    meliodas_capitao: { base: 'meliodas',    nome: 'Capitão (4 Cavaleiros)', loja: 900, p: { B: '#2a3a8a', b: '#16205a', G: '#c62838', g: '#7a1018', P: '#2a2a30', p: '#141418' } },
+    escanor_orgulho:  { base: 'escanor',     nome: 'Terno do Orgulho', loja: 900,  p: { W: '#6a3aa0', w: '#3e2068', L: '#9a6ad0', P: '#eceae4', p: '#a8a49a' } },
+    ban_couro:        { base: 'ban',         nome: 'Couro Negro',      loja: 700,  p: { R: '#2e2e36', r: '#16161c', Q: '#55555f' } },
+    king_rei:         { base: 'king',        nome: 'Rei das Fadas',    loja: 700,  p: { G: '#eeeee4', g: '#aeae9e', L: '#ffffff', P: '#c8a040', p: '#8a6a20' } },
+    diane_rainha:     { base: 'diane',       nome: 'Rainha dos Gigantes', loja: 700, p: { L: '#2e8a5a', l: '#185a36', Q: '#6ac08a' } },
+    elizabeth_deusa:  { base: 'elizabeth',   nome: 'Deusa Desperta',   loja: 800,  p: { L: '#8ab8ff', l: '#4a78c8', Q: '#c8e0ff', B: '#eef0f8', b: '#aab0c4', E: '#ffb300' } },
     broly_super:      { base: 'broly',       nome: 'Broly Super',      loja: 900,  p: { C: '#2a2a30', c: '#141418', D: '#4a4a56', R: '#2aa84a', r: '#14602a' } },
     madara_vermelho:  { base: 'madara',      nome: 'Armadura Vermelha', loja: 700, p: { U: '#8a1e26', u: '#520c12', V: '#b8484a' } },
   };

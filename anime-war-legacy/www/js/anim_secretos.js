@@ -153,6 +153,39 @@ window.AWL = window.AWL || {};
       for (let i = 0; i < 4; i++) A.p(rnd(0, W), H - alt, rnd(-30, 30), rnd(-300, -120), Math.random() < 0.5 ? '#ffd180' : '#ff6d00', 0.8, rnd(4, 8));
       if (t > 0.6) { A.flash('#ff6d00', (1 - A.fx(t, 0.6, 0.9)) * 0.5); A.texto('RYUJIN JAKKA', H * 0.2, 20, '#fff3c0', A.fx(t, 0.6, 0.7), '#5a0000'); }
     },
+    /* ZELDRIS: asas de trevas se abrem, a marca do demônio queima em vermelho e o mundo é puxado pra ele */
+    zeldris(c, W, H, t, A) {
+      const x = A.cx, y = A.cy, k = A.ease(A.fx(t, 0, 0.5));
+      A.flash('#05000a', 0.55 * k);
+      for (const l of [-1, 1]) {
+        c.fillStyle = '#12020a'; c.strokeStyle = '#7a0a1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y);
+        for (let i = 0; i <= 6; i++) { const an = 0.35 - i * 0.3, r = A.R * 0.5 * k * (i % 2 ? 0.7 : 1); c.lineTo(x + l * Math.cos(an) * r, y + Math.sin(an) * r * 0.9); }
+        c.closePath(); c.fill(); c.stroke();
+      }
+      const m = A.fx(t, 0.35, 0.6);
+      if (m > 0) { A.brilho(x, y, A.R * 0.25, '#ff1744', m * 0.8); c.strokeStyle = '#ff3040'; c.lineWidth = 5; c.globalAlpha = m; c.beginPath(); c.arc(x, y, 22, 0, 6.28 * m); c.stroke(); c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.moveTo(x, y - 14); c.lineTo(x, y + 14); c.stroke(); c.globalAlpha = 1; }
+      if (t < 0.7) for (let i = 0; i < 3; i++) { const an = rnd(0, 7), r = A.R * 0.6; A.p(x + Math.cos(an) * r, y + Math.sin(an) * r, -Math.cos(an) * r * 1.4, -Math.sin(an) * r * 1.4, i % 2 ? '#ff1744' : '#3a0a16', 0.7, 5); }
+      const e = A.fx(t, 0.65, 0.92);
+      if (e > 0) { A.anel(x, y, A.ease(e) * A.R * 0.8, '#ff1744', 8, 1 - e); A.flash('#2a0010', (1 - e) * 0.6); A.texto('PIEDADE', H * 0.86, 22, '#ff8a80', A.fx(t, 0.65, 0.75), '#14000a'); }
+    },
+    /* ESTAROSSA: cortes de trevas em X atravessam a tela... e por trás das trevas, uma luz */
+    estarossa(c, W, H, t, A) {
+      const x = A.cx, y = A.cy;
+      A.flash('#08040e', 0.6 * (1 - A.fx(t, 0.6, 0.85)));
+      for (let i = 0; i < 3; i++) {
+        const k = A.ease(A.fx(t, 0.08 + i * 0.12, 0.25 + i * 0.12)); if (k <= 0) continue;
+        const an = [0.6, -0.6, 0][i], L = A.R * 0.9 * k;
+        c.save(); c.translate(x, y); c.rotate(an); c.globalAlpha = 1 - A.fx(t, 0.55, 0.7);
+        c.fillStyle = '#3a1a6a'; c.fillRect(-L / 2, -7, L, 14); c.fillStyle = '#c8a0ff'; c.fillRect(-L / 2, -2, L, 4); c.restore(); c.globalAlpha = 1;
+      }
+      const l = A.fx(t, 0.55, 0.85);
+      if (l > 0) {
+        A.brilho(x, y, A.R * 0.55 * A.ease(l), '#fff8d0', l);
+        for (const s of [-1, 1]) for (let j = 0; j < 2; j++) { c.globalAlpha = l; c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s * A.R * (0.42 - j * 0.1) * l, y - A.R * (0.25 - j * 0.18)); c.lineTo(x + s * A.R * (0.3 - j * 0.08) * l, y + A.R * (0.02 + j * 0.08)); c.closePath(); c.fill(); }
+        c.globalAlpha = 1; A.bola(x, y, 14 * l, '#ffd54f');
+        A.texto('MISERICÓRDIA', H * 0.86, 20, '#e8d8ff', A.fx(t, 0.6, 0.72), '#1a0a2a');
+      }
+    },
     /* genérica (secreto sem cena própria): vórtice roxo */
     _padrao(c, W, H, t, A) {
       for (let i = 0; i < 6; i++) { const an = t * 8 + i * 1.047, r = A.R * 0.35 * (1 - t); A.p(A.cx + Math.cos(an) * r, A.cy + Math.sin(an) * r, 0, 0, i % 2 ? '#c03cff' : '#ffffff', 0.5, 6); }

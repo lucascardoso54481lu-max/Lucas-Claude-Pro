@@ -549,6 +549,69 @@
       }
       return rec;
     },
+    /* ---------- PORTAIS ---------- */
+    portaisLiberados: () => P.faseInfo(AWL.PORTAIS.fase).vezes > 0 || S().portais.inv.length > 0 || S().portais.abertos > 0,
+    /** cria um portal (mapa, maldições e bênção sorteados) e guarda no inventário; null se está cheio */
+    novoPortal(tier) {
+      const s = S(), PT = AWL.PORTAIS, T0 = PT.tiers[tier];
+      if (!T0 || s.portais.inv.length >= PT.max) return null;
+      const mapas = [].concat(...AWL.FASES.map((f) => f.mapas)), mal = Object.keys(AWL.MODIFICADORES), lista = [];
+      while (lista.length < Math.min(T0.maldicoes, mal.length)) { const k = U.escolher(mal); if (!lista.includes(k)) lista.push(k); }
+      const p = { id: U.uid(), tier, mapa: U.escolher(mapas), maldicoes: lista, bencao: U.escolher(Object.keys(PT.bencaos)) };
+      s.portais.inv.push(p); return p;
+    },
+    portal: (id) => S().portais.inv.find((p) => p.id === id) || null,
+    /** o próximo portal do mesmo tipo (para o Auto Retry) */
+    proximoPortal: (tier) => S().portais.inv.find((p) => p.tier === tier) || null,
+    modsPortal(p) {
+      const m = { vida: 1, vel: 1, yen: 1, alcance: 1, espRecarga: 1 };
+      const junta = (x) => { for (const k in x) m[k] *= x[k]; };
+      for (const k of p.maldicoes) junta(AWL.MODIFICADORES[k].mods);
+      junta(AWL.PORTAIS.bencaos[p.bencao].mods);
+      return m;
+    },
+    fasePortal() { const PT = AWL.PORTAIS, f = AWL.FASES.find((x) => x.id === PT.fase);
+      return Object.assign({}, f, { id: 'portal', nome: PT.nome, inimigos: Object.assign({}, f.inimigos, { chefe: PT.chefes, final: PT.final }) }); },
+    comprarPortal() {
+      const s = S(), c = AWL.PORTAIS.loja;
+      if (s.gemas < c) return { ok: false, msg: 'Gemas insuficientes' };
+      if (s.portais.inv.length >= AWL.PORTAIS.max) return { ok: false, msg: 'Inventário de portais cheio' };
+      s.gemas -= c; P.novoPortal('comum'); salvar(); return { ok: true };
+    },
+    /** fim de um portal: o portal é gasto (vença ou perca) */
+    fimPortal(id, r) {
+      const s = S(), PT = AWL.PORTAIS, p = P.portal(id) || { tier: 'comum' }, T0 = PT.tiers[p.tier], fi = AWL.FASES.findIndex((x) => x.id === PT.fase);
+      s.portais.inv = s.portais.inv.filter((x) => x.id !== id); s.portais.abertos++;
+      const rec = P.fimPartida(fi, T0.ai, Object.assign({}, r, { legend: false, desafio: 'portal' }));
+      rec.portalNovo = [];
+      if (r.venceu) {
+        s.portais.vencidos++; P.evento('portal');
+        rec.ouro += T0.ouro; rec.gemas += T0.gemas; rec.tokens += T0.tokens; s.ouro += T0.ouro; s.gemas += T0.gemas; s.itens.tokens += T0.tokens;
+        const E = T0.estrelas, e = { amarela: E.amarela, azul: 0, vermelha: 0, rosa: 0 }, cs = AWL.CORES_ESTRELA;
+        for (const k of cs) e[k] += E.minCada;
+        for (let q = E.minCada * cs.length; q < E.coloridas; q++) e[U.escolher(cs)]++;
+        P.darEstrelas(e); rec.estrelas = e;
+        const i = PT.ordem.indexOf(p.tier);
+        if (i < PT.ordem.length - 1 && Math.random() < T0.sobe) { const n = P.novoPortal(PT.ordem[i + 1]); if (n) rec.portalNovo.push(n); }
+        if (Math.random() < 0.5) { const n = P.novoPortal(p.tier); if (n) rec.portalNovo.push(n); } // às vezes devolve um do mesmo tipo
+        if (T0.chance) { // ESTAROSSA: chance por vitória (raro/lendário) + garantia
+          s.portais.pity++;
+          if (Math.random() < T0.chance || s.portais.pity >= PT.pity) { rec.estarossa = P.adicionar(PT.drop); rec.pityPortal = s.portais.pity >= PT.pity; s.portais.pity = 0; s.portais.estarossa++; }
+        }
+      }
+      salvar();
+      return rec;
+    },
+    /** portais que caem numa vitória normal */
+    quedaPortais(fase, r) {
+      const PT = AWL.PORTAIS, Q = PT.queda, s = S(), novos = [];
+      if (!P.portaisLiberados() || r.desafio) return novos;
+      const aqui = fase && fase.id === PT.fase;
+      const add = (t) => { const p = P.novoPortal(t); if (p) novos.push(p); };
+      if (aqui) { if (Math.random() < (r.legend ? Q.legend : Q.historia)) add('comum'); if (r.legend && Math.random() < Q.legendRaro) add('raro'); }
+      else if (Math.random() < Q.outros) add('comum');
+      return novos;
+    },
     /* =================== EVENTOS (A Flecha Estelar, O Exame Hunter...) ===================
      * cada evento guarda os dados em S()[ev.chave]; a moeda fica em [ev.campo] e a garantia do Secreto em [ev.campoPity] */
     ev: (ev) => ev || AWL.EVENTO,
@@ -682,6 +745,11 @@
             rec.tokens += R.tokensFase;
             info.vezes++;
             P.evento('fase_' + fase.id);
+            if (fase.id === AWL.PORTAIS.fase && !s.portais.presente) { // PORTAIS liberados: presente de boas-vindas
+              s.portais.presente = true; rec.portalNovo = [];
+              for (const t in AWL.PORTAIS.primeira) for (let q = 0; q < AWL.PORTAIS.primeira[t]; q++) { const p = P.novoPortal(t); if (p) rec.portalNovo.push(p); }
+              rec.portaisLiberados = true;
+            }
           }
         }
       }
@@ -692,6 +760,7 @@
         });
         rec.flechas = rec.flechasEv[0].q;
       }
+      if (r.venceu && !rec.portaisLiberados) rec.portalNovo = P.quedaPortais(fase, r);
       if (r.venceu) rec.passeNivel = P.xpPasse(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1));
       rec.passeXp = r.venceu ? Math.round(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1)) : 0;
       for (const k in rec.comidas) s.itens.comidas[k] = (s.itens.comidas[k] || 0) + rec.comidas[k];

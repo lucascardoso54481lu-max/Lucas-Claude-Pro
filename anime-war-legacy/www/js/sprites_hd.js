@@ -618,7 +618,7 @@
   const paletaSombra = (cor) => DESTAQUE.includes(cor) ? mistura(cor, '#1a1030', 0.3) : MEIO.includes(cor) ? mistura(cor, '#120c24', 0.4) : mistura(cor, '#120c24', 0.62);
 
   // retrato de quem tem um stand atrás (forma ascendida): recorte no rosto do personagem [x, y a partir do topo do desenho, tamanho]
-  const RETRATO_PX = { jotaro_evo: [18, 14, 30], dio_evo: [18, 14, 30], giorno_evo: [18, 14, 30], kira_evo: [18, 14, 30], diavolo_evo: [18, 14, 30], netero_evo: [18, 14, 30] };
+  const RETRATO_PX = { howzer: [16, 4, 32], galand: [16, 3, 32], jotaro_evo: [18, 14, 30], dio_evo: [18, 14, 30], giorno_evo: [18, 14, 30], kira_evo: [18, 14, 30], diavolo_evo: [18, 14, 30], netero_evo: [18, 14, 30] };
   const cache = new Map();
   AWL.spritesHD = {
     S, AXH, AYH,

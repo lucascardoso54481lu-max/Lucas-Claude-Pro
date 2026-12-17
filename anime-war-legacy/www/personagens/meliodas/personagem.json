@@ -1,0 +1,68 @@
+{
+  "id": "meliodas",
+  "nome": "Meliodas",
+  "anime": "nanatsu",
+  "raridade": "mitico",
+  "estilo": "espada",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ffd54f",
+    "roupa": "#e8e8e8",
+    "calca": "#222",
+    "faixa": "#2a7a4a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 118,
+    "alcance": 3.0,
+    "recarga": 0.95,
+    "custo": 880
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 572,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 880,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1320,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1936,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Full Counter",
+    "tipo": "full_counter",
+    "aoe": "circulo",
+    "poder": 10,
+    "pct": 0.12,
+    "cor": "#5ad1ff",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 42
+  },
+  "spritesheet": null,
+  "retrato": null
+}

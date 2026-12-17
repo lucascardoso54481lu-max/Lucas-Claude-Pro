@@ -1,0 +1,70 @@
+{
+  "id": "merlin",
+  "nome": "Merlin",
+  "anime": "nanatsu",
+  "raridade": "mitico",
+  "estilo": "ki",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1a1a2a",
+    "roupa": "#3a2a6a",
+    "calca": "#3a2a6a",
+    "faixa": "#3a2a6a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 86,
+    "alcance": 4.2,
+    "recarga": 1.0,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.3
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Cubo Perfeito",
+    "tipo": "cubo",
+    "aoe": "circulo",
+    "poder": 8,
+    "alvos": 2,
+    "duracao": 4,
+    "carga": 5,
+    "cor": "#7c4dff",
+    "cor2": "#e1d5ff",
+    "unico": true,
+    "recarga": 44
+  },
+  "spritesheet": null,
+  "retrato": null
+}

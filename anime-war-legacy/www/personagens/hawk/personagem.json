@@ -1,0 +1,64 @@
+{
+  "id": "hawk",
+  "nome": "Hawk",
+  "anime": "nanatsu",
+  "raridade": "comum",
+  "estilo": "farm",
+  "aparencia": {
+    "pele": "#ffc0cb",
+    "cabelo": "curto",
+    "corCabelo": "#ffc0cb",
+    "roupa": "#ffc0cb",
+    "calca": "#ffc0cb",
+    "faixa": "#ffc0cb",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": true,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 0,
+    "alcance": 0,
+    "recarga": 0,
+    "custo": 200
+  },
+  "aoe": null,
+  "evolucoes": [
+    {
+      "custo": 130,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 200,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 300,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 440,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Hora dos Restos",
+    "tipo": "bonus",
+    "aoe": null,
+    "poder": 190,
+    "recarga": 60,
+    "cor": "#ffb6c1",
+    "cor2": "#fff0f5",
+    "unico": false
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -46,7 +46,7 @@
       this.timer = 0;
       this.fila = [];
       this.inimigos = []; this.unidades = []; this.efeitos = []; this.numeros = []; this.parts = []; this.agendados = [];
-      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.tempoParado = 0; this.tempoMax = 0; this.tempoCor = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
+      this.tremor = 0; this.flash = null; this.cutin = null; this.escuro = 0; this.despertar = null; this.corrupcao = null; this.tempoParado = 0; this.meioDia = 0; this.tempoMax = 0; this.tempoCor = null; this.monarca = 0; this.aliados = []; this.fonte = null; this.arrasto = null; this.movendo = null; this.buffsSujos = true;
       this.t = 0; this.tempo = 0; this.tOnda = 0;
       this.gravacao = null; this.macro = null; this.auto = false; // MACRO: gravação / reprodução (auto = ação automática, não grava)
       this.sel = null;            // unidade selecionada (painel)
@@ -352,6 +352,9 @@
       const m = this.mods; if (m) { if (a.alcance) a.alcance *= m.alcance; if (a.espRecarga) a.espRecarga *= m.espRecarga; }
       u.a = a;
     },
+    /** ciclo do SOL (Escanor): 0,7x de noite até 1,6x ao meio-dia (um dia dura 40 s); THE ONE trava no meio-dia */
+    solK() { return this.meioDia > 0 ? 1 : Math.max(0, Math.sin(Math.PI * ((this.t / 60) % 40) / 40)); },
+    solMult(u) { return this.meioDia > 0 ? (u.d.evoluido ? 2 : 1.8) : 0.7 + 0.9 * this.solK(); },
     atualizarBuffs() {
       this.buffsSujos = false;
       const buffers = this.unidades.filter((v) => v.d.buff);
@@ -515,6 +518,7 @@
       if (this.corrupcao) dano *= 1 + this.corrupcao.vuln; // Corrupção Temporal: inimigos levam mais dano
       if (e.juros) dano *= 1 + e.juros.k;                   // JUROS (Hakoware): o dano cresce com o tempo
       const fr = this.fonte; if (fr && fr.rei) dano *= 1 + fr.rei * AWL.REI.porAbate; // FORÇA DO REI (Meruem)
+      if (fr && fr.d && fr.d.sol) dano *= this.solMult(fr);  // ORGULHO DO SOL (Escanor): mais forte ao meio-dia
       dano = Math.max(1, Math.round(dano * this.ra(0.92, 1.08)));
       if (this.fonte) this.fonte.danoTot = (this.fonte.danoTot || 0) + Math.min(dano, Math.max(0, e.vida)); // Unit Manager: dano por unidade
       e.vida -= dano; e.piscar = 0.08;
@@ -666,6 +670,7 @@
       this.tremor = Math.max(0, this.tremor - dt * 18);
       if (this.flash) { this.flash.a -= dt * 2.5; if (this.flash.a <= 0) this.flash = null; }
       if (this.corrupcao && (this.corrupcao.t -= dt) <= 0) this.corrupcao = null;
+      if (this.meioDia > 0) this.meioDia -= dt;
       if (this.tempoParado > 0) this.tempoParado = Math.max(0, this.tempoParado - dt); // TIME STOP: inimigos e spawns congelados
       if (this.aviso) { this.aviso.t += dt; if (this.aviso.t > (this.aviso.curto ? 1.2 : 2)) this.aviso = null; }
       if (this.cutin) {
@@ -717,7 +722,8 @@
         if (e.atordoado > 0) e.atordoado -= dt;
         let lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0 && !parado) e.lento -= dt;
         if (e.lentoS > 0) { lento *= 1 - e.lentoK; e.lentoS -= dt; }
-        if (!parado && !(e.bloq && !e.bloq.morto)) e.dist += e.vel * lento * dt; // lutando com uma sombra aliada: fica parado
+        let dir = 1; if (e.pesadelo > 0) { e.pesadelo -= dt; if (!parado) dir = -0.6; } // NIGHTMARE TELLER: anda pra trás
+        if (!parado && !(e.bloq && !e.bloq.morto)) e.dist = Math.max(0, e.dist + e.vel * lento * dt * dir); // lutando com uma sombra aliada: fica parado
         this.posicionar(e);
         if (this.t % 9 === 0 && !parado) e.f++;
         if (this.progresso(e) >= 1) this.chegou(e);
@@ -738,7 +744,8 @@
         if (this.t % 24 === 0) u.f++;
         if (u.surgir > 0) { u.surgir -= dt; if (u.surgir <= 0) this.buffsSujos = true; continue; } // ainda saindo do chão
         if (u.a.farm) continue;
-        u.cd -= dt;
+        let vr = 1; if (u.rouboT > 0) { u.rouboT -= dt; vr = 1 + (u.roubo || 0) * 0.02; if (u.rouboT <= 0) u.roubo = 0; } // SNATCH (Ban)
+        u.cd -= dt * vr;
         if (u.cd <= 0) {
           const alvo = this.escolherAlvo(u, this.noAlcance(u));
           if (alvo) { this.atacar(u, alvo); u.cd = u.a.recarga; } else u.cd = 0.1;
@@ -1062,6 +1069,11 @@
         if (this.t % 10 === 0) this.particula(u.x + U.alea(-7, 7), u.y + U.alea(-14, 4), 0, U.alea(-25, -10), U.escolher(cs), 0.6, 1, 0);
       }
       // AURA NATURAL: só quem emana aura no anime (Broly, Super Saiyajins, Kurama, Bankai...) — ver AWL.AURAS
+      if (u.d.sol) { // o SOL acima do Escanor: cresce até o meio-dia
+        const k = this.solK(), r = 2 + k * 3, sx = u.x, sy = u.y - 30 - k * 4;
+        c.globalAlpha = 0.25 + k * 0.3; c.fillStyle = '#ffb300'; c.beginPath(); c.arc(sx, sy, r + 2, 0, 7); c.fill();
+        c.globalAlpha = 0.6 + k * 0.4; c.fillStyle = k > 0.85 ? '#fff3b0' : '#ffca28'; c.beginPath(); c.arc(sx, sy, r, 0, 7); c.fill(); c.globalAlpha = 1;
+      }
       const au = AWL.AURAS[u.d.base || u.d.id];
       if (au && (u.d.evoluido || u.evo >= au.desde) && (!au.soEvo || u.d.evoluido)) this.aura(c, u, au.cores, au.tipo, u.d.evoluido ? 1.25 : 1);
       // AURA DAS TRAITS (épica pra cima): cada uma com o seu jeito
@@ -1153,6 +1165,7 @@
       if (e.queima) { c.fillStyle = e.queima.veneno ? '#c06cff' : '#ff8a1f'; for (let i = 0; i < 3; i++) c.fillRect(e.x - 4 + i * 4, yy - 12 - ((this.t / 3 + i * 4) % 7), 1, 2); }
       if (e.juros) { c.fillStyle = '#ffd54f'; c.font = '5px "Press Start 2P", monospace'; c.textAlign = 'center'; c.fillText('$' + Math.round(e.juros.k * 100), e.x, yy - 32 * s); }
       if (e.preso > 0) { c.strokeStyle = '#90caf9'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(e.x, yy - 8 - i * 6 * s, 8 * s, 3, 0, 0, 7); c.stroke(); } }
+      if (e.pesadelo > 0) { c.fillStyle = '#ff6ec7'; for (let i = 0; i < 2; i++) c.fillRect(Math.round(e.x - 3 + i * 5), Math.round(yy - 28 * s - ((this.t / 4 + i * 5) % 6)), 2, 2); }
       if (e.atordoado > 0) { c.fillStyle = '#ffeb3b'; for (let i = 0; i < 3; i++) { const a = this.t / 10 + i * 2.1; c.fillRect(Math.round(e.x + Math.cos(a) * 7), Math.round(yy - 30 * s + Math.sin(a) * 2), 2, 2); } }
       if (e.bomba) { c.fillStyle = this.t % 20 < 10 ? '#ff4081' : '#ffd54f'; c.fillRect(e.x - 1, yy - 26 * s, 3, 3); }
       if (e.tipo === 'rapido') { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(e.x - e.lado * 12, yy - 10, 5, 1); c.fillRect(e.x - e.lado * 14, yy - 6, 6, 1); }

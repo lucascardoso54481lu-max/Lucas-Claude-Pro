@@ -1,0 +1,68 @@
+{
+  "id": "rei_demonio",
+  "nome": "Rei Demônio",
+  "anime": "nanatsu",
+  "raridade": "mitico",
+  "inimigo": true,
+  "estilo": "ki",
+  "aparencia": {
+    "pele": "#2a1a1a",
+    "cabelo": "curto",
+    "corCabelo": "#0a0a0a",
+    "roupa": "#1a1a1a",
+    "calca": "#1a1a1a",
+    "faixa": "#1a1a1a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 100,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Julgamento",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 6,
+    "raio": 1.8,
+    "cor": "#d50000",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

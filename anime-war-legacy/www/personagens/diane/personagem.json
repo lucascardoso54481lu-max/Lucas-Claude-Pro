@@ -1,0 +1,69 @@
+{
+  "id": "diane",
+  "nome": "Diane",
+  "anime": "nanatsu",
+  "raridade": "epico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#7a4a2a",
+    "roupa": "#3a8a5a",
+    "calca": "#3a8a5a",
+    "faixa": "#3a8a5a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 40,
+    "alcance": 2.8,
+    "recarga": 1.25,
+    "custo": 380
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.3
+  },
+  "evolucoes": [
+    {
+      "custo": 247,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 380,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 570,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 836,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Heavy Metal",
+    "tipo": "terra",
+    "aoe": "circulo",
+    "raio": 2.4,
+    "poder": 6,
+    "duracao": 2,
+    "cor": "#c8a070",
+    "cor2": "#fff0c8",
+    "unico": false,
+    "recarga": 38
+  },
+  "spritesheet": null,
+  "retrato": null
+}

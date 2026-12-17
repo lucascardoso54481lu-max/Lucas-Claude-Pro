@@ -1,0 +1,69 @@
+{
+  "id": "griamore",
+  "nome": "Griamore",
+  "anime": "nanatsu",
+  "raridade": "comum",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#d8c8a0",
+    "roupa": "#b0b8c0",
+    "calca": "#b0b8c0",
+    "faixa": "#b0b8c0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 12,
+    "alcance": 2.6,
+    "recarga": 1.1,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.8
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Barreira",
+    "tipo": "barreira",
+    "aoe": "circulo",
+    "raio": 1.5,
+    "poder": 3,
+    "duracao": 1.5,
+    "cor": "#80deea",
+    "cor2": "#e0f7fa",
+    "unico": false,
+    "recarga": 28
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,70 @@
+{
+  "id": "escanor",
+  "nome": "Escanor",
+  "anime": "nanatsu",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f0c8a0",
+    "cabelo": "curto",
+    "corCabelo": "#3a2a1a",
+    "roupa": "#d0d0d8",
+    "calca": "#6a5a8a",
+    "faixa": "#d0d0d8",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 125,
+    "alcance": 3.0,
+    "recarga": 1.2,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 90
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Cruel Sun",
+    "tipo": "sol_cruel",
+    "aoe": "circulo",
+    "raio": 2.6,
+    "poder": 11,
+    "duracao": 5,
+    "cor": "#ff8f00",
+    "cor2": "#fff3b0",
+    "unico": true,
+    "recarga": 48
+  },
+  "sol": true,
+  "spritesheet": null,
+  "retrato": null
+}
