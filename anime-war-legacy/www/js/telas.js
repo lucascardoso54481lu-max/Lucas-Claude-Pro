@@ -62,6 +62,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             eq.length ? eq.map((i) => { const c = UI.carta(i, { aoClicar: () => T.equipe() }); c.style.width = '52px'; return c; }) : el('span', { class: 'fraco' }, 'vazia — faça um summon!')),
           el('div', { class: 'rodape' }, 'versão ' + AWL.VERSAO)));
       UI.mostrar('menu', tela, null);
+      if (s.avisoFimEvento) { // o evento antigo acabou: avisa uma vez
+        const a = s.avisoFimEvento; delete s.avisoFimEvento; AWL.save.salvar();
+        UI.caixa('Evento encerrado: ' + a.nome, el('div', { class: 'col', style: 'font-size:8px;line-height:1.9' },
+          el('p', null, 'Obrigado por jogar o evento!'),
+          a.q ? el('p', { class: 'gema-t' }, 'Suas ' + U.fmt(a.q) + ' ' + a.moeda + ' viraram ' + U.fmt(a.q) + ' gemas.') : null,
+          el('p', { class: 't-secreto' }, 'Presente: o DIAVOLO ficou mais forte (dano, alcance, velocidade e o Epitáfio dura mais e deixa os inimigos mais vulneráveis).')),
+          [{ txt: 'Valeu!', classe: 'prim' }]);
+      }
       // avisos que aparecem uma vez
       if (T.updateNova()) T.novidades();
       else if (s.migrado != null && !s.avisos.migracao) {
@@ -1407,6 +1415,13 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       });
       c.append(tr);
       const secao = (titulo, itens) => { c.append(el('h4', { style: 'margin:10px 0 6px;font-size:10px' }, titulo)); const l = el('div', { class: 'lista-itens' }); itens.forEach((i) => l.append(i)); c.append(l); };
+      secao('🎨 Skins (gemas)', Object.keys(AWL.SKINS).filter((k) => AWL.SKINS[k].loja).map((k) => {
+        const sk = AWL.SKINS[k], dB = AWL.personagens.porId(sk.base), tem = P.temSkin(k);
+        const dS = AWL.personagens.deInst({ id: sk.base, nivel: 1, skin: k });
+        return el('div', { class: 'item' }, el('img', { src: AWL.sprites.retratoURL(dS, 48), class: 'px', style: 'width:36px;height:36px' }),
+          el('div', { class: 'info' }, el('span', { class: 't-' + dB.raridade }, dB.nome + ' — ' + sk.nome), el('small', null, tem ? 'Sua! Equipe na ficha do personagem (🎨 Skin)' : 'Troca as cores do personagem (vale na forma ★ também)')),
+          tem ? el('span', { class: 'verde-t' }, '✔') : UI.btn(U.fmt(sk.loja) + ' 💎', () => UI.confirmar('Comprar a skin?', dB.nome + ' — ' + sk.nome + ' por ' + U.fmt(sk.loja) + ' gemas?', () => { const r = P.comprarSkinLoja(k); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; } AWL.som('revelar', 3); UI.aviso('Skin ' + sk.nome + '!', '#69f0ae'); T.loja(); }), 'peq'));
+      }));
       secao('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, 'Gira a Máquina de Traits 1 vez • tem ' + s.itens.tokens)),
         UI.btn(U.fmt(AWL.PRECO_TOKEN), () => comprar('token', null, 'Trait Token'), 'peq'))]);
       secao('Comidas', Object.keys(AWL.COMIDAS).map((k) => el('div', { class: 'item' }, UI.iconeItem('comida', k),

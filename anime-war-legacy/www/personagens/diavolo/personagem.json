@@ -18,9 +18,9 @@
   "farm": false,
   "tipo": "hibrido",
   "atributos": {
-    "dano": 128,
-    "alcance": 3.8,
-    "recarga": 1.05,
+    "dano": 152,
+    "alcance": 4.2,
+    "recarga": 0.95,
     "custo": 1000
   },
   "aoe": {
@@ -57,13 +57,13 @@
     "nome": "King Crimson: Epitáfio",
     "tipo": "epitafio",
     "aoe": "circulo",
-    "poder": 7,
-    "duracao": 4,
-    "vulneravel": 0.5,
+    "poder": 10,
+    "duracao": 5,
+    "vulneravel": 0.65,
     "cor": "#c0283a",
     "cor2": "#ffffff",
     "unico": true,
-    "recarga": 70
+    "recarga": 55
   },
   "spritesheet": null,
   "retrato": null

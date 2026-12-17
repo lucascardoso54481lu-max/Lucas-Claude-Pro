@@ -88,6 +88,18 @@
     return d;
   }
 
+  /** eventos que acabaram: a moeda que sobrou vira gemas (1:1), uma vez só */
+  function fecharEventos(d) {
+    for (const ev of AWL.EVENTOS_ENCERRADOS || []) {
+      const E = d[ev.chave];
+      if (!E || E.encerrado) continue;
+      const q = Math.max(0, Math.floor(E[ev.campo] || 0));
+      d.gemas = (d.gemas || 0) + q; E[ev.campo] = 0; E.encerrado = true;
+      if (E.ganhas > 0) d.avisoFimEvento = { nome: ev.nome, moeda: ev.moeda, q };
+    }
+    return d;
+  }
+
   AWL.save = {
     dados: null,
     carregar() {
@@ -95,7 +107,7 @@
       try { d = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { d = null; }
       d = d && typeof d === 'object' ? d : null;
       if (d) migrar(d);
-      this.dados = completar(d || {}, novo());
+      this.dados = fecharEventos(completar(d || {}, novo()));
       return this.dados;
     },
     salvar() {
@@ -134,7 +146,7 @@
     /** troca o progresso atual pelo do código (com as migrações de saves antigos) */
     importar(d) {
       migrar(d);
-      this.dados = completar(d, novo());
+      this.dados = fecharEventos(completar(d, novo()));
       this.salvar();
     },
   };

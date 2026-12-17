@@ -14,6 +14,7 @@
   }
   const descModo = (m) => {
     if (!m) return 'nenhuma fase escolhida';
+    if (m.raid != null) return '👁️ RAID — Ato ' + (m.raid + 1) + ': ' + AWL.RAID.atos[m.raid].nome;
     const f = AWL.FASES[m.fi];
     return f.nome + ' — ' + (m.legend ? 'Legend Ato ' + (m.ai + 1) : 'Ato ' + (m.ai + 1));
   };
@@ -103,10 +104,13 @@
           const mundos = AWL.FASES.map((f, fi) => fi).filter((fi) => P.faseLiberada(fi));
           const fsel = el('select', { class: 'campo', onchange: () => R.escolherModo({ fi: +fsel.value, ai: 0, legend: false }) }, mundos.map((fi) => el('option', { value: fi }, AWL.FASES[fi].nome))); fsel.value = String(m.fi);
           const atos = el('div', { class: 'linha', style: 'gap:4px;justify-content:center' });
-          for (let ai = 0; ai < 5; ai++) if (P.atoLiberado(m.fi, ai)) atos.append(UI.btn('Ato ' + (ai + 1), () => R.escolherModo({ fi: m.fi, ai, legend: false }), 'peq' + (!m.legend && m.ai === ai ? ' prim' : '')));
-          for (let ai = 0; ai < AWL.LEGEND_ATOS; ai++) if (P.legendAtoLiberado(m.fi, ai)) atos.append(UI.btn('🏆 Legend ' + (ai + 1), () => R.escolherModo({ fi: m.fi, ai, legend: true }), 'peq roxo' + (m.legend && m.ai === ai ? ' prim' : '')));
+          for (let ai = 0; ai < 5; ai++) if (P.atoLiberado(m.fi, ai)) atos.append(UI.btn('Ato ' + (ai + 1), () => R.escolherModo({ fi: m.fi, ai, legend: false }), 'peq' + (m.raid == null && !m.legend && m.ai === ai ? ' prim' : '')));
+          for (let ai = 0; ai < AWL.LEGEND_ATOS; ai++) if (P.legendAtoLiberado(m.fi, ai)) atos.append(UI.btn('🏆 Legend ' + (ai + 1), () => R.escolherModo({ fi: m.fi, ai, legend: true }), 'peq roxo' + (m.raid == null && m.legend && m.ai === ai ? ' prim' : '')));
           if (!s.modo) R.escolherModo(m);
+          const raids = el('div', { class: 'linha', style: 'gap:4px;justify-content:center' });
+          if (P.raidLiberada()) AWL.RAID.atos.forEach((A, i) => { if (P.raidAtoLiberado(i)) raids.append(UI.btn('👁️ Raid ' + (i + 1), () => R.escolherModo({ fi: m.fi, ai: 4, legend: false, raid: i }), 'peq roxo' + (m.raid === i ? ' prim' : ''))); });
           out.push(el('div', { class: 'painel col' }, el('b', { class: 'ouro-t', style: 'font-size:9px' }, 'ESCOLHA A FASE'), fsel, atos,
+            raids.childNodes.length ? el('div', { class: 'col', style: 'gap:3px;align-items:center' }, el('b', { class: 't-mitico', style: 'font-size:7px' }, 'RAID EM DUPLA'), raids) : null,
             el('div', { style: 'font-size:8px;text-align:center' }, descModo(s.modo)),
             UI.btn('▶ COMEÇAR CO-OP', () => R.comecar(), 'prim')));
         } else {
@@ -153,10 +157,16 @@
       document.querySelectorAll('#ui .fundo-modal').forEach((x) => x.remove());
       const td = AWL.td, m = ini.modo;
       const modo = { fi: m.fi, ai: m.ai, legend: !!m.legend, coop: true };
+      let extra = {};
+      if (m.raid != null && AWL.RAID.atos[m.raid]) { // RAID em dupla: mesmo mapa, mods e chefes da Raid solo
+        const A = AWL.RAID.atos[m.raid];
+        Object.assign(modo, { raid: m.raid, fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend });
+        extra = { mods: A.mods, fase: P.faseRaid(), mapa: A.mapa };
+      }
       T._modo = modo;
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, equipe: [], coop: { eu, equipes: ini.equipes, titulos: ini.titulos, nomes: ini.nomes, semente: ini.semente }, aoTerminar: (r) => T.fimPartida(modo, r) });
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, ...extra, equipe: [], coop: { eu, equipes: ini.equipes, titulos: ini.titulos, nomes: ini.nomes, semente: ini.semente }, aoTerminar: (r) => T.fimPartida(modo, r) });
       td.vel = 1; td.autoSkip = false;
-      td.aviso = { txt: 'CO-OP com ' + ini.nomes[1 - eu], t: 0, cor: '#4dd0ff' };
+      td.aviso = { txt: (modo.raid != null ? 'RAID ' : 'CO-OP ') + 'com ' + ini.nomes[1 - eu], t: 0, cor: modo.raid != null ? '#b45cff' : '#4dd0ff' };
       const hud = T.montarHUD(td);
       AWL.cena = {
         passo() { if (AWL.entrada.apertou('pausa')) T.pausar(); td.passo(); hud.atualizar(); },
@@ -165,9 +175,12 @@
       UI.mostrar('partida', hud.raiz, () => T.pausar());
     },
     fimCoop(modo, r) {
-      const rec = P.fimPartida(modo.fi, modo.ai, r);
+      const rec = modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
+      if (rec.sung) it(UI.carta(rec.sung), el('span', { class: 't-mitico', style: 'font-size:11px' }, 'SUNG JIN-WOO se juntou a você!'));
+      if (rec.raidNovo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '👁️'), el('span', { class: 't-mitico' }, 'Raid: Ato ' + (rec.raidNovo + 1) + ' liberado!'));
+      if (rec.estrelas) it(UI.estrela('amarela', 16), el('span', null, Object.keys(rec.estrelas).filter((k) => rec.estrelas[k]).map((k) => rec.estrelas[k] + ' ' + k).join(' • ') + ' (estrelas)'));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '!'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));

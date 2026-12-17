@@ -567,6 +567,13 @@
     },
     temSkin: (sk) => S().skins.includes(sk),
     darSkin(sk) { if (!P.temSkin(sk)) S().skins.push(sk); },
+    /** skin da loja comum (gemas) */
+    comprarSkinLoja(sk) {
+      const k = AWL.SKINS[sk]; if (!k || !k.loja) return { erro: 'Skin indisponível' };
+      if (P.temSkin(sk)) return { erro: 'Você já tem essa skin' };
+      if (S().gemas < k.loja) return { erro: 'Gemas insuficientes (' + S().gemas + '/' + k.loja + ')' };
+      S().gemas -= k.loja; P.darSkin(sk); salvar(); return { ok: true };
+    },
     skinsDe: (id) => Object.keys(AWL.SKINS || {}).filter((k) => AWL.SKINS[k].base === id),
     /** skins de um evento: as dos personagens do anime do evento */
     skinsEvento: (ev) => Object.keys(AWL.SKINS || {}).filter((k) => { const d = AWL.personagens.porId(AWL.SKINS[k].base); return d && d.anime === P.ev(ev).fase; }),

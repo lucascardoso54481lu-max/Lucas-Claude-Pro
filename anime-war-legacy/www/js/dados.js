@@ -216,7 +216,7 @@
     giorno:       { item: 'flecha_requiem',  nome: 'Flecha do Requiem',            icone: '🏹', dano: 1.42, custo: { amarela: 32, rosa: 10, azul: 6 },        aparencia: { roupa: '#d0408a' }, especial: { nome: 'Requiem: Retorno ao Zero', tipo: 'requiem', raio: 3.6, poder: 10, recarga: 55 } },
     // SECRETOS do JoJo: Kira (Legend Stage) e Diavolo (evento)
     kira:         { item: 'botao_kq',        nome: 'Gatilho de Killer Queen',      icone: '💣', dano: 1.30, custo: { amarela: 40, rosa: 12, vermelha: 8, azul: 8 },   aparencia: { roupa: '#a08ad8' }, especial: { nome: 'Bites the Dust', tipo: 'bites_dust', alvos: 10, poder: 10 } },
-    diavolo:      { item: 'epitafio',        nome: 'Epitáfio Carmesim',            icone: '🩸', dano: 1.30, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 },  aparencia: { roupa: '#4a2a5a' }, especial: { duracao: 5.5, vulneravel: 0.7 } },
+    diavolo:      { item: 'epitafio',        nome: 'Epitáfio Carmesim',            icone: '🩸', dano: 1.38, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 },  aparencia: { roupa: '#4a2a5a' }, especial: { duracao: 6.5, vulneravel: 0.85 } },
     // HUNTER x HUNTER: Míticos (Gon, Killua, Hisoka) e Secretos (Meruem no Legend, Netero no evento)
     gon:          { item: 'pedra_jajanken',  nome: 'Pedra do Jajanken',            icone: '✊', dano: 1.40, custo: { amarela: 32, vermelha: 10, azul: 6 },    aparencia: { roupa: '#2e9e4a' }, especial: { nome: 'Jajanken: Gon Adulto', tipo: 'gon_adulto', raio: 2.6, poder: 13, recarga: 50 } },
     killua:       { item: 'ioio_killua',     nome: 'Ioiô de Aço',                  icone: '🪀', dano: 1.42, custo: { amarela: 32, azul: 10, rosa: 6 },        aparencia: { roupa: '#3a3a5a' }, especial: { nome: 'Godspeed: Whirlwind', alvos: 14, poder: 6.5, duracao: 1.2, salto: 2.8 } },
@@ -528,7 +528,10 @@
     torre: { mapa: 'torre_a', porAndar: 3, chefeCada: 5, finalCada: 25,
       marcos: [{ andar: 10, gemas: 300 }, { andar: 20, gemas: 600 }, { andar: 30, gemas: 1000, tokens: 30 }, { andar: 40, gemas: 1500 }, { andar: 50, gemas: 3000, skin: 'netero_jovem' }] },
   };
-  AWL.EVENTOS = [AWL.EVENTO, AWL.EVENTO_HXH];
+  /* EVENTOS ATIVOS. Um Mundo Bizarro (AWL.EVENTO) acabou na 3.0: os dados continuam no save,
+   * as Flechas que sobraram viram gemas (1:1) e o Diavolo ficou mais forte de presente. */
+  AWL.EVENTOS = [AWL.EVENTO_HXH];
+  AWL.EVENTOS_ENCERRADOS = [AWL.EVENTO];
   /* SKINS: troca de cores do desenho (mesmo pixel art, paleta nova). Equipa no personagem (vale na forma ascendida também). */
   AWL.SKINS = {
     jotaro_branco:  { base: 'jotaro',    nome: 'Casaco Branco',      p: { C: '#e8e8f2', c: '#a4a4ba', D: '#ffffff', N: '#3a8a6a', n: '#1e5a42', H: '#e8e8f2', h: '#a4a4ba', I: '#ffffff' } },
@@ -543,5 +546,14 @@
     kurapika_terno:   { base: 'kurapika', nome: 'Guarda-costas',      p: { W: '#22222c', w: '#101016', L: '#3e3e4c', A: '#eeeef2', a: '#a8a8b4', Z: '#ffffff', Y: '#2a2a34', y: '#141418' } },
     leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio',      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
     netero_jovem:     { base: 'netero',   nome: 'Netero Jovem',       marco: true, p: { M: '#3a2a20', m: '#1e140e', W: '#2a2a3a', w: '#14141e', A: '#c03030', a: '#801818' } },
+    /* SKINS DA LOJA (gemas) — para personagens de updates antigas */
+    sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { C: '#e6e9f2', c: '#a6abbd', P: '#d6dae6', p: '#9a9fb2', O: '#c8ccd8', o: '#8a8fa2', T: '#b8bccb', L: '#ffffff' } },
+    goku_whis:        { base: 'goku',        nome: 'Treino com Whis',  loja: 800,  p: { O: '#3a68c8', o: '#22408a', Q: '#6a92e8', B: '#ff8a1f', b: '#c75e0a' } },
+    naruto_hokage:    { base: 'naruto',      nome: 'Capa de Hokage',   loja: 800,  p: { O: '#f2f0ea', o: '#bcb8ac', Q: '#ffffff', B: '#ff6a1a', b: '#c04a0a' } },
+    luffy_gear5:      { base: 'luffy',       nome: 'Gear 5',           loja: 1200, p: { H: '#f4f4f8', h: '#b8b8c8', I: '#ffffff', R: '#f2f0f4', r: '#c0bcc8', Q: '#ffffff', B: '#e0dce6', b: '#a8a4b0', F: '#ffffff' } },
+    ichigo_vasto:     { base: 'ichigo',      nome: 'Vasto Lorde',      loja: 1000, p: { X: '#f0f0f4', x: '#b0b0bc', Z: '#ffffff', B: '#3a3a48', b: '#1c1c24' } },
+    vegeta_ego:       { base: 'vegeta',      nome: 'Ultra Ego',        loja: 1000, p: { H: '#6a2a9a', h: '#3a1060', I: '#a86ae0', E: '#ff60c0', e: '#c02a8a' } },
+    broly_super:      { base: 'broly',       nome: 'Broly Super',      loja: 900,  p: { C: '#2a2a30', c: '#141418', D: '#4a4a56', R: '#2aa84a', r: '#14602a' } },
+    madara_vermelho:  { base: 'madara',      nome: 'Armadura Vermelha', loja: 700, p: { U: '#8a1e26', u: '#520c12', V: '#b8484a' } },
   };
 })(window.AWL);
