@@ -390,6 +390,68 @@
       if (u.sombra === 'beru') ex.vel = 1 + Math.min(P.beruMax * k, P.beru * k * (u.mortes || 0));
       return ex;
     },
+    /** aura de energia atrás da unidade: silhueta pulsando + chamas subindo (+ raios/vapor/fogo conforme o tipo) */
+    aura(c, u, cores, tipo, k = 1) {
+      const t = this.t, pul = Math.sin(t / 6 + u.x) * 1.2, x = u.x, y = u.y;
+      c.globalAlpha = (tipo === 'vapor' ? 0.12 : 0.26) * k; c.fillStyle = cores[0];
+      c.beginPath(); c.ellipse(x, y - 7, (11 + pul) * k, (18 + pul) * k, 0, 0, 7); c.fill();
+      if (tipo !== 'vapor') {
+        c.globalAlpha = 0.18 * k; c.fillStyle = cores[1];
+        c.beginPath(); c.moveTo(x - 10 * k, y + 6); c.quadraticCurveTo(x - 14 * k, y - 14, x, y - 30 * k - pul * 2); c.quadraticCurveTo(x + 14 * k, y - 14, x + 10 * k, y + 6); c.fill();
+        // labaredas subindo pelas laterais e pelo topo
+        for (let q = 0; q < 10; q++) {
+          const ph = ((t * (tipo === 'fogo' ? 1.3 : 1) + q * 7.3) % 22) / 22, lado = q % 2 ? 1 : -1;
+          const lx = lado * (8 + (q % 3) * 2) * (1 - ph * 0.6) * k;
+          c.globalAlpha = (1 - ph) * 0.85; c.fillStyle = cores[q % cores.length];
+          c.fillRect(Math.round(x + lx), Math.round(y + 2 - ph * 30 * k), 2, 3 + (q % 2));
+        }
+      }
+      if (tipo === 'raio' && t % 9 < 3) { // faíscas elétricas
+        c.globalAlpha = 0.95; c.strokeStyle = t % 2 ? '#ffffff' : cores[1]; c.lineWidth = 1; c.beginPath();
+        let px = x + U.alea(-9, 9), py = y - U.alea(4, 24); c.moveTo(px, py);
+        for (let q = 0; q < 3; q++) { px += U.alea(-4, 4); py += U.alea(2, 5); c.lineTo(px, py); }
+        c.stroke();
+      }
+      if (tipo === 'vapor' && t % 4 === 0) this.particula(x + U.alea(-8, 8), y + U.alea(-14, 2), U.alea(-4, 4), U.alea(-26, -12), U.escolher(['#ffffff', '#f1e6e6', '#ffd0d0']), 1, 3, -6);
+      if (tipo === 'escura') { c.globalAlpha = 0.3 * k; c.fillStyle = '#05000a'; c.beginPath(); c.ellipse(x, y + 5, 12 * k, 4, 0, 0, 7); c.fill(); }
+      c.globalAlpha = 0.7; c.strokeStyle = cores[1]; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 6, (10 + pul) * k, 3.8, 0, 0, 7); c.stroke();
+      c.globalAlpha = 1;
+      if (t % 5 === 0) this.particula(x + U.alea(-9, 9), y + U.alea(-10, 6), U.alea(-4, 4), U.alea(-40, -18), U.escolher(cores), 0.7, 2, -8);
+    },
+    /** aura de cada trait (comum/rara: só um brilho no chão; épica pra cima: efeito próprio) */
+    auraTrait(c, u, tr) {
+      const t = this.t, x = u.x, y = u.y, pul = Math.sin(t / 9 + u.x);
+      const anel = (cor, a = 0.6, r = 10) => { c.globalAlpha = a; c.strokeStyle = cor; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 6, r + pul, 3.6, 0, 0, 7); c.stroke(); c.globalAlpha = 1; };
+      if (tr === 'treinado') { if (t % 40 < 20) anel('#cfd8dc', 0.35); return; }
+      if (tr === 'forca_bruta') { anel('#ff7043', 0.45 + pul * 0.15); return; }
+      if (tr === 'alcance') { anel('#4dd0ff', 0.5); c.globalAlpha = 0.6; c.fillStyle = '#4dd0ff'; for (let q = 0; q < 4; q++) { const an = t / 25 + q * 1.5708; c.fillRect(Math.round(x + Math.cos(an) * 13) - 1, Math.round(y + 6 + Math.sin(an) * 4.5), 2, 1); } c.globalAlpha = 1; return; }
+      if (tr === 'relampago') { // faíscas amarelas estalando
+        anel('#ffe14d', 0.6);
+        if (t % 12 < 3) { c.globalAlpha = 1; c.strokeStyle = t % 2 ? '#fff' : '#ffe14d'; c.lineWidth = 1; c.beginPath(); let px = x + U.alea(-10, 10), py = y - U.alea(0, 18); c.moveTo(px, py); for (let q = 0; q < 3; q++) { px += U.alea(-4, 4); py += U.alea(2, 4); c.lineTo(px, py); } c.stroke(); c.globalAlpha = 1; }
+        return;
+      }
+      if (tr === 'investidor') { // moedinhas douradas subindo
+        anel('#ffc93c', 0.55);
+        if (t % 14 === 0) this.particula(x + U.alea(-8, 8), y + 2, 0, U.alea(-28, -16), U.escolher(['#ffc93c', '#fff1a8']), 0.9, 2, 10);
+        return;
+      }
+      if (tr === 'ki_infinito') { // chama azul de ki em volta
+        this.aura(c, u, ['#40c4ff', '#b3ecff', '#1e88e5'], 'chama', 0.85); return;
+      }
+      if (tr === 'lenda_viva' || tr === 'heroi_tempo') {
+        const ht = tr === 'heroi_tempo';
+        this.aura(c, u, ht ? ['#c03cff', '#ffd54f', '#e1bee7'] : ['#ff3b3b', '#ffd54f', '#ff8a80'], 'chama', 1.05);
+        // anel de runas girando
+        const cs = ht ? ['#ffd54f', '#c03cff'] : ['#ffd54f', '#ff3b3b'];
+        for (let q = 0; q < 8; q++) { const an = (ht ? -t : t) / 18 + q * 0.785; c.globalAlpha = 0.9; c.fillStyle = cs[q % 2]; c.fillRect(Math.round(x + Math.cos(an) * 14) - 1, Math.round(y + 6 + Math.sin(an) * 5) - 1, 2, 2); }
+        if (ht) { // relógio: ponteiros girando sobre a cabeça
+          const cy = y - 30; c.globalAlpha = 0.85; c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.beginPath(); c.arc(x, cy, 4, 0, 7); c.stroke();
+          c.beginPath(); c.moveTo(x, cy); c.lineTo(x + Math.cos(t / 10) * 3.5, cy + Math.sin(t / 10) * 3.5); c.moveTo(x, cy); c.lineTo(x + Math.cos(t / 60) * 2.2, cy + Math.sin(t / 60) * 2.2); c.stroke();
+        }
+        c.globalAlpha = 1;
+        if (t % (ht ? 3 : 5) === 0) this.particula(x + U.alea(-9, 9), y + U.alea(-8, 6), U.alea(-5, 5), U.alea(-45, -20), U.escolher(cs), 0.7, 2, -10);
+      }
+    },
     custoEvo(u) { return AWL.personagens.custoEvolucao(u.d.id, u.evo, u.inst.trait); },
     evoluir(u) {
       if (u.sombra) return false; // Sombra do Monarca: não evolui
@@ -999,23 +1061,12 @@
         c.globalAlpha = 1;
         if (this.t % 10 === 0) this.particula(u.x + U.alea(-7, 7), u.y + U.alea(-14, 4), 0, U.alea(-25, -10), U.escolher(cs), 0.6, 1, 0);
       }
-      // aura das traits raras: Herói do Tempo (roxo/dourado) e Lenda Viva (vermelha)
+      // AURA NATURAL: só quem emana aura no anime (Broly, Super Saiyajins, Kurama, Bankai...) — ver AWL.AURAS
+      const au = AWL.AURAS[u.d.base || u.d.id];
+      if (au && (u.d.evoluido || u.evo >= au.desde) && (!au.soEvo || u.d.evoluido)) this.aura(c, u, au.cores, au.tipo, u.d.evoluido ? 1.25 : 1);
+      // AURA DAS TRAITS (épica pra cima): cada uma com o seu jeito
       const tr = u.inst.trait;
-      if (tr === 'heroi_tempo' || tr === 'lenda_viva') {
-        const ht = tr === 'heroi_tempo', cores = ht ? ['#c03cff', '#ffd54f', '#e1bee7'] : ['#ff5252', '#ff8a80', '#ffd54f'];
-        const pul = Math.sin(this.t / 9);
-        c.globalAlpha = 0.32 + pul * 0.08; c.fillStyle = cores[0];
-        c.beginPath(); c.ellipse(u.x, u.y - 6, 13 + pul, 19 + pul, 0, 0, 7); c.fill();
-        // chamas da aura subindo pelas laterais
-        for (let q = 0; q < 8; q++) {
-          const ph = ((this.t * 0.9 + q * 11) % 26) / 26, lx = (q % 2 ? 1 : -1) * (9 + (q % 3) * 2 - ph * 3);
-          c.globalAlpha = (1 - ph) * 0.8; c.fillStyle = cores[q % 3];
-          c.fillRect(Math.round(u.x + lx), Math.round(u.y + 4 - ph * 30), 2, 3);
-        }
-        c.globalAlpha = 0.8; c.strokeStyle = cores[1]; c.lineWidth = 1;
-        c.beginPath(); c.ellipse(u.x, u.y + 6, 11 + pul, 4, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
-        if (this.t % (ht ? 2 : 4) === 0) this.particula(u.x + U.alea(-9, 9), u.y + U.alea(-8, 6), U.alea(-5, 5), U.alea(-45, -20), U.escolher(cores), 0.7, 2, -10);
-      }
+      if (tr) this.auraTrait(c, u, tr);
       // SOMBRA DO MONARCA: aura roxa/azul, fumaça preta, olhos azuis brilhando; surge do chão ("ARISE!")
       if (u.sombra) {
         const pul = Math.sin(this.t / 8 + u.x) * 1.2, k = u.surgir > 0 ? U.lim(1 - u.surgir / 1.1, 0, 1) : 1, forte = this.monarca > 0;

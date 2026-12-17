@@ -231,18 +231,25 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
 
     /** revelação de SECRETO (diferente do Summon): tela escurece, aura preta, silhueta e o nome */
     revelarSecreto(inst, depois) {
-      const d = P.dados(inst), esp = d.especial || {};
-      const camada = el('div', { class: 'revela-sec' },
-        el('div', { class: 'rs-aura' }),
-        el('img', { src: (() => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; AWL.sprites.desenhar(cv.getContext('2d'), d, 'parado', 0, 24, 44); return cv.toDataURL(); })(), class: 'px rs-silhueta' }),
-        el('div', { class: 'rs-titulo' }, 'PERSONAGEM SECRETO'),
-        el('div', { class: 'rs-info' }, UI.carta(inst), el('b', { class: 't-secreto', style: 'font-size:14px' }, d.nome.toUpperCase()),
-          el('span', { class: 'fraco', style: 'font-size:8px' }, AWL.ANIMES[d.anime].nome + ' • Especial: ' + (esp.nome || '-')),
-          UI.btn('Incrível!', () => { camada.remove(); if (depois) depois(); }, 'prim')));
+      const d = P.dados(inst), esp = d.especial || {}, idCena = (d.base || d.id).replace(/_evo$/, '');
+      let fechado = false, tFecha = null;
+      const fechar = () => { if (fechado) return; fechado = true; clearTimeout(tFecha); camada.remove(); if (depois) depois(); };
+      const camada = el('div', { class: 'revela-sec' });
+      const mostrar = () => {
+        camada.append(el('div', { class: 'rs-aura' }),
+          el('img', { src: (() => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48; AWL.sprites.desenhar(cv.getContext('2d'), d, 'parado', 0, 24, 44); return cv.toDataURL(); })(), class: 'px rs-silhueta' }),
+          el('div', { class: 'rs-titulo' }, 'PERSONAGEM SECRETO'),
+          el('div', { class: 'rs-info' }, UI.carta(inst), el('b', { class: 't-secreto', style: 'font-size:14px' }, d.nome.toUpperCase()),
+            el('span', { class: 'fraco', style: 'font-size:8px' }, AWL.ANIMES[d.anime].nome + ' • Especial: ' + (esp.nome || '-')),
+            UI.btn('Incrível!', fechar, 'prim'), el('div', { class: 'rs-barra' })));
+        setTimeout(() => { AWL.som('ko'); AWL.vibrar(300); }, 1500);
+        setTimeout(() => AWL.som('revelar', 6), 2300);
+        tFecha = setTimeout(fechar, 7000); // some sozinho (o Auto Retry/Next continua depois)
+      };
       document.getElementById('ui').append(camada);
-      AWL.som('suspense'); AWL.vibrar(150);
-      setTimeout(() => { AWL.som('ko'); AWL.vibrar(300); }, 1500);
-      setTimeout(() => AWL.som('revelar', 6), 2300);
+      T._revelando = camada;
+      AWL.vibrar(150);
+      AWL.animSecreto(idCena, camada, mostrar);
     },
 
     /* =================== ORBE DO MONARCA =================== */
@@ -261,8 +268,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           el('div', { class: 'col', style: 'gap:3px;text-align:left;flex:1' }, el('b', { class: 't-warlord', style: 'font-size:11px' }, 'ADAGAS DO MONARCA x' + o.adagas),
             el('span', { class: 'fraco', style: 'font-size:7px;line-height:1.7' }, 'Acenda as 4 sombras para forjar as Adagas. Use no Sung Jin-Woo (Mítico) para ele virar o Monarca das Sombras (WARLORD), mantendo nível, XP e trait.')),
           o.adagas ? (sungs.length ? UI.btn('Usar no Sung', () => T.usarAdagas(sungs[0].uid, () => T.orbe()), 'prim') : el('span', { class: 'fraco', style: 'font-size:7px' }, 'Você não tem o Sung (Mítico)')) : null));
-      UI.mostrar('orbe', UI.tela('Orbe do Monarca', () => T.inventario('itens'), el('div', { class: 'conteudo' },
-        el('div', { class: 'orbe-arena' }, centro, slots), adagas)), () => T.inventario('itens'));
+      UI.mostrar('orbe', UI.tela('Orbe do Monarca', () => T.inventario(), el('div', { class: 'conteudo' },
+        el('div', { class: 'orbe-arena' }, centro, slots), adagas)), () => T.inventario());
     },
     /** lista as cópias da sombra para sacrificar (só evoluídas são aceitas) */
     escolherSombra(k) {
@@ -569,6 +576,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         el('span', { class: 'num-slot' }, String(i + 1)),
         T.dicaSlot(s, i),
         el('span', { class: 'custo' }, '¥' + custo), cont,
+        s.inst && s.inst.trait && AWL.TRAITS[s.inst.trait] ? AWL.imgTrait(s.inst.trait, 15, 'trait-ico hud-trait') : null,
         el('span', { class: 'aoe-mini' }, s.d.farm ? '¥' : AWL.AOE[s.d.aoe.tipo].icone),
         s.d.tipo && s.d.tipo !== 'terrestre' ? el('span', { class: 'tipo-mini' }, AWL.TIPOS_UNIDADE[s.d.tipo].icone) : null);
         b._cont = cont; b._custo = custo;
@@ -626,7 +634,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               el('span', { class: 'fraco' }, 'Alcance'), el('span', null, num(a.alcance)),
               el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
               el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
-          t ? el('div', { class: 't-' + t.raridade, style: 'font-size:6px' }, '✦ ' + t.nome) : null,
+          t ? el('div', { class: 't-' + t.raridade, style: 'font-size:6px;display:flex;align-items:center;gap:3px' }, AWL.imgTrait(u.inst.trait, 12), t.nome) : null,
           AWL.SUNGS.includes(d.id) ? el('div', { style: 'font-size:6px;color:#b39dff' }, '◆ Exército das Sombras: inimigos que ele derrota voltam como sombras (' + td.aliados.length + '/' + AWL.EXERCITO.max + ')') : null,
           d.id === AWL.ORBE.warlord ? el('div', { class: 'linha sung-sombras', style: 'gap:3px;flex-wrap:nowrap' }, AWL.ORDEM_SOMBRAS.map((k, i) => {
             const on = td.sombrasDe(u).some((v) => v.sombra === k);
@@ -735,7 +743,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       return el('div', { class: 'dica-slot' },
         el('b', { class: 't-' + s.d.raridade }, '[' + (i + 1) + '] ' + s.d.nome),
         lin('Nível', 'LV ' + s.inst.nivel + ' • ' + AWL.RARIDADES[s.d.raridade].nome),
-        lin('Trait', t ? el('span', { class: 't-' + t.raridade }, t.nome) : '—'),
+        lin('Trait', t ? el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(s.inst.trait, 12), t.nome) : '—'),
         a.farm ? lin('Renda', '+' + a.renda + '¥/wave') : null,
         a.farm ? null : lin('Dano', U.fmt(a.dano)),
         a.farm ? null : lin('Alcance', String(Math.round(a.alcance * 10) / 10)),
@@ -872,7 +880,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           alvo = r.venceu ? T.proximoAto(modo) : null;
           if (!alvo) motivo = r.venceu ? 'Não há próximo ato liberado' : 'Derrota: Auto Next parado';
         }
-        if (alvo && (rec.secreto || rec.sung || rec.legendAtoNovo === AWL.LEGEND_ATOS && modo.legend)) { alvo = null; motivo = 'Parado: drop especial!'; }
+        if (alvo && (rec.sung || rec.legendAtoNovo === AWL.LEGEND_ATOS && modo.legend)) { alvo = null; motivo = 'Parado: drop especial!'; }
         caixa.append(el('div', { class: 'linha', style: 'justify-content:center;gap:4px;margin-top:6px' }, ...T.botoesAuto(montar)));
         if (!tipo) return;
         if (!alvo) { caixa.append(el('div', { class: 'fraco', style: 'font-size:7px;margin-top:4px' }, motivo)); return; }
@@ -884,6 +892,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         timer = setInterval(() => {
           if (!caixa.isConnected) { clearInterval(timer); return; } // saiu da tela
           if (T._perguntaMacro && T._perguntaMacro.isConnected) return; // esperando salvar a macro
+          if (T._revelando && T._revelando.isConnected) return; // revelação de secreto na tela: espera ela sumir
           if (--n > 0) { conta(); return; }
           clearInterval(timer); T.jogar(Object.assign({}, alvo));
         }, 1000);
@@ -892,76 +901,78 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       return caixa;
     },
 
-    /* =================== EQUIPE (6) =================== */
-    equipe() {
+    /* =================== EQUIPE + PERSONAGENS (6) ===================
+     * uma tela só: toca no card = coloca/tira da equipe; botão ⓘ = ficha do personagem.
+     * Ordem: equipados (qualquer raridade) → favoritos → o resto. */
+    equipe(filtro) {
       AWL.cena = cenaFundo();
       const s = S(), N = AWL.TAM_EQUIPE;
-      const slots = el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:8px' });
+      filtro = filtro || T._filtroEq || { anime: null, raridade: null, ordem: 'raridade' };
+      T._filtroEq = filtro;
+      const voltarAqui = () => T.equipe(filtro);
+      const slots = el('div', { class: 'linha eq-slots' });
+      const info = el('span', { class: 'fraco', style: 'font-size:7px' });
       const desenhar = () => {
         slots.innerHTML = '';
         for (let i = 0; i < N; i++) {
           const inst = P.inst(s.equipe[i]);
-          if (inst) { const c = UI.carta(inst, { aoClicar: () => { s.equipe.splice(i, 1); AWL.save.salvar(); desenhar(); grade(); } }); c.style.width = '70px'; slots.append(c); }
-          else slots.append(el('div', { class: 'carta', style: 'width:70px;height:92px;display:flex;align-items:center;justify-content:center;border-style:dashed' }, el('span', { class: 'fraco' }, (i + 1) + 'º')));
+          if (inst) { const c = UI.carta(inst, { classe: 'eq-on', aoClicar: () => { s.equipe.splice(i, 1); AWL.save.salvar(); desenhar(); grade(); } }); c.style.width = '70px'; slots.append(c); }
+          else slots.append(el('div', { class: 'carta eq-vaga' }, el('span', { class: 'fraco' }, (i + 1) + 'º')));
         }
+        info.textContent = 'Equipe ' + s.equipe.length + '/' + N + ' • Farms: ' + s.equipe.filter((u) => P.inst(u) && P.dados(P.inst(u)).farm).length;
       };
+      const f = el('div', { class: 'filtros' });
+      const opt = (txt, on, acao) => f.append(UI.btn(txt, acao, on ? 'on' : ''));
+      opt('Todos', !filtro.anime, () => T.equipe({ ...filtro, anime: null }));
+      for (const a in AWL.ANIMES) if (a !== 'tempo') opt(AWL.ANIMES[a].nome, filtro.anime === a, () => T.equipe({ ...filtro, anime: a }));
+      f.append(el('span', { style: 'width:10px' }));
+      opt('Toda raridade', !filtro.raridade, () => T.equipe({ ...filtro, raridade: null }));
+      for (const r of AWL.ORDEM_RARIDADE) opt(AWL.RARIDADES[r].nome, filtro.raridade === r, () => T.equipe({ ...filtro, raridade: r }));
+      opt('★ Ascendido', filtro.raridade === 'evo', () => T.equipe({ ...filtro, raridade: 'evo' }));
+      f.append(el('span', { style: 'width:10px' }));
+      opt('Ordem: ' + (filtro.ordem === 'raridade' ? 'raridade' : 'nível'), true, () => T.equipe({ ...filtro, ordem: filtro.ordem === 'raridade' ? 'nivel' : 'raridade' }));
       const lista = el('div', { class: 'grade' });
       const grade = () => {
         lista.innerHTML = '';
-        const col = s.colecao.slice().sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || P.poder(b) - P.poder(a));
-        if (!col.length) lista.append(el('div', { class: 'vazio' }, 'Sem personagens. Faça um summon!'));
+        const ordR = (c) => ord(P.dados(c).raridade);
+        const grupo = (c) => (s.equipe.includes(c.uid) ? 0 : c.fav ? 1 : 2);
+        const col = s.colecao.filter((c) => { if (s.equipe.includes(c.uid)) return true; const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade || (filtro.raridade === 'evo' && c.evoluido)); });
+        col.sort((a, b) => grupo(a) - grupo(b) || (grupo(a) === 0 ? s.equipe.indexOf(a.uid) - s.equipe.indexOf(b.uid) : 0)
+          || (filtro.ordem === 'raridade' ? ordR(b) - ordR(a) || P.poder(b) - P.poder(a) : b.nivel - a.nivel || ordR(b) - ordR(a)));
+        if (!col.length) lista.append(el('div', { class: 'vazio' }, s.colecao.length ? 'Nada com esse filtro.' : 'Sem personagens. Faça um summon!'));
         for (const inst of col) {
           const naEq = s.equipe.includes(inst.uid);
           const mesmo = !naEq && s.equipe.some((u) => P.inst(u) && P.inst(u).id === inst.id);
-          lista.append(UI.carta(inst, { classe: naEq ? 'sel' : mesmo ? 'bloq' : '', aoClicar: () => {
+          const c = UI.carta(inst, { classe: naEq ? 'eq-on' : mesmo ? 'bloq' : '', aoClicar: () => {
             if (naEq) s.equipe = s.equipe.filter((u) => u !== inst.uid);
             else if (mesmo) { UI.aviso('Esse personagem já está na equipe'); return; }
             else if (s.equipe.length >= N) { UI.aviso('A equipe tem ' + N + ' vagas — toque num membro para tirar'); return; }
             else s.equipe.push(inst.uid);
             AWL.save.salvar(); desenhar(); grade();
-          } }));
+          } });
+          const bi = el('div', { class: 'btn-ficha', title: 'Ficha' }, 'i');
+          bi.addEventListener('click', (ev) => { ev.stopPropagation(); AWL.som('clique'); T.personagem(inst.uid, voltarAqui); });
+          c.append(bi);
+          lista.append(c);
         }
       };
       desenhar(); grade();
-      const nFarm = () => s.equipe.filter((u) => P.inst(u) && P.dados(P.inst(u)).farm).length;
-      const tela = UI.tela('Equipe', () => { AWL.save.salvar(); T.menu(); },
+      const tela = UI.tela('Equipe e Personagens (' + s.colecao.length + ')', () => { AWL.save.salvar(); T.menu(); },
         el('div', { class: 'conteudo' },
-          el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, '6 vagas (farms contam). Farms (¥) não atacam, mas geram ¥ por wave — colocar cedo ou defender? Você decide. Toque para colocar ou tirar.'),
-          slots, el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:10px' },
-            UI.btn('Equipe automática', () => { s.equipe = []; P.arrumarEquipe(true); AWL.save.salvar(); desenhar(); grade(); }, 'azul'),
-            el('span', { class: 'fraco', style: 'font-size:7px' }, 'Farms na equipe: ' + nFarm())), lista));
+          el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Toque no card para COLOCAR ou TIRAR da equipe • toque no ⓘ para abrir a ficha (nível, trait, ascender, skin, favorito). Equipados primeiro, depois os favoritos.'),
+          slots, el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:8px' },
+            UI.btn('Equipe automática', () => { s.equipe = []; P.arrumarEquipe(true); AWL.save.salvar(); desenhar(); grade(); }, 'azul'), info),
+          el('div', { class: 'fraco', style: 'font-size:7px;margin-bottom:6px' }, 'AoE: ◯ círculo • ◥ cone • ━ reta • ✸ full • ¥ farm'), f, lista));
       UI.mostrar('equipe', tela, () => T.menu());
     },
 
     /* =================== INVENTÁRIO =================== */
-    inventario(aba = 'personagens', filtro = { anime: null, raridade: null, ordem: 'raridade' }) {
+    inventario() {
       AWL.cena = cenaFundo();
-      const conteudo = el('div', { class: 'conteudo' });
-      const abas = el('div', { class: 'abas' },
-        el('div', { class: 'aba' + (aba === 'personagens' ? ' on' : ''), onclick: () => T.inventario('personagens', filtro) }, 'Personagens (' + S().colecao.length + ')'),
-        el('div', { class: 'aba' + (aba === 'itens' ? ' on' : ''), onclick: () => T.inventario('itens', filtro) }, 'Itens'));
-      if (aba === 'personagens') {
-        const f = el('div', { class: 'filtros' });
-        const opt = (txt, on, acao) => f.append(UI.btn(txt, acao, on ? 'on' : ''));
-        opt('Todos', !filtro.anime, () => T.inventario(aba, { ...filtro, anime: null }));
-        for (const a in AWL.ANIMES) opt(AWL.ANIMES[a].nome, filtro.anime === a, () => T.inventario(aba, { ...filtro, anime: a }));
-        f.append(el('span', { style: 'width:10px' }));
-        opt('Toda raridade', !filtro.raridade, () => T.inventario(aba, { ...filtro, raridade: null }));
-        for (const r of AWL.ORDEM_RARIDADE) opt(AWL.RARIDADES[r].nome, filtro.raridade === r, () => T.inventario(aba, { ...filtro, raridade: r }));
-        opt('★ Ascendido', filtro.raridade === 'evo', () => T.inventario(aba, { ...filtro, raridade: 'evo' }));
-        f.append(el('span', { style: 'width:10px' }));
-        opt('Ordem: ' + (filtro.ordem === 'raridade' ? 'raridade' : 'nível'), true, () => T.inventario(aba, { ...filtro, ordem: filtro.ordem === 'raridade' ? 'nivel' : 'raridade' }));
-        const grade = el('div', { class: 'grade' });
-        const col = S().colecao.filter((c) => { const d = P.dados(c); return (!filtro.anime || d.anime === filtro.anime) && (!filtro.raridade || d.raridade === filtro.raridade || (filtro.raridade === 'evo' && c.evoluido)); });
-        const ordR = (c) => ord(P.dados(c).raridade);
-        col.sort(filtro.ordem === 'raridade' ? (a, b) => ordR(b) - ordR(a) || b.nivel - a.nivel : (a, b) => b.nivel - a.nivel || ordR(b) - ordR(a));
-        if (!col.length) grade.append(el('div', { class: 'vazio' }, 'Nada por aqui.'));
-        for (const c of col) grade.append(UI.carta(c, { aoClicar: () => T.personagem(c.uid, () => T.inventario(aba, filtro)) }));
-        conteudo.append(el('div', { class: 'fraco', style: 'font-size:7px;margin-bottom:6px' }, 'AoE: ◯ círculo • ◥ cone • ━ reta • ✸ full • ¥ farm'), f, grade);
-      } else {
-        conteudo.append(T.listaItens(() => T.inventario('itens', filtro)));
-      }
-      UI.mostrar('inventario', UI.tela('Inventário', () => T.menu(), abas, conteudo), () => T.menu());
+      const conteudo = el('div', { class: 'conteudo' },
+        el('p', { class: 'fraco', style: 'text-align:center;font-size:7px' }, 'Seus personagens agora ficam em 🛡️ Equipe e Personagens.'),
+        T.listaItens(() => T.inventario()));
+      UI.mostrar('inventario', UI.tela('Inventário', () => T.menu(), conteudo), () => T.menu());
     },
     listaItens(redesenhar) {
       const s = S(), box = el('div', { class: 'col' });
@@ -1018,7 +1029,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (d.buff) linhas.splice(1, 0, ['Buff', el('span', { class: 'verde-t' }, 'BUFFER: +' + Math.round(d.buff.dano * 100) + '% dano e +' + Math.round(d.buff.vel * 100) + '% vel. ' + (d.buff.mapa ? 'para TODAS as unidades do mapa' : 'para quem estiver no alcance') + ' (até +' + Math.round((d.buff.dano + d.buff.evoDano * 4) * 100) + '% evoluído)')]);
       if (!d.farm) linhas.unshift(['Tipo', el('span', { class: 'tipo-t' }, AWL.TIPOS_UNIDADE[at.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[at.tipo].nome + ' — ' + AWL.TIPOS_UNIDADE[at.tipo].desc)]);
       linhas.push(['Especial', el('span', { class: esp.unico ? 't-' + d.raridade : '' }, esp.nome + (esp.unico ? ' ★' : '') + (esp.aoe ? ' • ' + AWL.AOE[esp.aoe].nome : '') + ' • ' + Math.round(at.espRecarga) + 's')]);
-      linhas.push(['Trait', t ? el('span', { class: 't-' + t.raridade }, t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
+      linhas.push(['Trait', t ? el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:4px' }, AWL.imgTrait(inst.trait, 16), t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
       linhas.push(['Poder', el('span', { class: 'ouro-t' }, U.fmt(P.poder(inst)))]);
       const tela = UI.tela(d.nome, voltar, el('div', { class: 'conteudo' },
         el('div', { class: 'detalhe' },
@@ -1235,7 +1246,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         const lista = el('div', { class: 'auto-lista' }, Object.keys(AWL.TRAITS).map((k) => {
           const cb = el('input', { type: 'checkbox' }); cb.checked = marc.has(k);
           cb.onchange = () => { if (cb.checked) marc.add(k); else marc.delete(k); };
-          return el('label', null, cb, el('span', { class: 't-' + AWL.TRAITS[k].raridade }, AWL.TRAITS[k].nome));
+          return el('label', null, cb, AWL.imgTrait(k, 12), el('span', { class: 't-' + AWL.TRAITS[k].raridade }, AWL.TRAITS[k].nome));
         }));
         UI.caixa('Auto Trait', el('div', { class: 'col' }, el('p', { class: 'fraco', style: 'font-size:7px' }, 'Para quando cair uma destas (cada giro gasta 1 token):'), lista,
           el('b', { class: 't-epico', style: 'font-size:8px' }, 'Tokens: ' + s.itens.tokens)), [
@@ -1282,7 +1293,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       }
       const chances = el('div', { class: 'maq-chances' }, Object.keys(AWL.TRAITS).map((k) => {
         const t = AWL.TRAITS[k];
-        return el('div', null, el('span', { class: 't-' + t.raridade }, t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
+        return el('div', null, el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(k, 14), t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
       }));
       const grade = el('div', { class: 'grade' });
       function mostrarInfo() {

@@ -99,6 +99,28 @@
     heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2 • só 1 em campo', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
   };
 
+  /* ---------------- AURAS NATURAIS ----------------
+   * só personagens que emanam aura no anime. desde = nível de upgrade na partida em que ela acende
+   * (a forma ascendida ★ sempre tem, mais forte); soEvo = só na forma ★. tipo: chama, raio, fogo, vapor, escura. */
+  AWL.AURAS = {
+    broly:   { cores: ['#39ff6a', '#b6ff9e', '#0ac24a'], tipo: 'chama', desde: 0 },
+    vegetto: { cores: ['#40c4ff', '#b3ecff', '#1e88e5'], tipo: 'chama', desde: 0 },
+    goku:    { cores: ['#ffd54f', '#fff5b0', '#ffb300'], tipo: 'chama', desde: 2 },
+    vegeta:  { cores: ['#ffd54f', '#fff5b0', '#ffb300'], tipo: 'chama', desde: 2 },
+    trunks:  { cores: ['#ffd54f', '#fff5b0', '#ffb300'], tipo: 'chama', desde: 2 },
+    gohan:   { cores: ['#ffd54f', '#fff5b0', '#80d8ff'], tipo: 'raio', desde: 2 },
+    naruto:  { cores: ['#ff9100', '#ffd180', '#ff3d00'], tipo: 'chama', desde: 3 },
+    sasuke:  { cores: ['#9c4dff', '#d1b3ff', '#4a148c'], tipo: 'chama', desde: 3 },
+    madara:  { cores: ['#5c6bff', '#b3baff', '#9c4dff'], tipo: 'chama', desde: 3 },
+    ichigo:  { cores: ['#1a0a10', '#ff1744', '#3a0a14'], tipo: 'escura', desde: 2 },
+    aizen:   { cores: ['#9c4dff', '#e1bee7', '#5e35b1'], tipo: 'chama', desde: 0, soEvo: true },
+    yamamoto:{ cores: ['#ff6d00', '#ffd180', '#ff1744'], tipo: 'fogo', desde: 0 },
+    ace:     { cores: ['#ff6d00', '#ffd180', '#ff1744'], tipo: 'fogo', desde: 2 },
+    luffy:   { cores: ['#ffffff', '#ffcdd2', '#ff8a80'], tipo: 'vapor', desde: 2 },
+    killua:  { cores: ['#40c4ff', '#e0f7ff', '#2979ff'], tipo: 'raio', desde: 2 },
+    meruem:  { cores: ['#9c4dff', '#c6ff00', '#4a148c'], tipo: 'chama', desde: 0, soEvo: true },
+  };
+
   /* ---------------- estrelas (moeda de evolução) + Máquina de Craft ----------------
    * amarela é a básica (vira qualquer outra); azul, vermelha e rosa são as raras. */
   AWL.ESTRELAS = {
