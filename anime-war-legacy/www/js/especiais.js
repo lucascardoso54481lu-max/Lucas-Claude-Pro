@@ -309,7 +309,7 @@
           const r = (esp.raio || 1.4) * T, perto = td.noAlcance(u, 1.5).slice(0, 5);
           const pts = perto.map((e) => ({ x: e.x, y: e.y }));
           const b0 = alvo ? { x: alvo.x, y: alvo.y } : { x: ox + 20, y: oy };
-          while (pts.length < 5) { const p = pts.length ? pts[pts.length % Math.max(1, perto.length)] : b0; pts.push({ x: p.x + U.alea(-22, 22), y: p.y + U.alea(-12, 12) }); }
+          while (pts.length < 5) { const p = pts.length ? pts[pts.length % Math.max(1, perto.length)] : b0; pts.push({ x: p.x + td.ra(-22, 22), y: p.y + td.ra(-12, 12) }); }
           push({ tipo: 'sombras', pts, r, cor, cor2, dur: 2.6 });
           td.numero(u.x, u.y - 34, 'ARISE!', cor2, true); td.flash = { cor: '#1a0b3d', a: 0.35 }; AWL.som('especial'); AWL.vibrar(120);
           td.agendar(0.45, () => { for (const p of pts.slice(0, 5)) impacto(td, p.x, p.y, 12, cor, cor2, 1, 'sombra'); });
@@ -564,7 +564,7 @@
         /* ---------- farm ---------- */
         case 'bonus': {
           const v = Math.round(esp.poder * (1 + u.evo * 0.25) * (1 + (AWL.personagens.efeitoTrait(u.inst.trait).renda || 0)));
-          td.yen += v;
+          td.yenDe(u, v);
           td.numero(u.x, u.y - 30, '+' + v + '¥', '#ffd54f', true);
           for (let k = 0; k < 30; k++) td.particula(u.x, u.y - 12, U.alea(-70, 70), U.alea(-120, -40), k % 3 ? '#ffd54f' : '#fff59d', 0.9, 2);
           AWL.som('moeda');

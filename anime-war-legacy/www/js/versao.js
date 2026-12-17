@@ -1,1 +1,1 @@
-AWL.VERSAO = '2.6.5';
+AWL.VERSAO = '2.7.0';

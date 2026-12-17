@@ -26,6 +26,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
   }
 
   const T = AWL.telas = {
+    cenaFundo: () => cenaFundo(),
     /* =================== LOBBY =================== */
     menu() {
       AWL.cena = cenaFundo();
@@ -41,7 +42,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), (() => { const R = AWL.rede, b = UI.btn('👥 Multi', () => T.multi(), 'peq'); if (R && R.sala) b.append(el('i', { class: 'ponto-verm' })); return b; })(), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'),
           (() => { const b = UI.btn('📰 Atualizações', () => T.atualizacoes(), 'peq btn-upd'); if (T.updateNova()) b.append(el('i', { class: 'ponto-verm' })); return b; })(), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
@@ -500,18 +501,20 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       }, { passive: false });
 
       // ----- barra de cima -----
-      const txtOnda = el('b'), txtVida = el('b'), txtYen = el('b', { class: 'ouro-t' }), vidaBarra = el('i');
+      const txtOnda = el('b'), txtVida = el('b'), txtYen = el('b', { class: 'ouro-t' }), txtYenAmigo = el('b', { style: 'color:#4dd0ff' }), vidaBarra = el('i');
       // 1x → 2x → 3x (gamepass) → 1x
       const bVel = UI.btn('1x', () => {
-        if (td.vel === 1) td.vel = 2;
-        else if (td.vel === 2 && P.temGamepass('vel3')) td.vel = 3;
-        else { if (td.vel === 2) UI.aviso('3x é gamepass — compre na Loja com esmeraldas', '#2ee87a'); td.vel = 1; }
-        S().opcoes.vel = td.vel; AWL.save.salvar(); td.registrar('vel', null, { vel: td.vel }); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
+        let nv = 1;
+        if (td.vel === 1) nv = 2;
+        else if (td.vel === 2 && P.temGamepass('vel3')) nv = 3;
+        else if (td.vel === 2) UI.aviso('3x é gamepass — compre na Loja com esmeraldas', '#2ee87a');
+        td.definir('vel', nv);
+        if (!td.coop) S().opcoes.vel = td.vel; AWL.save.salvar(); td.registrar('vel', null, { vel: td.vel }); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
       }, 'peq');
       bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1);
       const bOnda = UI.btn('▶ Começar', () => td.pularEspera(), 'peq prim');
-      td.autoSkip = !!S().opcoes.autoSkip;
-      const bAuto = UI.btn('AUTO', () => { td.autoSkip = !td.autoSkip; S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
+      if (!td.coop) td.autoSkip = !!S().opcoes.autoSkip;
+      const bAuto = UI.btn('AUTO', () => { td.definir('autoSkip', !td.autoSkip); if (!td.coop) S().opcoes.autoSkip = td.autoSkip; AWL.save.salvar(); bAuto.classList.toggle('on', td.autoSkip); UI.aviso('Auto skip ' + (td.autoSkip ? 'ligado' : 'desligado'), td.autoSkip ? '#69f0ae' : '#ffd54f'); }, 'peq');
       bAuto.title = 'Auto skip: começa a próxima wave sozinho'; bAuto.classList.toggle('on', td.autoSkip);
       const autos = T.botoesAuto();
       // Unit Manager (Tab no PC): painel com todas as unidades em campo
@@ -542,7 +545,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         el('div', { class: 'hud-box' }, 'WAVE ', txtOnda),
         el('div', { class: 'hud-box vida' }, el('span', { class: 'verm-t' }, '♥'), el('div', { class: 'barra' }, vidaBarra), txtVida),
         el('div', { class: 'hud-box' }, el('span', { class: 'ouro-t' }, '¥'), txtYen),
-        bVel, bAuto, ...autos, bUM, bRec, bOnda);
+        td.coop ? el('div', { class: 'hud-box', title: 'Dinheiro do amigo' }, el('span', { style: 'color:#4dd0ff' }, '👥'), txtYenAmigo) : null,
+        bVel, bAuto, ...(td.coop ? [] : autos), bUM, td.coop ? null : bRec, bOnda);
 
       // ----- barra de unidades -----
       const slots = el('div', { class: 'hud-unidades' });
@@ -600,6 +604,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (!u) return;
         painel.classList.toggle('esq', u.x > 300); // não cobre a unidade
         const a = u.a, d = u.d, prox = td.custoEvo(u);
+        if (!td.ehMinha(u)) { // co-op: unidade do amigo (só olha)
+          bVend = null;
+          painel.append(el('div', { class: 'linha', style: 'flex-wrap:nowrap' }, el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px', style: 'width:28px;height:28px' }),
+            el('div', { style: 'flex:1;min-width:0' }, el('div', { class: 't-' + d.raridade, style: 'font-size:8px' }, d.nome), el('div', { style: 'font-size:6px;color:#4dd0ff' }, 'De ' + (td.coop.nomes[u.jog] || 'amigo') + ' • EVO ' + u.evo)),
+            el('button', { class: 'btn peq fechar', onclick: () => { td.sel = null; redesenharPainel(); } }, '✖')),
+            a.farm ? null : el('div', { class: 'atrib mini' }, el('span', { class: 'fraco' }, 'Dano'), el('span', null, U.fmt(a.dano)), el('span', { class: 'fraco' }, 'Alcance'), el('span', null, num(a.alcance))));
+          return;
+        }
         if (u.sombra) { bVend = null; painel.append(...T.painelSombra(td, u, redesenharPainel)); return; }
         const t = u.inst.trait && AWL.TRAITS[u.inst.trait];
         painel.append(...[
@@ -623,14 +635,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           u.buffB && u.buffB.dano > 0 ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '▲ Recebendo +' + Math.round(u.buffB.dano * 100) + '% dano') : null,
           a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
           bEsp, bEvo,
-          (() => { const b = UI.btn('Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'), () => { u.autoEsp = !u.autoEsp; b.textContent = 'Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'); b.classList.toggle('verde', !!u.autoEsp); }, 'peq' + (u.autoEsp ? ' verde' : '')); b.title = 'Auto Habilidade: usa o especial sozinha'; return b; })(),
+          (() => { const b = UI.btn('Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'), () => { const v = !u.autoEsp; td.definir('autoEsp', v, u); b.textContent = 'Auto ★: ' + (v ? 'SIM' : 'NÃO'); b.classList.toggle('verde', v); }, 'peq' + (u.autoEsp ? ' verde' : '')); b.title = 'Auto Habilidade: usa o especial sozinha'; return b; })(),
           bVend = UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
         bEvo.onclick = () => { AWL.som('clique'); if (!td.evoluir(u)) { AWL.som('erro'); UI.aviso(prox == null ? 'Evolução máxima' : '¥ insuficiente', '#ff5252'); } redesenharPainel(); };
         bEsp.onclick = () => { AWL.som('clique'); td.usarEspecial(u); };
         atualizarPainel();
       }
       function atualizarPainel() {
-        const u = td.sel; if (!u || u.sombra) return;
+        const u = td.sel; if (!u || u.sombra || !td.ehMinha(u)) return;
         const prox = td.custoEvo(u);
         const pronto = u.espCd <= 0;
         const tEsp = (pronto ? '★ ' : '') + u.d.especial.nome + (pronto ? '' : ' (' + Math.ceil(u.espCd) + 's)');
@@ -661,7 +673,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         raiz,
         atualizar() {
           const est = td.estado;
-          const chave = td.onda + '|' + td.vida + '|' + td.yen + '|' + est + '|' + Math.ceil(td.timer);
+          const chave = td.onda + '|' + td.vida + '|' + td.yen + '|' + est + '|' + Math.ceil(td.timer) + '|' + (td.coop ? td.yens[1 - td.eu] + '|' + td.vel + '|' + td.autoSkip : '');
           if (chave !== ultimo) {
             ultimo = chave;
             txtOnda.textContent = Math.max(1, td.onda) + '/' + td.ondas;
@@ -669,6 +681,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             vidaBarra.style.width = (td.vida / td.vidaMax * 100) + '%';
             vidaBarra.style.background = td.vida > 50 ? '#69f0ae' : td.vida > 25 ? '#ffd54f' : '#ff5252';
             txtYen.textContent = U.fmt(td.yen);
+            if (td.coop) { txtYenAmigo.textContent = U.fmt(td.yens[1 - td.eu]); bVel.textContent = td.vel + 'x'; bVel.classList.toggle('on', td.vel > 1); bAuto.classList.toggle('on', !!td.autoSkip); }
             bOnda.style.visibility = est === 'espera' || est === 'intervalo' ? 'visible' : 'hidden';
             bOnda.textContent = est === 'espera' ? '▶ Começar' : '▶▶ ' + Math.ceil(td.timer) + 's';
             barra();
@@ -754,6 +767,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         { txt: 'Continuar', classe: 'prim', acao: () => { td.pausado = false; } }], false);
     },
     fimPartida(modo, r) {
+      if (modo.coop) return T.fimCoop(modo, r);
       if (modo.desafio) r.desafio = modo.desafio;
       const grav = TD().gravacao; TD().gravacao = null;
       if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);

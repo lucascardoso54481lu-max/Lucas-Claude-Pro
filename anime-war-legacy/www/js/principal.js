@@ -117,6 +117,7 @@
     AWL.save.carregar();
     AWL.prog.renovarMissoes();
     AWL.prog.arrumarEquipe(true);
+    try { AWL.rede.iniciar(); } catch (e) { /* sem multiplayer */ }
     if (!AWL.save.dados.introVista) AWL.cenas.intro();
     else if (!AWL.save.dados.tutorialSummon) AWL.cenas.telaSummon(true);
     else AWL.telas.menu();

@@ -34,8 +34,12 @@
       this.legend = !!op.legend;
       this.mods = Object.assign({ vida: 1, vel: 1, yen: 1, alcance: 1, espRecarga: 1 }, op.mods); // modificadores do Challenge
       this.M = AWL.mapas.montar(mapaId);
-      this.equipe = op.equipe.map((inst) => ({ inst, d: AWL.personagens.deInst(inst) }));
-      this.yen = AWL.PARTIDA.yenInicial;
+      // CO-OP: op.coop = { eu, equipes: [[inst], [inst]], titulos, nomes, semente } (os dois rodam a mesma simulação)
+      const co = op.coop || null;
+      this.coop = co; this.eu = co ? co.eu : 0; this.ator = this.eu; this.emSim = false; this.esperando = 0;
+      this.equipes = (co ? co.equipes : [op.equipe]).map((eq) => eq.map((inst) => ({ inst, d: AWL.personagens.deInst(inst) })));
+      this.yens = this.equipes.map(() => AWL.PARTIDA.yenInicial);
+      this.semente = (co ? co.semente : Math.floor(Math.random() * 4294967296)) >>> 0; this.nUid = 0;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
       this.onda = 0; this.ondas = AWL.ondasDe(op.legend, op.ai, !!op.fase);
       this.estado = 'espera';     // espera → onda → intervalo → ... → fim
@@ -54,6 +58,16 @@
       this.ativa = true; this.pausado = false; this.vel = 1;
       this.aviso = null;
     },
+    /** sorteio com semente (o mesmo nos dois aparelhos no co-op): só para o que muda a partida */
+    rnd() { let t = (this.semente = (this.semente + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; },
+    ra(a, b) { return a + this.rnd() * (b - a); },
+    /** ¥ de todos os jogadores (abates, bônus de wave) */
+    darYen(v) { for (let i = 0; i < this.yens.length; i++) this.yens[i] += v; },
+    /** ¥ do dono da unidade (farm, especial de farm) */
+    yenDe(u, v) { this.yens[u.jog || 0] += v; },
+    /** unidades do jogador deste aparelho */
+    minhas() { return this.coop ? this.unidades.filter((u) => u.jog === this.eu) : this.unidades; },
+    ehMinha(u) { return !this.coop || u.jog === this.eu; },
     /** tela (pixels internos) → mundo, considerando o zoom */
     paraMundo(x, y) { const k = this.cam; return { x: x / k.z + k.x, y: y / k.z + k.y }; },
     /** muda o zoom mantendo o ponto (sx, sy) da tela parado */
@@ -68,7 +82,7 @@
     encerrar() { this.ativa = false; this.estado = 'fim'; },
 
     /* ---------------- consultas ---------------- */
-    copias(id) { return this.unidades.filter((u) => u.d.id === id).length; },
+    copias(id) { return this.unidades.filter((u) => u.d.id === id && (u.jog || 0) === this.ator).length; },
     /** cópias permitidas em campo (Herói do Tempo: só uma) */
     limite(d, inst) { return inst && inst.trait === 'heroi_tempo' ? 1 : AWL.RARIDADES[d.raridade].limite; },
     custo(slot) { return AWL.personagens.atributos(slot.d.id, slot.inst.nivel, slot.inst.trait, 0).custo; },
@@ -119,12 +133,12 @@
       const passo = Math.max(0.45, 1.15 - n * 0.03) / (L ? 1.15 : 1);
       for (let i = 0; i < qtd; i++) {
         let tipo = 'normal';
-        const x = Math.random();
+        const x = this.rnd();
         if (n >= 3 && x < 0.25) tipo = 'rapido';
         if (n >= 5 && x > 0.8) tipo = 'tanque';
         if (n >= 7 && x > 0.55 && x < 0.68) tipo = 'voador';
         const lista = ini[tipo] || ini.normal;
-        fila.push({ t, tipo, id: U.escolher(lista), cam: i % ncam });
+        fila.push({ t, tipo, id: lista[Math.floor(this.rnd() * lista.length)], cam: i % ncam });
         t += passo * (tipo === 'rapido' ? 0.7 : tipo === 'tanque' ? 1.4 : 1);
       }
       // chefes
@@ -156,8 +170,8 @@
       const cam = this.M.caminhos[x.cam % this.M.caminhos.length];
       const e = {
         d, tipo: x.tipo, tp, vida, vidaMax: vida, dist: 0, cam,
-        vel: tp.vel * (this.legend ? 1.22 : 1) * this.mods.vel * U.alea(0.95, 1.05),
-        voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : U.alea(-6, 6), // desvio para os lados dentro do caminho largo
+        vel: tp.vel * (this.legend ? 1.22 : 1) * this.mods.vel * this.ra(0.95, 1.05),
+        voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : this.ra(-6, 6), // desvio para os lados dentro do caminho largo
         lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
       };
       this.posicionar(e);
@@ -188,7 +202,7 @@
       const custo = this.custo(s);
       this.yen -= custo;
       const u = {
-        uid: U.uid(), slot: i, inst: s.inst, d: s.d, c, l, x, y,
+        uid: 'u' + (++this.nUid), jog: this.ator, slot: i, inst: s.inst, d: s.d, c, l, x, y,
         evo: 0, gasto: custo, alvo: 'primeiro', cd: 0.3, lado: 1, anim: 'parado', animT: 0, f: 0,
         espCd: 0, renda: 0,
       };
@@ -213,7 +227,7 @@
         const p = this.lugarSombra(sung.x, sung.y, AWL.personagens.tipo(d), i);
         if (!p) return;
         const u = {
-          uid: U.uid(), slot: -1, inst: { id: d.id, nivel: sung.inst.nivel, trait: null }, d, c: Math.floor(p.x / T), l: Math.floor(p.y / T), x: p.x, y: p.y,
+          uid: 'u' + (++this.nUid), jog: sung.jog || 0, slot: -1, inst: { id: d.id, nivel: sung.inst.nivel, trait: null }, d, c: Math.floor(p.x / T), l: Math.floor(p.y / T), x: p.x, y: p.y,
           evo: 0, gasto: 0, alvo: 'primeiro', cd: 1.2 + i * 0.15, lado: p.x >= sung.x ? 1 : -1, anim: 'parado', animT: 0, f: 0,
           espCd: 9999, renda: 0, sombra: k, dono: sung, surgir: 1.1, mortes: 0,
         };
@@ -240,7 +254,7 @@
       const X = AWL.EXERCITO;
       if (this.aliados.filter((a) => !a.morto).length >= X.max) return; // exército cheio: não invoca mais (antes trocava a mais antiga e a nova voltava do começo)
       const a = {
-        d: e.d, tp: e.tp, cam: e.cam, dist: e.cam.total, vel: e.tp.vel * 0.9, voa: e.voa, faixa: U.alea(-5, 5),
+        d: e.d, tp: e.tp, cam: e.cam, dist: e.cam.total, vel: e.tp.vel * 0.9, voa: e.voa, faixa: this.ra(-5, 5),
         vida: e.vidaMax * X.vida, vidaMax: e.vidaMax * X.vida, dano: Math.max(1, sung.a.dano * X.dano), revide: e.vidaMax * X.revide,
         x: 0, y: 0, lado: -1, f: 0, alvo: null, cd: 0.4, surgir: 0.7, morto: false,
       };
@@ -311,7 +325,8 @@
       for (let q = 0; q < 8; q++) this.particula(p.x + U.alea(-6, 6), p.y + U.alea(0, 6), U.alea(-8, 8), U.alea(-30, -10), U.escolher(['#05000a', '#2a1a55', '#4dd0ff']), 0.7, 2, -15);
       return 'ok';
     },
-    recalcular(u) {
+    recalcular(u) { const a0 = this.ator; this.ator = u.jog || 0; try { this.recalcular0(u); } finally { this.ator = a0; } },
+    recalcular0(u) {
       u.base = AWL.personagens.atributos(u.d.id, u.inst.nivel, u.inst.trait, u.evo);
       if (u.sombra && u.dono) { // o poder da sombra cresce com o Monarca: % do dano atual dele, +alcance/vel. por upgrade
         const k = 1 + AWL.SOMBRA_POR_UPGRADE * u.dono.evo;
@@ -429,7 +444,7 @@
     acertar(e, dano, cor = '#fff', grande = false) {
       if (e.morto) return;
       if (this.corrupcao) dano *= 1 + this.corrupcao.vuln; // Corrupção Temporal: inimigos levam mais dano
-      dano = Math.max(1, Math.round(dano * U.alea(0.92, 1.08)));
+      dano = Math.max(1, Math.round(dano * this.ra(0.92, 1.08)));
       if (this.fonte) this.fonte.danoTot = (this.fonte.danoTot || 0) + Math.min(dano, Math.max(0, e.vida)); // Unit Manager: dano por unidade
       e.vida -= dano; e.piscar = 0.08;
       this.numero(e.x + U.alea(-4, 4), e.y - 16 - (e.chefe ? 10 : 0), U.fmt(dano), grande ? '#ffeb3b' : cor, grande);
@@ -442,7 +457,7 @@
       this.stats.mortos++;
       if (e.chefe) this.stats.chefes++;
       const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen * this.mods.yen);
-      this.yen += yen;
+      this.darYen(yen);
       // ouro dropado
       const chance = e.chefe ? 1 : 0.22;
       if (Math.random() < chance) {
@@ -547,9 +562,27 @@
      * passo (60x por segundo) — 2x roda dois passos
      * ================================================================= */
     passo() {
-      if (!this.ativa || this.pausado) return;
+      if (!this.ativa) return;
+      const rede = this.coop && !this.coop.offline ? AWL.rede : null;
+      if (this.pausado && !this.coop) return; // no co-op a pausa não para a partida
+      if (rede) rede.enviarFila(this);
       const n = this.vel;
-      for (let i = 0; i < n; i++) this.passo1(1 / 60);
+      for (let i = 0; i < n; i++) {
+        if (rede && !rede.podeTick(this.t + 1)) { this.esperando++; return; } // esperando o amigo
+        this.esperando = 0;
+        this.emSim = true;
+        if (this.coop) AWL.rede.executar(this, this.t + 1);
+        this.passo1(1 / 60);
+        this.emSim = false;
+        if (rede && this.t % 120 === 0) rede.conferir(this);
+      }
+    },
+    /** resumo do estado (o co-op compara para ver se os dois estão iguais) */
+    assinatura() {
+      let h = Math.round(this.vida) * 7 + this.onda * 131 + this.unidades.length * 17 + this.inimigos.length * 3;
+      for (const y of this.yens) h = (h * 31 + Math.round(y)) % 1000000007;
+      for (const e of this.inimigos) h = (h * 31 + Math.round(e.vida) + Math.round(e.dist * 10)) % 1000000007;
+      return h;
     },
     passo1(dt) {
       this.t++;
@@ -616,7 +649,7 @@
       for (const u of this.unidades) {
         if (u.espCd > 0) u.espCd -= dt;
         if (u.destaque > 0) u.destaque -= dt;
-        if (u.autoEsp && u.espCd <= 0 && !this.cutin && this.podeEspecialAuto(u)) { this.auto = true; this.usarEspecial(u); this.auto = false; }
+        if (u.autoEsp && u.espCd <= 0 && !this.cutin && this.podeEspecialAuto(u)) { this.auto = true; const a0 = this.ator; this.ator = u.jog || 0; this.usarEspecial(u); this.ator = a0; this.auto = false; }
         if (u.animT > 0) { u.animT -= dt; if (u.animT <= 0) u.anim = 'parado'; }
         if (this.t % 24 === 0) u.f++;
         if (u.surgir > 0) { u.surgir -= dt; if (u.surgir <= 0) this.buffsSujos = true; continue; } // ainda saindo do chão
@@ -634,8 +667,13 @@
     /** compra upgrades na ordem de colocação (a 1ª unidade colocada primeiro): se a da vez não dá, espera juntar ¥ (não pula) */
     autoUpgrade() {
       if (this.estado === 'fim' || !this.ativa) return;
+      const a0 = this.ator;
+      for (let p = 0; p < this.yens.length; p++) { this.ator = p; this.autoUpgrade1(p); }
+      this.ator = a0;
+    },
+    autoUpgrade1(p) {
       for (const u of this.unidades) {
-        if (!u.autoUp || u.sombra) continue;
+        if (!u.autoUp || u.sombra || (u.jog || 0) !== p) continue;
         const c = this.custoEvo(u);
         if (c == null) continue;
         if (this.yen < c) return;
@@ -679,7 +717,7 @@
     },
     pagarFarms() {
       for (const u of this.unidades) if (u.a.farm) {
-        this.yen += u.a.renda; u.renda += u.a.renda;
+        this.yenDe(u, u.a.renda); u.renda += u.a.renda;
         this.numero(u.x, u.y - 22, '+' + u.a.renda + '¥', '#ffd54f', true);
         for (let k = 0; k < 6; k++) this.particula(u.x, u.y - 10, U.alea(-30, 30), U.alea(-70, -30), '#ffd54f', 0.7, 2);
       }
@@ -690,7 +728,7 @@
       this.pagarFarms(); // farms pagam no fim de cada wave
       for (const u of this.unidades) if (u.sombra === 'beru' && u.mortes) { u.mortes = 0; this.buffsSujos = true; } // Beru zera a cada wave
       const bonus = Math.round(60 + this.onda * 9);
-      this.yen += bonus;
+      this.darYen(bonus);
       this.numero(240, 70, 'WAVE ' + this.onda + ' OK  +' + bonus + '¥', '#69f0ae', true);
       // battle pass evolui durante a partida
       const xp = AWL.PASSE.xpOnda * (this.legend ? AWL.PASSE.xpLegend : 1);
@@ -705,7 +743,7 @@
     /** pular a espera entre waves (ganha um bônus pequeno) */
     pularEspera() {
       if (this.estado === 'espera') { this.comecarOnda(); return; }
-      if (this.estado === 'intervalo') { const b = Math.round(this.timer * 6); this.yen += b; this.comecarOnda(); }
+      if (this.estado === 'intervalo') { const b = Math.round(this.timer * 6); this.darYen(b); this.comecarOnda(); }
     },
     terminar(venceu) {
       if (this.estado === 'fim') return;
@@ -733,7 +771,7 @@
         return r === 'ok' ? 'moveu' : 'mover:' + r;
       }
       for (const u of this.unidades) {
-        if (u.sombra) continue;
+        if (u.sombra || !this.ehMinha(u)) continue;
         const b = this.botaoEsp(u);
         if ((x - b.x) ** 2 + (y - b.y) ** 2 <= 81 && u.espCd <= 0) { this.usarEspecial(u); return 'especial'; }
       }
@@ -829,7 +867,7 @@
       }
       c.globalAlpha = 1;
       // botões de especial
-      for (const u of this.unidades) if (!u.sombra) this.desenharBotaoEsp(c, u);
+      for (const u of this.unidades) if (!u.sombra && this.ehMinha(u)) this.desenharBotaoEsp(c, u);
       if (this.arrasto) this.desenharArrasto(c);
       // números de dano
       c.textAlign = 'center';
@@ -850,6 +888,10 @@
       this.desenharChefe(c);
       if (this.aviso) this.desenharAviso(c);
       if (this.cutin) AWL.especiais.desenharCutin(c, this.cutin, this);
+      if (this.coop && this.esperando > 20) { // co-op: o amigo ficou para trás (internet lenta)
+        c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(140, 120, 200, 26); c.font = '8px "Press Start 2P"'; c.textAlign = 'center';
+        c.fillStyle = '#4dd0ff'; c.fillText('Esperando ' + (this.coop.nomes[1 - this.eu] || 'o amigo') + '...', 240, 137); c.textAlign = 'left';
+      }
     },
     /** TIME STOP: o mundo perde a cor (flash invertido no começo) e um relógio conta o tempo */
     desenharTempoParado(c) {
@@ -903,6 +945,7 @@
       const cor = AWL.corRaridade(u.d.raridade, performance.now());
       // sombra e anel da evolução (o visual muda ao evoluir)
       c.globalAlpha = 0.35; c.fillStyle = '#000'; c.beginPath(); c.ellipse(u.x, u.y + 6, 7, 3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (this.coop && !this.ehMinha(u)) { c.strokeStyle = '#4dd0ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 6, 9, 4, 0, 0, 7); c.stroke(); } // unidade do amigo: anel azul
       if (u.evo >= 2) {
         c.strokeStyle = u.evo >= 4 ? '#ffd54f' : u.evo >= 3 ? '#ff8a1f' : '#69f0ae'; c.lineWidth = 1;
         c.globalAlpha = 0.6 + Math.sin(this.t / 10) * 0.3; c.beginPath(); c.ellipse(u.x, u.y + 6, 8, 3.5, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
@@ -1060,5 +1103,59 @@
       c.fillStyle = '#000'; c.fillText(a.txt, x + dx + 1, y + 2); c.fillStyle = a.cor; c.fillText(a.txt, x + dx, y + 1);
       c.globalAlpha = 1;
     },
+  };
+
+  /* ---------------- CO-OP ----------------
+   * ¥ e equipe são do jogador "da vez" (ator): no aparelho é quem joga nele; ao rodar um comando do amigo, é o amigo. */
+  Object.defineProperty(TD, 'yen', { get() { return this.yens ? this.yens[this.ator] : 0; }, set(v) { this.yens[this.ator] = v; } });
+  Object.defineProperty(TD, 'equipe', { get() { return this.equipes ? this.equipes[this.ator] : []; }, set(v) { this.equipes[this.ator] = v; } });
+  /* As ações do jogador viram comandos: os dois aparelhos rodam o mesmo comando no mesmo passo da partida.
+   * (dentro da simulação — auto upgrade, auto especial, fim da partida — a ação roda direto) */
+  const ACOES = {
+    colocar: [(i, x, y) => ({ i, x: Math.round(x), y: Math.round(y) }), {}],
+    evoluir: [(u) => ({ u: u.uid }), true],
+    vender: [(u) => ({ u: u.uid }), true],
+    usarEspecial: [(u) => ({ u: u.uid }), true],
+    trocarAlvo: [(u) => ({ u: u.uid }), true],
+    moverSombra: [(u, x, y) => ({ u: u.uid, x: Math.round(x), y: Math.round(y) }), 'ok'],
+    pularEspera: [() => ({}), true],
+    terminar: [() => ({}), true],
+  };
+  for (const nome in ACOES) {
+    const orig = TD[nome], [ser, ret] = ACOES[nome];
+    TD[nome] = function (...a) {
+      if (this.coop && !this.emSim && !this.coop.offline) {
+        if (nome !== 'colocar' && nome !== 'pularEspera' && nome !== 'terminar' && a[0] && !this.ehMinha(a[0])) return false; // só mexe nas próprias unidades
+        AWL.rede.acao(Object.assign({ a: nome }, ser(...a)));
+        if (nome === 'trocarAlvo') { const u = a[0]; u.alvoLocal = MODOS_ALVO[(MODOS_ALVO.indexOf(u.alvo) + 1) % MODOS_ALVO.length]; }
+        return ret;
+      }
+      return orig.apply(this, a);
+    };
+  }
+  /** opções que mudam a partida (velocidade, auto skip, auto upgrade/especial de uma unidade) */
+  TD.definir = function (campo, valor, u) {
+    if (this.coop && !this.coop.offline) { AWL.rede.acao({ a: 'definir', f: campo, v: valor, u: u ? u.uid : null }); return; } // vale nos dois aparelhos no mesmo passo
+    if (u) u[campo] = valor; else this[campo] = valor;
+  };
+  /** roda um comando (dos dois jogadores) no passo certo */
+  TD.rodarComando = function (c) {
+    const u = c.u != null ? this.unidades.find((x) => x.uid === c.u) : null;
+    const a0 = this.ator; this.ator = c.p;
+    try {
+      switch (c.a) {
+        case 'colocar': this.colocar(c.i, c.x, c.y); break;
+        case 'pularEspera': this.pularEspera(); break;
+        case 'terminar': this.terminar(false); break;
+        case 'definir':
+          if (c.u == null) { if (c.f === 'vel' || c.f === 'autoSkip') this[c.f] = c.v; }
+          else if (u && u.jog === c.p && (c.f === 'autoUp' || c.f === 'autoEsp')) u[c.f] = c.v;
+          break;
+        default:
+          if (u && u.jog === c.p && ['evoluir', 'vender', 'usarEspecial', 'trocarAlvo', 'moverSombra'].includes(c.a)) {
+            if (c.a === 'moverSombra') this.moverSombra(u, c.x, c.y); else this[c.a](u);
+          }
+      }
+    } finally { this.ator = a0; }
   };
 })(window.AWL);

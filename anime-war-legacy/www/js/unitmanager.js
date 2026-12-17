@@ -39,8 +39,8 @@
       r.bUp = mini('▲', () => upgrade(u), 'verde', 'Upgrade');
       r.bEsp = mini(el('span', { class: 'um-ic' }, '★'), () => especial(u), 'azul', 'Usar especial');
       r.bAlvo = farm ? null : mini('', () => alvo(u), '', 'Mudar alvo');
-      r.tUp = chip('Auto ▲', u.autoUp, (b) => { u.autoUp = !u.autoUp; b.classList.toggle('on', u.autoUp); }, 'Auto Upgrade: evolui sozinha quando tiver ¥');
-      r.tEsp = chip('Auto ★', u.autoEsp, (b) => { u.autoEsp = !u.autoEsp; b.classList.toggle('on', u.autoEsp); }, 'Auto Habilidade: usa o especial sozinha quando estiver pronto');
+      r.tUp = chip('Auto ▲', u.autoUp, (b) => { const v = !u.autoUp; td.definir('autoUp', v, u); b.classList.toggle('on', v); }, 'Auto Upgrade: evolui sozinha quando tiver ¥');
+      r.tEsp = chip('Auto ★', u.autoEsp, (b) => { const v = !u.autoEsp; td.definir('autoEsp', v, u); b.classList.toggle('on', v); }, 'Auto Habilidade: usa o especial sozinha quando estiver pronto');
       const linha = el('div', { class: 'um-uni' },
         el('div', { class: 'um-l1' }, el('b', { class: 'um-num' }, (i + 1) + '.'), retrato(d),
           el('div', { class: 'um-info' }, el('b', { class: 't-' + d.raridade }, d.nome), r.upg, r.dano, r.esp)),
@@ -65,9 +65,9 @@
     }
     /** liga/desliga em todas as unidades em campo */
     const todas = (campo) => {
-      const l = td.unidades.filter((u) => !u.sombra); if (!l.length) return;
+      const l = td.minhas().filter((u) => !u.sombra); if (!l.length) return;
       const liga = !l.every((u) => u[campo]);
-      for (const u of l) u[campo] = liga;
+      for (const u of l) td.definir(campo, liga, u);
       UI.aviso((campo === 'autoUp' ? 'Auto Upgrade' : 'Auto Habilidade') + (liga ? ' ligado' : ' desligado') + ' em todas', liga ? '#69f0ae' : '#ffd54f');
       chave = '';
     };
@@ -75,7 +75,7 @@
     /** RANKING: dano causado por unidade (e ¥ gerado pelos farms) */
     function ranking() {
       const box = el('div', { class: 'um-rank' });
-      const lutam = td.unidades.filter((u) => !u.a.farm).sort((a, b) => (b.danoTot || 0) - (a.danoTot || 0));
+      const lutam = td.minhas().filter((u) => !u.a.farm).sort((a, b) => (b.danoTot || 0) - (a.danoTot || 0));
       const max = Math.max(1, ...lutam.map((u) => u.danoTot || 0)), soma = lutam.reduce((s, u) => s + (u.danoTot || 0), 0) || 1;
       if (!lutam.length) box.append(el('p', { class: 'fraco' }, 'Nenhuma unidade de ataque em campo.'));
       lutam.forEach((u, i) => {
@@ -85,7 +85,7 @@
           el('div', { class: 'um-info' }, el('span', { class: u.sombra ? '' : 't-' + u.d.raridade }, u.d.nome + (u.sombra ? '' : ' Upg ' + u.evo)),
             el('div', { class: 'um-barra' }, barra), el('small', null, fmt(u.danoTot) + ' (' + Math.round((u.danoTot || 0) / soma * 100) + '%)'))));
       });
-      const farms = td.unidades.filter((u) => u.a.farm);
+      const farms = td.minhas().filter((u) => u.a.farm);
       if (farms.length) {
         box.append(el('div', { class: 'um-sub' }, 'Farms — ¥ gerado'));
         farms.sort((a, b) => b.renda - a.renda).forEach((u) => box.append(el('div', { class: 'um-rk', onclick: () => { td.focar(u); td.sel = u; depois(); } },
@@ -105,7 +105,7 @@
     function montar() {
       refs = []; lista.innerHTML = '';
       if (modo === 'ranking') { lista.append(ranking()); rodape.textContent = 'Toque numa unidade para vê-la no mapa'; return; }
-      const us = td.unidades.filter((u) => !u.sombra); // já estão na ordem de colocação
+      const us = td.minhas().filter((u) => !u.sombra); // já estão na ordem de colocação
       if (!us.length) { lista.append(txtVazio); rodape.textContent = ''; return; }
       lista.append(el('div', { class: 'um-l2 um-todas' },
         chip('Auto ▲ todas', us.every((u) => u.autoUp), () => todas('autoUp'), 'Auto Upgrade em todas as unidades'),
@@ -133,8 +133,8 @@
       }
     }
     function chaveAtual() {
-      let k = modo + '|' + td.unidades.length;
-      for (const u of td.unidades) k += '|' + u.uid;
+      let k = modo + '|' + td.minhas().length;
+      for (const u of td.minhas()) k += '|' + u.uid;
       if (modo === 'ranking') k += '|' + Math.floor(td.t / 60);
       return k;
     }

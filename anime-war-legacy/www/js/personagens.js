@@ -66,6 +66,8 @@
     efeitoTrait: (traitId) => (traitId && AWL.TRAITS[traitId] && AWL.TRAITS[traitId].efeito) || {},
     /** efeito do título equipado no perfil (vale para todas as unidades) */
     efeitoTitulo() {
+      const td = AWL.td, co = td && td.ativa && td.coop; // co-op: o título de quem é a unidade
+      if (co) { const k = co.titulos[td.ator], tc = k && AWL.TITULOS[k]; return (tc && tc.efeito) || {}; }
       const s = AWL.save && AWL.save.dados, t = s && s.titulo && AWL.TITULOS[s.titulo];
       return (t && t.efeito) || {};
     },

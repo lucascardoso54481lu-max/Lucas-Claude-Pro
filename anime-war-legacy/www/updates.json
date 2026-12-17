@@ -1,4 +1,11 @@
 [
+  { "versao": "2.7", "nome": "Jogando Junto", "data": "2026-12-17", "novidades": [
+    "MULTIPLAYER (botão 👥 Multi no menu): cada jogador tem um código de amigo fixo — adicione uma vez e depois é só tocar em Entrar quando ele estiver online",
+    "CO-OP: vocês dois no MESMO mapa, cada um com a própria equipe e o próprio ¥ (abates dão ¥ para os dois); vale História e Legend, e as recompensas vão para os dois",
+    "A SALA continua aberta entre as fases: terminou, os dois voltam juntos e o dono da sala escolhe a próxima",
+    "TROCAS: na sala, cada um oferece até 6 personagens; quando os dois aceitam, eles trocam de dono",
+    "Se o amigo cair, você continua a partida sozinho"
+  ] },
   { "versao": "2.6.5", "nome": "Segundo Plano no Celular", "data": "2026-12-16", "novidades": [
     "Celular: o jogo continua a partida com o app fora da tela (aparece uma notificação \"O jogo continua rodando\"; toque nela para voltar)",
     "O jogo recupera o tempo certinho mesmo se o sistema deixar ele mais lento fora da tela",
