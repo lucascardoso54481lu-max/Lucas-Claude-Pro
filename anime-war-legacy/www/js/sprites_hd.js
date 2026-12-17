@@ -633,6 +633,12 @@
   AWL.spritesHD = {
     S, AXH, AYH,
     tem: (d) => !!qual(d),
+    /** tamanho na tela: o estilo novo (pixel grosso, z=2) enche o quadro todo, então sai um pouco menor pra ficar do tamanho do resto */
+    fator(d) {
+      const k = (d.skinId || d.id) + '|fator';
+      if (!cache.has(k)) { const w = qual(d), m = w && w.f === 'px' && AWL.SPRITES_PX[w.v.chave]; cache.set(k, m && m.z ? 0.8 : 1); }
+      return cache.get(k);
+    },
     quadro(d, anim, f, branco) {
       const k = (d.skinId || d.id) + '|' + anim + '|' + f + (branco ? '|b' : '');
       if (cache.has(k)) return cache.get(k);

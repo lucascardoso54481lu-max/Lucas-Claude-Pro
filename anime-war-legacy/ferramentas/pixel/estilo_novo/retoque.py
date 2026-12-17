@@ -20,11 +20,11 @@ R={
  (15,8,"   KSCCCCSSCCSK    "),
  (16,8,"    KKSSSSSSKK     "),
  (17,8,"     KKGKKKGKK     ")]},
- 'sung_jinwoo_warlord':{'pal':{'W':'#8fe8ff','S':'#c98f6a','O':'#f7c396'},'rows':[
+ 'sung_jinwoo_warlord':{'pal':{'V':'#b44dff','W':'#f1d6ff','S':'#c98f6a','O':'#f7c396'},'rows':[
  (11,8,"KKLLLLLLLLLKK"),
  (12,8,"KLLLLOLLLOLLK"),
- (13,8,"KLLKOOOOOOOKK"),
- (14,8,"KLKOWKOOOWKOK"),
+ (13,8,"KLKOVVOOVVOKK"),
+ (14,8,"KLKOVWOOVWOOK"),
  (15,8,"KKKOOOOOOOOKK"),
  (16,8,"KKKKKSSSSSKKK")]},
  'cha_haein':{'pal':{'e':'#2b2a5a','W':'#ffffff','R':'#f2a3a3'},'rows':[
@@ -71,6 +71,17 @@ for n,e in R.items():
     for i,ch in enumerate(s):
       if ch!='.' and x0+i<W: g[y][x0+i]=ch
   for x,y,ch in e.get('px',[]): g[y][x]=ch
+  if n=='sung_jinwoo_warlord':
+    # capa: o miolo preto vira roxo escuro (só o contorno fica preto) e a barra de baixo vira pontas rasgadas
+    H=len(g)
+    for y in range(17,H):
+      for x in range(W):
+        if (x<8 or x>21) and g[y][x]=='K':
+          nb=[g[yy][xx] if 0<=yy<H and 0<=xx<W else ' ' for yy,xx in ((y-1,x),(y+1,x),(y,x-1),(y,x+1))]
+          if ' ' not in nb: g[y][x]='E'
+    for x in list(range(0,8))+list(range(22,W)):
+      if (x//2)%2: g[27][x]=' '
+      if (x//2)%2 and g[26][x] not in ' ': g[26][x]='K'
   while all(c==' ' for c in g[0]): g.pop(0)
   us={c for r in g for c in r}-{' '}
   miss=us-set(d['p']);assert not miss,(n,miss)
