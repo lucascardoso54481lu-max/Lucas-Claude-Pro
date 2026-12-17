@@ -115,6 +115,7 @@
 
   AWL.iniciarJogo = function () {
     AWL.save.carregar();
+    AWL.cursor.retro(); AWL.cursor.aplicar(); AWL.prog.retroJogador();
     AWL.prog.renovarMissoes();
     AWL.prog.arrumarEquipe(true);
     try { AWL.rede.iniciar(); } catch (e) { /* sem multiplayer */ }

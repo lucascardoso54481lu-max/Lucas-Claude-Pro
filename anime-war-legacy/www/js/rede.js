@@ -65,7 +65,8 @@
       if (!R.online[codigo]) R.online[codigo] = '?';
       const t = setTimeout(() => { if (R.online[codigo] === '?') { R.online[codigo] = 'off'; R.avisar(); } try { c.close(); } catch (e) { /* */ } }, 9000);
       c.on('data', (m) => {
-        if (m && m.t === 'info') { R.online[codigo] = m.ocupado ? 'ocupado' : 'on'; const a = R.amigos().find((x) => x.codigo === codigo); if (a && m.nome && a.nome !== m.nome) { a.nome = m.nome; AWL.save.salvar(); } R.avisar(); clearTimeout(t); setTimeout(() => { try { c.close(); } catch (e) { /* */ } }, 300); }
+        if (m && m.t === 'info') { R.online[codigo] = m.ocupado ? 'ocupado' : 'on'; const a = R.amigos().find((x) => x.codigo === codigo); if (a && m.nome && a.nome !== m.nome) { a.nome = m.nome; AWL.save.salvar(); }
+          if (a && m.perfil && typeof m.perfil === 'object') { a.perfil = m.perfil; a.perfilEm = Date.now(); AWL.save.salvar(); } /* PERFIL do amigo (guarda o último) */ R.avisar(); clearTimeout(t); setTimeout(() => { try { c.close(); } catch (e) { /* */ } }, 300); }
       });
       c.on('error', () => { R.online[codigo] = 'off'; R.avisar(); });
     },
@@ -90,7 +91,7 @@
     /** time e título deste jogador (o amigo precisa para montar a partida) */
     enviarEu() {
       const eq = AWL.prog.equipe().map((i) => ({ uid: i.uid, id: i.id, nivel: i.nivel, trait: i.trait || null, evoluido: !!i.evoluido, skin: i.skin || null }));
-      R.enviar({ t: 'eu', nome: R.nome(), codigo: R.meuCodigo(), equipe: eq, titulo: S().titulo || null });
+      R.enviar({ t: 'eu', nome: R.nome(), codigo: R.meuCodigo(), equipe: eq, titulo: S().titulo || null, perfil: AWL.prog.perfilPublico() });
     },
     souDono: () => !!(R.sala && R.sala.eu === 0),
     escolherModo(modo) { if (!R.souDono()) return; R.sala.modo = modo; R.enviar({ t: 'modo', modo }); R.avisar(); },
@@ -175,7 +176,7 @@
   function receber(c) {
     const md = c.metadata || {};
     if (md.tipo === 'ping') {
-      c.on('open', () => { try { c.send({ t: 'info', nome: R.nome(), ocupado: !!R.sala }); } catch (e) { /* */ } setTimeout(() => { try { c.close(); } catch (e) { /* */ } }, 1500); });
+      c.on('open', () => { try { c.send({ t: 'info', nome: R.nome(), ocupado: !!R.sala, perfil: AWL.prog.perfilPublico() }); } catch (e) { /* */ } setTimeout(() => { try { c.close(); } catch (e) { /* */ } }, 1500); });
       if (md.codigo && R.amigos().some((a) => a.codigo === md.codigo)) { R.online[md.codigo] = R.online[md.codigo] === 'sala' ? 'sala' : 'on'; R.avisar(); }
       return;
     }
@@ -232,7 +233,9 @@
       case 'h': if (L) { L.deles.set(m.k, m.h); comparar(m.k); } break;
       case 'eu':
         Object.assign(s.amigo, { nome: m.nome, codigo: m.codigo, equipe: m.equipe, titulo: m.titulo });
-        R.adicionarAmigo(m.codigo, m.nome); R.avisar(); break;
+        R.adicionarAmigo(m.codigo, m.nome);
+        if (m.perfil && typeof m.perfil === 'object') { const a = R.amigos().find((x) => x.codigo === m.codigo); if (a) { a.perfil = m.perfil; a.perfilEm = Date.now(); AWL.save.salvar(); } }
+        R.avisar(); break;
       case 'modo': s.modo = m.modo; R.avisar(); break;
       case 'iniciar': if (s.eu === 1) iniciarPartida(m.ini, 1); break;
       case 'sair': fechou(s.conn); try { s.conn.close(); } catch (e) { /* */ } break;

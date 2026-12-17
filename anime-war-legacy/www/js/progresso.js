@@ -423,6 +423,69 @@
     /* ---------------- modo história ---------------- */
     faseLiberada(i) { return i === 0 || P.faseInfo(AWL.FASES[i - 1].id).atos >= 5; },
     faseInfo(id) { const h = S().historia; return h[id] || (h[id] = { atos: 0, vezes: 0 }); },
+    /* ---------------- NÍVEL DO JOGADOR ---------------- */
+    /** XP de JOGADOR e dos personagens do TIME numa partida (vitória vale tudo, derrota 30%) */
+    xpDaPartida(rec, fi, ai, r) {
+      const J = AWL.JOGADOR, mx = (r.legend ? 2 : r.hard ? 1.8 : 1) * (r.venceu ? 1 : J.derrota);
+      rec.xpJog = Math.round(J.xpPartida(fi, ai) * mx); rec.nivelJog = P.ganharXPJogador(rec.xpJog);
+      rec.xpTime = Math.round(J.xpTime(fi, ai) * mx); rec.subiuTime = [];
+      for (const inst of P.equipe()) { const a = inst.nivel; P.ganharXP(inst, rec.xpTime); if (inst.nivel > a) rec.subiuTime.push({ nome: P.dados(inst).nome, nv: inst.nivel }); }
+    },
+    jogador() { const s = S(); if (!s.jogador) s.jogador = { nivel: 1, xp: 0 }; if (!s.jogador.pegos) s.jogador.pegos = []; return s.jogador; },
+    /** LEVEL MILESTONES: a cada 5 níveis um prêmio para resgatar */
+    milestones: () => { const r = []; for (let n = 5; n <= AWL.JOGADOR.max; n += 5) r.push(n); return r; },
+    milestonePronto: (n) => P.jogador().nivel >= n && !P.jogador().pegos.includes(n),
+    milestonesProntos: () => P.milestones().filter(P.milestonePronto).length,
+    pegarMilestone(n) {
+      if (!P.milestonePronto(n)) return null;
+      const s = S(), pr = AWL.JOGADOR.premio(n); P.jogador().pegos.push(n);
+      s.gemas += pr.gemas; s.itens.tokens += pr.tokens; s.ouro += pr.ouro; salvar(); return pr;
+    },
+    pegarTodosMilestones() { let q = 0; for (const n of P.milestones()) if (P.pegarMilestone(n)) q++; return q; },
+    /** quem já jogava antes do nível de jogador existir: o TEMPO DE JOGO vira XP (uma vez só) */
+    retroJogador() {
+      const j = P.jogador(); if (j.retro) return 0;
+      const s = S(), J = AWL.JOGADOR;
+      // vitórias que o save já guarda: mundos concluídos (5 atos cada), Legend, Raid, Portais
+      let v = s.portais ? s.portais.vencidos || 0 : 0;
+      for (const f of AWL.FASES) { v += (P.faseInfo(f.id).vezes || 0) * 5; v += (s.legend && s.legend[f.id] ? s.legend[f.id].vezes || 0 : 0) * 2; }
+      if (s.raid && s.raid.vezes) for (const k in s.raid.vezes) v += s.raid.vezes[k] || 0;
+      const xp = Math.max(Math.floor((s.stats.tempo || 0) / 3600 * J.xpPorHora), v * J.xpPartida(3, 2)); // o que der mais
+      j.retro = true; if (xp > 0) P.ganharXPJogador(xp); salvar(); return xp;
+    },
+    /** dá XP de jogador; devolve a lista de níveis ganhos com os prêmios (já entregues) */
+    ganharXPJogador(xp) {
+      const J = AWL.JOGADOR, j = P.jogador(), s = S(), ganhos = [];
+      if (j.nivel >= J.max) return ganhos;
+      j.xp += Math.max(0, Math.round(xp));
+      while (j.nivel < J.max && j.xp >= J.xpPara(j.nivel)) {
+        j.xp -= J.xpPara(j.nivel); j.nivel++;
+        ganhos.push(j.nivel); // prêmios ficam nos LEVEL MILESTONES (resgatar)
+      }
+      if (j.nivel >= J.max) j.xp = 0;
+      return ganhos;
+    },
+    /** o que os amigos veem no seu perfil */
+    perfilPublico() {
+      const s = S(), j = P.jogador(), st = s.stats;
+      return { nome: AWL.rede ? AWL.rede.nome() : '', nivel: j.nivel, xp: j.xp, titulo: s.titulo || null, cursor: s.cursor || null,
+        stats: { tempo: st.tempo, summons: st.summons || 0, traits: st.traits, secretos: st.secretos },
+        indice: P.indiceQtd(), indiceTotal: AWL.personagens.colecionaveis().length, titulos: s.titulos.length,
+        fases: AWL.FASES.filter((f) => P.faseInfo(f.id).atos >= 5).length, hard: AWL.FASES.reduce((t, f) => t + (P.faseInfo(f.id).hard || 0), 0),
+        equipe: P.equipe().map((i) => ({ id: i.id, nivel: i.nivel, evoluido: !!i.evoluido, skin: i.skin || null, trait: i.trait || null })) };
+    },
+    /* ---------------- RECOMPENSAS DO ÍNDICE ---------------- */
+    indiceQtd: () => new Set(S().colecao.map((c) => c.id)).size,
+    indicePronto: (pr) => P.indiceQtd() >= pr.n && !(S().indicePremios || []).includes(pr.n),
+    indiceProntos: () => AWL.INDICE_PREMIOS.filter(P.indicePronto).length,
+    pegarIndice(n) {
+      const s = S(), pr = AWL.INDICE_PREMIOS.find((x) => x.n === n);
+      if (!pr || !P.indicePronto(pr)) return null;
+      if (!s.indicePremios) s.indicePremios = [];
+      s.indicePremios.push(n); s.gemas += pr.gemas || 0; s.itens.tokens += pr.tokens || 0; salvar(); return pr;
+    },
+    /** HARD: libera o ato depois de vencer ele no Normal, e na ordem (Hard Ato 2 depois do Hard Ato 1) */
+    hardLiberado(fi, ai) { const i = P.faseInfo(AWL.FASES[fi].id); return P.faseLiberada(fi) && ai < i.atos && ai <= (i.hard || 0); },
     atoLiberado(fi, ai) { return P.faseLiberada(fi) && ai <= P.faseInfo(AWL.FASES[fi].id).atos; },
     /** Legend Stage: depois de concluir TODOS os atos */
     /** o Legend de cada mapa libera assim que o Ato 5 dele é concluído */
@@ -703,6 +766,7 @@
       }
       P.evento('andar', andar); if (andar >= 30) P.evento('andar30');
       s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
+      P.xpDaPartida(rec, AWL.FASES.findIndex((f) => f.id === 'hxh'), 4, { venceu: andar >= 5 });
       salvar();
       return rec;
     },
@@ -711,13 +775,13 @@
       const rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, secreto: null, primeira: false, fase: false };
       if (r.especiais) P.evento('especial', r.especiais);
       if (r.venceu) {
-        const mult = r.legend ? R.legend : 1;
+        const mult = r.legend ? R.legend : r.hard ? R.hard : 1;
         P.evento('ato');
         if (r.perfeito) P.evento('atoPerfeito');
         rec.gemas = Math.round(R.gemas(fi, ai) * mult);
         rec.ouro += Math.round(R.ouro(fi, ai) * mult);
         rec.tokens += Math.round(R.tokens(fi, ai) * mult);
-        rec.comidas = P.sortearComidas(ai, (fi >= 2 ? 1 : 0) + (r.legend ? 2 : 0));
+        rec.comidas = P.sortearComidas(ai, (fi >= 2 ? 1 : 0) + (r.legend ? 2 : r.hard ? 1 : 0));
         if (r.legend) {
           P.legendInfo(fase.id).vezes++;
           P.evento('legend');
@@ -732,6 +796,11 @@
           // título do mundo
           const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === fase.id);
           if (tid && !s.titulos.includes(tid) && Math.random() < AWL.CHANCE_TITULO) { s.titulos.push(tid); rec.titulo = tid; if (!s.titulo) s.titulo = tid; }
+        } else if (r.hard) { // HARD: não mexe no progresso do Normal
+          const info = P.faseInfo(fase.id);
+          rec.primeiraHard = ai >= (info.hard || 0);
+          if (rec.primeiraHard) { rec.gemas += R.hardPrimeira; info.hard = ai + 1; }
+          if (ai === 4) { rec.ouro += Math.round(R.ouroFase * R.hard); rec.tokens += R.tokensFase; info.hardVezes = (info.hardVezes || 0) + 1; P.evento('hard'); }
         } else if (r.desafio) {
           // Challenge: não mexe no progresso da história
         } else {
@@ -740,6 +809,7 @@
           if (rec.primeira) { rec.gemas += R.gemasPrimeira; info.atos = ai + 1; }
           if (ai === 4) { // concluiu a fase
             rec.fase = true;
+            rec.cursor = AWL.cursor ? AWL.cursor.darFase(fase.id) : null; // CURSOR do mundo
             rec.legendNovo = info.vezes === 0; // primeira vez: libera o Legend deste mapa
             rec.ouro += R.ouroFase + U.aleaInt(0, 10) * 50;
             rec.tokens += R.tokensFase;
@@ -765,6 +835,7 @@
       rec.passeXp = r.venceu ? Math.round(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1)) : 0;
       for (const k in rec.comidas) s.itens.comidas[k] = (s.itens.comidas[k] || 0) + rec.comidas[k];
       s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
+      P.xpDaPartida(rec, fi, ai, r);
       P.arrumarEquipe(false);
       salvar();
       return rec;

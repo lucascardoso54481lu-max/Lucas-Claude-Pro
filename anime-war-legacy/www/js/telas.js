@@ -42,7 +42,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         return b;
       };
       const tela = el('div', { class: 'tela menu transparente' },
-        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), (() => { const R = AWL.rede, b = UI.btn('👥 Multi', () => T.multi(), 'peq'); if (R && R.sala) b.append(el('i', { class: 'ponto-verm' })); return b; })(), UI.btn('👤 Perfil', () => T.perfil(), 'peq'), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'),
+        el('div', { class: 'topo' }, UI.btn('⚙', () => T.opcoes(), 'peq engrenagem'), UI.btn('🎁 Códigos', () => T.codigos(), 'peq'), (() => { const R = AWL.rede, b = UI.btn('👥 Multi', () => T.multi(), 'peq'); if (R && R.sala) b.append(el('i', { class: 'ponto-verm' })); return b; })(), (() => { const q = P.milestonesProntos() + P.indiceProntos(); return UI.btn('👤 Perfil' + (q ? ' (' + q + ')' : ''), () => T.perfil(), q ? 'peq verde' : 'peq'); })(), UI.btn('🎫 Passe' + (P.passeProntos() ? ' (' + P.passeProntos() + ')' : ''), () => T.passe(), P.passeProntos() ? 'peq verde' : 'peq'), UI.btn('📜 Missões' + (prontas ? ' (' + prontas + ')' : ''), () => T.missoes(), prontas ? 'peq verde' : 'peq'),
           (() => { const b = UI.btn('📰 Atualizações', () => T.atualizacoes(), 'peq btn-upd'); if (T.updateNova()) b.append(el('i', { class: 'ponto-verm' })); return b; })(), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
@@ -90,24 +90,28 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     /* =================== MODO HISTÓRIA =================== */
     historia() {
       AWL.cena = cenaFundo();
-      const fases = el('div', { class: 'fases' });
+      const fases = el('div', { class: 'fases' }), hard = !!T._hard;
+      const alterna = el('div', { class: 'linha', style: 'justify-content:center;gap:6px;margin-bottom:8px' },
+        UI.btn('Normal', () => { T._hard = false; T.historia(); }, 'peq' + (hard ? '' : ' verde')),
+        UI.btn('🔥 Hard', () => { T._hard = true; T.historia(); }, 'peq' + (hard ? ' perigo' : '')),
+        el('span', { class: 'fraco', style: 'font-size:7px;max-width:260px' }, hard ? AWL.HARD.desc + ' • recompensas ×' + AWL.RECOMPENSA.hard + ' • +' + AWL.RECOMPENSA.hardPrimeira + ' gemas na 1ª vitória de cada ato' : 'Vença um ato para liberar ele no Hard'));
       AWL.FASES.forEach((f, fi) => {
         const lib = P.faseLiberada(fi), info = P.faseInfo(f.id);
         const mini = AWL.mapas.miniatura(f.mapas[0], 160, 54); mini.className = 'cen';
         const box = el('div', { class: 'fase' + (lib ? '' : ' bloq'), style: 'border-color:' + AWL.ANIMES[f.anime].cor },
           el('h4', null, (fi + 1) + '. ' + f.nome), el('div', { class: 'fraco', style: 'font-size:7px' }, AWL.ANIMES[f.anime].nome + (info.vezes ? ' • concluída ' + info.vezes + 'x' : '')), mini);
         for (let ai = 0; ai < 5; ai++) {
-          const ok = P.atoLiberado(fi, ai), feito = ai < info.atos;
+          const ok = hard ? P.hardLiberado(fi, ai) : P.atoLiberado(fi, ai), feito = ai < (hard ? info.hard || 0 : info.atos);
           const chefe = AWL.personagens.porId(ai === 4 ? f.inimigos.final : f.inimigos.chefe[ai % f.inimigos.chefe.length]);
           box.append(el('div', {
-            class: 'ato' + (feito ? ' feito' : '') + (ok ? '' : ' trava') + (ai === 4 ? ' chefe' : ''),
-            onclick: () => { if (!ok) { AWL.som('erro'); return; } AWL.som('clique'); T.preJogo({ fi, ai }); },
+            class: 'ato' + (feito ? ' feito' : '') + (ok ? '' : ' trava') + (ai === 4 ? ' chefe' : '') + (hard ? ' hard' : ''),
+            onclick: () => { if (!ok) { AWL.som('erro'); if (hard) UI.aviso(ai < info.atos ? 'Vença o Hard do ato anterior primeiro' : 'Vença este ato no Normal primeiro'); return; } AWL.som('clique'); T.preJogo(hard ? { fi, ai, hard: true, mods: AWL.HARD.mods } : { fi, ai }); },
           }, el('img', { src: AWL.sprites.retratoURL(chefe, 32) }),
-          el('div', null, el('div', null, 'Ato ' + (ai + 1) + (ai === 4 ? ' — FINAL' : '')), el('div', { class: 't-' + chefe.raridade }, ok ? 'Chefe: ' + chefe.nome : '???'))));
+          el('div', null, el('div', null, (hard ? '🔥 ' : '') + 'Ato ' + (ai + 1) + (ai === 4 ? ' — FINAL' : '')), el('div', { class: 't-' + chefe.raridade }, ok ? 'Chefe: ' + chefe.nome : '???'))));
         }
         fases.append(box);
       });
-      UI.mostrar('historia', UI.tela('Modo História', () => T.menu(), el('div', { class: 'conteudo' }, fases)), () => T.menu());
+      UI.mostrar('historia', UI.tela('Modo História', () => T.menu(), el('div', { class: 'conteudo' }, alterna, fases)), () => T.menu());
     },
     /** caixa antes de jogar: mapa, chefe, equipe e recompensas */
     preJogo(modo) {
@@ -117,17 +121,19 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const mapa = AWL.MAPAS[mapaId];
       const chefe = AWL.personagens.porId(final ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
       const mini = AWL.mapas.miniatura(mapaId, 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
-      const R = AWL.RECOMPENSA, mult = modo.legend ? R.legend : 1;
-      const cxPre = UI.caixa((modo.legend ? 'LEGEND — ' : '') + 'Ato ' + (modo.ai + 1) + ' — ' + f.nome,
+      const R = AWL.RECOMPENSA, mult = modo.legend ? R.legend : modo.hard ? R.hard : 1;
+      const cxPre = UI.caixa((modo.legend ? 'LEGEND — ' : modo.hard ? '🔥 HARD — ' : '') + 'Ato ' + (modo.ai + 1) + ' — ' + f.nome,
         el('div', { class: 'col' },
           el('div', { class: 'linha', style: 'justify-content:center;align-items:flex-start' }, mini,
             el('div', { class: 'col', style: 'text-align:left;font-size:8px;max-width:180px' },
               el('b', null, mapa.nome), el('span', { class: 'fraco' }, AWL.ondasDe(modo.legend, modo.ai, modo.raid != null) + ' waves • ' + mapa.caminhos.length + (mapa.caminhos.length > 1 ? ' caminhos' : ' caminho')),
               el('span', null, 'Chefe final: ', el('span', { class: 't-' + chefe.raridade }, chefe.nome)),
               modo.legend ? el('span', { class: 'verm-t' }, 'Inimigos mais fortes e rápidos, mais chefes!') : null,
+              modo.hard ? el('span', { class: 'verm-t' }, AWL.HARD.desc + (modo.ai >= (P.faseInfo(f.id).hard || 0) ? ' • 1ª vitória: +' + R.hardPrimeira + ' gemas' : '')) : null,
               el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (final ? R.ouroFase : 0)) + ' ouro + drops'),
               el('span', { class: 'gema-t' }, '+' + Math.round(R.gemas(modo.fi, modo.ai) * mult) + ' gemas'),
               el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
+              !modo.hard && !modo.legend && modo.ai === 4 && AWL.cursor.daFase(f.id) ? el('span', { class: 'ouro-t' }, '🖱️ Cursor ' + AWL.cursor.LISTA[AWL.cursor.daFase(f.id)].nome + (AWL.cursor.tem(AWL.cursor.daFase(f.id)) ? ' ✔' : '')) : null,
               modo.legend && P.secretoDoMapa(modo.fi) ? el('span', { class: 't-secreto' }, 'Chance de SECRETO (' + (S().colecao.some((c) => c.id === P.secretoDoMapa(modo.fi).id) ? P.secretoDoMapa(modo.fi).nome : '???') + '): ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[modo.ai] * 100) + '% • garantido em ' + Math.max(1, AWL.PITY_LEGEND - (P.legendInfo(f.id).pity || 0)) + ' vitória(s)') : null,
               modo.legend ? el('span', { class: 'ouro-t' }, 'Chance de TÍTULO: ' + Math.round(AWL.CHANCE_TITULO * 100) + '%') : null)),
           el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i, { classe: 'mini' }); c.style.width = '56px'; return c; }))),
@@ -831,6 +837,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (modo.coop) return T.fimCoop(modo, r);
       if (modo.torre) return T.fimTorre(modo, r);
       if (modo.desafio) r.desafio = modo.desafio;
+      if (modo.hard) r.hard = true;
       const grav = TD().gravacao; TD().gravacao = null;
       if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
       const rec = modo.portal ? P.fimPortal(modo.portal, r) : modo.raid != null ? P.fimRaid(modo.raid, r) : P.fimPartida(modo.fi, modo.ai, r);
@@ -842,9 +849,11 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       for (const p of rec.portalNovo || []) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🌀'), el('span', { style: 'color:' + AWL.PORTAIS.tiers[p.tier].cor }, '+1 ' + AWL.PORTAIS.tiers[p.tier].nome));
       if (rec.portaisLiberados) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🌀'), el('span', { class: 't-secreto' }, 'MODO PORTAIS LIBERADO! (Menu → Portais)'));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!' + (rec.pityLegend ? ' (garantia)' : '')));
+      if (rec.cursor) it(el('img', { src: AWL.cursor.url(rec.cursor), class: 'px', style: 'width:32px;height:32px;object-fit:contain;image-rendering:pixelated' }), el('span', { class: 'ouro-t' }, 'CURSOR: ' + AWL.cursor.LISTA[rec.cursor].nome + '! (use na Loja → Cursores)'));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (est) for (const k in est) if (est[k]) it(UI.estrela(k, 22), el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, '+' + est[k] + ' ' + AWL.ESTRELAS[k].nome));
       if (modo.desafio && r.venceu && !est) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '⏳'), el('span', { class: 'fraco' }, 'Estrelas deste Challenge já foram pegas neste período'));
+      T.linhasXP(rec, it);
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.passeXp) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🎫'), el('span', { class: 'esm-t' }, '+' + rec.passeXp + ' XP do Battle Pass' + (rec.passeNivel ? ' — NÍVEL ' + rec.passeNivel + '!' : '')));
@@ -880,6 +889,12 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       UI.mostrar('resultado', box, () => (modo.portal ? T.portais() : modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
     },
 
+    /** resultado: XP de jogador (e níveis novos) e XP do time */
+    linhasXP(rec, it) {
+      if (rec.xpJog) { const j = P.jogador(), nv = rec.nivelJog || [], ms = nv.filter((n) => n % 5 === 0);
+        it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '⭐'), el('span', { class: 'ouro-t' }, '+' + rec.xpJog + ' XP de jogador' + (nv.length ? ' — NÍVEL ' + j.nivel + '!' : ' (Nv ' + j.nivel + ')') + (ms.length ? ' 🏆 Level Milestone liberado! (Perfil)' : ''))); }
+      if (rec.xpTime) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '📈'), el('span', { class: 'verde-t' }, '+' + U.fmt(rec.xpTime) + ' XP para cada personagem do time' + (rec.subiuTime && rec.subiuTime.length ? ' • subiu: ' + rec.subiuTime.map((x) => x.nome + ' Lv' + x.nv).join(', ') : '')));
+    },
     /** fim de uma subida da Torre Celestial */
     fimTorre(modo, r) {
       const grav = TD().gravacao; TD().gravacao = null;
@@ -889,6 +904,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
       for (const m of rec.marcos) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏁'), el('span', { class: 'ouro-t' }, 'MARCO: andar ' + m.andar + '!' + (m.skin ? ' SKIN: ' + AWL.SKINS[m.skin].nome + '!' : '')));
       for (const x of rec.flechasEv) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, EV.icone), el('span', { style: 'color:' + EV.cor }, '+' + x.q + ' ' + EV.moeda));
+      T.linhasXP(rec, it);
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait tokens');
@@ -919,6 +935,10 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (modo.raid != null) return modo.raid + 1 < AWL.RAID.atos.length && P.raidAtoLiberado(modo.raid + 1) ? { raid: modo.raid + 1 } : null;
       if (modo.desafio || modo.torre) return null;
       if (modo.legend) return modo.ai + 1 < AWL.LEGEND_ATOS && P.legendAtoLiberado(modo.fi, modo.ai + 1) ? { fi: modo.fi, ai: modo.ai + 1, legend: true } : null;
+      if (modo.hard) {
+        const n = modo.ai < 4 ? { fi: modo.fi, ai: modo.ai + 1 } : modo.fi + 1 < AWL.FASES.length ? { fi: modo.fi + 1, ai: 0 } : null;
+        return n && P.hardLiberado(n.fi, n.ai) ? Object.assign(n, { hard: true, mods: AWL.HARD.mods }) : null;
+      }
       if (modo.ai < 4) return { fi: modo.fi, ai: modo.ai + 1 };
       return modo.fi + 1 < AWL.FASES.length && P.faseLiberada(modo.fi + 1) ? { fi: modo.fi + 1, ai: 0 } : null;
     },
@@ -1473,6 +1493,17 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           el('div', { class: 'info' }, el('span', { class: 't-' + dB.raridade }, dB.nome + ' — ' + sk.nome), el('small', null, tem ? 'Sua! Equipe na ficha do personagem (🎨 Skin)' : 'Troca as cores do personagem (vale na forma ★ também)')),
           tem ? el('span', { class: 'verde-t' }, '✔') : UI.btn(U.fmt(sk.loja) + ' 💎', () => UI.confirmar('Comprar a skin?', dB.nome + ' — ' + sk.nome + ' por ' + U.fmt(sk.loja) + ' gemas?', () => { const r = P.comprarSkinLoja(k); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; } AWL.som('revelar', 3); UI.aviso('Skin ' + sk.nome + '!', '#69f0ae'); T.loja(); }), 'peq'));
       }));
+      const CU = AWL.cursor, emUso = s.cursor && CU.tem(s.cursor) ? s.cursor : null;
+      secao('🖱️ Cursores do mouse (PC)', [el('div', { class: 'item' }, el('span', { style: 'font-size:22px;font-family:system-ui;width:36px;text-align:center' }, '🖱️'),
+        el('div', { class: 'info' }, el('span', null, 'Cursor normal'), el('small', null, 'O cursor padrão do sistema')),
+        !emUso ? el('span', { class: 'verde-t' }, '✔ EM USO') : UI.btn('Usar', () => { CU.usar(null); AWL.som('clique'); T.loja(); }, 'peq'))].concat(Object.keys(CU.LISTA).map((k) => {
+        const q = CU.LISTA[k], tem = CU.tem(k);
+        return el('div', { class: 'item' }, el('img', { src: CU.url(k), class: 'px', style: 'width:36px;height:36px;object-fit:contain;image-rendering:pixelated' }),
+          el('div', { class: 'info' }, el('span', { class: 'ouro-t' }, q.nome), el('small', null, q.desc)),
+          emUso === k ? el('span', { class: 'verde-t' }, '✔ EM USO') : tem ? UI.btn('Usar', () => { CU.usar(k); AWL.som('clique'); T.loja(); }, 'peq verde')
+            : q.fase ? el('span', { class: 'fraco', style: 'font-size:7px;max-width:110px;text-align:right' }, '🔒 Vença o Ato 5 de ' + AWL.FASES.find((f) => f.id === q.fase).nome)
+            : UI.btn(U.fmt(CU.PRECO) + ' 🪙', () => UI.confirmar('Comprar o cursor?', q.nome + ' por ' + U.fmt(CU.PRECO) + ' de ouro?', () => { const r = CU.comprar(k); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; } AWL.som('revelar', 3); UI.aviso('Cursor ' + q.nome + '!', '#ffd54f'); T.loja(); }), 'peq'));
+      })));
       secao('Trait tokens', [el('div', { class: 'item' }, UI.iconeItem('token'), el('div', { class: 'info' }, el('span', { class: 't-epico' }, 'Trait Token'), el('small', null, 'Gira a Máquina de Traits 1 vez • tem ' + s.itens.tokens)),
         UI.btn(U.fmt(AWL.PRECO_TOKEN), () => comprar('token', null, 'Trait Token'), 'peq'))]);
       secao('Comidas', Object.keys(AWL.COMIDAS).map((k) => el('div', { class: 'item' }, UI.iconeItem('comida', k),
@@ -1555,8 +1586,10 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           el('div', { class: 'info' }, el('span', { class: tem ? 'ouro-t' : 'fraco' }, t.nome), el('small', null, tem ? t.desc : t.fase ? 'Vença o Legend Stage de ' + AWL.ANIMES[t.fase].nome + ' (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória)' : 'Nível ' + AWL.PASSE.niveis + ' do Battle Pass premium')),
           tem ? UI.btn(on ? 'Tirar' : 'Equipar', () => { s.titulo = on ? null : k; AWL.save.salvar(); AWL.som('clique'); T.perfil(); }, on ? 'peq' : 'peq prim') : null));
       }
-      const eq = s.titulo && AWL.TITULOS[s.titulo];
+      const eq = s.titulo && AWL.TITULOS[s.titulo], mp = P.milestonesProntos();
       const tela = UI.tela('Perfil', () => T.menu(), el('div', { class: 'conteudo' }, el('div', { class: 'col', style: 'max-width:620px;margin:0 auto' },
+        T.cartaoPerfil(P.perfilPublico(), true),
+        el('div', { class: 'linha', style: 'justify-content:center' }, UI.btn('🏆 Level Milestones' + (mp ? ' (' + mp + ')' : ''), () => T.milestones(), mp ? 'prim' : '')),
         el('div', { class: 'painel', style: 'text-align:center;font-size:9px' }, 'Título: ', eq ? el('b', { class: 'ouro-t' }, eq.nome) : el('span', { class: 'fraco' }, 'nenhum')),
         el('div', { class: 'perfil-grade' },
           stat('⏱', h + 'h ' + String(m).padStart(2, '0') + 'm', 'de jogo'),
@@ -1573,6 +1606,50 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     },
 
     /** índice de personagens: os que você tem aparecem; os outros, em silhueta; os escondidos, "???" */
+    /** cartão do perfil (o seu ou o de um amigo) */
+    cartaoPerfil(d, meu) {
+      const J = AWL.JOGADOR, pct = d.nivel >= J.max ? 100 : Math.min(100, (d.xp || 0) / J.xpPara(d.nivel) * 100), tt = d.titulo && AWL.TITULOS[d.titulo];
+      const h = Math.floor((d.stats.tempo || 0) / 3600);
+      const mini = (ic, v, txt) => el('div', { class: 'painel stat', style: 'padding:4px' }, el('span', { style: 'font-size:13px;font-family:system-ui' }, ic), el('b', null, v), txt);
+      const eqs = el('div', { class: 'linha', style: 'justify-content:center;gap:4px' }, (d.equipe || []).map((i) => {
+        const dd = AWL.personagens.porId(i.id); if (!dd) return null;
+        const c = UI.carta(Object.assign({ uid: 'x' + i.id, xp: 0 }, i), { classe: 'mini' }); c.style.width = '52px'; return c;
+      }));
+      return el('div', { class: 'painel col perfil-cartao', style: 'align-items:center;gap:6px' },
+        el('div', { class: 'linha', style: 'gap:10px;align-items:center;justify-content:center' },
+          el('div', { class: 'nivel-jog' }, el('small', null, 'NÍVEL'), el('b', null, d.nivel)),
+          el('div', { class: 'col', style: 'gap:3px;min-width:200px' },
+            el('b', { style: 'font-size:12px' }, d.nome || 'Jogador'),
+            tt ? el('span', { class: 'ouro-t', style: 'font-size:8px' }, '🏅 ' + tt.nome) : el('span', { class: 'fraco', style: 'font-size:7px' }, 'sem título'),
+            el('div', { class: 'barra barra-xp', style: 'width:200px' }, el('i', { style: 'width:' + pct + '%;background:var(--ouro)' })),
+            el('span', { class: 'fraco', style: 'font-size:6px' }, d.nivel >= J.max ? 'NÍVEL MÁXIMO' : U.fmt(d.xp || 0) + ' / ' + U.fmt(J.xpPara(d.nivel)) + ' XP'))),
+        el('div', { class: 'perfil-grade', style: 'width:100%' },
+          mini('📚', d.indice + '/' + d.indiceTotal, 'índice'), mini('🗺', d.fases + '/' + AWL.FASES.length, 'mundos concluídos'),
+          mini('🔥', d.hard + '/' + AWL.FASES.length * 5, 'atos no Hard'), mini('🌟', U.fmt(d.stats.secretos || 0), 'secretos'),
+          mini('✨', U.fmt(d.stats.summons || 0), 'summons'), mini('⏱', h + 'h', 'de jogo')),
+        el('span', { class: 'fraco', style: 'font-size:7px' }, meu ? 'Sua equipe (é o que seus amigos veem)' : 'Equipe'), eqs);
+    },
+    /** LEVEL MILESTONES: prêmio a cada 5 níveis do jogador até o 500 */
+    milestones() {
+      AWL.cena = cenaFundo();
+      const j = P.jogador(), q = P.milestonesProntos(), grade = el('div', { class: 'milestones' });
+      let primeiro = null;
+      for (const n of P.milestones()) {
+        const pr = AWL.JOGADOR.premio(n), pego = j.pegos.includes(n), pronto = P.milestonePronto(n), grande = n % 50 === 0;
+        const b = el('div', { class: 'ms' + (pego ? ' pego' : pronto ? ' pronto' : ' trava') + (grande ? ' grande' : '') },
+          el('b', null, 'Nv ' + n),
+          el('span', { class: 'gema-t' }, '💎 ' + U.fmt(pr.gemas)), el('span', { class: 't-epico' }, '🎟 ' + pr.tokens), el('span', { class: 'ouro-t' }, '🪙 ' + U.fmt(pr.ouro)),
+          pego ? el('span', { class: 'verde-t' }, '✔') : pronto ? UI.btn('Pegar', () => { P.pegarMilestone(n); AWL.som('moeda'); UI.aviso('Prêmio do nível ' + n + '!', '#ffd54f'); T.milestones(); }, 'peq prim') : el('span', { class: 'fraco' }, '🔒'));
+        if (!primeiro && !pego) primeiro = b;
+        grade.append(b);
+      }
+      const topo = el('div', { class: 'linha', style: 'justify-content:center;margin-bottom:8px' },
+        el('span', { style: 'font-size:9px' }, 'Seu nível: ', el('b', { class: 'ouro-t' }, j.nivel)),
+        q ? UI.btn('Pegar todos (' + q + ')', () => { P.pegarTodosMilestones(); AWL.som('revelar', 3); T.milestones(); }, 'peq prim') : null);
+      UI.mostrar('milestones', UI.tela('Level Milestones', () => T.perfil(), el('div', { class: 'conteudo' }, topo,
+        el('p', { class: 'fraco', style: 'font-size:7px;text-align:center' }, 'Toda partida dá XP de jogador (vitória vale mais; Legend e Hard dão bônus). A cada 5 níveis um prêmio, e a cada 50 um prêmio GRANDE — até o nível ' + AWL.JOGADOR.max + '.'), grade)), () => T.perfil());
+      if (primeiro) setTimeout(() => primeiro.scrollIntoView({ block: 'center' }), 30);
+    },
     indice() {
       const s = S(), tem = new Set(s.colecao.map((c) => c.id));
       const todos = AWL.personagens.colecionaveis()
@@ -1585,7 +1662,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           vis ? el('img', { src: AWL.sprites.retratoURL(d, 32), class: 'px' + (ok ? '' : ' silhueta') }) : el('b', null, '???'),
           el('small', null, ok ? d.nome : vis ? '—' : '???')));
       }
-      return el('div', { class: 'col' }, el('h4', { style: 'font-size:10px;margin:6px 0 0' }, 'Índice de personagens (' + n + '/' + todos.length + ')'), grade);
+      const prs = el('div', { class: 'linha', style: 'gap:4px;flex-wrap:wrap;justify-content:center' }, AWL.INDICE_PREMIOS.map((pr) => {
+        const pego = (s.indicePremios || []).includes(pr.n), pronto = P.indicePronto(pr);
+        return el('div', { class: 'ms ms-ind' + (pego ? ' pego' : pronto ? ' pronto' : ' trava') }, el('b', null, pr.n + ' 📚'),
+          el('span', { class: 'gema-t' }, '💎 ' + U.fmt(pr.gemas)), pr.tokens ? el('span', { class: 't-epico' }, '🎟 ' + pr.tokens) : null,
+          pego ? el('span', { class: 'verde-t' }, '✔') : pronto ? UI.btn('Pegar', () => { P.pegarIndice(pr.n); AWL.som('moeda'); UI.aviso('Recompensa do índice!', '#7fd3ff'); T.perfil(); }, 'peq prim') : el('span', { class: 'fraco' }, n + '/' + pr.n));
+      }));
+      return el('div', { class: 'col' }, el('h4', { style: 'font-size:10px;margin:6px 0 0' }, 'Índice de personagens (' + n + '/' + todos.length + ')'),
+        el('span', { class: 'fraco', style: 'font-size:7px' }, 'Recompensas do índice: junte personagens diferentes'), prs, grade);
     },
 
     /* =================== CÓDIGOS =================== */

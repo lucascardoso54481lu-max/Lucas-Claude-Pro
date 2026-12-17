@@ -131,6 +131,7 @@ img.px, canvas.px { image-rendering: pixelated; }
 .ato.feito { border-color: #1b7f4b; } .ato.feito::after { content: '★'; font-family: system-ui; color: var(--ouro); margin-left: auto; font-size: 12px; }
 .ato.trava { opacity: 0.35; cursor: default; }
 .ato.chefe { border-color: #8e1c1c; }
+.ato.hard { background: linear-gradient(90deg, rgba(160,20,20,.35), transparent); border-color: #c62828; } .ato.hard.feito::after { content: "🔥"; }
 
 /* ---------- partida (HUD do tower defense) ---------- */
 .partida { touch-action: none; }
@@ -469,3 +470,11 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 /* Herói do Tempo: gradiente arco-íris dos míticos + brilho secreto */
 .t-heroi { animation: arcoT 2s linear infinite; text-shadow: 0 0 6px #6a1b9a, 0 0 2px #000; }
 .maq-visor.t-heroi { animation: arcoT 2s linear infinite, arco 2s linear infinite; }
+/* nível do jogador / level milestones / recompensas do índice */
+.nivel-jog { width: 54px; height: 54px; border: 3px solid var(--ouro); background: radial-gradient(#3a2a00, #120a00); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255,213,79,.35); }
+.nivel-jog small { font-size: 6px; color: var(--ouro); } .nivel-jog b { font-size: 16px; color: #fff; }
+.milestones { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.ms { border: 2px solid var(--borda); background: rgba(0,0,0,.35); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 7px; }
+.ms b { font-size: 9px; } .ms.pronto { border-color: var(--ouro); box-shadow: 0 0 8px rgba(255,213,79,.5); } .ms.pego { opacity: .5; } .ms.trava { opacity: .75; }
+.ms.grande { border-color: #b44dff; background: linear-gradient(rgba(124,77,255,.25), rgba(0,0,0,.35)); } .ms.grande.pronto { border-color: var(--ouro); }
+.ms-ind { min-width: 70px; }

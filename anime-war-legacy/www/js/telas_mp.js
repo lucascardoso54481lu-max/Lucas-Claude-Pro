@@ -49,6 +49,7 @@
           caixaLista.append(el('div', { class: 'painel linha', style: 'flex-wrap:nowrap;gap:8px;padding:6px 8px' },
             el('span', { style: 'color:' + COR[st] + ';font-size:14px' }, '●'),
             el('div', { style: 'flex:1;min-width:0' }, el('div', { style: 'font-size:9px' }, a.nome), el('div', { class: 'fraco', style: 'font-size:6px' }, a.codigo + ' • ' + TXT[st])),
+            UI.btn('👤', () => { AWL.som('clique'); T.perfilAmigo(a.codigo); }, 'peq azul'),
             UI.btn(R.entrando === a.codigo ? '...' : 'Entrar', () => { AWL.som('clique'); R.entrar(a.codigo); lista(); }, st === 'on' ? 'peq prim' : 'peq'),
             UI.btn('✖', () => UI.confirmar('Remover amigo', 'Tirar ' + a.nome + ' da lista?', () => { R.removerAmigo(a.codigo); lista(); }), 'peq perigo')));
         }
@@ -73,6 +74,23 @@
     },
 
     /* =================== SALA =================== */
+    /** PERFIL de um amigo: o último que chegou (atualiza sozinho quando ele está online) */
+    perfilAmigo(codigo) {
+      const a = R.amigos().find((x) => x.codigo === codigo); if (!a) return;
+      R.ligar(); R.sondar(codigo);
+      const corpo = el('div', { class: 'col', style: 'min-width:300px' });
+      const montar = () => {
+        corpo.innerHTML = '';
+        if (!a.perfil) { corpo.append(el('p', { class: 'fraco', style: 'font-size:8px;line-height:1.8;text-align:center' }, R.online[codigo] === 'off' ? a.nome + ' está offline e o perfil dele ainda não chegou. Ele aparece aqui quando vocês dois estiverem online (os dois precisam estar na versão nova).' : 'Buscando o perfil de ' + a.nome + '...')); return; }
+        corpo.append(T.cartaoPerfil(Object.assign({ nome: a.nome }, a.perfil), false),
+          el('span', { class: 'fraco', style: 'font-size:6px;text-align:center' }, (R.online[codigo] === 'on' || R.online[codigo] === 'sala' ? '🟢 online' : '⚪ visto por último') + ' • atualizado ' + new Date(a.perfilEm || Date.now()).toLocaleString()));
+      };
+      montar();
+      const cx = UI.caixa('Perfil — ' + a.nome, corpo, [{ txt: 'Fechar' }]);
+      const ouv = () => { if (!corpo.isConnected) { R.ouvintes.delete(ouv); return; } montar(); };
+      R.ouvintes.add(ouv);
+      return cx;
+    },
     sala(aba) {
       const s = R.sala; if (!s) { T.multi(); return; }
       AWL.cena = T.cenaFundo();
@@ -183,6 +201,7 @@
       if (rec.estrelas) it(UI.estrela('amarela', 16), el('span', null, Object.keys(rec.estrelas).filter((k) => rec.estrelas[k]).map((k) => rec.estrelas[k] + ' ' + k).join(' • ') + ' (estrelas)'));
       if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '!'));
+      AWL.telas.linhasXP(rec, it);
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       for (const x of rec.flechasEv || []) if (x.q) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, x.ev.icone), el('span', { style: 'color:' + x.ev.cor }, '+' + x.q + ' ' + x.ev.moeda));

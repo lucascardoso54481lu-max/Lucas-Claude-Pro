@@ -384,6 +384,25 @@
       inimigos: { normal: ['demonio_vermelho'], rapido: ['cavaleiro_sagrado', 'gilthunder'], tanque: ['demonio_cinza', 'diane'], voador: ['demonio_alado'], chefe: ['galand', 'ban', 'fraudrin', 'derieri'], final: 'rei_demonio' } },
   ];
   // recompensas de um ato vencido
+  /* NÍVEL DO JOGADOR: toda partida dá XP de jogador e XP para os personagens do time (vitória vale tudo, derrota 30%) */
+  AWL.JOGADOR = {
+    max: 500,
+    xpPara: (nv) => 150 + nv * 8,                                 // XP para passar do nível nv
+    xpPartida: (fi, ai) => 60 + fi * 10 + ai * 8,                 // XP de jogador por vitória
+    xpTime: (fi, ai) => 180 + fi * 70 + ai * 45,                 // XP de personagem por vitória (cada um do time)
+    derrota: 0.3,
+    xpPorHora: 1500,                                              // tempo de jogo de antes do sistema existir → XP (uma vez)
+    /** prêmio a cada 5 níveis (até o 500); a cada 50, um prêmio grande */
+    premio: (nv) => (nv % 5 ? null : { gemas: 100 + nv * 2 + (nv % 50 === 0 ? 2000 : 0), tokens: 5 + Math.floor(nv / 25) + (nv % 50 === 0 ? 20 : 0), ouro: nv % 50 === 0 ? 50000 : 10000 }),
+  };
+  /* RECOMPENSAS DO ÍNDICE: ao juntar X personagens diferentes */
+  AWL.INDICE_PREMIOS = [
+    { n: 5, gemas: 100 }, { n: 10, gemas: 200, tokens: 5 }, { n: 20, gemas: 350, tokens: 8 }, { n: 30, gemas: 500, tokens: 10 },
+    { n: 45, gemas: 800, tokens: 15 }, { n: 60, gemas: 1200, tokens: 20 }, { n: 75, gemas: 1600, tokens: 25 }, { n: 90, gemas: 2200, tokens: 30 },
+    { n: 105, gemas: 3000, tokens: 40 }, { n: 120, gemas: 5000, tokens: 60 },
+  ];
+  /* MODO HARD da história: libera em cada ato depois de vencer o ato no Normal. Inimigos muito mais fortes, recompensa ×1,8 */
+  AWL.HARD = { mods: { vida: 2.2, vel: 1.12 }, desc: 'Inimigos com +120% de vida e 12% mais rápidos' };
   AWL.RECOMPENSA = {
     gemas: (fi, ai) => 30 + fi * 10 + ai * 5,
     gemasPrimeira: 50,
@@ -392,6 +411,8 @@
     tokens: (fi, ai) => 2 + ai + fi,
     tokensFase: 12,
     legend: 2.0,               // multiplicador no Legend Stage (30 waves)
+    hard: 1.8,                 // multiplicador no modo HARD da história
+    hardPrimeira: 100,         // gemas extras na 1ª vitória de cada ato no Hard
     chanceSecreto: 0.04,       // chance de Secreto por ato do Legend Stage
   };
 

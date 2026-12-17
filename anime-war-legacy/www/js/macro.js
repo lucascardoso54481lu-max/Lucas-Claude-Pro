@@ -20,12 +20,12 @@
       return s.macros;
     },
     /* ---------------- modo / mapa ---------------- */
-    modoNome(modo) { return modo.torre ? 'Torre Celestial' : modo.raid != null ? 'Raid' : modo.desafio ? 'Challenge' : modo.legend ? 'Legend Stage' : 'História'; },
+    modoNome(modo) { return modo.torre ? 'Torre Celestial' : modo.raid != null ? 'Raid' : modo.desafio ? 'Challenge' : modo.legend ? 'Legend Stage' : modo.hard ? 'História Hard' : 'História'; },
     chave(modo) {
       if (modo.raid != null) return 'raid:' + modo.raid;
       if (modo.portal) return 'portal:' + modo.mapaP;
       if (modo.torre) return 'torre';
-      return (modo.desafio ? 'des' : modo.legend ? 'leg' : 'his') + ':' + modo.fi + ':' + modo.ai;
+      return (modo.desafio ? 'des' : modo.legend ? 'leg' : modo.hard ? 'hard' : 'his') + ':' + modo.fi + ':' + modo.ai;
     },
     nomeMapa(modo) {
       if (modo.torre) return 'Torre Celestial';
@@ -40,6 +40,7 @@
       if (modo.torre) return { torre: true, fi: modo.fi, ai: 4 };
       const m = { fi: modo.fi, ai: modo.ai };
       if (modo.legend) m.legend = true;
+      if (modo.hard) { m.hard = true; m.mods = AWL.HARD.mods; }
       if (modo.desafio) m.desafio = modo.desafio;
       return m;
     },

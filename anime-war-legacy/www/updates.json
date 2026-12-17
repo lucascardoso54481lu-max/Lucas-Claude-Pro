@@ -1,4 +1,14 @@
 [
+  { "versao": "3.3", "nome": "Nível de Jogador, Hard e Cursores", "data": "2026-12-17", "novidades": [
+    "NÍVEL DE JOGADOR até o 500: toda partida dá XP de jogador (vitória vale mais; Legend e Hard dão bônus). Quem já jogava ganha nível pelo tempo de jogo / vitórias que já tinha",
+    "LEVEL MILESTONES: prêmio a cada 5 níveis (gemas, trait tokens e ouro) e um prêmio GRANDE a cada 50 — Perfil → Level Milestones",
+    "XP para os personagens do time em toda partida",
+    "Recompensas do ÍNDICE: junte personagens diferentes e pegue gemas e trait tokens (Perfil)",
+    "MODO HARD em todos os atos da história: libera depois de vencer o ato no Normal; inimigos com +120% de vida e mais rápidos, recompensas ×1,8 e +100 gemas na 1ª vitória de cada ato",
+    "PERFIL novo com nível, conquistas e equipe — e dá pra ver o PERFIL DOS AMIGOS (botão 👤 no Multiplayer)",
+    "CURSORES DO MOUSE (PC): Espada, Luva de Mangá e Mira por 100.000 de ouro na Loja; cada mundo dá o seu no Ato 5 da história (Kunai, Chapéu de Palha, Zanpakuto, Esfera do Dragão, Seta Sombra, Flecha Estelar, Carta do Hisoka e Rhitta). Quem já zerou o mundo ganha na hora",
+    "Cursores sem ponta (esfera, chapéu, mira, carta) têm uma setinha no canto pra saber onde clica"
+  ]},
   { "versao": "3.2.2", "nome": "Lendário Garantido e Macro", "data": "2026-12-17", "novidades": [
     "Vencer um Portal Lendário agora SEMPRE devolve outro Portal Lendário — dá pra farmar direto com o Auto Retry",
     "Macro agora grava ligar/desligar o Auto ▲ (upgrade) e o Auto ★ (habilidade), inclusive pelo Unit Manager e pelos botões \"todas\""
