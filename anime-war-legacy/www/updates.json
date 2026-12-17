@@ -1,4 +1,8 @@
 [
+  { "versao": "3.2.2", "nome": "Lendário Garantido e Macro", "data": "2026-12-17", "novidades": [
+    "Vencer um Portal Lendário agora SEMPRE devolve outro Portal Lendário — dá pra farmar direto com o Auto Retry",
+    "Macro agora grava ligar/desligar o Auto ▲ (upgrade) e o Auto ★ (habilidade), inclusive pelo Unit Manager e pelos botões \"todas\""
+  ]},
   { "versao": "3.2.1", "nome": "Polimento do Visual", "data": "2026-12-17", "novidades": [
     "Contornos mais finos em todos os personagens",
     "Olhos refeitos: ninguém mais vesgo (Trunks!) e todos com a parte branca do olho",

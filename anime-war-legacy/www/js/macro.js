@@ -8,7 +8,7 @@
 (function () {
   const AWL = window.AWL, U = AWL.util;
   const S = () => AWL.save.dados;
-  const NOMES = { colocar: 'Colocar', upgrade: 'Upgrade', vender: 'Vender', especial: 'Especial', alvo: 'Alvo', vel: 'Velocidade' };
+  const NOMES = { colocar: 'Colocar', upgrade: 'Upgrade', vender: 'Vender', especial: 'Especial', alvo: 'Alvo', vel: 'Velocidade', auto: 'Auto' };
   const TIPOS = Object.keys(NOMES);
 
   const M = AWL.macro = {
@@ -52,6 +52,7 @@
     textoPasso(p) {
       const nome = p.id ? M.nomeDe(p.id) : '';
       if (p.tipo === 'vel') return 'Velocidade ' + p.vel + 'x';
+      if (p.tipo === 'auto') return (p.campo === 'autoEsp' ? 'Auto ★ ' : 'Auto ▲ ') + nome + ' #' + p.n + (p.v ? ' ligado' : ' desligado');
       if (p.tipo === 'alvo') return 'Alvo ' + nome + ' → ' + (AWL.td.NOME_ALVO[p.alvo] || p.alvo);
       return NOMES[p.tipo] + ' ' + nome + (p.tipo === 'colocar' ? '' : ' #' + p.n);
     },
@@ -71,6 +72,7 @@
         else if (!u.mN) return; // unidade colocada antes de começar a gravar
         if (tipo === 'upgrade') p.yen = extra.yen || 0;
         if (tipo === 'alvo') p.alvo = u.alvo;
+        if (tipo === 'auto') { p.campo = extra.campo; p.v = extra.v; }
         p.id = u.d.id; p.n = u.mN;
       }
       g.passos.push(p);
@@ -147,6 +149,7 @@
             if (!td.podeEspecialAuto(u)) return 'esperar';
             td.usarEspecial(u); return 'ok';
           }
+          case 'auto': if (vivo && (p.campo === 'autoUp' || p.campo === 'autoEsp')) u[p.campo] = !!p.v; return 'ok';
           case 'alvo': if (vivo && AWL.td.MODOS_ALVO.includes(p.alvo)) u.alvo = p.alvo; return 'ok';
           case 'vel': {
             let v = p.vel === 3 && !AWL.prog.temGamepass('vel3') ? 2 : p.vel;
@@ -210,7 +213,7 @@
         if (p.tipo !== 'vel' && (!p.id || !AWL.personagens.porId(p.id) || !(p.n >= 1))) return erro('A macro usa um personagem que não existe.');
         if (p.tipo === 'colocar' && !(Number.isFinite(p.x) && Number.isFinite(p.y))) return erro('Código inválido: posição quebrada.');
         const q = { tipo: p.tipo, onda: +p.onda, tempo: +p.tempo, yen: +p.yen || 0 };
-        for (const k of ['id', 'n', 'x', 'y', 'dir', 'alvo', 'vel']) if (p[k] != null) q[k] = p[k];
+        for (const k of ['id', 'n', 'x', 'y', 'dir', 'alvo', 'vel', 'campo', 'v']) if (p[k] != null) q[k] = p[k];
         passos.push(q);
       }
       if (!passos.length) return erro('Essa macro não tem nenhum passo.');

@@ -1245,6 +1245,7 @@
   }
   /** opções que mudam a partida (velocidade, auto skip, auto upgrade/especial de uma unidade) */
   TD.definir = function (campo, valor, u) {
+    if (u && (campo === 'autoUp' || campo === 'autoEsp')) this.registrar('auto', u, { campo, v: !!valor }); // MACRO: ligar/desligar Auto ▲ / Auto ★ vira passo
     if (this.coop && !this.coop.offline) { AWL.rede.acao({ a: 'definir', f: campo, v: valor, u: u ? u.uid : null }); return; } // vale nos dois aparelhos no mesmo passo
     if (u) u[campo] = valor; else this[campo] = valor;
   };

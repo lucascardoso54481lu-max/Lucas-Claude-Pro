@@ -593,7 +593,7 @@
         P.darEstrelas(e); rec.estrelas = e;
         const i = PT.ordem.indexOf(p.tier);
         if (i < PT.ordem.length - 1 && Math.random() < T0.sobe) { const n = P.novoPortal(PT.ordem[i + 1]); if (n) rec.portalNovo.push(n); }
-        if (Math.random() < 0.5) { const n = P.novoPortal(p.tier); if (n) rec.portalNovo.push(n); } // às vezes devolve um do mesmo tipo
+        if (p.tier === 'lendario' || Math.random() < 0.5) { const n = P.novoPortal(p.tier); if (n) rec.portalNovo.push(n); } // devolve um do mesmo tipo (Lendário: sempre)
         if (T0.chance) { // ESTAROSSA: chance por vitória (raro/lendário) + garantia
           s.portais.pity++;
           if (Math.random() < T0.chance || s.portais.pity >= PT.pity) { rec.estarossa = P.adicionar(PT.drop); rec.pityPortal = s.portais.pity >= PT.pity; s.portais.pity = 0; s.portais.estarossa++; }
