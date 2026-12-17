@@ -515,15 +515,25 @@
   /* PIXEL ART FEITA À MÃO (js/sprites_px.js): um mapa de letras + paleta por personagem, vista de frente.
    * "<id>_evo" é a forma ASCENDIDA. Animação: respira, avança no golpe, salta no especial. */
   function px(P, q, v) {
-    const m = AWL.SPRITES_PX[v.chave], g = m.g, w = g[0].length;
-    const dx = Math.round(32 - w / 2) + (q.atk === 2 ? 2 : q.atk === 1 ? -1 : 0), dy = 62 - g.length + q.bob - (q.esp ? 2 : 0);
+    const m = AWL.SPRITES_PX[v.chave], g = m.g, w = g[0].length, z = m.z || 1; // z = 2: pixel grosso (estilo novo, contorno incluso no desenho)
+    const dx = Math.round(32 - w * z / 2) + (q.atk === 2 ? 2 : q.atk === 1 ? -1 : 0), dy = 62 - g.length * z + q.bob - (q.esp ? 2 : 0);
     const vazio = (x, y) => y < 0 || y >= g.length || x < 0 || x >= w || g[y][x] === ' ';
-    for (let y = 0; y < g.length; y++) for (let x = 0; x < w; x++) {
+    // ANDAR: ciclo de 4 quadros (contato, passagem, contato invertido, passagem). As pernas (último ~28%)
+    // abrem e fecham em metades opostas, o pé de trás levanta, o tronco sobe na passagem e inclina pra frente.
+    const anda = q.anim === 'andar', H = g.length, pernaY = anda ? H - Math.max(2, Math.ceil(H * 0.28)) : H, fw = q.f % 4;
+    const passoL = [1, 0, -1, 0][fw], liftL = fw === 2 ? 1 : 0, liftR = fw === 0 ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
       const c = g[y][x];
-      if (c === ' ' || (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1)))) continue; // o contorno de fora vem do P.final
-      P.p(dx + x, dy + y, m.p[c]);
+      if (c === ' ') continue;
+      let ox = 0, oy = 0;
+      if (anda) {
+        if (y >= pernaY) { const esq = x < w / 2; ox = (esq ? passoL : -passoL) * z; oy = -(esq ? liftL : liftR) * z - q.bob; } // pés no chão (não balançam com o tronco)
+        else { oy = -2 * q.bob; if (y < pernaY * 0.55) ox = 1; }                                                                                               // cabeça/tronco inclinados
+      }
+      if (z === 1) { if (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1))) continue; P.p(dx + x + ox, dy + y + oy, m.p[c]); continue; } // o contorno de fora vem do P.final
+      for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) P.p(dx + x * z + a + ox, dy + y * z + b + oy, m.p[c]);
     }
-    if (q.esp) faisca(P, dx + w / 2, dy + 4, m.efeito || '#ffe14a', 10, q, 9);
+    if (q.esp) faisca(P, dx + w * z / 2, dy + 4, m.efeito || '#ffe14a', 10, q, 9);
   }
 
   /* THOMAS ANDRE — gigante loiro, cabelo curto penteado, óculos escuros, camisa branca justa,
@@ -603,8 +613,8 @@
       if (PX[d.skinId]) return { f: 'px', v: { chave: d.skinId, evo: /_evo/.test(d.id) } };
     }
     // pixel art feita à mão tem prioridade (sombra_<id> = invocação do Sung com a paleta escura)
+    if (PX[id]) return { f: 'px', v: { chave: id, evo: /_evo$/.test(id) } }; // (sombra_igris etc. podem ter desenho próprio)
     const sbp = /^sombra_(.+)$/.exec(id); if (sbp && PX[sbp[1]]) return { f: 'px', v: { chave: sbp[1], sombra: true } };
-    if (PX[id]) return { f: 'px', v: { chave: id, evo: /_evo$/.test(id) } };
     const evp = /^(.+)_evo$/.exec(id); if (evp && PX[evp[1]]) return { f: 'px', v: { chave: evp[1], evo: true } };
     if (id === 'sung_jinwoo') return { f: 'sung', v: {} };
     if (id === 'sung_jinwoo_warlord') return { f: 'sung', v: { warlord: true } };
@@ -648,7 +658,7 @@
       const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'], px: ['#10101c', '#3a3a5a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
-      const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], rx = pxm && RETRATO_PX[w.v.chave.split('@')[0]], recorte = rx ? [rx[0], Math.max(0, 62 - pxm.g.length + rx[1]), rx[2]] : pxm ? [16, Math.max(0, 62 - pxm.g.length - 1), 32] : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
+      const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], rx = pxm && RETRATO_PX[w.v.chave.split('@')[0]], recorte = rx ? [rx[0], Math.max(0, 62 - pxm.g.length + rx[1]), rx[2]] : pxm ? (pxm.z ? [10, Math.max(0, 62 - pxm.g.length * pxm.z - 2), 44] : [16, Math.max(0, 62 - pxm.g.length - 1), 32]) : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
       c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], recorte[2] || 48, recorte[2] || 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;

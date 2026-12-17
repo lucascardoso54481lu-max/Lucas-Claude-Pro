@@ -93,6 +93,11 @@
   const C = AWL.cenas = {
     /* =================== INTRODUÇÃO =================== */
     intro(rever = false) {
+      // rever a introdução depois que a Sombra já luta ao seu lado: ela estranha
+      if (rever && S().introVista && S().colecao.some((c) => c.id === 'sombra')) {
+        C.falaSombra(['...Hm?', 'O que você está fazendo aqui?', 'Você já cumpriu seu propósito, Herói do Tempo.', '(risada baixa) ...Volte para o campo de batalha. Eu luto ao seu lado agora.'], () => AWL.telas.opcoes());
+        return;
+      }
       let i = 0, mostrado = 0, t = 0, fim = false, gemas = 0, somindo = 0;
       const texto = el('span');
       const caixa = el('div', { class: 'dialogo', onclick: () => avancar() }, el('div', { class: 'quem' }, 'SOMBRA'), texto, el('div', { class: 'seta' }, '▼'));

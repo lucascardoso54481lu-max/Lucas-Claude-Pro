@@ -310,7 +310,7 @@
     desenharAliado(c, a) {
       const s = a.tp.escala, yy = a.y + 6 - (a.voa ? 14 : 0), k = a.surgir > 0 ? 1 - a.surgir / 0.7 : 1;
       c.globalAlpha = 0.45; c.fillStyle = '#2a1a55'; c.beginPath(); c.ellipse(a.x, a.y + 6, 7, 3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
-      AWL.sprites.desenhar(c, a.d, 'andar', a.f, a.x, yy, a.lado, { escala: s, sombra: true, alfa: 0.4 + k * 0.6, branco: a.piscar > 0 });
+      AWL.sprites.desenhar(c, a.d, 'andar', a.alvo ? a.f : Math.floor((a.dist || 0) / 4), a.x, yy, a.lado, { escala: s, sombra: true, alfa: 0.4 + k * 0.6, branco: a.piscar > 0, inclina: a.alvo ? 0 : 0.14 });
       const w = 14, p = Math.max(0, a.vida / a.vidaMax);
       c.fillStyle = '#000'; c.fillRect(a.x - w / 2 - 1, yy - 30 * s - 1, w + 2, 3); c.fillStyle = '#b39dff'; c.fillRect(a.x - w / 2, yy - 30 * s, w * p, 1);
     },
@@ -441,12 +441,31 @@
       if (tr === 'ki_infinito') { // chama azul de ki em volta
         this.aura(c, u, ['#40c4ff', '#b3ecff', '#1e88e5'], 'chama', 0.85); return;
       }
-      if (tr === 'lenda_viva' || tr === 'heroi_tempo') {
-        const ht = tr === 'heroi_tempo';
-        this.aura(c, u, ht ? ['#c03cff', '#ffd54f', '#e1bee7'] : ['#ff3b3b', '#ffd54f', '#ff8a80'], 'chama', 1.05);
+      if (tr === 'olho_aguia') { // mira dourada girando
+        anel('#ffc93c', 0.6);
+        c.globalAlpha = 0.8; c.strokeStyle = '#40c4ff'; c.lineWidth = 1;
+        for (let q = 0; q < 4; q++) { const an = t / 30 + q * 1.571; c.beginPath(); c.moveTo(x + Math.cos(an) * 9, y + 6 + Math.sin(an) * 3.5); c.lineTo(x + Math.cos(an) * 13, y + 6 + Math.sin(an) * 5); c.stroke(); }
+        c.globalAlpha = 1; return;
+      }
+      if (tr === 'berserker') { this.aura(c, u, ['#ff1744', '#ff8a80', '#8a0010'], 'chama', 0.9); return; }
+      if (tr === 'midas') {
+        this.aura(c, u, ['#ffc93c', '#fff5b0', '#ff9100'], 'vapor', 0.85);
+        if (t % 9 === 0) this.particula(x + U.alea(-9, 9), y + 2, 0, U.alea(-32, -18), U.escolher(['#ffc93c', '#fff5b0']), 1, 2, 10);
+        return;
+      }
+      if (tr === 'tempestade') {
+        this.aura(c, u, ['#40c4ff', '#e0f7ff', '#ffe14d'], 'raio', 0.95);
+        if (t % 6 === 0) this.particula(x + U.alea(-10, 10), y + U.alea(-12, 4), U.alea(-20, 20), U.alea(-20, 0), U.escolher(['#ffe14d', '#ffffff']), 0.35, 2, 0);
+        return;
+      }
+      if (tr === 'lenda_viva' || tr === 'heroi_tempo' || tr === 'imperador') {
+        const ht = tr === 'heroi_tempo', imp = tr === 'imperador';
+        // Herói do Tempo: as cores giram pelo arco-íris (o mesmo gradiente dos míticos)
+        const h0 = (t * 3) % 360, hsl = (h, l) => 'hsl(' + Math.round(h % 360) + ',100%,' + l + '%)';
+        this.aura(c, u, ht ? [hsl(h0, 60), hsl(h0 + 120, 75), hsl(h0 + 240, 55)] : imp ? ['#ffd54f', '#fff5b0', '#9c4dff'] : ['#ff3b3b', '#ffd54f', '#ff8a80'], 'chama', ht ? 1.15 : 1.05);
         // anel de runas girando
-        const cs = ht ? ['#ffd54f', '#c03cff'] : ['#ffd54f', '#ff3b3b'];
-        for (let q = 0; q < 8; q++) { const an = (ht ? -t : t) / 18 + q * 0.785; c.globalAlpha = 0.9; c.fillStyle = cs[q % 2]; c.fillRect(Math.round(x + Math.cos(an) * 14) - 1, Math.round(y + 6 + Math.sin(an) * 5) - 1, 2, 2); }
+        const cs = ht ? [hsl(h0, 62), hsl(h0 + 60, 62), hsl(h0 + 120, 62), hsl(h0 + 180, 62), hsl(h0 + 240, 62), hsl(h0 + 300, 62)] : imp ? ['#ffd54f', '#9c4dff'] : ['#ffd54f', '#ff3b3b'];
+        for (let q = 0; q < 8; q++) { const an = (ht ? -t : t) / 18 + q * 0.785; c.globalAlpha = 0.9; c.fillStyle = cs[q % cs.length]; c.fillRect(Math.round(x + Math.cos(an) * 14) - 1, Math.round(y + 6 + Math.sin(an) * 5) - 1, 2, 2); }
         if (ht) { // relógio: ponteiros girando sobre a cabeça
           const cy = y - 30; c.globalAlpha = 0.85; c.strokeStyle = '#ffd54f'; c.lineWidth = 1; c.beginPath(); c.arc(x, cy, 4, 0, 7); c.stroke();
           c.beginPath(); c.moveTo(x, cy); c.lineTo(x + Math.cos(t / 10) * 3.5, cy + Math.sin(t / 10) * 3.5); c.moveTo(x, cy); c.lineTo(x + Math.cos(t / 60) * 2.2, cy + Math.sin(t / 60) * 2.2); c.stroke();
@@ -1099,7 +1118,7 @@
         if (u.extraS && u.extraS.alcance > 1) { const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5; c.fillStyle = '#4dd0ff'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 3); }
         return;
       }
-      const escala = 1 + u.evo * 0.04;
+      const escala = 1 + (u.d.evolucoes ? u.d.evolucoes.length : 0) * 0.04; // tamanho fixo (o final) a partida toda
       AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
       if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 7, 10, 4, 0, 0, 7); c.stroke(); }
       if (u.buffB && u.buffB.dano > 0) { // setinha verde: está recebendo buff
@@ -1141,7 +1160,9 @@
       // aura corrompida
       c.globalAlpha = 0.45; c.fillStyle = e.chefe ? '#ff1744' : '#4a148c'; c.beginPath(); c.ellipse(e.x, e.y + 6, 7 * s, 3 * s, 0, 0, 7); c.fill(); c.globalAlpha = 1;
       if (e.voa) { c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(e.x, e.y + 6, 5, 2, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
-      AWL.sprites.desenhar(c, e.d, 'andar', e.f, e.x, yy, e.lado, { escala: s, branco: e.piscar > 0 });
+      // passada pela distância andada: rápidos trocam o passo mais rápido e correm inclinados; parado = sem passo
+      const corre = e.vel > 34, fp = Math.floor(e.dist / (corre ? 4 : 5));
+      AWL.sprites.desenhar(c, e.d, 'andar', e.voa ? e.f : fp, e.x, yy, e.lado, { escala: s, branco: e.piscar > 0, inclina: e.voa ? 0 : corre ? 0.18 : 0.06 });
       if (e.voa) { // asinhas de energia
         c.fillStyle = 'rgba(179,136,255,0.8)'; const ab = Math.sin(this.t / 3) * 2;
         c.fillRect(e.x - 10, yy - 18 + ab, 5, 2); c.fillRect(e.x + 5, yy - 18 + ab, 5, 2);

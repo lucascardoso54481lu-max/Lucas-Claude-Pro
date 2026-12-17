@@ -90,16 +90,23 @@
   /* ---------------- traits (Máquina de Traits) ----------------
    * efeito: dano, alcance, vel (velocidade de ataque), renda (farms), custo (desconto), especial (recarga). */
   AWL.TRAITS = {
-    treinado:    { nome: 'Treinado',    raridade: 'comum',    chance: 40,  desc: '+5% de dano',                         efeito: { dano: 0.05 } },
-    forca_bruta: { nome: 'Força Bruta', raridade: 'raro',     chance: 16,  desc: '+10% de dano',                        efeito: { dano: 0.10 } },
-    alcance:     { nome: 'Alcance',     raridade: 'raro',     chance: 14,  desc: '+15% de alcance',                     efeito: { alcance: 0.15 } },
+    treinado:    { nome: 'Treinado',    raridade: 'comum',    chance: 33,  desc: '+5% de dano',                         efeito: { dano: 0.05 } },
+    forca_bruta: { nome: 'Força Bruta', raridade: 'raro',     chance: 14,  desc: '+10% de dano',                        efeito: { dano: 0.10 } },
+    alcance:     { nome: 'Alcance',     raridade: 'raro',     chance: 13,  desc: '+15% de alcance',                     efeito: { alcance: 0.15 } },
     relampago:   { nome: 'Relâmpago',   raridade: 'epico',    chance: 11,  desc: '+15% de velocidade de ataque',        efeito: { vel: 0.15 } },
     investidor:  { nome: 'Investidor',  raridade: 'epico',    chance: 9,   desc: 'Farm: +25% de ¥ • Unidade: custa 12% menos', efeito: { renda: 0.25, custo: 0.12 } },
     ki_infinito: { nome: 'Ki Infinito', raridade: 'lendario', chance: 8.5, desc: 'Especial recarrega 35% mais rápido',  efeito: { especial: 0.35 } },
+    olho_aguia:  { nome: 'Olho de Águia', raridade: 'lendario', chance: 4, desc: '+35% de alcance e +10% de dano',      efeito: { alcance: 0.35, dano: 0.10 } },
+    berserker:   { nome: 'Berserker',   raridade: 'lendario', chance: 4,   desc: '+25% de dano e +10% de velocidade',   efeito: { dano: 0.25, vel: 0.10 } },
     lenda_viva:  { nome: 'Lenda Viva',  raridade: 'mitico',   chance: 1.5, desc: '+15% em tudo (dano, alcance, velocidade, especial)', efeito: { dano: 0.15, alcance: 0.15, vel: 0.15, especial: 0.15, renda: 0.15 } },
-    // SECRETA: +100% de dano, metade do tempo entre ataques (SPA) e o dobro do alcance
-    heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2 • só 1 em campo', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
+    imperador:   { nome: 'Imperador',   raridade: 'mitico',   chance: 0.8, desc: '+40% de dano e +20% de alcance',      efeito: { dano: 0.40, alcance: 0.20 } },
+    tempestade:  { nome: 'Tempestade',  raridade: 'mitico',   chance: 0.8, desc: '+35% de velocidade, especial 25% mais rápido e +15% de dano', efeito: { vel: 0.35, especial: 0.25, dano: 0.15 } },
+    midas:       { nome: 'Toque de Midas', raridade: 'mitico', chance: 0.7, desc: 'Farm: +60% de ¥ • Unidade: custa 20% menos e +10% de dano', efeito: { renda: 0.60, custo: 0.20, dano: 0.10 } },
+    // SECRETA: +100% de dano, metade do tempo entre ataques (SPA) e o dobro do alcance (gradiente arco-íris como os míticos)
+    heroi_tempo: { nome: 'Herói do Tempo', raridade: 'secreto', classe: 't-secreto t-heroi', chance: 0.1, desc: '+100% de dano, SPA pela metade, alcance x2 • só 1 em campo', efeito: { dano: 1.0, vel: 1.0, alcance: 1.0 } },
   };
+
+  AWL.clsTrait = (t) => (t && (t.classe || 't-' + t.raridade)) || '';
 
   /* ---------------- AURAS NATURAIS ----------------
    * só personagens que emanam aura no anime. desde = nível de upgrade na partida em que ela acende
@@ -595,7 +602,7 @@
     leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio',      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
     netero_jovem:     { base: 'netero',   nome: 'Netero Jovem',       marco: true, p: { M: '#3a2a20', m: '#1e140e', W: '#2a2a3a', w: '#14141e', A: '#c03030', a: '#801818' } },
     /* SKINS DA LOJA (gemas) — para personagens de updates antigas */
-    sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { C: '#e6e9f2', c: '#a6abbd', P: '#d6dae6', p: '#9a9fb2', O: '#c8ccd8', o: '#8a8fa2', T: '#b8bccb', L: '#ffffff' } },
+    sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { Q: '#e6e9f2', I: '#c8ccd8', M: '#ffffff' } },
     goku_whis:        { base: 'goku',        nome: 'Treino com Whis',  loja: 800,  p: { O: '#3a68c8', o: '#22408a', Q: '#6a92e8', B: '#ff8a1f', b: '#c75e0a' } },
     naruto_hokage:    { base: 'naruto',      nome: 'Capa de Hokage',   loja: 800,  p: { O: '#f2f0ea', o: '#bcb8ac', Q: '#ffffff', B: '#ff6a1a', b: '#c04a0a' } },
     luffy_gear5:      { base: 'luffy',       nome: 'Gear 5',           loja: 1200, p: { H: '#f4f4f8', h: '#b8b8c8', I: '#ffffff', R: '#f2f0f4', r: '#c0bcc8', Q: '#ffffff', B: '#e0dce6', b: '#a8a4b0', F: '#ffffff' } },

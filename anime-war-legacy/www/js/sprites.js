@@ -282,6 +282,7 @@
       ctx.translate(Math.round(x), Math.round(y));
       if (op.escala && op.escala !== 1) ctx.scale(op.escala, op.escala);
       if (lado < 0) ctx.scale(-1, 1);
+      if (op.inclina) ctx.transform(1, 0, -op.inclina, 1, 0, 0); // corrida: o corpo inclina pra frente (os pés ficam no lugar)
       if (op.alfa != null) ctx.globalAlpha = op.alfa;
       if (folha) {
         const ss = d.spritesheet, lista = ss.animacoes[anim] || ss.animacoes.parado || [0];

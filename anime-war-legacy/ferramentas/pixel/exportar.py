@@ -10,6 +10,7 @@ for f in sorted(glob.glob('/tmp/claude-0/s/594741964650/scratchpad/pix/chars/out
     g=[r[a:b] for r in g]
     us=set(''.join(g))-{' '}
     out[n]={'g':g,'p':{c:d['p'][c] for c in sorted(us)}}
+    if d.get('z'): out[n]['z']=d['z']
 js="'use strict';\n// GERADO por pixel art feita à mão (um desenho por personagem; _evo = forma ascendida). Não edite à mão.\nwindow.AWL = window.AWL || {};\nAWL.SPRITES_PX = {\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v,ensure_ascii=False)}" for k,v in out.items())+"\n};\n"
 open('/home/user/Lucas-Claude-Pro/anime-war-legacy/www/js/sprites_px.js','w').write(js)
 print(len(out),'sprites:',' '.join(out))

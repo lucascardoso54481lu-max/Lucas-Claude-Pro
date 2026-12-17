@@ -41,7 +41,7 @@
       r.bAlvo = farm ? null : mini('', () => alvo(u), '', 'Mudar alvo');
       r.tUp = chip('Auto ▲', u.autoUp, (b) => { const v = !u.autoUp; td.definir('autoUp', v, u); b.classList.toggle('on', v); }, 'Auto Upgrade: evolui sozinha quando tiver ¥');
       r.tEsp = chip('Auto ★', u.autoEsp, (b) => { const v = !u.autoEsp; td.definir('autoEsp', v, u); b.classList.toggle('on', v); }, 'Auto Habilidade: usa o especial sozinha quando estiver pronto');
-      const linha = el('div', { class: 'um-uni' },
+      const linha = el('div', { class: 'um-uni', title: 'Abrir o painel de upgrade desta unidade', onclick: () => { AWL.som('clique'); td.focar(u); td.sel = u; depois(); if (AWL.modoUI !== 'pc') fechar(); } },
         el('div', { class: 'um-l1' }, el('b', { class: 'um-num' }, (i + 1) + '.'), retrato(d),
           el('div', { class: 'um-info' }, el('b', { class: 't-' + d.raridade }, d.nome), r.upg, r.dano, r.esp)),
         el('div', { class: 'um-l2' }, r.bUp, r.bEsp, r.bAlvo,

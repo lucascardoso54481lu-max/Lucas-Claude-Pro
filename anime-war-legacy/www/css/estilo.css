@@ -465,3 +465,7 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 .portal-lendario::before { background: conic-gradient(from 0deg, transparent, rgba(255,179,0,0.18), transparent 40%); }
 .portal-lendario { box-shadow: 0 0 10px rgba(255,179,0,0.45); }
 @keyframes portalGira { to { transform: rotate(360deg); } }
+.um-uni { cursor: pointer; } .um-uni:hover { border-color: #7c4dff; }
+/* Herói do Tempo: gradiente arco-íris dos míticos + brilho secreto */
+.t-heroi { animation: arcoT 2s linear infinite; text-shadow: 0 0 6px #6a1b9a, 0 0 2px #000; }
+.maq-visor.t-heroi { animation: arcoT 2s linear infinite, arco 2s linear infinite; }

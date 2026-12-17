@@ -685,7 +685,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               el('span', { class: 'fraco' }, 'Alcance'), el('span', null, num(a.alcance)),
               el('span', { class: 'fraco' }, 'Vel.'), el('span', null, num(1 / a.recarga) + '/s'),
               el('span', { class: 'fraco' }, 'AoE'), el('span', null, UI.textoAoe(d))),
-          t ? el('div', { class: 't-' + t.raridade, style: 'font-size:6px;display:flex;align-items:center;gap:3px' }, AWL.imgTrait(u.inst.trait, 12), t.nome) : null,
+          t ? el('div', { class: AWL.clsTrait(t), style: 'font-size:6px;display:flex;align-items:center;gap:3px' }, AWL.imgTrait(u.inst.trait, 12), t.nome) : null,
           AWL.SUNGS.includes(d.id) ? el('div', { style: 'font-size:6px;color:#b39dff' }, '◆ Exército das Sombras: inimigos que ele derrota voltam como sombras (' + td.aliados.length + '/' + AWL.EXERCITO.max + ')') : null,
           d.id === AWL.ORBE.warlord ? el('div', { class: 'linha sung-sombras', style: 'gap:3px;flex-wrap:nowrap' }, AWL.ORDEM_SOMBRAS.map((k, i) => {
             const on = td.sombrasDe(u).some((v) => v.sombra === k);
@@ -695,6 +695,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           u.buffB && u.buffB.dano > 0 ? el('div', { class: 'verde-t', style: 'font-size:6px' }, '▲ Recebendo +' + Math.round(u.buffB.dano * 100) + '% dano') : null,
           a.farm ? null : UI.btn('Alvo: ' + AWL.td.NOME_ALVO[u.alvo], () => { td.trocarAlvo(u); redesenharPainel(); }, 'peq'),
           bEsp, bEvo,
+          (() => { const b = UI.btn('Auto ▲: ' + (u.autoUp ? 'SIM' : 'NÃO'), () => { const v = !u.autoUp; td.definir('autoUp', v, u); b.textContent = 'Auto ▲: ' + (v ? 'SIM' : 'NÃO'); b.classList.toggle('verde', v); }, 'peq' + (u.autoUp ? ' verde' : '')); b.title = 'Auto Upgrade: evolui sozinha quando tiver ¥'; return b; })(),
           (() => { const b = UI.btn('Auto ★: ' + (u.autoEsp ? 'SIM' : 'NÃO'), () => { const v = !u.autoEsp; td.definir('autoEsp', v, u); b.textContent = 'Auto ★: ' + (v ? 'SIM' : 'NÃO'); b.classList.toggle('verde', v); }, 'peq' + (u.autoEsp ? ' verde' : '')); b.title = 'Auto Habilidade: usa o especial sozinha'; return b; })(),
           bVend = UI.btn('Vender +' + td.valorVenda(u) + '¥', () => { td.vender(u); redesenharPainel(); }, 'peq perigo')].filter(Boolean));
         bEvo.onclick = () => { AWL.som('clique'); if (!td.evoluir(u)) { AWL.som('erro'); UI.aviso(prox == null ? 'Evolução máxima' : '¥ insuficiente', '#ff5252'); } redesenharPainel(); };
@@ -794,7 +795,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       return el('div', { class: 'dica-slot' },
         el('b', { class: 't-' + s.d.raridade }, '[' + (i + 1) + '] ' + s.d.nome),
         lin('Nível', 'LV ' + s.inst.nivel + ' • ' + AWL.RARIDADES[s.d.raridade].nome),
-        lin('Trait', t ? el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(s.inst.trait, 12), t.nome) : '—'),
+        lin('Trait', t ? el('span', { class: AWL.clsTrait(t), style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(s.inst.trait, 12), t.nome) : '—'),
         a.farm ? lin('Renda', '+' + a.renda + '¥/wave') : null,
         a.farm ? null : lin('Dano', U.fmt(a.dano)),
         a.farm ? null : lin('Alcance', String(Math.round(a.alcance * 10) / 10)),
@@ -1087,7 +1088,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       if (d.buff) linhas.splice(1, 0, ['Buff', el('span', { class: 'verde-t' }, 'BUFFER: +' + Math.round(d.buff.dano * 100) + '% dano e +' + Math.round(d.buff.vel * 100) + '% vel. ' + (d.buff.mapa ? 'para TODAS as unidades do mapa' : 'para quem estiver no alcance') + ' (até +' + Math.round((d.buff.dano + d.buff.evoDano * 4) * 100) + '% evoluído)')]);
       if (!d.farm) linhas.unshift(['Tipo', el('span', { class: 'tipo-t' }, AWL.TIPOS_UNIDADE[at.tipo].icone + ' ' + AWL.TIPOS_UNIDADE[at.tipo].nome + ' — ' + AWL.TIPOS_UNIDADE[at.tipo].desc)]);
       linhas.push(['Especial', el('span', { class: esp.unico ? 't-' + d.raridade : '' }, esp.nome + (esp.unico ? ' ★' : '') + (esp.aoe ? ' • ' + AWL.AOE[esp.aoe].nome : '') + ' • ' + Math.round(at.espRecarga) + 's')]);
-      linhas.push(['Trait', t ? el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:4px' }, AWL.imgTrait(inst.trait, 16), t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
+      linhas.push(['Trait', t ? el('span', { class: AWL.clsTrait(t), style: 'display:inline-flex;align-items:center;gap:4px' }, AWL.imgTrait(inst.trait, 16), t.nome + ' (' + t.desc + ')') : el('span', { class: 'fraco' }, 'nenhuma')]);
       linhas.push(['Poder', el('span', { class: 'ouro-t' }, U.fmt(P.poder(inst)))]);
       const tela = UI.tela(d.nome, voltar, el('div', { class: 'conteudo' },
         el('div', { class: 'detalhe' },
@@ -1304,7 +1305,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         const lista = el('div', { class: 'auto-lista' }, Object.keys(AWL.TRAITS).map((k) => {
           const cb = el('input', { type: 'checkbox' }); cb.checked = marc.has(k);
           cb.onchange = () => { if (cb.checked) marc.add(k); else marc.delete(k); };
-          return el('label', null, cb, AWL.imgTrait(k, 12), el('span', { class: 't-' + AWL.TRAITS[k].raridade }, AWL.TRAITS[k].nome));
+          return el('label', null, cb, AWL.imgTrait(k, 12), el('span', { class: AWL.clsTrait(AWL.TRAITS[k]) }, AWL.TRAITS[k].nome));
         }));
         UI.caixa('Auto Trait', el('div', { class: 'col' }, el('p', { class: 'fraco', style: 'font-size:7px' }, 'Para quando cair uma destas (cada giro gasta 1 token):'), lista,
           el('b', { class: 't-epico', style: 'font-size:8px' }, 'Tokens: ' + s.itens.tokens)), [
@@ -1325,7 +1326,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         const res = P.rolarTrait(uid, true);
         auto.n++;
         const t = AWL.TRAITS[res];
-        visor.textContent = t.nome; visor.className = 'maq-visor girando r-' + t.raridade + ' t-' + t.raridade;
+        visor.textContent = t.nome; visor.className = 'maq-visor girando r-' + t.raridade + ' ' + AWL.clsTrait(t);
         tokens.textContent = 'Tokens: ' + s.itens.tokens;
         pity.textContent = 'Herói do Tempo garantido em ' + (AWL.PITY_TRAIT - s.pityTrait) + ' giros';
         txtAuto.textContent = 'AUTO: ' + auto.n + ' giros';
@@ -1334,7 +1335,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (auto.alvos.has(res)) {
           const o = ord(t.raridade);
           pararAuto(null);
-          visor.className = 'maq-visor ganhou r-' + t.raridade + ' t-' + t.raridade;
+          visor.className = 'maq-visor ganhou r-' + t.raridade + ' ' + AWL.clsTrait(t);
           AWL.som('revelar', o + 1); if (o >= 3) AWL.vibrar(200);
           UI.aviso(t.nome + '! (' + txtAuto.textContent.replace('AUTO: ', '') + ')', AWL.corRaridade(t.raridade));
           return;
@@ -1351,7 +1352,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       }
       const chances = el('div', { class: 'maq-chances' }, Object.keys(AWL.TRAITS).map((k) => {
         const t = AWL.TRAITS[k];
-        return el('div', null, el('span', { class: 't-' + t.raridade, style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(k, 14), t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
+        return el('div', null, el('span', { class: AWL.clsTrait(t), style: 'display:inline-flex;align-items:center;gap:3px' }, AWL.imgTrait(k, 14), t.nome), el('small', null, t.desc), el('b', null, num(t.chance) + '%'));
       }));
       const grade = el('div', { class: 'grade' });
       function mostrarInfo() {
@@ -1363,15 +1364,15 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         const d = P.dados(inst), t = inst.trait && AWL.TRAITS[inst.trait];
         const img = AWL.sprites.retrato(d, 56); img.className = 'px r-' + d.raridade; img.style.cssText = 'border:3px solid;width:56px;height:56px';
         info.append(img, el('div', { class: 't-' + d.raridade }, d.nome + ' LV' + inst.nivel),
-          el('div', { style: 'font-size:7px' }, 'Atual: ', t ? el('span', { class: 't-' + t.raridade }, t.nome) : el('span', { class: 'fraco' }, 'nenhuma')));
-        if (!girando) { visor.textContent = t ? t.nome : '?'; visor.className = 'maq-visor' + (t ? ' r-' + t.raridade + ' t-' + t.raridade : ''); }
+          el('div', { style: 'font-size:7px' }, 'Atual: ', t ? el('span', { class: AWL.clsTrait(t) }, t.nome) : el('span', { class: 'fraco' }, 'nenhuma')));
+        if (!girando) { visor.textContent = t ? t.nome : '?'; visor.className = 'maq-visor' + (t ? ' r-' + t.raridade + ' ' + AWL.clsTrait(t) : ''); }
       }
       function listar() {
         grade.innerHTML = '';
         const col = s.colecao.slice().sort((a, b) => ord(P.dados(b).raridade) - ord(P.dados(a).raridade) || b.nivel - a.nivel);
         for (const c of col) {
           const carta = UI.carta(c, { classe: c.uid === uid ? 'sel' : '', aoClicar: () => { if (girando) return; uid = c.uid; listar(); mostrarInfo(); } });
-          if (c.trait) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:32px;left:4px;font-size:6px', 'data-t': 1 }, el('span', { class: 't-' + AWL.TRAITS[c.trait].raridade }, AWL.TRAITS[c.trait].nome)));
+          if (c.trait) carta.append(el('div', { class: 'nv', style: 'top:auto;bottom:32px;left:4px;font-size:6px', 'data-t': 1 }, el('span', { class: AWL.clsTrait(AWL.TRAITS[c.trait]) }, AWL.TRAITS[c.trait].nome)));
           grade.append(carta);
         }
       }
@@ -1389,13 +1390,13 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           const passo = () => {
             n++;
             const k = n >= total ? res : nomes[n % nomes.length];
-            visor.textContent = AWL.TRAITS[k].nome; visor.className = 'maq-visor girando r-' + AWL.TRAITS[k].raridade + ' t-' + AWL.TRAITS[k].raridade;
+            visor.textContent = AWL.TRAITS[k].nome; visor.className = 'maq-visor girando r-' + AWL.TRAITS[k].raridade + ' ' + AWL.clsTrait(AWL.TRAITS[k]);
             AWL.som('letra');
             if (n < total) setTimeout(passo, 40 + Math.pow(n / total, 3) * 260);
             else {
               girando = false; bGirar.disabled = false;
               const t = AWL.TRAITS[res], o = ord(t.raridade);
-              visor.className = 'maq-visor ganhou r-' + t.raridade + ' t-' + t.raridade;
+              visor.className = 'maq-visor ganhou r-' + t.raridade + ' ' + AWL.clsTrait(t);
               AWL.som('revelar', o + 1); if (o >= 3) AWL.vibrar(150);
               UI.aviso(t.nome + '! ' + t.desc, AWL.corRaridade(t.raridade));
               listar(); mostrarInfo();

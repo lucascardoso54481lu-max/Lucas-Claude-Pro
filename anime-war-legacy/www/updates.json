@@ -1,4 +1,14 @@
 [
+  { "versao": "3.1", "nome": "Visual Novo: Solo Leveling", "data": "2026-12-17", "novidades": [
+    "TESTE DO VISUAL NOVO: todos os personagens de Solo Leveling (Sung, sombras, Cha Hae-In, Choi, Thomas Andre e os inimigos do Gate) redesenhados com pixels maiores, contorno grosso e cores fortes",
+    "Os personagens não começam mais pequenos: ficam do tamanho final a partida toda",
+    "Andar e correr refeitos: os minions e as sombras do Sung dão passos de verdade, e os rápidos correm inclinados",
+    "Auto Upgrade direto no painel do personagem (toque na unidade no mapa)",
+    "Unit Manager: tocar no card de uma unidade abre o painel de upgrade dela",
+    "Herói do Tempo agora brilha com o gradiente arco-íris dos míticos (nome, ícone e aura)",
+    "5 TRAITS NOVAS: Olho de Águia e Berserker (lendárias), Imperador, Tempestade e Toque de Midas (míticas) — todas abaixo do Herói do Tempo",
+    "Rever a introdução depois de ter a Sombra... ela estranha a sua visita"
+  ]},
   { "versao": "3.0", "nome": "Os Sete Pecados", "data": "2026-12-17", "novidades": [
     "MUNDO NOVO: Reino de Britannia — Nanatsu no Taizai, com 14 personagens novos (Meliodas, Escanor e Merlin são míticos; Zeldris é o secreto do Legend)",
     "3 MAPAS NOVOS: Reino de Liones (com o Chapéu do Javali nas costas da Hawk Mama), Floresta do Rei Fada e o Reino dos Demônios",
