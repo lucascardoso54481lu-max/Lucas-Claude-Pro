@@ -1,0 +1,69 @@
+{
+  "id": "knuckle",
+  "nome": "Knuckle",
+  "anime": "hxh",
+  "raridade": "raro",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#2a2a3a",
+    "roupa": "#7a3aa0",
+    "calca": "#7a3aa0",
+    "faixa": "#7a3aa0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 21,
+    "alcance": 2.9,
+    "recarga": 1.05,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.0
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Hakoware",
+    "tipo": "hakoware",
+    "aoe": "circulo",
+    "raio": 2.2,
+    "poder": 4,
+    "duracao": 8,
+    "cor": "#ffb030",
+    "cor2": "#fff0b0",
+    "unico": false,
+    "recarga": 28
+  },
+  "spritesheet": null,
+  "retrato": null
+}

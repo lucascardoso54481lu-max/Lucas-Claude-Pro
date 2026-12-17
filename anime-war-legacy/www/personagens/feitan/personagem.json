@@ -1,0 +1,69 @@
+{
+  "id": "feitan",
+  "nome": "Feitan",
+  "anime": "hxh",
+  "raridade": "epico",
+  "estilo": "espada",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1a1a2a",
+    "roupa": "#2a2a3a",
+    "calca": "#2a2a3a",
+    "faixa": "#2a2a3a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 34,
+    "alcance": 3.0,
+    "recarga": 0.95,
+    "custo": 380
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 90
+  },
+  "evolucoes": [
+    {
+      "custo": 247,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 380,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 570,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 836,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Pain Packer: Rising Sun",
+    "tipo": "sol_nascente",
+    "aoe": "circulo",
+    "raio": 2.8,
+    "poder": 6,
+    "duracao": 6,
+    "cor": "#ff3d00",
+    "cor2": "#ffd54f",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

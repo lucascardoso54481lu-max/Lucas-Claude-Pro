@@ -1,0 +1,68 @@
+{
+  "id": "cheetu",
+  "nome": "Cheetu",
+  "anime": "hxh",
+  "raridade": "raro",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#d0a040",
+    "roupa": "#d0a040",
+    "calca": "#d0a040",
+    "faixa": "#d0a040",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 18,
+    "alcance": 3,
+    "recarga": 1.1,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Velocidade",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#ffd54f",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

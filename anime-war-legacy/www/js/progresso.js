@@ -406,7 +406,7 @@
       P.renovarMissoes();
       const m = S().missoes;
       for (const grupo of Object.values(AWL.MISSOES)) for (const x of grupo) if (x.evento === ev) m.prog[x.id] = Math.min(x.alvo, (m.prog[x.id] || 0) + q);
-      if (AWL.EVENTO) { const E = S().evento; for (const x of AWL.EVENTO.missoes) if (x.evento === ev) E.prog[x.id] = Math.min(x.alvo, (E.prog[x.id] || 0) + q); }
+      for (const EV of AWL.EVENTOS || []) { const E = S()[EV.chave]; if (E) for (const x of EV.missoes) if (x.evento === ev) E.prog[x.id] = Math.min(x.alvo, (E.prog[x.id] || 0) + q); }
     },
     missoesProntas() {
       P.renovarMissoes();
@@ -549,26 +549,36 @@
       }
       return rec;
     },
-    /* =================== EVENTO: A FLECHA ESTELAR =================== */
-    darFlechas(q) { const E = S().evento; E.flechas += q; E.ganhas += q; },
-    eventoProntas() { const E = S().evento; return AWL.EVENTO ? AWL.EVENTO.missoes.filter((x) => (E.prog[x.id] || 0) >= x.alvo && !E.resgatadas[x.id]).length : 0; },
-    resgatarEvento(x) {
-      const E = S().evento;
+    /* =================== EVENTOS (A Flecha Estelar, O Exame Hunter...) ===================
+     * cada evento guarda os dados em S()[ev.chave]; a moeda fica em [ev.campo] e a garantia do Secreto em [ev.campoPity] */
+    ev: (ev) => ev || AWL.EVENTO,
+    dadosEv(ev) { ev = P.ev(ev); return S()[ev.chave]; },
+    moedaEv(ev) { ev = P.ev(ev); return P.dadosEv(ev)[ev.campo] || 0; },
+    darMoeda(ev, q) { ev = P.ev(ev); const E = P.dadosEv(ev); E[ev.campo] = (E[ev.campo] || 0) + q; E.ganhas += q; },
+    darFlechas(q) { P.darMoeda(AWL.EVENTO, q); },
+    eventoProntas(ev) {
+      if (!ev) return (AWL.EVENTOS || []).reduce((a, x) => a + P.eventoProntas(x), 0);
+      const E = P.dadosEv(ev); return ev.missoes.filter((x) => (E.prog[x.id] || 0) >= x.alvo && !E.resgatadas[x.id]).length;
+    },
+    resgatarEvento(x, ev) {
+      ev = P.ev(ev); const E = P.dadosEv(ev);
       if ((E.prog[x.id] || 0) < x.alvo || E.resgatadas[x.id]) return false;
-      E.resgatadas[x.id] = true; P.darFlechas(x.flechas); salvar(); return true;
+      E.resgatadas[x.id] = true; P.darMoeda(ev, x.flechas); salvar(); return true;
     },
     temSkin: (sk) => S().skins.includes(sk),
     darSkin(sk) { if (!P.temSkin(sk)) S().skins.push(sk); },
     skinsDe: (id) => Object.keys(AWL.SKINS || {}).filter((k) => AWL.SKINS[k].base === id),
+    /** skins de um evento: as dos personagens do anime do evento */
+    skinsEvento: (ev) => Object.keys(AWL.SKINS || {}).filter((k) => { const d = AWL.personagens.porId(AWL.SKINS[k].base); return d && d.anime === P.ev(ev).fase; }),
     equiparSkin(uid, sk) { const inst = P.inst(uid); if (!inst || (sk && !P.temSkin(sk))) return false; inst.skin = sk || null; salvar(); return true; },
-    compradosEvento: (id) => S().evento.compras[id] || 0,
-    comprarEvento(id) {
-      const E = S().evento, x = AWL.EVENTO.loja.find((k) => k.id === id);
+    compradosEvento: (id, ev) => P.dadosEv(ev).compras[id] || 0,
+    comprarEvento(id, ev) {
+      ev = P.ev(ev); const E = P.dadosEv(ev), x = ev.loja.find((k) => k.id === id);
       if (!x) return { ok: false, msg: '?' };
-      if (x.limite && P.compradosEvento(id) >= x.limite) return { ok: false, msg: 'Esgotado' };
+      if (x.limite && P.compradosEvento(id, ev) >= x.limite) return { ok: false, msg: 'Esgotado' };
       if (x.tipo === 'skin' && P.temSkin(x.skin)) return { ok: false, msg: 'Você já tem essa skin' };
-      if (E.flechas < x.preco) return { ok: false, msg: 'Flechas insuficientes' };
-      E.flechas -= x.preco; E.compras[id] = (E.compras[id] || 0) + 1;
+      if (P.moedaEv(ev) < x.preco) return { ok: false, msg: ev.moeda + ' insuficientes' };
+      E[ev.campo] -= x.preco; E.compras[id] = (E.compras[id] || 0) + 1;
       let inst = null;
       if (x.tipo === 'personagem') inst = P.adicionar(x.pers);
       else if (x.tipo === 'skin') P.darSkin(x.skin);
@@ -579,21 +589,21 @@
       else if (x.tipo === 'comida') S().itens.comidas[x.comida] = (S().itens.comidas[x.comida] || 0) + 1;
       salvar(); return { ok: true, inst };
     },
-    /** abre n cápsulas: devolve a lista de prêmios (o Diavolo tem garantia na cápsula AWL.EVENTO.pityDiavolo) */
-    abrirCapsulas(n) {
-      const E = S().evento, C = AWL.EVENTO, preco = n >= 10 ? C.capsula.preco10 : C.capsula.preco * n;
-      if (E.flechas < preco) return null;
-      E.flechas -= preco;
-      const temDiavolo = () => S().colecao.some((c) => c.id === 'diavolo');
+    /** abre n cápsulas: devolve a lista de prêmios (o Secreto do evento tem garantia na cápsula ev.pityDiavolo) */
+    abrirCapsulas(n, ev) {
+      ev = P.ev(ev); const E = P.dadosEv(ev), C = ev, preco = n >= 10 ? C.capsula.preco10 : C.capsula.preco * n;
+      if (P.moedaEv(ev) < preco) return null;
+      E[ev.campo] -= preco;
+      const temSec = () => S().colecao.some((c) => c.id === ev.secreto);
       const saida = [];
       for (let i = 0; i < n; i++) {
-        E.capsulas++; E.pityDiavolo++;
-        let pr = E.pityDiavolo >= C.pityDiavolo && !temDiavolo() ? C.premios.find((x) => x.tipo === 'diavolo') : null;
-        if (!pr) { const pool = C.premios.filter((x) => x.tipo !== 'diavolo' || !temDiavolo()); let r = Math.random() * pool.reduce((a, x) => a + x.peso, 0); pr = pool.find((x) => (r -= x.peso) < 0) || pool[0]; }
+        E.capsulas++; E[ev.campoPity] = (E[ev.campoPity] || 0) + 1;
+        let pr = E[ev.campoPity] >= C.pityDiavolo && !temSec() ? C.premios.find((x) => x.tipo === 'secreto') : null;
+        if (!pr) { const pool = C.premios.filter((x) => x.tipo !== 'secreto' || !temSec()); let r = Math.random() * pool.reduce((a, x) => a + x.peso, 0); pr = pool.find((x) => (r -= x.peso) < 0) || pool[0]; }
         const o = { tipo: pr.tipo, q: pr.q, id: pr.id };
-        if (pr.tipo === 'diavolo') { o.inst = P.adicionar('diavolo'); E.pityDiavolo = 0; }
+        if (pr.tipo === 'secreto') { o.inst = P.adicionar(ev.secreto); E[ev.campoPity] = 0; }
         else if (pr.tipo === 'skin') {
-          const falta = Object.keys(AWL.SKINS).filter((k) => !P.temSkin(k));
+          const falta = P.skinsEvento(ev).filter((k) => !P.temSkin(k) && !AWL.SKINS[k].marco);
           if (falta.length) { o.skin = U.escolher(falta); P.darSkin(o.skin); } else { o.tipo = 'gemas'; o.q = 300; S().gemas += 300; }
         }
         else if (pr.tipo === 'gemas') S().gemas += pr.q;
@@ -602,11 +612,29 @@
         else if (pr.tipo === 'comida') S().itens.comidas[pr.id] = (S().itens.comidas[pr.id] || 0) + pr.q;
         else if (pr.tipo === 'estrela') P.darEstrelas({ [pr.id]: pr.q });
         else if (pr.tipo === 'pocao') S().itens.pocoes[pr.id] = (S().itens.pocoes[pr.id] || 0) + pr.q;
-        else if (pr.tipo === 'flechas') E.flechas += pr.q;
+        else if (pr.tipo === 'flechas') E[ev.campo] += pr.q;
         saida.push(o);
       }
-      P.evento('capsula', n); salvar();
+      P.evento(ev.id === 'jojo' ? 'capsula' : 'capsula_' + ev.id, n); salvar();
       return saida;
+    },
+    /** fim de uma subida na TORRE CELESTIAL (evento O Exame Hunter): sempre termina quando a base cai */
+    fimTorre(r) {
+      const ev = AWL.EVENTO_HXH, E = P.dadosEv(ev), TT = ev.torre, s = S();
+      const andar = r.ondas || 0, rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, andar, recorde: false, marcos: [] };
+      if (r.especiais) P.evento('especial', r.especiais);
+      rec.flechasEv = [{ ev, q: andar * TT.porAndar + (andar >= 10 ? Math.floor(andar / 10) * 10 : 0) }];
+      P.darMoeda(ev, rec.flechasEv[0].q);
+      E.subidas = (E.subidas || 0) + 1;
+      if (andar > (E.recorde || 0)) { E.recorde = andar; rec.recorde = true; }
+      for (const m of TT.marcos) if (andar >= m.andar && !E.marcos[m.andar]) {
+        E.marcos[m.andar] = true; rec.marcos.push(m);
+        if (m.gemas) rec.gemas += m.gemas; if (m.tokens) rec.tokens += m.tokens; if (m.skin) P.darSkin(m.skin);
+      }
+      P.evento('andar', andar); if (andar >= 30) P.evento('andar30');
+      s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
+      salvar();
+      return rec;
     },
     fimPartida(fi, ai, r) {
       const s = S(), fase = AWL.FASES[fi], R = AWL.RECOMPENSA;
@@ -628,7 +656,9 @@
           const info = P.legendInfo(fase.id);
           if (ai >= info.atos && ai < AWL.LEGEND_ATOS) { info.atos = ai + 1; rec.legendAtoNovo = ai + 1; }
           const sec = P.secretoDoMapa(fi);
-          if (sec && Math.random() < AWL.CHANCE_SECRETO_LEGEND[ai]) { rec.secreto = P.adicionar(sec.id); }
+          // PITY: toda vitória no Legend deste mapa conta; na AWL.PITY_LEGEND-ésima sem o Secreto ele vem garantido
+          info.pity = (info.pity || 0) + 1;
+          if (sec && (Math.random() < AWL.CHANCE_SECRETO_LEGEND[ai] || info.pity >= AWL.PITY_LEGEND)) { rec.secreto = P.adicionar(sec.id); rec.pityLegend = info.pity >= AWL.PITY_LEGEND; info.pity = 0; }
           // título do mundo
           const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === fase.id);
           if (tid && !s.titulos.includes(tid) && Math.random() < AWL.CHANCE_TITULO) { s.titulos.push(tid); rec.titulo = tid; if (!s.titulo) s.titulo = tid; }
@@ -648,10 +678,12 @@
           }
         }
       }
-      if (r.venceu && AWL.EVENTO) { // EVENTO: Flechas em toda vitória (o mapa do evento dá mais)
-        const G = AWL.EVENTO.ganho;
-        rec.flechas = Math.round((G.vitoria + ai * G.ato + (fase && fase.id === AWL.EVENTO.fase ? G.faseEvento : 0)) * (r.legend ? G.legend : 1));
-        P.darFlechas(rec.flechas);
+      if (r.venceu && AWL.EVENTOS) { // EVENTOS: moeda em toda vitória (o mapa do evento dá mais)
+        rec.flechasEv = AWL.EVENTOS.map((ev) => {
+          const G = ev.ganho, q = Math.round((G.vitoria + ai * G.ato + (fase && fase.id === ev.fase ? G.faseEvento : 0)) * (r.legend ? G.legend : 1));
+          P.darMoeda(ev, q); return { ev, q };
+        });
+        rec.flechas = rec.flechasEv[0].q;
       }
       if (r.venceu) rec.passeNivel = P.xpPasse(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1));
       rec.passeXp = r.venceu ? Math.round(AWL.PASSE.xpVitoria * (r.legend ? AWL.PASSE.xpLegend : 1)) : 0;

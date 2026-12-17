@@ -1,0 +1,68 @@
+{
+  "id": "zushi",
+  "nome": "Zushi",
+  "anime": "hxh",
+  "raridade": "comum",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#2a2a2a",
+    "roupa": "#e8e8e8",
+    "calca": "#e8e8e8",
+    "faixa": "#e8e8e8",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 13,
+    "alcance": 2.8,
+    "recarga": 1.0,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.8
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Ren: Soco Concentrado",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "raio": 1.4,
+    "poder": 5,
+    "cor": "#9ad0ff",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 25
+  },
+  "spritesheet": null,
+  "retrato": null
+}

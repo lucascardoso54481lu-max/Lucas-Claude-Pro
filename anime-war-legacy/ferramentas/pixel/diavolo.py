@@ -2,7 +2,7 @@ import sys
 from lib import *
 # DIAVOLO — cabelo rosa longo com manchas verde-escuras, olhos verde-claros, camisa de rede/teia sobre peito nu, calça roxa escura
 # com padrões, pele clara. Pose: braço à frente em garra, ombros largos, ar ameaçador.
-# ASCENDIDO: King Crimson atrás — stand vermelho com rede branca, rosto pequeno (Epitaph) na testa, olhos verdes; fragmentos de tempo apagado.
+# ASCENDIDO: King Crimson atrás — volumoso, vermelho com rede branca em losango, Epitaph (rosto pequeno) na testa, dentes à mostra, mão em lança perfurando; fragmentos de tempo apagado.
 evo=len(sys.argv)>1
 def corpo(t,dx=0):
     t.parte({**poly([(15+dx,30),(21+dx,30),(20+dx,40),(14+dx,40)],'V','v','U'),**poly([(23+dx,30),(29+dx,30),(30+dx,40),(24+dx,40)],'V','v','U')})
@@ -26,19 +26,24 @@ def build():
     if not evo:
         t=Tela(50,48,oy=6); corpo(t); return t
     t=Tela(60,62,oy=5)
-    st=massa([el(18,22,11,8,'R'),poly([(9,24),(27,24),(24,40),(12,40)],'R')],'R','r','Q')
-    for i in range(6,32,4):
-        for k in range(0,20): 
-            p=(i+k//2,16+k); 
-            if p in st: st[p]='W'
-            p=(i+8-k//2,16+k)
-            if p in st: st[p]='W'
-    t.parte(st)
-    sh=massa([el(18,9,6,7,'R')],'R','r','Q'); sh.update({(15,10):'E',(16,10):'E',(20,10):'E',(21,10):'E'})
-    sh.update(massa([el(18,3,3,2.4,'R')],'R','r','Q')); sh.update({(17,3):'E',(19,3):'E'}); sh.update(ret(15,13,21,13,'W'))
+    # KING CRIMSON — volumoso, vermelho com rede branca em losango, Epitaph na testa, braço em lança
+    t.parte(linha([(9,21),(4,29),(7,35)],5,'R','r','Q')); t.parte(el(7,37,3.2,2.8,'R','r','Q'))
+    tr=massa([el(14,22,6.5,4.4,'R'),el(26,22,6.5,4.4,'R'),poly([(10,24),(30,24),(26,38),(14,38)],'R')],'R','r','Q')
+    for (x,y) in list(tr):
+        if (x+y)%6==0 or (x-y)%6==0:
+            if tr[(x,y)]=='R': tr[(x,y)]='W'
+    tira(tr,[(20,19),(20,20),(20,21),(20,22)],'r')
+    t.parte(tr)
+    for cx in (8,32): t.parte(el(cx,19,4.6,3.8,'R','r','Q'))
+    sh=massa([el(20,10,6,6.4,'R'),ret(15,12,25,16,'R')],'R','r','Q')
+    tira(sh,[(16,9),(17,10),(18,10),(22,10),(23,10),(24,9)],'K'); tira(sh,[(17,11),(18,11),(22,11),(23,11)],'E')
+    tira(sh,[(17,14),(18,14),(19,14),(20,14),(21,14),(22,14),(23,14)],'W'); tira(sh,[(18,15),(20,15),(22,15)],'K')
     t.parte(sh)
-    t.parte({**linha([(8,20),(3,28),(5,35)],4,'R','r','Q'),**linha([(28,20),(37,16)],4,'R','r','Q')})
-    for (x,y) in [(4,8),(50,4),(56,14),(2,44),(57,34)]: t.parte(ret(x,y,x+2,y+1,'F'),contorno=False)
+    ep=el(20,4,3,2.6,'R','r','Q'); tira(ep,[(19,4),(21,4)],'E'); tira(ep,[(20,5)],'K'); t.parte(ep)
+    # braço da frente: golpe perfurante (mão em lança)
+    t.parte(linha([(32,21),(42,17),(50,15)],5,'R','r','Q')); t.parte(ret(43,15,45,19,'W'))
+    t.parte(poly([(50,12),(57,15),(50,18)],'R','r','Q'))
+    for (x,y) in [(4,8),(50,4),(56,24),(2,44),(57,34),(40,6)]: t.parte(ret(x,y,x+2,y+1,'F'),contorno=False)
     j=Tela(60,62,oy=19,ox=10); corpo(j); return sobrepor(t,j)
 PAL={'K':'#1a0c12',**SK,'H':'#f070a8','h':'#b03a70','I':'#ffb0d0','G':'#3a6a2a','N':'#2a1a1a','V':'#4a2a5a','v':'#2a1438','U':'#6a4a80',
      'X':'#1e1424','x':'#0e0a14','E':'#4ad070','W':'#ffffff','R':'#c0283a','r':'#7a1020','Q':'#e85a6a','F':'#ff3a5a'}

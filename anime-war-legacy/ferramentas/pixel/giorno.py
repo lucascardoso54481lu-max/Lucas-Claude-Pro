@@ -2,7 +2,7 @@ import sys
 from lib import *
 # GIORNO — cabelo dourado com 3 cachos redondos na testa e trança atrás, terno rosa-magenta justo com recorte de coração no peito,
 # broches de joaninha, olhos verde-azulados, expressão calma. Pose: mão aberta à frente (Gold Experience), outra no peito.
-# ASCENDIDO (Requiem): Gold Experience Requiem atrás — stand bege-dourado com manchas laranja, flecha na testa, olhar vazio; brilho dourado.
+# ASCENDIDO (Requiem): Gold Experience Requiem atrás — stand esguio bege-dourado de braços abertos, manchas laranja, joaninhas nos ombros, flecha-besouro na testa, auréola de luz.
 evo=len(sys.argv)>1
 def corpo(t,dx=0):
     t.parte({**poly([(15+dx,30),(21+dx,30),(20+dx,40),(14+dx,40)],'M','m','N'),**poly([(23+dx,30),(29+dx,30),(30+dx,40),(24+dx,40)],'M','m','N')})
@@ -26,16 +26,28 @@ def build():
     if not evo:
         t=Tela(50,48,oy=6); corpo(t); return t
     t=Tela(60,62,oy=5)
-    t.parte(massa([el(18,22,10,7,'T'),poly([(10,24),(26,24),(23,42),(13,42)],'T')],'T','t','U'))
-    for (x,y) in [(13,21),(23,21),(15,30),(21,34),(18,27)]: t.parte(el(x,y,1.6,1.6,'O','o'),contorno=False)
-    t.parte(poly([(15,26),(21,26),(18,31)],'P','p'),contorno=False)
-    sh=massa([el(18,8,6,7,'T')],'T','t','U'); sh.update({(15,8):'W',(16,8):'W',(20,8):'W',(21,8):'W'}); sh.update(ret(17,11,19,12,'O','o'))
+    # GOLD EXPERIENCE REQUIEM — corpo esguio bege-dourado, braços abertos como divindade; auréola de luz
+    t.parte(massa([el(20,20,17,17,'A')],'A','a'),contorno=False)
+    t.parte({**linha([(10,21),(4,18),(1,11)],3.6,'T','t','U'),**el(1,9,2.2,2,'T','t','U')})
+    t.parte({**linha([(30,21),(38,18),(43,12)],3.6,'T','t','U'),**el(44,10,2.2,2,'T','t','U')})
+    tr=massa([el(15,22,4.6,3.6,'T'),el(25,22,4.6,3.6,'T'),poly([(12,24),(28,24),(24,38),(16,38)],'T')],'T','t','U')
+    for (x,y) in [(14,27),(25,27),(20,31),(17,34),(23,34)]: tr.update({(x,y):'O',(x+1,y):'O',(x,y+1):'o',(x+1,y+1):'O'})
+    tira(tr,[(20,20),(20,21),(20,22),(20,23)],'t')
+    t.parte(tr)
+    # joaninhas nos ombros
+    for cx in (10,30):
+        o=el(cx,19,3.4,3,'T','t','U'); o.update({(cx,18):'P',(cx+1,18):'P',(cx,19):'p',(cx+1,19):'P'}); t.parte(o)
+    # cabeça alongada com "capacete" e a flecha (besouro) na testa
+    sh=massa([el(20,10,5,6.4,'T'),poly([(15,6),(20,0),(25,6)],'T')],'T','t','U')
+    tira(sh,[(17,10),(18,10),(22,10),(23,10)],'W'); tira(sh,[(17,11),(23,11)],'t')
+    tira(sh,[(19,14),(20,14),(21,14)],'t')
+    for k,(x,y) in enumerate([(16,7),(17,8),(23,8),(24,7),(16,13),(24,13)]): sh[(x,y)]='O'
     t.parte(sh)
-    t.parte({**linha([(18,2),(18,-3)],1.2,'Y','y'),**poly([(16,-3),(20,-3),(18,-6)],'Y','y')})
-    t.parte({**linha([(9,20),(4,28),(6,34)],3.6,'T','t','U'),**linha([(27,20),(36,16)],3.6,'T','t','U')})
-    for (x,y) in [(4,12),(56,10),(52,4),(2,40),(58,30)]: t.parte({(x,y):'L',(x+1,y):'Y',(x,y+1):'Y'},contorno=False)
+    t.parte({**linha([(20,4),(20,-2)],1.4,'Y','y'),**poly([(17,-2),(23,-2),(20,-6)],'Y','y'),**el(20,3,1.6,1.4,'P','p')})
+    for (x,y) in [(4,30),(56,8),(50,2),(2,44),(57,28),(34,2)]: t.parte({(x,y):'L',(x+1,y):'Y',(x,y+1):'Y'},contorno=False)
     j=Tela(60,62,oy=19,ox=10); corpo(j); return sobrepor(t,j)
 PAL={'K':'#1a0c14',**SK,'H':'#ffd23a','h':'#c08a10','I':'#fff090','M':'#d0408a','m':'#8a1e58','N':'#f070b0','X':'#3a1a2a','x':'#1e0c16',
      'L':'#e83030','l':'#1a1a1a','Y':'#ffcc33','y':'#a07010','E':'#30a8a0','W':'#ffffff',
      'T':'#e8d4a0','t':'#a88a50','U':'#fff6d0','O':'#ff8a30','o':'#b05010','P':'#e070a0','p':'#a03060'}
+PAL.update({'A':'#fff4c8','a':'#f4e0a0'})
 salvar('giorno_evo' if evo else 'giorno',build(),PAL)

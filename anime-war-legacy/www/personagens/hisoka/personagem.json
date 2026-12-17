@@ -1,0 +1,69 @@
+{
+  "id": "hisoka",
+  "nome": "Hisoka",
+  "anime": "hxh",
+  "raridade": "mitico",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ff6a2a",
+    "roupa": "#e8e0f0",
+    "calca": "#e8e0f0",
+    "faixa": "#e8e0f0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 94,
+    "alcance": 4.0,
+    "recarga": 1.0,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 70
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Bungee Gum",
+    "tipo": "bungee",
+    "aoe": "circulo",
+    "raio": 2.6,
+    "poder": 9,
+    "duracao": 3,
+    "cor": "#ff4fa0",
+    "cor2": "#ffd0e8",
+    "unico": true,
+    "recarga": 45
+  },
+  "spritesheet": null,
+  "retrato": null
+}

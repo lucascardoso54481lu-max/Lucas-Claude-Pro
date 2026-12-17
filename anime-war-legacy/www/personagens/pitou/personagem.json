@@ -1,0 +1,68 @@
+{
+  "id": "pitou",
+  "nome": "Neferpitou",
+  "anime": "hxh",
+  "raridade": "lendario",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#e8e8f0",
+    "roupa": "#e8e8f0",
+    "calca": "#e8e8f0",
+    "faixa": "#e8e8f0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 60,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 600
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 390,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 600,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1320,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Terpsichora",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 5,
+    "raio": 1.5,
+    "cor": "#e8e8f0",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

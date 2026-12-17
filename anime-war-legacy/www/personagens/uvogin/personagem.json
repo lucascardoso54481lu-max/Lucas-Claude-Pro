@@ -1,0 +1,68 @@
+{
+  "id": "uvogin",
+  "nome": "Uvogin",
+  "anime": "hxh",
+  "raridade": "epico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#d9a070",
+    "cabelo": "curto",
+    "corCabelo": "#6a4a2a",
+    "roupa": "#5a4a3a",
+    "calca": "#5a4a3a",
+    "faixa": "#5a4a3a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 40,
+    "alcance": 2.8,
+    "recarga": 1.3,
+    "custo": 360
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 234,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 360,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 540,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 792,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Big Bang Impact",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "raio": 2.2,
+    "poder": 7,
+    "cor": "#ffab40",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 32
+  },
+  "spritesheet": null,
+  "retrato": null
+}

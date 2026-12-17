@@ -1,0 +1,69 @@
+{
+  "id": "kurapika",
+  "nome": "Kurapika",
+  "anime": "hxh",
+  "raridade": "lendario",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ffd54f",
+    "roupa": "#1e4aa0",
+    "calca": "#1e4aa0",
+    "faixa": "#1e4aa0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 58,
+    "alcance": 3.6,
+    "recarga": 1.0,
+    "custo": 580
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 12
+  },
+  "evolucoes": [
+    {
+      "custo": 377,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 580,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 870,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1276,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Chain Jail",
+    "tipo": "corrente_juiz",
+    "aoe": "circulo",
+    "poder": 6,
+    "alvos": 1,
+    "duracao": 5,
+    "cor": "#90caf9",
+    "cor2": "#ff1744",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

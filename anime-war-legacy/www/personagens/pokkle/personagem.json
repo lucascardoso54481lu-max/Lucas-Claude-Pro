@@ -1,0 +1,67 @@
+{
+  "id": "pokkle",
+  "nome": "Pokkle",
+  "anime": "hxh",
+  "raridade": "raro",
+  "estilo": "tiro",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#b07040",
+    "roupa": "#6a8a3a",
+    "calca": "#6a8a3a",
+    "faixa": "#6a8a3a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 19,
+    "alcance": 4.0,
+    "recarga": 1.1,
+    "custo": 250
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 162,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 250,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 375,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 550,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Flechas de Nen",
+    "tipo": "rajada",
+    "aoe": "reta",
+    "poder": 5,
+    "cor": "#ffd54f",
+    "cor2": "#fff6c0",
+    "unico": false,
+    "recarga": 24
+  },
+  "spritesheet": null,
+  "retrato": null
+}

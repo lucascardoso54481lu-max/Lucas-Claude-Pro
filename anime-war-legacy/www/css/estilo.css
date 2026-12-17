@@ -443,3 +443,4 @@ body.cel .um-topo { gap: 4px; padding: 3px 4px; }
 .painel.evento-topo { border-color: #d0408a; box-shadow: 0 0 10px #d0408a55; margin-bottom: 10px; }
 
 .save-codigo { width: 100%; min-width: 260px; height: 90px; font-family: monospace; font-size: 9px; background: #0c0a14; color: #b9f6ca; border: 2px solid #444; padding: 6px; word-break: break-all; resize: none; }
+.btn.evento-faixa.ev-hxh { background: linear-gradient(90deg, #0d3a1a, #2e9e4a, #ffd54f, #2e9e4a, #0d3a1a); background-size: 300% 100%; border-color: #8fe0a0; }

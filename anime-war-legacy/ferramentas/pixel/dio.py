@@ -2,7 +2,7 @@ import sys
 from lib import *
 # DIO — loiro de cabelo arrepiado jogado pra trás, faixa verde com coração na testa, batom/olhos vermelho-âmbar,
 # jaqueta amarela curta aberta sobre top preto colado, calça amarela, joelheiras de coração douradas. Pose: facas em leque na mão erguida.
-# ASCENDIDO: The World atrás — gigante dourado de visor em coração, tubos nos ombros, soco à frente; facas brilhando.
+# ASCENDIDO: The World atrás — dourado musculoso, capacete de abas com visor em coração verde, tanques nas costas ligados por tubos, ombreiras com coração; soco MUDA.
 evo=len(sys.argv)>1
 def corpo(t,dx=0):
     t.parte({**poly([(15+dx,30),(21+dx,30),(20+dx,40),(14+dx,40)],'Y','y','O'),**poly([(23+dx,30),(29+dx,30),(30+dx,40),(24+dx,40)],'Y','y','O')})
@@ -30,16 +30,32 @@ def build():
     if not evo:
         t=Tela(50,48,oy=6); corpo(t); return t
     t=Tela(60,62,oy=5)
-    # THE WORLD
-    t.parte(massa([el(18,22,11,8,'T'),poly([(9,24),(27,24),(24,40),(12,40)],'T')],'T','t','U'))
-    t.parte(ret(11,30,25,31,'V','v'))
-    for x0 in (5,27): t.parte(linha([(x0,18),(x0+4,26)],4,'T','t','U'))
-    sh=massa([el(18,9,6,6,'T')],'T','t','U'); sh.update(poly([(13,7),(18,13),(23,7),(18,5)],'V','v')); sh.update({(15,9):'W',(16,9):'W',(20,9):'W',(21,9):'W'})
-    sh.update(massa([ret(13,1,23,4,'T')],'T','t','U')); t.parte(sh)
-    t.parte({**linha([(27,22),(40,15),(51,13)],5,'T','t','U'),**el(54,13,4,3.6,'T','t','U'),**ret(47,11,48,15,'V','v')})
-    for (x,y) in [(57,6),(59,13),(57,20),(52,5),(4,10),(3,30)]: t.parte({(x,y):'L',(x,y+1):'L'},contorno=False)
+    # THE WORLD — tanques nas costas (tubos ligando aos ombros)
+    t.parte({**ret(5,14,9,26,'V','v','N'),**ret(31,14,35,26,'V','v','N')})
+    t.parte({**linha([(8,14),(12,10)],1.6,'T','t'),**linha([(32,14),(28,10)],1.6,'T','t')})
+    t.parte(linha([(10,22),(5,30),(8,36)],4.4,'T','t','U')); t.parte(el(8,38,3,2.6,'T','t','U'))
+    tr=massa([el(15,22,5.5,4,'T'),el(25,22,5.5,4,'T'),poly([(11,24),(29,24),(25,37),(15,37)],'T')],'T','t','U')
+    tira(tr,[(20,20),(20,21),(20,22),(20,23),(17,28),(18,28),(22,28),(23,28),(17,31),(18,31),(22,31),(23,31)],'t')
+    tr.update(poly([(17,33),(23,33),(20,37)],'V','v'))
+    t.parte(tr)
+    # ombreiras com coração verde
+    for cx in (10,30):
+        o=el(cx,19,4,3.4,'T','t','U'); o.update({(cx-1,18):'V',(cx+1,18):'V',(cx-1,19):'V',(cx,19):'V',(cx+1,19):'V',(cx,20):'V'}); t.parte(o)
+    # cabeça com capacete de abas e visor em coração
+    sh=massa([el(20,10,5.5,6,'T'),poly([(13,5),(6,1),(10,9)],'T'),poly([(27,5),(34,1),(30,9)],'T')],'T','t','U')
+    sh.update({(x,y):'V' for x,y in [(17,8),(18,8),(22,8),(23,8),(17,9),(18,9),(19,9),(20,9),(21,9),(22,9),(23,9),(18,10),(19,10),(20,10),(21,10),(22,10),(19,11),(20,11),(21,11),(20,12)]})
+    tira(sh,[(18,9),(22,9)],'W')
+    tira(sh,[(18,14),(19,14),(21,14),(22,14),(20,15)],'t')
+    t.parte(sh)
+    # soco MUDA
+    t.parte(linha([(30,21),(41,16),(50,13)],5,'T','t','U')); t.parte(ret(45,12,46,17,'V','v'))
+    f=el(54,12,4.2,3.8,'T','t','U'); tira(f,[(56,10),(56,12),(56,14)],'t'); t.parte(f)
+    for (x,y) in [(52,3),(57,21)]: t.parte(el(x,y,2.8,2.4,'U','T'),contorno=False)
+    # relógio do tempo parado
+    for (x,y) in [(3,4),(57,30),(2,40),(46,26)]: t.parte({(x,y):'L',(x+1,y):'L',(x,y+1):'L'},contorno=False)
     j=Tela(60,62,oy=19,ox=10); corpo(j); return sobrepor(t,j)
 PAL={'K':'#140c08',**SK,'H':'#ffd23a','h':'#c89010','I':'#fff090','Y':'#f2c018','y':'#a87a08','O':'#fff0a0','B':'#1e1a22','b':'#0c0a10','Z':'#3a3442',
      'G':'#2aa84a','g':'#14602a','E':'#c02a2a','W':'#ffffff','R':'#a02040','F':'#e0e6f0','f':'#8a94a8','L':'#ffffff',
      'T':'#f0c030','t':'#a07810','U':'#fff0a0','V':'#2a8a40','v':'#145020'}
+PAL.update({'N':'#5ad070'})
 salvar('dio_evo' if evo else 'dio',build(),PAL)

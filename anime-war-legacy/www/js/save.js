@@ -49,6 +49,7 @@
       stats: { tempo: 0, traits: 0, gemasGastas: 0, secretos: 0, summons: 0 }, // perfil (tempo em segundos)
       banner: { gastas: 0 }, // gemas no banner do secreto           // códigos já usados → quando
       evento: { flechas: 0, ganhas: 0, compras: {}, capsulas: 0, pityDiavolo: 0, prog: {}, resgatadas: {} }, // EVENTO: A Flecha Estelar
+      evento_hxh: { placas: 0, ganhas: 0, compras: {}, capsulas: 0, pity: 0, prog: {}, resgatadas: {}, recorde: 0, marcos: {}, subidas: 0 }, // EVENTO: O Exame Hunter
       skins: [],             // skins compradas/ganhas (AWL.SKINS); cada instância guarda inst.skin
       mp: { codigo: null, nome: '', amigos: [] }, // MULTIPLAYER: código de amigo fixo, nome e lista de amigos
       avisos: {},            // avisos que já apareceram (ex.: máquina liberada)

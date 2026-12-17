@@ -2,7 +2,7 @@ import sys
 from lib import *
 # JOTARO — boné azul-marinho fundido ao cabelo (aba rasgada atrás), emblema dourado de mão no boné, olhos verde-azulados sérios,
 # gakuran longo azul-escuro aberto até o joelho, gola alta com corrente dourada, camisa por dentro escura. Pose: aponta o dedo pra frente.
-# ASCENDIDO: Star Platinum: The World atrás dele — gigante roxo de cabelo preto longo, ombreiras douradas, soco pra frente; aura roxa.
+# ASCENDIDO: Star Platinum atrás — gigante roxo musculoso (peitorais/abdômen), cabelo preto longo ao vento, faixa e cachecol vermelhos, ombreiras douradas redondas; soco ORA com punhos-fantasma.
 evo=len(sys.argv)>1
 def corpo(t,dx=0):
     # pernas + sapatos
@@ -39,15 +39,32 @@ def build():
     if not evo:
         t=Tela(50,46,oy=4); corpo(t); return t
     t=Tela(60,62,oy=5)
-    # STAR PLATINUM (atrás, à esquerda, maior)
-    t.parte(massa([el(18,22,11,8,'P'),poly([(9,24),(27,24),(25,40),(11,40)],'P')],'P','p','Q'))
-    t.parte(ret(10,30,26,31,'Y','y'))
-    t.parte({**el(8,21,4,4,'Y','y','O'),**el(28,21,4,4,'Y','y','O')})
-    sh=massa([el(18,9,6,6,'P')],'P','p','Q'); sh.update(massa([poly([(10,4),(18,1),(27,4),(28,16),(24,8),(12,8),(8,16)],'B')],'B','b','Z'))
-    sh.update(ret(12,6,24,6,'R','r')); olhos(sh,[(14,10),(20,10)],'G','W',2,2); t.parte(sh)
-    # punho do Star Platinum vindo pra frente (direita, por cima do Jotaro)
-    t.parte({**linha([(27,22),(40,14),(52,12)],5,'P','p','Q'),**el(54,12,4,3.6,'P','p','Q'),**ret(48,10,49,14,'Y','y')})
-    for i,(x,y) in enumerate([(56,6),(58,12),(56,18),(52,4)]): t.parte({(x,y):'L',(x+1,y):'L'},contorno=False)
+    # STAR PLATINUM — cabelo preto longo esvoaçando pra esquerda (atrás)
+    t.parte(massa([poly([(12,6),(20,1),(29,5),(30,12),(24,8),(14,9),(2,26),(5,16),(0,18),(8,8)],'B')],'B','b','Z'))
+    # cachecol vermelho esvoaçando
+    t.parte(massa([poly([(14,15),(26,15),(25,18),(15,18)],'R'),poly([(15,16),(6,20),(2,26),(9,22),(17,18)],'R')],'R','r','M'))
+    # braço de trás (esquerda) dobrado com punho
+    t.parte(linha([(9,21),(4,28),(7,34)],4.4,'P','p','Q')); t.parte(ret(4,31,9,32,'Y','y')); t.parte(el(7,36,3,2.6,'P','p','Q'))
+    # tronco: peitorais + abdômen + cintura
+    tr=massa([el(15,22,5.5,4,'P'),el(25,22,5.5,4,'P'),poly([(11,24),(29,24),(26,36),(14,36)],'P')],'P','p','Q')
+    tira(tr,[(20,20),(20,21),(20,22),(20,23),(20,24),(17,28),(18,28),(22,28),(23,28),(17,31),(18,31),(22,31),(23,31),(20,27),(20,30),(20,33)],'p')
+    tr.update(ret(13,35,27,36,'Y','y'))
+    t.parte(tr)
+    # ombreiras douradas redondas
+    t.parte({**el(9,19,4,3.4,'Y','y','O'),**el(31,19,4,3.4,'Y','y','O')})
+    # cabeça
+    sh=massa([el(20,10,5.5,6,'P'),ret(16,12,24,16,'P')],'P','p','Q')
+    sh.update(ret(14,6,26,7,'R','r')); tira(sh,[(25,5),(26,5)],'R')
+    olhos(sh,[(16,10),(22,10)],'G','W',2,2); tira(sh,[(16,9),(17,9),(23,9),(24,9)],'b')
+    tira(sh,[(18,14),(19,14),(20,14),(21,14),(22,14)],'p')
+    t.parte(sh)
+    # braço da frente: soco ORA atravessando por cima
+    t.parte(linha([(31,21),(41,16),(50,13)],5,'P','p','Q')); t.parte(ret(45,12,46,17,'Y','y'))
+    f=el(54,12,4.2,3.8,'P','p','Q'); tira(f,[(56,10),(56,12),(56,14)],'p'); t.parte(f)
+    # punhos-fantasma do rush
+    for (x,y) in [(52,3),(57,21),(47,24)]:
+        t.parte(el(x,y,2.8,2.4,'Q','P'),contorno=False)
+    for (x,y) in [(59,6),(59,15),(44,6),(52,28)]: t.parte({(x,y):'L',(x,y+1):'L'},contorno=False)
     j=Tela(60,62,oy=17,ox=10); corpo(j)
     for y in range(62):
         for x in range(60):
@@ -56,4 +73,5 @@ def build():
 PAL={'K':'#100c18',**SK,'H':'#1e2550','h':'#10142e','I':'#36407a','C':'#1d2448','c':'#0f1430','D':'#3a4478','N':'#2a2a3a','n':'#18181f',
      'X':'#3a2a20','x':'#1e140e','Y':'#ffcc33','y':'#b07a10','O':'#fff090','E':'#2a8a8a','W':'#ffffff',
      'P':'#8a5ad8','p':'#5a30a0','Q':'#b890ff','B':'#14101c','b':'#06040a','Z':'#3a3050','R':'#e8283a','r':'#8a1020','G':'#30d0b0','L':'#ffffff'}
+PAL.update({'M':'#ff6a6a'})
 salvar('jotaro_evo' if evo else 'jotaro',build(),PAL)

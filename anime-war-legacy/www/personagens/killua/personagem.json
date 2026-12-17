@@ -1,0 +1,70 @@
+{
+  "id": "killua",
+  "nome": "Killua Zoldyck",
+  "anime": "hxh",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#f0f0f8",
+    "roupa": "#3a3a5a",
+    "calca": "#3a3a5a",
+    "faixa": "#3a3a5a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 90,
+    "alcance": 3.8,
+    "recarga": 0.85,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.0
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Narukami",
+    "tipo": "godspeed",
+    "aoe": "circulo",
+    "poder": 6,
+    "alvos": 8,
+    "salto": 2.4,
+    "duracao": 0.9,
+    "cor": "#4dd0ff",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null
+}

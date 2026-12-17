@@ -2,7 +2,7 @@ import sys
 from lib import *
 # KIRA — cabelo loiro ondulado repartido de lado caindo na testa, olhos lilás frios, terno lilás/roxo-claro, camisa verde listrada,
 # gravata roxa com caveira. Pose: mão erguida pronta pra apertar o botão (Killer Queen), outra no bolso.
-# ASCENDIDO (Bites the Dust): Killer Queen atrás — stand rosa de orelhas de gato, cinto de caveiras, olhos fendidos; brilho de explosão.
+# ASCENDIDO (Bites the Dust): Killer Queen atrás — rosa esguia, orelhas de gato, olhos fendidos, ombreiras e cinto de caveiras douradas, polegar no detonador; faíscas de explosão.
 evo=len(sys.argv)>1
 def corpo(t,dx=0):
     t.parte({**poly([(15+dx,30),(21+dx,30),(20+dx,40),(14+dx,40)],'V','v','U'),**poly([(23+dx,30),(29+dx,30),(30+dx,40),(24+dx,40)],'V','v','U')})
@@ -25,12 +25,25 @@ def build():
     if not evo:
         t=Tela(48,48,oy=6); corpo(t); return t
     t=Tela(58,62,oy=5)
-    t.parte(massa([el(18,22,10,7,'Q'),poly([(10,24),(26,24),(23,40),(13,40)],'Q')],'Q','q','R')); t.parte(ret(11,32,25,33,'B','b'))
-    for x in (13,18,23): t.parte({(x,32):'C',(x+1,32):'C'},contorno=False)
-    sh=massa([el(18,9,6,6,'Q'),poly([(12,7),(12,-1),(16,4)],'Q'),poly([(24,7),(24,-1),(20,4)],'Q')],'Q','q','R')
-    sh.update({(15,9):'E',(16,9):'E',(20,9):'E',(21,9):'E'}); sh.update(ret(16,12,20,12,'q')); t.parte(sh)
-    t.parte({**linha([(9,20),(5,28),(8,34)],3.6,'Q','q','R'),**linha([(27,20),(35,17)],3.6,'Q','q','R'),**el(28,20,2.6,2.6,'C','c')})
-    for (x,y) in [(4,8),(52,6),(55,20),(3,42)]: t.parte({**el(x,y,1.5,1.5,'F'),(x,y):'L'},contorno=False)
+    # KILLER QUEEN — rosa esguia, orelhas de gato, cinto de caveiras, mão erguida apertando o "botão"
+    t.parte(linha([(10,21),(5,28),(7,34)],3.6,'Q','q','R')); t.parte(el(7,36,2.4,2.2,'Q','q','R'))
+    tr=massa([el(15,22,5,3.6,'Q'),el(25,22,5,3.6,'Q'),poly([(12,24),(28,24),(25,38),(15,38)],'Q')],'Q','q','R')
+    tira(tr,[(20,20),(20,21),(20,22),(20,23),(17,28),(18,28),(22,28),(23,28)],'q')
+    tr.update(ret(13,32,27,34,'B','b'))
+    for x in (14,18,22,26): tr.update({(x,33):'C',(x+1,33):'C',(x,32):'C'})
+    t.parte(tr)
+    # ombreiras com caveira
+    for cx in (10,30):
+        o=el(cx,19,3.6,3.2,'Q','q','R'); o.update({(cx-1,19):'C',(cx,19):'C',(cx+1,19):'C',(cx,20):'c'}); t.parte(o)
+    sh=massa([el(20,10,5.5,6,'Q'),poly([(14,7),(13,-1),(18,4)],'Q'),poly([(26,7),(27,-1),(22,4)],'Q')],'Q','q','R')
+    tira(sh,[(16,9),(17,10),(18,10),(22,10),(23,10),(24,9)],'K')
+    tira(sh,[(17,11),(23,11)],'E')
+    tira(sh,[(19,14),(20,14),(21,14)],'q'); tira(sh,[(18,5),(19,6),(21,6),(22,5)],'q')
+    t.parte(sh)
+    # braço erguido com o polegar no "detonador"
+    t.parte(linha([(30,21),(38,17),(41,10)],3.6,'Q','q','R')); t.parte(el(41,8,2.6,2.4,'Q','q','R'))
+    t.parte(linha([(42,7),(43,4)],1,'Q','q'))
+    for (x,y) in [(4,8),(52,6),(54,20),(3,42),(48,1)]: t.parte({**el(x,y,1.8,1.8,'F'),(x,y):'L'},contorno=False)
     j=Tela(58,62,oy=19,ox=10); corpo(j); return sobrepor(t,j)
 PAL={'K':'#160e1a',**SK,'H':'#f0d060','h':'#b8901a','I':'#fff2a8','V':'#a08ad8','v':'#6a52a0','U':'#c8b8f0','G':'#5ac070','g':'#2a7040',
      'P':'#5a2a80','p':'#3a1050','X':'#2a1e3a','x':'#140c1e','E':'#8a6ad0','W':'#ffffff',

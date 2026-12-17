@@ -1,0 +1,68 @@
+{
+  "id": "gon",
+  "nome": "Gon Freecss",
+  "anime": "hxh",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#1a1a1a",
+    "roupa": "#2e9e4a",
+    "calca": "#2e9e4a",
+    "faixa": "#2e9e4a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 120,
+    "alcance": 3.0,
+    "recarga": 1.05,
+    "custo": 880
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.2
+  },
+  "evolucoes": [
+    {
+      "custo": 572,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 880,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1320,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1936,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Jajanken: Pedra",
+    "tipo": "jajanken",
+    "aoe": "circulo",
+    "raio": 1.3,
+    "poder": 12,
+    "cor": "#ffd54f",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 45
+  },
+  "spritesheet": null,
+  "retrato": null
+}

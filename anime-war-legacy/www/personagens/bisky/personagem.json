@@ -1,0 +1,66 @@
+{
+  "id": "bisky",
+  "nome": "Biscuit",
+  "anime": "hxh",
+  "raridade": "lendario",
+  "estilo": "farm",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ffd54f",
+    "roupa": "#ff8fc0",
+    "calca": "#ff8fc0",
+    "faixa": "#ff8fc0",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": true,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 0,
+    "alcance": 0,
+    "recarga": 0,
+    "custo": 260
+  },
+  "renda": 170,
+  "aoe": null,
+  "evolucoes": [
+    {
+      "custo": 169,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 260,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 390,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 572,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Joia Ruborizada",
+    "tipo": "joias",
+    "aoe": null,
+    "poder": 300,
+    "cura": 3,
+    "recarga": 60,
+    "cor": "#ff6fb0",
+    "cor2": "#ffe0f0",
+    "unico": false
+  },
+  "spritesheet": null,
+  "retrato": null
+}

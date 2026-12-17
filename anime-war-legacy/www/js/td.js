@@ -27,7 +27,7 @@
      * ================================================================= */
     iniciar(op) {
       const fase = op.fase || AWL.FASES[op.fi]; // a Raid passa uma fase própria
-      const mapaId = op.mapa || fase.mapas[(op.legend ? op.ai >= AWL.LEGEND_ATOS - 1 : op.ai >= 3) ? 1 : 0];
+      const mapaId = op.mapa || AWL.mapaDe(fase, op.ai, op.legend);
       this.op = op;
       this.fase = fase;
       this.indice = op.fi * 5 + (op.legend && !op.fase ? Math.min(4, op.ai * 2) : op.ai); // Legend: atos 1-3 valem como 1, 3 e 5
@@ -41,7 +41,7 @@
       this.yens = this.equipes.map(() => AWL.PARTIDA.yenInicial);
       this.semente = (co ? co.semente : Math.floor(Math.random() * 4294967296)) >>> 0; this.nUid = 0;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
-      this.onda = 0; this.ondas = AWL.ondasDe(op.legend, op.ai, !!op.fase);
+      this.onda = 0; this.ondas = op.infinito ? 9999 : AWL.ondasDe(op.legend, op.ai, !!op.fase); // TORRE CELESTIAL: sem fim
       this.estado = 'espera';     // espera → onda → intervalo → ... → fim
       this.timer = 0;
       this.fila = [];
@@ -143,6 +143,13 @@
       }
       // chefes
       const chefes = [];
+      if (this.op.infinito) { // TORRE: chefe a cada 5 andares, chefe final a cada 25
+        const TT = AWL.EVENTO_HXH.torre;
+        if (n % TT.chefeCada === 0) chefes.push(n % TT.finalCada === 0 ? 'final' : 'chefe');
+        if (n >= 30 && n % TT.chefeCada === 0) chefes.push('chefe');
+        chefes.forEach((tipo, k) => fila.push({ t: t + 1.5 + k * 2.5, tipo, id: tipo === 'final' ? ini.final : ini.chefe[(Math.floor(n / TT.chefeCada) + k) % ini.chefe.length], cam: k % ncam }));
+        return fila;
+      }
       if (L ? (n === 10 || n === 15) : this.ondas <= 15 ? (n === 5 || n === 10) : (n === 10 || n === 15)) chefes.push('chefe'); // chefes no meio do ato
       if (L && (n === 5 || n === 12 || n === 18 || n === 20 || n === 25)) chefes.push('chefe');
       if (n === this.ondas) chefes.push(AWL.atoFinal(this.legend, this.op.ai, !!this.op.fase) ? 'final' : 'chefe');
@@ -444,6 +451,8 @@
     acertar(e, dano, cor = '#fff', grande = false) {
       if (e.morto) return;
       if (this.corrupcao) dano *= 1 + this.corrupcao.vuln; // Corrupção Temporal: inimigos levam mais dano
+      if (e.juros) dano *= 1 + e.juros.k;                   // JUROS (Hakoware): o dano cresce com o tempo
+      const fr = this.fonte; if (fr && fr.rei) dano *= 1 + fr.rei * AWL.REI.porAbate; // FORÇA DO REI (Meruem)
       dano = Math.max(1, Math.round(dano * this.ra(0.92, 1.08)));
       if (this.fonte) this.fonte.danoTot = (this.fonte.danoTot || 0) + Math.min(dano, Math.max(0, e.vida)); // Unit Manager: dano por unidade
       e.vida -= dano; e.piscar = 0.08;
@@ -454,6 +463,11 @@
       e.morto = true;
       const f = this.fonte; // EXÉRCITO DAS SOMBRAS: golpe final do Sung (as 4 sombras e os soldados não contam)
       if (f && !f.sombra && AWL.SUNGS.includes(f.d.id) && !e.chefe && this.unidades.includes(f)) this.levantar(e, f);
+      if (f && f.d && f.d.rei && this.unidades.includes(f)) f.rei = Math.min(AWL.REI.max, (f.rei || 0) + (e.chefe ? 10 : 1)); // FORÇA DO REI: cada abate
+      if (e.queima && e.queima.espalha > 0) { // QUEIMADURA que espalha: o fogo pula pros vizinhos
+        const q = e.queima; let n = 0;
+        for (const v of this.inimigos) if (!v.morto && v !== e && !v.queima && n < q.espalha && (v.x - e.x) ** 2 + (v.y - e.y) ** 2 < (T * 1.6) ** 2) { v.queima = { t: Math.max(2, q.t), dps: q.dps * 0.8, acc: 0, fonte: q.fonte, espalha: q.espalha - 1, veneno: q.veneno }; n++; }
+      }
       this.stats.mortos++;
       if (e.chefe) this.stats.chefes++;
       const yen = Math.round((4 + this.onda * 0.7) * e.tp.yen * this.mods.yen);
@@ -629,6 +643,14 @@
           if (b.t <= 0) e.sangra = null;
           if (e.morto) continue;
         }
+        if (e.queima) { // QUEIMADURA / VENENO: dano por segundo (pulsos de 0,5 s)
+          const b = e.queima; b.t -= dt; b.acc += dt;
+          if (b.acc >= 0.5) { b.acc -= 0.5; this.fonte = b.fonte || null; this.acertar(e, b.dps * 0.5, b.veneno ? '#c06cff' : '#ff8a1f'); this.fonte = null; if (Math.random() < 0.5) this.particula(e.x + U.alea(-4, 4), e.y - 8, U.alea(-8, 8), U.alea(-40, -15), b.veneno ? '#9c27b0' : '#ffab00', 0.5, 2, -20); }
+          if (b.t <= 0 && !e.morto) e.queima = null;
+          if (e.morto) continue;
+        }
+        if (e.juros) { e.juros.k = Math.min(e.juros.max, e.juros.k + e.juros.taxa * dt); if ((e.juros.t -= dt) <= 0) e.juros = null; }
+        if (e.preso > 0) e.preso -= dt;
         const parado = this.tempoParado > 0 || e.atordoado > 0; // TIME STOP / atordoado (stun): não anda
         if (e.atordoado > 0) e.atordoado -= dt;
         let lento = e.lento > 0 ? 0.5 : 1; if (e.lento > 0 && !parado) e.lento -= dt;
@@ -1077,6 +1099,9 @@
       }
       if (e.tipo === 'tanque') { c.fillStyle = '#90a4ae'; c.fillRect(e.x - 9, yy - 12, 2, 6); }
       if (e.sangra) { c.fillStyle = '#c4001d'; for (let i = 0; i < 3; i++) c.fillRect(e.x - 4 + i * 4, yy - 10 + ((this.t / 4 + i * 5) % 8), 1, 2); }
+      if (e.queima) { c.fillStyle = e.queima.veneno ? '#c06cff' : '#ff8a1f'; for (let i = 0; i < 3; i++) c.fillRect(e.x - 4 + i * 4, yy - 12 - ((this.t / 3 + i * 4) % 7), 1, 2); }
+      if (e.juros) { c.fillStyle = '#ffd54f'; c.font = '5px "Press Start 2P", monospace'; c.textAlign = 'center'; c.fillText('$' + Math.round(e.juros.k * 100), e.x, yy - 32 * s); }
+      if (e.preso > 0) { c.strokeStyle = '#90caf9'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(e.x, yy - 8 - i * 6 * s, 8 * s, 3, 0, 0, 7); c.stroke(); } }
       if (e.atordoado > 0) { c.fillStyle = '#ffeb3b'; for (let i = 0; i < 3; i++) { const a = this.t / 10 + i * 2.1; c.fillRect(Math.round(e.x + Math.cos(a) * 7), Math.round(yy - 30 * s + Math.sin(a) * 2), 2, 2); } }
       if (e.bomba) { c.fillStyle = this.t % 20 < 10 ? '#ff4081' : '#ffd54f'; c.fillRect(e.x - 1, yy - 26 * s, 3, 3); }
       if (e.tipo === 'rapido') { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(e.x - e.lado * 12, yy - 10, 5, 1); c.fillRect(e.x - e.lado * 14, yy - 6, 6, 1); }

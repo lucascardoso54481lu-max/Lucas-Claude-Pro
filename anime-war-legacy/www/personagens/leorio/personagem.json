@@ -1,0 +1,67 @@
+{
+  "id": "leorio",
+  "nome": "Leorio",
+  "anime": "hxh",
+  "raridade": "comum",
+  "estilo": "briga",
+  "aparencia": {
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#2a2a2a",
+    "roupa": "#2a3a5a",
+    "calca": "#2a3a5a",
+    "faixa": "#2a3a5a",
+    "sapato": "#222",
+    "escala": 1
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 12,
+    "alcance": 3.0,
+    "recarga": 1.15,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.8
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Soco pelo Portal",
+    "tipo": "soco_remoto",
+    "aoe": "circulo",
+    "poder": 6,
+    "cor": "#7ad0ff",
+    "cor2": "#e0f6ff",
+    "unico": false,
+    "recarga": 22
+  },
+  "spritesheet": null,
+  "retrato": null
+}

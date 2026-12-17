@@ -30,6 +30,7 @@
     dbz:      { nome: 'Dragon Ball Z', cor: '#ff9f1a' },
     sololeveling: { nome: 'Solo Leveling', cor: '#7c4dff' },
     jojo:     { nome: "JoJo's Bizarre Adventure", cor: '#d0408a' },
+    hxh:      { nome: 'Hunter x Hunter', cor: '#2e9e4a' },
     tempo:    { nome: 'Linhas do Tempo', cor: '#ff3df0' }, // a Sombra
   };
 
@@ -62,15 +63,21 @@
     saiyajin:    { nome: 'Saiyajin Lendário',   fase: 'dbz',      desc: '+15% de velocidade de ataque • +5% de dano',          efeito: { vel: 0.15, dano: 0.05 } },
     cacador_s:   { nome: 'Caçador Rank S',      fase: 'sololeveling', desc: '+10% de dano • +10% de alcance',                 efeito: { dano: 0.10, alcance: 0.10 } },
     portador:    { nome: 'Portador da Flecha',  fase: 'jojo',     desc: '+12% de dano • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, especial: 0.10 } },
+    estrela_tripla: { nome: 'Hunter Estrela Tripla', fase: 'hxh', desc: '+10% de dano • +10% de velocidade de ataque • farms +10% de ¥', efeito: { dano: 0.10, vel: 0.10, renda: 0.10 } },
   };
   // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
-  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira' };
+  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira', hxh: 'meruem' };
   AWL.LEGEND_ATOS = 3;                          // Legend Stage: 3 atos por mapa
   AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
   AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
+  AWL.REI = { porAbate: 0.004, max: 150 }; // FORÇA DO REI (Meruem): +0,4% de dano por abate (chefe vale 10), até +60%
+  AWL.PITY_LEGEND = 60; // Secreto do mapa garantido na 60ª vitória no Legend daquele mapa sem ele (conta do zero desde a 2.8)
   /** waves de uma partida: Legend atos 1–4 têm 20, o Ato 5 do Legend tem 30 */
   AWL.ondasDe = (legend, ai, raid) => (legend ? AWL.LEGEND_ONDAS[ai] || AWL.PARTIDA.ondasLegend : raid ? AWL.PARTIDA.ondas : AWL.PARTIDA.ondasHistoria); // História/Challenge: 15 • Raid normal: 20 (a Raid usa legend no ato 4: 30 waves)
   AWL.atoFinal = (legend, ai, raid) => (legend && !raid ? ai === AWL.LEGEND_ATOS - 1 : ai === 4);
+  /** mapa de um ato: mundos com 2 mapas = [atos 1-3, atos 4-5] (Legend: atos 1-2, ato 3);
+   *  mundos com 3 mapas = [atos 1-2, atos 3-4, ato 5] (Legend: um mapa por ato) */
+  AWL.mapaDe = (f, ai, legend) => { const m = f.mapas; if (m.length >= 3) return legend ? m[Math.min(2, ai)] : m[ai < 2 ? 0 : ai < 4 ? 1 : 2]; return m[(legend ? ai >= AWL.LEGEND_ATOS - 1 : ai >= 3) ? 1 : 0]; };
   AWL.CHANCE_TITULO = 0.3;   // por vitória no Legend Stage daquele mundo, se ainda não tiver
 
   // Nível
@@ -188,7 +195,40 @@
     // SECRETOS do JoJo: Kira (Legend Stage) e Diavolo (evento)
     kira:         { item: 'botao_kq',        nome: 'Gatilho de Killer Queen',      icone: '💣', dano: 1.30, custo: { amarela: 40, rosa: 12, vermelha: 8, azul: 8 },   aparencia: { roupa: '#a08ad8' }, especial: { nome: 'Bites the Dust', tipo: 'bites_dust', alvos: 10, poder: 10 } },
     diavolo:      { item: 'epitafio',        nome: 'Epitáfio Carmesim',            icone: '🩸', dano: 1.30, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 },  aparencia: { roupa: '#4a2a5a' }, especial: { duracao: 5.5, vulneravel: 0.7 } },
+    // HUNTER x HUNTER: Míticos (Gon, Killua, Hisoka) e Secretos (Meruem no Legend, Netero no evento)
+    gon:          { item: 'pedra_jajanken',  nome: 'Pedra do Jajanken',            icone: '✊', dano: 1.40, custo: { amarela: 32, vermelha: 10, azul: 6 },    aparencia: { roupa: '#2e9e4a' }, especial: { nome: 'Jajanken: Gon Adulto', tipo: 'gon_adulto', raio: 2.6, poder: 13, recarga: 50 } },
+    killua:       { item: 'ioio_killua',     nome: 'Ioiô de Aço',                  icone: '🪀', dano: 1.42, custo: { amarela: 32, azul: 10, rosa: 6 },        aparencia: { roupa: '#3a3a5a' }, especial: { nome: 'Godspeed: Whirlwind', alvos: 14, poder: 6.5, duracao: 1.2, salto: 2.8 } },
+    hisoka:       { item: 'carta_coringa',   nome: 'Carta Coringa',                icone: '🃏', dano: 1.42, custo: { amarela: 32, rosa: 10, vermelha: 6 },    aparencia: { roupa: '#e8e0f0' }, especial: { nome: 'Bungee Gum + Texture Surprise', raio: 3.4, poder: 10, duracao: 4 } },
+    meruem:       { item: 'rosa_miniatura',  nome: 'Tabuleiro de Gungi',           icone: '♟', dano: 1.30, custo: { amarela: 40, vermelha: 12, azul: 8, rosa: 8 },  aparencia: { roupa: '#2a6a4a' }, especial: { nome: 'O Rei: Aura Envenenada', veneno: true, poder: 10, forca: 14 } },
+    netero:       { item: 'conta_rosario',   nome: 'Rosário do Presidente',        icone: '📿', dano: 1.30, custo: { amarela: 45, vermelha: 12, rosa: 12, azul: 8 }, aparencia: { roupa: '#e8e8e8' }, especial: { nome: 'Zero Hand + Miniature Rose', tipo: 'rosa', golpes: 12, poder: 11, recarga: 60 } },
     broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
+  };
+
+  /* o que cada especial faz (prévia na hora de Ascender e na ficha) */
+  AWL.DESC_ESPECIAL = {
+    rajada: 'raio em linha reta', explosao: 'explosão em área', corte: 'corte em leque à frente', bonus: 'dá ¥ na hora',
+    kamehameha: 'raio carregado enorme em linha', final_flash: 'raio carregado enorme em linha', final_kamehameha: 'raio gigante com explosão no fim',
+    espada_ki: 'lâmina de energia em linha', getsuga: 'meia-lua de energia que atravessa tudo', hiken: 'punho de fogo que atravessa tudo',
+    rasengan: 'esfera que explode em área', gura_gura: 'tremor em área enorme', senbonzakura: 'pétalas cortando a área',
+    chidori: 'investida elétrica em leque', jet_gatling: 'rajada de socos em leque', kurohitsugi: 'caixão negro no mapa todo', susanoo: 'flechas em todos os inimigos',
+    meteoro: 'esfera gigante que explode o mapa', arise: 'sombras saem do chão e atacam', monarca: 'exército de sombras no mapa todo',
+    ossos: 'ossos em linha que deixam lento', bolo_breath: 'sopro de fogo em leque', zanka: 'queima o mapa inteiro', portal: 'manda os inimigos de volta ao começo',
+    golias: 'soco no chão que empurra pra trás', corrupcao: 'escurece o mapa: todos levam mais dano', despertar: '+dano para TODAS as unidades',
+    freeze: 'dano e ATORDOA a área', pistols: '6 balas em 6 inimigos', sangria: 'leque que faz SANGRAR', the_hand: 'linha que PUXA os inimigos pra trás',
+    esmeralda: 'chuva de esmeraldas na área', hamon: 'explosão que ATORDOA', diamante: 'dano em área e CURA a base',
+    za_warudo: 'PARA O TEMPO e ataca à vontade', gold_exp: 'dano, lento e SANGRAMENTO', requiem: 'todos na área VOLTAM AO COMEÇO e sangram',
+    bomba: 'transforma inimigos em BOMBAS', bites_dust: 'bombas que também mandam os inimigos pra trás', epitafio: 'APAGA O TEMPO: o mapa todo atordoado e vulnerável',
+    jajanken: 'soco gigante no inimigo mais forte', gon_adulto: 'soco que abre uma cratera e ATORDOA a área',
+    godspeed: 'raio que PULA de inimigo em inimigo e atordoa', bungee: 'PUXA e amontoa a área no alvo, deixa lento', corrente_juiz: 'PRENDE o inimigo mais forte (até chefe)',
+    hakoware: 'JUROS: o dano que levam cresce a cada segundo', sol_nascente: 'QUEIMA a área; o fogo pula pros vizinhos', soco_remoto: 'soco no inimigo mais perto da base, em qualquer lugar',
+    rei_formiga: 'golpe em volta que dá FORÇA DO REI (+dano por abate)', guanyin: 'mãos gigantes caem no mapa todo', rosa: 'mãos gigantes + explosão no mapa todo com VENENO', joias: 'dá ¥ e cura a base',
+  };
+  /** texto curto do especial: nome — o que faz (+ números que mudam) */
+  AWL.textoEspecial = (esp) => {
+    if (!esp) return '';
+    const x = [];
+    if (esp.duracao) x.push(esp.duracao + 's'); if (esp.alvos) x.push(esp.alvos + ' alvos'); if (esp.golpes) x.push(esp.golpes + ' golpes'); if (esp.poder) x.push('poder ' + esp.poder); if (esp.recarga) x.push('recarga ' + esp.recarga + 's');
+    return esp.nome + ' — ' + (AWL.DESC_ESPECIAL[esp.tipo] || 'ataque especial') + (esp.veneno ? ' + VENENO' : '') + (x.length ? ' (' + x.join(', ') + ')' : '');
   };
 
   /* ---------------- comidas (Feed) ---------------- */
@@ -268,6 +308,9 @@
       inimigos: { normal: ['goblin_gate'], rapido: ['formiga_soldado'], tanque: ['cavaleiro_gate', 'alto_orc'], voador: ['formiga_alada'], chefe: ['baran', 'cha_haein', 'igris', 'tank'], final: 'beru' } },
     { id: 'jojo', nome: 'Morioh & Cairo', anime: 'jojo', mapas: ['morioh_a', 'cairo_b'],
       inimigos: { normal: ['zumbi_vampiro'], rapido: ['koichi', 'mista'], tanque: ['guerreiro_pilar', 'okuyasu'], voador: ['pet_shop'], chefe: ['vanilla_ice', 'kakyoin', 'kira', 'dio'], final: 'pucci' } },
+    // 3 mapas: Torre Celestial (atos 1-2), Greed Island (atos 3-4) e o Palácio de East Gorteau (ato 5)
+    { id: 'hxh', nome: 'Terra dos Caçadores', anime: 'hxh', mapas: ['torre_a', 'greed_b', 'palacio_c'],
+      inimigos: { normal: ['formiga_quimera'], rapido: ['cheetu', 'killua'], tanque: ['youpi', 'uvogin'], voador: ['pouf'], chefe: ['hisoka', 'feitan', 'pitou', 'youpi'], final: 'meruem' } },
   ];
   // recompensas de um ato vencido
   AWL.RECOMPENSA = {
@@ -303,6 +346,7 @@
       { id: 'c_dbz', nome: 'Conclua Namekusei', evento: 'fase_dbz', alvo: 1, gemas: 1000 },
       { id: 'c_sololeveling', nome: 'Conclua o Gate de Jeju', evento: 'fase_sololeveling', alvo: 1, gemas: 1500 },
       { id: 'c_jojo', nome: 'Conclua Morioh & Cairo', evento: 'fase_jojo', alvo: 1, gemas: 1500 },
+      { id: 'c_hxh', nome: 'Conclua a Terra dos Caçadores', evento: 'fase_hxh', alvo: 1, gemas: 2000 },
       { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
       { id: 'c_secreto', nome: 'Consiga um personagem Secreto', evento: 'secreto', alvo: 1, gemas: 2000 },
@@ -321,6 +365,10 @@
     arise:         { nome: 'ARISE', esmeraldas: 100 },
     sololeveling:  { nome: 'SOLOLEVELING', esmeraldas: 150 },
     monarcadassombras: { nome: 'MONARCADASSOMBRAS', esmeraldas: 250 },
+    // update 2.8 (só esmeraldas)
+    jajanken:      { nome: 'JAJANKEN', esmeraldas: 100 },
+    licencahunter: { nome: 'LICENCAHUNTER', esmeraldas: 150 },
+    godspeed:      { nome: 'GODSPEED', esmeraldas: 250 },
   };
 
   /* ---------------- esmeraldas, gamepasses e battle pass ----------------
@@ -369,6 +417,7 @@
    * abre Cápsulas, compra skins e o Diavolo (Secreto exclusivo do evento). Missões do evento dão Flechas. */
   AWL.EVENTO = {
     nome: 'A Flecha Estelar', moeda: 'Flechas', icone: '🏹', cor: '#d0408a', fase: 'jojo',
+    id: 'jojo', chave: 'evento', campo: 'flechas', campoPity: 'pityDiavolo', secreto: 'diavolo', capsulaNome: 'CÁPSULA DA FLECHA', capsulaIcone: '💊', mapaNome: 'Morioh & Cairo',
     ganho: { vitoria: 20, faseEvento: 55, legend: 2.5, ato: 3 },   // por vitória: base + ato; ×2,5 no Legend; o mapa do evento dá faseEvento
     capsula: { preco: 60, preco10: 540 },
     // sorteio da cápsula (peso relativo). skin: uma skin que ainda não tem (se tiver todas, vira gemas)
@@ -381,7 +430,7 @@
       { tipo: 'flechas', q: 45, peso: 8 },
       { tipo: 'pocao', id: 'sorte', q: 1, peso: 4 },
       { tipo: 'skin', peso: 3.5 },
-      { tipo: 'diavolo', peso: 0.5 },
+      { tipo: 'secreto', peso: 0.5 },
     ],
     pityDiavolo: 150, // o Diavolo é garantido na 150ª cápsula sem ele
     loja: [
@@ -408,6 +457,56 @@
       { id: 'ev_capsula', nome: 'Abra 20 cápsulas', evento: 'capsula', alvo: 20, flechas: 150 },
     ],
   };
+
+  /* ---------------- EVENTO: O EXAME HUNTER ----------------
+   * moeda: Placas (toda vitória; a Terra dos Caçadores dá mais). Loja, Sorteio do Presidente (cápsulas),
+   * missões, skins, o Netero (Secreto exclusivo) e a TORRE CELESTIAL: sobrevivência sem fim — cada andar
+   * (wave) vencido dá Placas, e bater recorde dá prêmio. */
+  AWL.EVENTO_HXH = {
+    id: 'hxh', nome: 'O Exame Hunter', moeda: 'Placas', icone: '🏷️', cor: '#2e9e4a', fase: 'hxh',
+    chave: 'evento_hxh', campo: 'placas', campoPity: 'pity', secreto: 'netero', capsulaNome: 'SORTEIO DO PRESIDENTE', capsulaIcone: '🎲', mapaNome: 'a Terra dos Caçadores',
+    ganho: { vitoria: 20, faseEvento: 55, legend: 2.5, ato: 3 },
+    capsula: { preco: 60, preco10: 540 },
+    premios: [
+      { tipo: 'gemas', q: 60, peso: 30 },
+      { tipo: 'ouro', q: 4000, peso: 22 },
+      { tipo: 'tokens', q: 4, peso: 14 },
+      { tipo: 'comida', id: 'carne', q: 2, peso: 9 },
+      { tipo: 'estrela', id: 'amarela', q: 3, peso: 8 },
+      { tipo: 'flechas', q: 45, peso: 8 },
+      { tipo: 'pocao', id: 'sorte', q: 1, peso: 4 },
+      { tipo: 'skin', peso: 3.5 },
+      { tipo: 'secreto', peso: 0.5 },
+    ],
+    pityDiavolo: 150, // o Netero é garantido no 150º sorteio sem ele
+    loja: [
+      { id: 'netero', tipo: 'personagem', pers: 'netero', preco: 2600, limite: 1, desc: 'Secreto exclusivo do evento' },
+      { id: 'sk_gon', tipo: 'skin', skin: 'gon_ilha', preco: 450, limite: 1 },
+      { id: 'sk_killua', tipo: 'skin', skin: 'killua_assassino', preco: 450, limite: 1 },
+      { id: 'sk_hisoka', tipo: 'skin', skin: 'hisoka_coringa', preco: 450, limite: 1 },
+      { id: 'sk_kurapika', tipo: 'skin', skin: 'kurapika_terno', preco: 300, limite: 1 },
+      { id: 'sk_leorio', tipo: 'skin', skin: 'leorio_medico', preco: 200, limite: 1 },
+      { id: 'gemas', tipo: 'gemas', q: 150, preco: 90, limite: 20, desc: '150 gemas' },
+      { id: 'tokens', tipo: 'tokens', q: 6, preco: 50, limite: 30, desc: '6 trait tokens' },
+      { id: 'estrelas', tipo: 'estrelas', q: { amarela: 4, azul: 1, vermelha: 1, rosa: 1 }, preco: 140, limite: 15, desc: '4 amarelas + 1 de cada cor' },
+      { id: 'sorte', tipo: 'pocao', pocao: 'sorte', preco: 160, limite: 5, desc: 'Poção de Sorte' },
+      { id: 'senzu', tipo: 'comida', comida: 'senzu', preco: 70, limite: 20, desc: 'Feijão Mágico (XP)' },
+    ],
+    missoes: [
+      { id: 'hx_ondas', nome: 'Complete 150 waves', evento: 'onda', alvo: 150, flechas: 80 },
+      { id: 'hx_especial', nome: 'Use o especial 40 vezes', evento: 'especial', alvo: 40, flechas: 60 },
+      { id: 'hx_atos', nome: 'Vença 15 atos', evento: 'ato', alvo: 15, flechas: 120 },
+      { id: 'hx_fase', nome: 'Conclua a Terra dos Caçadores', evento: 'fase_hxh', alvo: 1, flechas: 250 },
+      { id: 'hx_legend', nome: 'Vença 5 atos do Legend Stage', evento: 'legend', alvo: 5, flechas: 200 },
+      { id: 'hx_torre', nome: 'Suba 60 andares na Torre Celestial', evento: 'andar', alvo: 60, flechas: 150 },
+      { id: 'hx_torre30', nome: 'Chegue ao andar 30 da Torre numa subida só', evento: 'andar30', alvo: 1, flechas: 300 },
+      { id: 'hx_capsula', nome: 'Faça 20 sorteios', evento: 'capsula_hxh', alvo: 20, flechas: 150 },
+    ],
+    /* TORRE CELESTIAL: waves sem fim no mapa Torre Celestial; os inimigos ficam mais fortes a cada andar */
+    torre: { mapa: 'torre_a', porAndar: 3, chefeCada: 5, finalCada: 25,
+      marcos: [{ andar: 10, gemas: 300 }, { andar: 20, gemas: 600 }, { andar: 30, gemas: 1000, tokens: 30 }, { andar: 40, gemas: 1500 }, { andar: 50, gemas: 3000, skin: 'netero_jovem' }] },
+  };
+  AWL.EVENTOS = [AWL.EVENTO, AWL.EVENTO_HXH];
   /* SKINS: troca de cores do desenho (mesmo pixel art, paleta nova). Equipa no personagem (vale na forma ascendida também). */
   AWL.SKINS = {
     jotaro_branco:  { base: 'jotaro',    nome: 'Casaco Branco',      p: { C: '#e8e8f2', c: '#a4a4ba', D: '#ffffff', N: '#3a8a6a', n: '#1e5a42', H: '#e8e8f2', h: '#a4a4ba', I: '#ffffff' } },
@@ -416,5 +515,11 @@
     kira_kosaku:    { base: 'kira',      nome: 'Rosto Novo',         p: { V: '#4a6ab0', v: '#2a3a70', U: '#7a9ad8', G: '#e0e0e8', g: '#9a9aa8' } },
     josuke_branco:  { base: 'josuke',    nome: 'Marinheiro Branco',  p: { C: '#eef2f8', c: '#aab4c8', D: '#ffffff', N: '#2a4a8a', n: '#14284a' } },
     polnareff_rosa: { base: 'polnareff', nome: 'Cavaleiro de Prata', p: { B: '#8a2a5a', b: '#4a1030', Z: '#b04a80', C: '#dde4f2', c: '#9aa2bc', D: '#ffffff' } },
+    gon_ilha:         { base: 'gon',      nome: 'Pescador da Ilha',   p: { G: '#2a64b0', g: '#163c74', V: '#5a94e0', O: '#e8e0c8', o: '#a89c80' } },
+    killua_assassino: { base: 'killua',   nome: 'Herdeiro Zoldyck',   p: { W: '#3a2a4a', w: '#1e1428', L: '#5a4a6a', N: '#d8d8e0', n: '#9a9aa8', P: '#1e1a22', p: '#0c0a10', R: '#3a3442' } },
+    hisoka_coringa:   { base: 'hisoka',   nome: 'Coringa Mágico',     p: { G: '#7a2aa8', g: '#4a1470', V: '#b870e8', B: '#2a2430', b: '#141018', J: '#4a4258' } },
+    kurapika_terno:   { base: 'kurapika', nome: 'Guarda-costas',      p: { W: '#22222c', w: '#101016', L: '#3e3e4c', A: '#eeeef2', a: '#a8a8b4', Z: '#ffffff', Y: '#2a2a34', y: '#141418' } },
+    leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio',      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
+    netero_jovem:     { base: 'netero',   nome: 'Netero Jovem',       marco: true, p: { M: '#3a2a20', m: '#1e140e', W: '#2a2a3a', w: '#14141e', A: '#c03030', a: '#801818' } },
   };
 })(window.AWL);

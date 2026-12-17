@@ -61,7 +61,8 @@
   /** elemento do especial: muda as partículas da carga e do impacto */
   function elemento(u) {
     const esp = u.d.especial, n = (esp.nome || '').toLowerCase();
-    if (['hiken', 'bolo_breath', 'zanka'].includes(esp.tipo) || /fogo|chama|jambe|meteoros|ardente/.test(n)) return 'fogo';
+    if (esp.tipo === 'godspeed') return 'raio';
+    if (['hiken', 'bolo_breath', 'zanka', 'sol_nascente'].includes(esp.tipo) || /fogo|chama|jambe|meteoros|ardente/.test(n)) return 'fogo';
     if (esp.tipo === 'chidori' || /raikiri|raio/.test(n)) return 'raio';
     if (/hyorinmaru|some no mai|gelo/.test(n)) return 'gelo';
     if (['arise', 'monarca', 'corrupcao', 'kurohitsugi'].includes(esp.tipo) || /sombra/.test(n)) return 'sombra';
@@ -126,7 +127,7 @@
       td.numero(u.x, u.y - 34, o.grito, P[2], true);
     });
   }
-  const PROPRIA = ['final_kamehameha', 'kamehameha', 'final_flash', 'meteoro', 'bonus']; // já têm a própria carga
+  const PROPRIA = ['final_kamehameha', 'kamehameha', 'final_flash', 'meteoro', 'bonus', 'joias']; // já têm a própria carga
 
   const E = AWL.especiais = {
     /* =================================================================
@@ -561,6 +562,118 @@
           for (let i = 0; i < 3; i++) td.agendar(1 + i * 0.8, () => { const vivos = td.inimigos.filter((e) => !e.morto); const e = vivos.length && (td.escolherAlvo(u, vivos) || vivos[0]); if (!e) return; push({ tipo: 'corte', x: e.x - 10, y: e.y - 8, ang: 0.3, meia: 0.6, r: 26, cor, cor2, dur: 0.35 }); danoForma(td, u, { tipo: 'circulo', x: e.x, y: e.y - 4, r: T * 1.4 }, dano * 0.6, cor); AWL.som('vento'); });
           break;
         }
+        /* ---------- CAÇADORES: mecânicas novas (corrente elétrica, chiclete, juros, queimadura que espalha,
+         *            corrente que prende chefe, soco remoto, força do Rei, mãos do Bodhisattva) ---------- */
+        case 'jajanken': case 'gon_adulto': { // Gon: JAJANKEN — PEDRA! um soco enorme no inimigo mais forte; ★ adulto: o soco abre uma cratera e atordoa
+          const adulto = esp.tipo === 'gon_adulto', r = (esp.raio || (adulto ? 2.6 : 1.2)) * T;
+          const vivos = td.noAlcance(u, adulto ? 1.6 : 1.3).filter((e) => !e.morto);
+          const a = vivos.length ? vivos.sort((x, y) => y.vida - x.vida)[0] : alvo; const ax = a.x, ay = a.y - 4;
+          td.numero(ox, oy - 26, adulto ? 'JA... KEN...' : 'SAISHO WA GU!', cor, true);
+          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.18, tam: adulto ? 8 : 6, rastro: true, forma: 'punho' });
+          td.agendar(0.18, () => {
+            if (!a.morto) td.acertar(a, dano * (adulto ? 0.6 : 0.75), cor, true);
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano * (adulto ? 0.55 : 0.35), cor, (e) => { if (adulto && !e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.8 : 2.2); });
+            push({ tipo: 'rachadura', x: ax, y: ay, r, cor, cor2, dur: 0.8, linhas: Array.from({ length: adulto ? 9 : 5 }, (_, i) => i * (6.28 / (adulto ? 9 : 5))) });
+            impacto(td, ax, ay, r * 0.7, cor, cor2, adulto ? 3 : 2); td.numero(ax, ay - 26, adulto ? 'GU!!!' : 'JAN KEN GU!', cor, true); AWL.som('ko'); AWL.vibrar(adulto ? 300 : 150);
+          });
+          break;
+        }
+        case 'godspeed': { // Killua: CORRENTE ELÉTRICA — o raio pula de inimigo em inimigo (cada salto atordoa um instante)
+          const max = esp.alvos || 8, salto = (esp.salto || 2.4) * T, usados = new Set(), pts = [{ x: ox, y: oy }];
+          let at = alvo && !alvo.morto ? alvo : null;
+          for (let i = 0; i < max && at; i++) {
+            usados.add(at); pts.push({ x: at.x, y: at.y - 6, e: at });
+            let prox = null, md = salto * salto;
+            for (const e of td.inimigos) if (!e.morto && !usados.has(e) && (AWL.acertaAr(u.a.tipo) || !e.voa)) { const dd = (e.x - at.x) ** 2 + (e.y - at.y) ** 2; if (dd < md) { md = dd; prox = e; } }
+            at = prox;
+          }
+          push({ tipo: 'corrente', pts, cor, cor2, dur: 0.5 });
+          pts.slice(1).forEach((p, i) => td.agendar(i * 0.04, () => { const e = p.e; if (e.morto) return; td.acertar(e, dano * Math.max(0.45, 1 - i * 0.06), cor, true); e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.3 : (esp.duracao || 0.9)); for (let k = 0; k < 4; k++) td.particula(e.x, e.y - 6, U.alea(-40, 40), U.alea(-50, 0), k % 2 ? cor : '#ffffff', 0.25, 1); }));
+          td.numero(ox, oy - 26, esp.alvos > 8 ? 'GODSPEED!' : 'NARUKAMI!', cor, true); td.flash = { cor: cor2, a: 0.25 }; AWL.som('raio');
+          break;
+        }
+        case 'bungee': { // Hisoka: BUNGEE GUM — gruda e PUXA todo mundo da área até o alvo (amontoa), deixa lento e manda cartas
+          const r = (esp.raio || 2.6) * T, ax = alvo.x, ay = alvo.y - 4, alvos = td.naArea({ tipo: 'circulo', x: ax, y: ay, r, u });
+          push({ tipo: 'chiclete', x: ax, y: ay, pts: alvos.slice(0, 14).map((e) => ({ x: e.x, y: e.y - 6 })), cor, cor2, dur: 0.6 });
+          td.numero(ax, ay - 28, 'BUNGEE GUM!', cor, true); AWL.som('vento');
+          td.agendar(0.25, () => {
+            for (const e of alvos) { if (e.morto) continue; if (e.cam === alvo.cam && !e.chefe) { e.dist = e.dist + (alvo.dist - e.dist) * 0.85; td.posicionar(e); } e.lento = Math.max(e.lento, esp.duracao || 3); }
+            for (let i = 0; i < 8; i++) td.agendar(i * 0.05, () => push({ tipo: 'projetil', x: ox, y: oy, ax: ax + U.alea(-12, 12), ay: ay + U.alea(-8, 8), cor: '#ffffff', cor2: cor, dur: 0.15, tam: 3, forma: 'carta' }));
+          });
+          td.agendar(0.6, () => { danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r: r * 0.6 }, dano, cor); impacto(td, ax, ay, r * 0.4, cor, cor2, 2); AWL.som('soco3'); });
+          break;
+        }
+        case 'corrente_juiz': { // Kurapika: CHAIN JAIL — prende o inimigo MAIS FORTE (até chefe!) por vários segundos e ele leva mais dano
+          const vivos = td.inimigos.filter((e) => !e.morto && Math.hypot(e.x - ox, e.y - oy) < alc * 1.6);
+          const presos = vivos.sort((a, b) => b.vida - a.vida).slice(0, esp.alvos || 1), seg = esp.duracao || 4;
+          td.numero(ox, oy - 26, esp.alvos > 1 ? 'EMPEROR TIME!' : 'CHAIN JAIL!', cor, true); AWL.som('carga');
+          presos.forEach((e, i) => {
+            push({ tipo: 'projetil', x: ox, y: oy, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.2, tam: 2, rastro: true });
+            td.agendar(0.2 + i * 0.1, () => { if (e.morto) return; e.atordoado = Math.max(e.atordoado || 0, seg); e.preso = seg; e.juros = { t: seg, k: Math.max(e.juros ? e.juros.k : 0, 0.3), taxa: 0, max: 0.3 }; td.acertar(e, dano, cor, true); impacto(td, e.x, e.y - 6, 10, cor, cor2, 1); });
+          });
+          break;
+        }
+        case 'hakoware': { // Knuckle: HAKOWARE — põe JUROS nos inimigos da área: o dano que levam cresce a cada segundo
+          const r = (esp.raio || 2.2) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 8;
+          push({ tipo: 'projetil', x: ox, y: oy, ax, ay, cor, cor2, dur: 0.18, tam: 5, rastro: true, forma: 'punho' });
+          td.agendar(0.18, () => {
+            push({ tipo: 'explosao', x: ax, y: ay, r, cor, dur: 0.45 });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) e.juros = { t: seg, k: e.juros ? e.juros.k : 0, taxa: esp.taxa || 0.05, max: esp.max || 0.6 }; });
+            td.numero(ax, ay - 26, 'HAKOWARE! JUROS!', cor, true); AWL.som('soco3');
+          });
+          break;
+        }
+        case 'sol_nascente': { // Feitan: RISING SUN — um sol em miniatura QUEIMA a área; quem morre queimando passa o fogo pro vizinho
+          const r = (esp.raio || 2.8) * T, ax = alvo.x, ay = alvo.y - 10, seg = esp.duracao || 6;
+          td.numero(ax, ay - 30, 'PAIN PACKER: RISING SUN!', cor, true); td.escuro = Math.max(td.escuro, 0.3); AWL.som('carga');
+          push({ tipo: 'sol', x: ax, y: ay - 20, r, cor, cor2, dur: 1.2, escurece: true });
+          td.agendar(0.6, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay + 10, r }, dano, cor, (e) => { if (!e.morto) e.queima = { t: seg, dps: u.a.dano * 0.8, acc: 0, fonte: u, espalha: 2 }; });
+            impacto(td, ax, ay + 10, r * 0.7, cor, cor2, 3, 'fogo'); AWL.som('ko');
+          });
+          break;
+        }
+        case 'soco_remoto': { // Leorio: soco pelo PORTAL — acerta quem estiver MAIS PERTO DA BASE, em qualquer lugar do mapa
+          const vivos = td.inimigos.filter((e) => !e.morto && (AWL.acertaAr(u.a.tipo) || !e.voa)).sort((a, b) => td.progresso(b) - td.progresso(a));
+          const e = vivos[0]; if (!e) break;
+          push({ tipo: 'portal', x: ox + u.lado * 8, y: oy + 6, r: 7, cor, cor2, dur: 0.5 }); push({ tipo: 'portal', x: e.x, y: e.y - 14, r: 7, cor, cor2, dur: 0.5 });
+          td.agendar(0.2, () => { if (e.morto) return; push({ tipo: 'projetil', x: e.x, y: e.y - 18, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.08, tam: 5, forma: 'punho' }); td.acertar(e, dano, cor, true); e.atordoado = Math.max(e.atordoado || 0, e.chefe ? 0.3 : 1); impacto(td, e.x, e.y - 6, 12, cor, cor2, 1); td.numero(e.x, e.y - 26, 'LEORIO PUNCH!', cor, true); AWL.som('soco3'); });
+          break;
+        }
+        case 'rei_formiga': { // Meruem: O REI — golpe de cauda em toda a área; ganha FORÇA DO REI (+dano) por inimigo abatido; ★ o golpe ENVENENA
+          const r = (esp.raio || 3.2) * T, seg = esp.duracao || 5;
+          td.numero(ox, oy - 30, esp.veneno ? 'EU SOU O REI!' : 'AJOELHEM-SE.', cor, true); td.escuro = Math.max(td.escuro, 0.35); AWL.som('suspense');
+          push({ tipo: 'corte', x: ox, y: oy, ang: 0, meia: Math.PI, r, cor, cor2, dur: 0.5 });
+          td.agendar(0.15, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ox, y: oy, r }, dano, cor, (e) => { if (esp.veneno && !e.morto) e.queima = { t: seg, dps: u.a.dano * 0.9, acc: 0, fonte: u, espalha: 1, veneno: true }; });
+            u.rei = Math.min(AWL.REI.max, (u.rei || 0) + (esp.forca || 10)); td.numero(ox, oy - 40, 'FORÇA DO REI ' + Math.round(u.rei * AWL.REI.porAbate * 100) + '%', cor2, true);
+            impacto(td, ox, oy, r * 0.5, cor, cor2, 3, esp.veneno ? 'sombra' : null); AWL.vibrar(200);
+          });
+          break;
+        }
+        case 'guanyin': case 'rosa': { // Netero: BODHISATTVA DE MIL MÃOS — mãos gigantes caem no mapa todo várias vezes; ★ MINIATURE ROSE: explosão no mapa todo + veneno
+          const rosa = esp.tipo === 'rosa', n = esp.golpes || 10;
+          td.numero(240, 60, rosa ? 'ZERO HAND... MINIATURE ROSE' : 'BODHISATTVA DE MIL MÃOS!', cor, true); td.escuro = 0.5; AWL.som('suspense'); AWL.vibrar(200);
+          push({ tipo: 'maos', x: ox, y: oy, cor, cor2, dur: 0.6 + n * 0.12, pts: [], escurece: true });
+          for (let i = 0; i < n; i++) td.agendar(0.5 + i * 0.12, () => {
+            const vivos = td.inimigos.filter((e) => !e.morto); if (!vivos.length) return;
+            const e = vivos[Math.floor(td.rnd() * vivos.length)], x = e.x, y = e.y - 4;
+            const ef = td.efeitos.find((f) => f.tipo === 'maos'); if (ef) ef.pts.push({ x, y, t0: ef.t });
+            danoForma(td, Object.assign({}, u, { a: Object.assign({}, u.a, { tipo: 'hibrido' }) }), { tipo: 'circulo', x, y, r: 1.6 * T }, dano / n * 2.4, cor); td.tremor = Math.max(td.tremor, 6); AWL.som('soco3');
+          });
+          if (rosa) td.agendar(0.7 + n * 0.12, () => {
+            td.flash = { cor: '#ffffff', a: 0.9 }; td.tremor = 22; AWL.som('ko'); AWL.vibrar(500);
+            push({ tipo: 'explosao', x: 240, y: 136, r: 260, cor: cor2, dur: 1.2 });
+            for (const e of td.inimigos) if (!e.morto) { td.acertar(e, dano * 0.8, cor2, true); if (!e.morto) e.queima = { t: 8, dps: u.a.dano * 1.2, acc: 0, fonte: u, espalha: 0, veneno: true }; }
+          });
+          break;
+        }
+        case 'joias': { // Biscuit: farm — dinheiro e ainda CURA a base (massagem da Cookie-chan)
+          E.disparar(td, Object.assign({}, u, { d: Object.assign({}, u.d, { especial: Object.assign({}, esp, { tipo: 'bonus' }) }) }), alvo);
+          const cura = Math.min(td.vidaMax - td.vida, esp.cura || 3);
+          if (cura > 0) { td.vida += cura; td.numero(td.M.base.x, td.M.base.y - 26, '+' + cura + ' ♥', '#ff9ad5', true); }
+          break;
+        }
         /* ---------- farm ---------- */
         case 'bonus': {
           const v = Math.round(esp.poder * (1 + u.evo * 0.25) * (1 + (AWL.personagens.efeitoTrait(u.inst.trait).renda || 0)));
@@ -617,6 +730,7 @@
           if (e.forma === 'shuriken') { c.save(); c.translate(x, y); c.rotate(e.t * 30); c.fillStyle = '#263238'; c.fillRect(-e.tam - 1, -1.5, e.tam * 2 + 2, 3); c.fillRect(-1.5, -e.tam - 1, 3, e.tam * 2 + 2); c.fillStyle = '#cfd8dc'; c.fillRect(-e.tam, -0.5, e.tam * 2, 1); c.fillRect(-0.5, -e.tam, 1, e.tam * 2); c.restore(); return; }
           if (e.forma === 'faca') { const a = Math.atan2(e.ay - e.y, e.ax - e.x); c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#000'; c.fillRect(-6, -1.5, 11, 3); c.fillStyle = '#e0e6f0'; c.fillRect(-1, -1, 6, 2); c.fillStyle = '#ffd23a'; c.fillRect(-5, -1, 3, 2); c.restore(); return; }
           if (e.forma === 'gema') { c.fillStyle = '#0a3a1a'; c.beginPath(); c.moveTo(x, y - e.tam - 1); c.lineTo(x + e.tam + 1, y); c.lineTo(x, y + e.tam + 1); c.lineTo(x - e.tam - 1, y); c.fill(); c.fillStyle = e.cor; c.beginPath(); c.moveTo(x, y - e.tam); c.lineTo(x + e.tam, y); c.lineTo(x, y + e.tam); c.lineTo(x - e.tam, y); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - 1 | 0, y - 1 | 0, 1, 1); return; }
+          if (e.forma === 'carta') { const a = e.t * 25; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#000'; c.fillRect(-3, -4, 6, 8); c.fillStyle = '#ffffff'; c.fillRect(-2, -3, 4, 6); c.fillStyle = e.cor2; c.fillRect(-1, -1, 2, 2); c.restore(); return; }
           if (e.forma === 'punho') { circ(c, x, y, e.tam + 3, e.cor, 0.35); c.fillStyle = '#000'; c.fillRect(x - 4 | 0, y - 3 | 0, 8, 7); c.fillStyle = e.cor; c.fillRect(x - 3 | 0, y - 2 | 0, 6, 5); c.fillStyle = '#ffffff'; c.fillRect(x - 2 | 0, y - 2 | 0, 2, 1); return; }
           circ(c, x, y, e.tam + 2, e.cor, 0.4); circ(c, x, y, e.tam, e.cor); circ(c, x, y, e.tam * 0.5, e.cor2 || '#fff');
           if (e.tipo === 'esfera') for (let i = 0; i < 4; i++) { const a = e.t * 30 + i * 1.6; c.fillStyle = '#fff'; c.fillRect(x + Math.cos(a) * e.tam, y + Math.sin(a) * e.tam, 1, 1); }
@@ -830,6 +944,33 @@
               c.rect(f.x + dx, f.y - h * fh, lw, h * fh);
             }
             c.fill();
+          }
+          c.globalAlpha = 1; return;
+        }
+        case 'corrente': { // relâmpago pulando de alvo em alvo (Killua)
+          const al = 1 - k; c.lineWidth = 2;
+          for (let i = 1; i < e.pts.length; i++) { const a = e.pts[i - 1], b = e.pts[i]; c.globalAlpha = al; raio(c, a.x, a.y, b.x, b.y, i % 2 ? e.cor : e.cor2, 5, 4); c.globalAlpha = al * 0.5; circ(c, b.x, b.y, 5, e.cor2); }
+          c.lineWidth = 1; c.globalAlpha = al; raio(c, e.pts[0].x, e.pts[0].y, e.pts[Math.min(1, e.pts.length - 1)].x, e.pts[Math.min(1, e.pts.length - 1)].y, '#ffffff', 4, 2); c.globalAlpha = 1; return;
+        }
+        case 'chiclete': { // Bungee Gum: fios cor-de-rosa grudando todos no alvo
+          const al = 1 - k, puxa = Math.min(1, e.t / 0.35); c.lineWidth = 2; c.globalAlpha = al;
+          for (const p of e.pts) { c.strokeStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.quadraticCurveTo((e.x + p.x) / 2, (e.y + p.y) / 2 + 8, e.x + (p.x - e.x) * (1 - puxa * 0.85), e.y + (p.y - e.y) * (1 - puxa * 0.85)); c.stroke(); }
+          circ(c, e.x, e.y, 5, e.cor2, al); c.lineWidth = 1; c.globalAlpha = 1; return;
+        }
+        case 'sol': { // Rising Sun: um sol vermelho em miniatura sobe e explode
+          const kk = Math.min(1, e.t / 0.6), al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : 1, rr = e.r * 0.35 * kk;
+          circ(c, e.x, e.y, rr * 1.6, e.cor, 0.25 * al); circ(c, e.x, e.y, rr, e.cor, al); circ(c, e.x, e.y, rr * 0.6, e.cor2, al); circ(c, e.x, e.y, rr * 0.25, '#ffffff', al);
+          for (let i = 0; i < 10; i++) { const a = i * 0.628 + e.t * 2; c.globalAlpha = al * 0.8; c.fillStyle = e.cor2; c.fillRect(e.x + Math.cos(a) * rr * 1.3 - 1, e.y + Math.sin(a) * rr * 1.3 - 1, 2, 2); }
+          c.globalAlpha = 1; return;
+        }
+        case 'maos': { // Bodhisattva: palmas douradas gigantes descendo sobre os inimigos
+          for (const p of e.pts) {
+            const kk = U.lim((e.t - p.t0) / 0.18, 0, 1), sai = U.lim((e.t - p.t0 - 0.3) / 0.3, 0, 1), al = 1 - sai;
+            const y = p.y - 50 * (1 - kk);
+            c.globalAlpha = 0.35 * al; c.fillStyle = e.cor; c.beginPath(); c.ellipse(p.x, p.y + 4, 16, 5, 0, 0, 7); c.fill();
+            c.globalAlpha = al; c.fillStyle = '#5a3a00'; c.fillRect(p.x - 11, y - 18, 22, 22); c.fillStyle = e.cor; c.fillRect(p.x - 10, y - 17, 20, 20);
+            c.fillStyle = e.cor2; for (let i = 0; i < 4; i++) c.fillRect(p.x - 9 + i * 5, y - 26, 4, 10); c.fillRect(p.x + 10, y - 12, 6, 4);
+            c.fillStyle = '#5a3a00'; c.fillRect(p.x - 2, y - 10, 4, 4);
           }
           c.globalAlpha = 1; return;
         }

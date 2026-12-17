@@ -46,7 +46,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           (() => { const b = UI.btn('📰 Atualizações', () => T.atualizacoes(), 'peq btn-upd'); if (T.updateNova()) b.append(el('i', { class: 'ponto-verm' })); return b; })(), el('h2', null, ''), UI.moedas()),
         el('div', { class: 'conteudo' },
           el('div', { class: 'logo' }, el('h1', null, 'ANIME WAR'), el('h3', null, 'LEGACY'), el('div', { class: 'sub' }, 'TOWER DEFENSE')),
-          AWL.EVENTO ? (() => { const n = P.eventoProntas(), b = UI.btn('', () => T.evento(), 'evento-faixa'); b.append(el('span', { class: 'ic' }, AWL.EVENTO.icone), el('span', null, 'EVENTO: ' + AWL.EVENTO.nome.toUpperCase()), el('b', null, U.fmt(S().evento.flechas) + ' ' + AWL.EVENTO.icone)); if (n) b.append(el('span', { class: 'selo' }, String(n))); return b; })() : null,
+          (AWL.EVENTOS || []).slice().reverse().map((EV) => { const n = P.eventoProntas(EV), b = UI.btn('', () => T.evento('loja', EV.id), 'evento-faixa ev-' + EV.id); b.append(el('span', { class: 'ic' }, EV.icone), el('span', null, 'EVENTO: ' + EV.nome.toUpperCase()), el('b', null, U.fmt(P.moedaEv(EV)) + ' ' + EV.icone)); if (n) b.append(el('span', { class: 'selo' }, String(n))); return b; }),
           el('div', { class: 'grade-menu' },
             item('⚔️', 'Modo História', () => T.historia(), 'grande'),
             item('✨', 'Summon', () => AWL.cenas.telaSummon(), 'grande'),
@@ -104,7 +104,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     preJogo(modo) {
       const f = AWL.FASES[modo.fi], eq = P.equipe();
       if (!eq.length) { UI.aviso('Monte sua equipe primeiro!'); return; }
-      const final = AWL.atoFinal(modo.legend, modo.ai), mapaId = f.mapas[(modo.legend ? final : modo.ai >= 3) ? 1 : 0];
+      const final = AWL.atoFinal(modo.legend, modo.ai), mapaId = AWL.mapaDe(f, modo.ai, modo.legend);
       const mapa = AWL.MAPAS[mapaId];
       const chefe = AWL.personagens.porId(final ? f.inimigos.final : f.inimigos.chefe[modo.ai % f.inimigos.chefe.length]);
       const mini = AWL.mapas.miniatura(mapaId, 240, 120); mini.className = 'px'; mini.style.cssText = 'width:240px;border:2px solid #000';
@@ -119,7 +119,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
               el('span', { class: 'ouro-t' }, '≈' + U.fmt(R.ouro(modo.fi, modo.ai) * mult + (final ? R.ouroFase : 0)) + ' ouro + drops'),
               el('span', { class: 'gema-t' }, '+' + Math.round(R.gemas(modo.fi, modo.ai) * mult) + ' gemas'),
               el('span', null, '+' + Math.round(R.tokens(modo.fi, modo.ai) * mult + (modo.ai === 4 && !modo.legend ? R.tokensFase : 0)) + ' trait tokens • comida'),
-              modo.legend && P.secretoDoMapa(modo.fi) ? el('span', { class: 't-secreto' }, 'Chance de SECRETO (' + (S().colecao.some((c) => c.id === P.secretoDoMapa(modo.fi).id) ? P.secretoDoMapa(modo.fi).nome : '???') + '): ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[modo.ai] * 100) + '%') : null,
+              modo.legend && P.secretoDoMapa(modo.fi) ? el('span', { class: 't-secreto' }, 'Chance de SECRETO (' + (S().colecao.some((c) => c.id === P.secretoDoMapa(modo.fi).id) ? P.secretoDoMapa(modo.fi).nome : '???') + '): ' + Math.round(AWL.CHANCE_SECRETO_LEGEND[modo.ai] * 100) + '% • garantido em ' + Math.max(1, AWL.PITY_LEGEND - (P.legendInfo(f.id).pity || 0)) + ' vitória(s)') : null,
               modo.legend ? el('span', { class: 'ouro-t' }, 'Chance de TÍTULO: ' + Math.round(AWL.CHANCE_TITULO * 100) + '%') : null)),
           el('div', { class: 'linha', style: 'justify-content:center' }, eq.map((i) => { const c = UI.carta(i, { classe: 'mini' }); c.style.width = '56px'; return c; }))),
         [{ txt: 'Equipe', acao: () => T.equipe() }, { txt: 'Voltar' }, { txt: 'Jogar!', classe: 'prim', acao: () => T.jogar(modo) }]);
@@ -172,13 +172,13 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const lista = el('div', { class: 'fases' });
       AWL.FASES.forEach((f, fi) => {
         const info = P.legendInfo(f.id), lib = P.legendDoMapa(fi), sec = P.secretoDoMapa(fi);
-        const mini = AWL.mapas.miniatura(f.mapas[1], 160, 54); mini.className = 'cen';
+        const mini = AWL.mapas.miniatura(f.mapas[f.mapas.length - 1], 160, 54); mini.className = 'cen';
         const tid = Object.keys(AWL.TITULOS).find((k) => AWL.TITULOS[k].fase === f.id), tem = tid && S().titulos.includes(tid);
         const temSec = sec && S().colecao.some((c) => c.id === sec.id);
         const box = el('div', { class: 'fase legend' + (lib ? '' : ' bloq'), style: 'border-color:#c03cff' },
           el('h4', { class: 't-secreto' }, 'LEGEND ' + (fi + 1)), el('div', { class: 'fraco', style: 'font-size:7px' }, f.nome + ' • ' + info.atos + '/' + AWL.LEGEND_ATOS + ' atos' + (info.vezes ? ' • ' + info.vezes + ' vitórias' : '')), mini,
           sec ? el('div', { class: 'linha sec-drop', style: 'gap:4px;align-items:center' }, el('img', { src: AWL.sprites.retratoURL(sec, 32), class: 'px' + (temSec ? '' : ' silhueta'), style: 'width:22px;height:22px' }),
-            el('div', { style: 'font-size:6px;line-height:1.6' }, el('div', { class: 't-secreto' }, 'SECRETO: ' + (temSec ? sec.nome : '???')), el('div', { class: 'fraco' }, 'Atos 1 e 2: 1% • Ato 3: 3%'))) : null);
+            el('div', { style: 'font-size:6px;line-height:1.6' }, el('div', { class: 't-secreto' }, 'SECRETO: ' + (temSec ? sec.nome : '???')), el('div', { class: 'fraco' }, 'Atos 1 e 2: 1% • Ato 3: 3%'), el('div', { class: 'ouro-t' }, 'Garantia: ' + (info.pity || 0) + '/' + AWL.PITY_LEGEND + ' vitórias'))) : null);
         for (let ai = 0; ai < AWL.LEGEND_ATOS; ai++) {
           const ok = P.legendAtoLiberado(fi, ai), feito = ai < info.atos, fim = AWL.atoFinal(true, ai);
           const chefe = AWL.personagens.porId(fim ? f.inimigos.final : f.inimigos.chefe[ai % f.inimigos.chefe.length]);
@@ -194,7 +194,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       UI.mostrar('legend', UI.tela('Legend Stage', () => T.menu(), el('div', { class: 'conteudo' },
         el('div', { class: 'painel', style: 'margin-bottom:10px;font-size:8px;line-height:2;text-align:center' },
           'Mais difícil: inimigos com mais vida e velocidade e chefes extras. Recompensas ×' + num(AWL.RECOMPENSA.legend) + '. ' + AWL.LEGEND_ATOS + ' atos por mapa (' + AWL.LEGEND_ONDAS.join(', ') + ' waves).', el('br'),
-          el('span', { class: 't-secreto' }, 'Cada mapa dropa o seu personagem SECRETO (Atos 1 e 2: 1% • Ato 3: 3%). Secretos NÃO saem no Summon.'), el('br'),
+          el('span', { class: 't-secreto' }, 'Cada mapa dropa o seu personagem SECRETO (Atos 1 e 2: 1% • Ato 3: 3%). GARANTIA: na ' + AWL.PITY_LEGEND + 'ª vitória no Legend de um mapa sem o Secreto, ele vem. Secretos NÃO saem no Summon.'), el('br'),
           el('span', { class: 'ouro-t' }, 'TÍTULOS: cada mundo dá um título com buff (' + Math.round(AWL.CHANCE_TITULO * 100) + '% por vitória) — equipe no Perfil')),
         lista)), () => T.menu());
     },
@@ -350,7 +350,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       for (const tipo in AWL.DESAFIOS) {
         const D = AWL.DESAFIOS[tipo], c = P.desafio(tipo), f = AWL.FASES[c.fi], E = D.estrelas;
         const chefe = AWL.personagens.porId(c.ai === 4 ? f.inimigos.final : f.inimigos.chefe[c.ai % f.inimigos.chefe.length]);
-        const mini = AWL.mapas.miniatura(f.mapas[c.ai < 3 ? 0 : 1], 200, 70); mini.className = 'cen';
+        const mini = AWL.mapas.miniatura(AWL.mapaDe(f, c.ai, false), 200, 70); mini.className = 'cen';
         const rel = el('b', { class: 'relogio' }, tempo(c.fim - Date.now())); relogios.push([rel, c.fim]);
         const modo = { fi: c.fi, ai: c.ai, desafio: tipo, periodo: c.periodo, mods: c.mods, lista: c.lista };
         lista.append(el('div', { class: 'desafio' + (c.feito ? ' feito' : ''), style: 'border-color:' + D.cor },
@@ -393,7 +393,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       T._modo = modo;
       const td = TD();
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend, mods: A.mods, mapaRaid: A.mapa }); }
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : null, mapa: modo.mapaRaid || null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : null, mapa: modo.torre ? AWL.EVENTO_HXH.torre.mapa : modo.mapaRaid || null, infinito: !!modo.torre, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      if (modo.torre) td.aviso = { txt: 'TORRE CELESTIAL — ATÉ ONDE VOCÊ SOBE?', t: 0, cor: '#2e9e4a' };
       if (modo.raid != null) td.aviso = { txt: 'RAID — ' + AWL.RAID.atos[modo.raid].nome.toUpperCase(), t: 0, cor: '#b45cff' };
       if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
       td.vel = S().opcoes.vel || 1;
@@ -676,7 +677,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           const chave = td.onda + '|' + td.vida + '|' + td.yen + '|' + est + '|' + Math.ceil(td.timer) + '|' + (td.coop ? td.yens[1 - td.eu] + '|' + td.vel + '|' + td.autoSkip : '');
           if (chave !== ultimo) {
             ultimo = chave;
-            txtOnda.textContent = Math.max(1, td.onda) + '/' + td.ondas;
+            txtOnda.textContent = td.op.infinito ? Math.max(1, td.onda) + '/∞' : Math.max(1, td.onda) + '/' + td.ondas;
             txtVida.textContent = td.vida;
             vidaBarra.style.width = (td.vida / td.vidaMax * 100) + '%';
             vidaBarra.style.background = td.vida > 50 ? '#69f0ae' : td.vida > 25 ? '#ffd54f' : '#ff5252';
@@ -768,6 +769,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     },
     fimPartida(modo, r) {
       if (modo.coop) return T.fimCoop(modo, r);
+      if (modo.torre) return T.fimTorre(modo, r);
       if (modo.desafio) r.desafio = modo.desafio;
       const grav = TD().gravacao; TD().gravacao = null;
       if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
@@ -776,14 +778,14 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
       if (rec.sung) it(UI.carta(rec.sung), el('span', { class: 't-mitico', style: 'font-size:11px' }, 'SUNG JIN-WOO se juntou a você! (' + Math.round(AWL.RAID.atos[modo.raid].chance * 100) + '% de chance)'));
-      if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!'));
+      if (rec.secreto) it(UI.carta(rec.secreto), el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(rec.secreto).nome + '!' + (rec.pityLegend ? ' (garantia)' : '')));
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '! (' + AWL.TITULOS[rec.titulo].desc + ')'));
       if (est) for (const k in est) if (est[k]) it(UI.estrela(k, 22), el('span', { style: 'color:' + AWL.ESTRELAS[k].cor }, '+' + est[k] + ' ' + AWL.ESTRELAS[k].nome));
       if (modo.desafio && r.venceu && !est) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '⏳'), el('span', { class: 'fraco' }, 'Estrelas deste Challenge já foram pegas neste período'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.passeXp) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🎫'), el('span', { class: 'esm-t' }, '+' + rec.passeXp + ' XP do Battle Pass' + (rec.passeNivel ? ' — NÍVEL ' + rec.passeNivel + '!' : '')));
-      if (rec.flechas) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, AWL.EVENTO.icone), el('span', { style: 'color:' + AWL.EVENTO.cor }, '+' + rec.flechas + ' ' + AWL.EVENTO.moeda + ' (evento)'));
+      for (const x of rec.flechasEv || []) if (x.q) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, x.ev.icone), el('span', { style: 'color:' + x.ev.cor }, '+' + x.q + ' ' + x.ev.moeda + ' (' + x.ev.nome + ')'));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait token' + (rec.tokens > 1 ? 's' : ''));
       for (const k in rec.comidas) it(UI.iconeItem('comida', k), rec.comidas[k] + 'x ' + AWL.COMIDAS[k].nome);
       const f = AWL.FASES[modo.fi];
@@ -813,6 +815,26 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       UI.mostrar('resultado', box, () => (modo.raid != null ? T.raid() : modo.desafio ? T.desafio() : modo.legend ? T.legend() : T.historia()));
     },
 
+    /** fim de uma subida da Torre Celestial */
+    fimTorre(modo, r) {
+      const grav = TD().gravacao; TD().gravacao = null;
+      if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
+      const rec = P.fimTorre(r), EV = AWL.EVENTO_HXH;
+      const lista = el('div', { class: 'recompensas' });
+      const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
+      for (const m of rec.marcos) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏁'), el('span', { class: 'ouro-t' }, 'MARCO: andar ' + m.andar + '!' + (m.skin ? ' SKIN: ' + AWL.SKINS[m.skin].nome + '!' : '')));
+      for (const x of rec.flechasEv) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, EV.icone), el('span', { style: 'color:' + EV.cor }, '+' + x.q + ' ' + EV.moeda));
+      if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
+      if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
+      if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait tokens');
+      const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
+        el('h3', { style: 'font-size:18px;color:' + EV.cor }, '🗼 ANDAR ' + rec.andar),
+        el('p', { class: rec.recorde ? 'verde-t' : 'fraco' }, rec.recorde ? 'NOVO RECORDE!' : 'Recorde: andar ' + P.dadosEv(EV).recorde),
+        el('p', { class: 'fraco' }, 'Inimigos ' + r.mortos + ' • Especiais ' + r.especiais),
+        lista, el('div', { class: 'botoes' }, UI.btn('🗼 Torre', () => T.evento('torre', 'hxh')), UI.btn('Subir de novo', () => T.jogar(modo), 'prim'), UI.btn('Equipe', () => T.equipe())), T.blocoAuto(modo, r, {})));
+      UI.mostrar('resultado', box, () => T.evento('torre', 'hxh'));
+    },
+
     /* =================== AUTO RETRY / AUTO NEXT =================== */
     /** botões liga/desliga (só um ligado por vez; a escolha fica salva) */
     botoesAuto(mudou) {
@@ -830,7 +852,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     /** próximo ato liberado depois de vencer (null se não tem) */
     proximoAto(modo) {
       if (modo.raid != null) return modo.raid + 1 < AWL.RAID.atos.length && P.raidAtoLiberado(modo.raid + 1) ? { raid: modo.raid + 1 } : null;
-      if (modo.desafio) return null;
+      if (modo.desafio || modo.torre) return null;
       if (modo.legend) return modo.ai + 1 < AWL.LEGEND_ATOS && P.legendAtoLiberado(modo.fi, modo.ai + 1) ? { fi: modo.fi, ai: modo.ai + 1, legend: true } : null;
       if (modo.ai < 4) return { fi: modo.fi, ai: modo.ai + 1 };
       return modo.fi + 1 < AWL.FASES.length && P.faseLiberada(modo.fi + 1) ? { fi: modo.fi + 1, ai: 0 } : null;
@@ -1040,7 +1062,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
             el('img', { src: AWL.sprites.retratoURL(d0, 48), class: 'px' }),
             el('span', { class: 'seta' }, '>'),
             el('span', { class: 'evo' }, el('img', { src: AWL.sprites.retratoURL(dEvo, 48), class: 'px' }), el('small', null, '★ prévia'))),
-          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.icone + ' ' + ev.nome), el('small', null, d0.nome + ' > ' + dEvo.nome + ' • +' + ganho + '% dano • +2 upgrades • tem ' + tem), custo),
+          el('div', { class: 'info' }, el('span', { class: 't-mitico' }, ev.icone + ' ' + ev.nome), el('small', null, d0.nome + ' > ' + dEvo.nome + ' • +' + ganho + '% dano • +2 upgrades • tem ' + tem), JSON.stringify(dEvo.especial) !== JSON.stringify(d0.especial) ? el('small', { class: 't-secreto' }, '★ Especial novo: ' + AWL.textoEspecial(dEvo.especial)) : null, custo),
           el('div', { class: 'col', style: 'gap:4px' },
             UI.btn('Craftar', () => { const r = P.craftar(id); if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); } else { AWL.som('revelar', 3); UI.aviso(ev.nome + ' criado!', '#69f0ae'); T.craft(); } }, 'peq' + (pode ? ' verde' : '')),
             tem && copias.length ? UI.btn('★ Ascender', () => T.evoluirMitico(copias[0].uid, () => T.craft()), 'peq roxo') : null)));
@@ -1064,7 +1086,12 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     evoluirMitico(uid, depois) {
       const inst = P.inst(uid), d0 = P.dados(inst), ev = AWL.EVO_MITICA[inst.id];
       if (!P.qtdItemEvo(ev.item)) { UI.aviso('Falta o item: ' + ev.nome + ' (crafte na Máquina de Craft)', '#ff5252'); T.craft(); return; }
-      UI.confirmar('Ascender ' + d0.nome + '?', 'Usa 1 ' + ev.nome + '. A ascensão é única: ' + d0.nome + ' vira ' + d0.nome + ' ★ (+' + Math.round((ev.dano - 1) * 100) + '% de dano, +2 upgrades na partida). Mantém nível, XP e trait.', () => {
+      const dN = AWL.personagens.porId(inst.id + '_evo'), muda = dN && JSON.stringify(dN.especial) !== JSON.stringify(d0.especial);
+      const previa = el('div', { class: 'col', style: 'font-size:7px;line-height:1.8;text-align:left;gap:6px' },
+        el('p', null, 'Usa 1 ' + ev.nome + '. A ascensão é única: ' + d0.nome + ' vira ' + d0.nome + ' ★ (+' + Math.round((ev.dano - 1) * 100) + '% de dano, +2 upgrades na partida). Mantém nível, XP e trait.'),
+        el('div', { class: 'painel', style: 'padding:6px' }, el('b', { class: 'fraco' }, 'ESPECIAL ATUAL'), el('div', null, AWL.textoEspecial(d0.especial))),
+        el('div', { class: 'painel', style: 'padding:6px;border-color:' + (muda ? '#c03cff' : '#444') }, el('b', { class: muda ? 't-secreto' : 'fraco' }, muda ? '★ ESPECIAL DEPOIS DE ASCENDER (MUDA!)' : '★ ESPECIAL DEPOIS DE ASCENDER (igual)'), el('div', null, AWL.textoEspecial(dN ? dN.especial : d0.especial))));
+      UI.confirmar('Ascender ' + d0.nome + '?', previa, () => {
         const r = P.evoluirMitico(uid);
         if (r.erro) { AWL.som('erro'); UI.aviso(r.erro, '#ff5252'); return; }
         AWL.som('revelar', 5); AWL.vibrar(200);
@@ -1533,80 +1560,100 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       UI.mostrar('missoes', UI.tela('Missões', () => T.menu(), abas, el('div', { class: 'conteudo' }, el('p', { class: 'fraco', style: 'font-size:8px' }, dica), lista)), () => T.menu());
     },
 
-    /* =================== EVENTO: A FLECHA ESTELAR =================== */
-    evento(aba = 'loja') {
+    /* =================== EVENTOS (loja, cápsulas, missões, skins e — no Exame Hunter — a Torre Celestial) =================== */
+    evento(aba = 'loja', evId) {
       AWL.cena = cenaFundo();
-      const E = S().evento, EV = AWL.EVENTO, fl = (v) => el('b', { style: 'color:' + EV.cor }, U.fmt(v) + ' ' + EV.icone);
-      const nomes = { loja: '🛒 Loja', capsulas: '💊 Cápsulas', missoes: '📜 Missões', skins: '🎨 Skins' };
-      const abas = el('div', { class: 'abas' }, Object.keys(nomes).map((k) => el('div', { class: 'aba' + (aba === k ? ' on' : ''), onclick: () => T.evento(k) }, nomes[k] + (k === 'missoes' && P.eventoProntas() ? ' (' + P.eventoProntas() + ')' : ''))));
+      const EV = (AWL.EVENTOS || []).find((x) => x.id === evId) || AWL.EVENTO, E = P.dadosEv(EV), moeda = P.moedaEv(EV), fl = (v) => el('b', { style: 'color:' + EV.cor }, U.fmt(v) + ' ' + EV.icone);
+      const ir = (k) => T.evento(k, EV.id);
+      const nomes = Object.assign({ loja: '🛒 Loja', capsulas: EV.capsulaIcone + ' ' + (EV.id === 'jojo' ? 'Cápsulas' : 'Sorteio') }, EV.torre ? { torre: '🗼 Torre' } : {}, { missoes: '📜 Missões', skins: '🎨 Skins' });
+      const abas = el('div', { class: 'abas' }, Object.keys(nomes).map((k) => el('div', { class: 'aba' + (aba === k ? ' on' : ''), onclick: () => ir(k) }, nomes[k] + (k === 'missoes' && P.eventoProntas(EV) ? ' (' + P.eventoProntas(EV) + ')' : ''))));
       const c = el('div', { class: 'conteudo' });
-      c.append(el('div', { class: 'painel evento-topo' },
-        el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, EV.icone + ' ' + EV.nome.toUpperCase()), el('span', null, 'Você tem ', fl(E.flechas))),
-        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (o mapa Morioh & Cairo dá muito mais, e o Legend dá 2,5×). Troque na loja, abra cápsulas e complete as missões do evento.')));
+      c.append(el('div', { class: 'painel evento-topo', style: 'border-color:' + EV.cor + ';box-shadow:0 0 10px ' + EV.cor + '55' },
+        el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, EV.icone + ' ' + EV.nome.toUpperCase()), el('span', null, 'Você tem ', fl(moeda))),
+        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (' + EV.mapaNome + ' dá muito mais, e o Legend dá mais ainda). Troque na loja, abra ' + (EV.id === 'jojo' ? 'cápsulas' : 'sorteios') + ' e complete as missões do evento.' + (EV.torre ? ' Suba a TORRE CELESTIAL: cada andar vale ' + EV.moeda + '.' : ''))));
       const lista = el('div', { class: 'col' });
       if (aba === 'loja') {
         for (const x of EV.loja) {
-          const comp = P.compradosEvento(x.id), esg = (x.limite && comp >= x.limite) || (x.tipo === 'skin' && P.temSkin(x.skin));
+          const comp = P.compradosEvento(x.id, EV), esg = (x.limite && comp >= x.limite) || (x.tipo === 'skin' && P.temSkin(x.skin));
           const sk = x.tipo === 'skin' && AWL.SKINS[x.skin], pd = x.tipo === 'personagem' && AWL.personagens.porId(x.pers);
           const ic = pd ? el('img', { src: AWL.sprites.retratoURL(pd, 48), class: 'px', style: 'width:40px;height:40px' })
             : sk ? el('img', { src: AWL.sprites.retratoURL(AWL.personagens.comSkin(AWL.personagens.porId(sk.base), x.skin), 48), class: 'px', style: 'width:40px;height:40px' })
               : el('span', { style: 'font-size:22px;font-family:system-ui' }, { gemas: '💎', tokens: '🎟️', estrelas: '⭐', pocao: '🧪', comida: '🫘' }[x.tipo] || '🎁');
           const nome = pd ? el('span', { class: 't-' + pd.raridade }, pd.nome + ' (' + AWL.RARIDADES[pd.raridade].nome + ')') : sk ? el('span', null, 'Skin: ' + AWL.personagens.porId(sk.base).nome + ' — ' + sk.nome) : el('span', null, x.desc);
           const b = esg ? el('span', { class: 'verde-t' }, '✔') : UI.btn(U.fmt(x.preco) + ' ' + EV.icone, () => {
-            const r = P.comprarEvento(x.id);
+            const r = P.comprarEvento(x.id, EV);
             if (!r.ok) { AWL.som('erro'); UI.aviso(r.msg, '#ff5252'); return; }
             AWL.som('moeda'); UI.aviso('Comprado!', EV.cor);
-            if (r.inst && P.dados(r.inst).raridade === 'secreto') T.revelarSecreto(r.inst, () => T.evento('loja')); else T.evento('loja');
-          }, E.flechas >= x.preco ? 'peq prim' : 'peq');
+            if (r.inst && P.dados(r.inst).raridade === 'secreto') T.revelarSecreto(r.inst, () => ir('loja')); else ir('loja');
+          }, moeda >= x.preco ? 'peq prim' : 'peq');
           lista.append(el('div', { class: 'item' }, ic, el('div', { class: 'info' }, nome, el('small', null, (x.desc && (pd || sk) ? x.desc + ' • ' : '') + (x.limite ? 'limite ' + comp + '/' + x.limite : 'sem limite'))), b));
         }
       } else if (aba === 'capsulas') {
         const C = EV.capsula, total = EV.premios.reduce((a, x) => a + x.peso, 0);
-        const nomeP = (x) => ({ gemas: x.q + ' gemas', ouro: U.fmt(x.q) + ' ouro', tokens: x.q + ' trait tokens', comida: x.q + 'x ' + (AWL.COMIDAS[x.id] || {}).nome, estrela: x.q + ' estrelas ' + x.id + 's', flechas: x.q + ' ' + EV.moeda, pocao: 'Poção de Sorte', skin: 'Skin aleatória', diavolo: '??? (Secreto)' }[x.tipo]);
+        const nomeP = (x) => ({ gemas: x.q + ' gemas', ouro: U.fmt(x.q) + ' ouro', tokens: x.q + ' trait tokens', comida: x.q + 'x ' + (AWL.COMIDAS[x.id] || {}).nome, estrela: x.q + ' estrelas ' + x.id + 's', flechas: x.q + ' ' + EV.moeda, pocao: 'Poção de Sorte', skin: 'Skin aleatória', secreto: '??? (Secreto)' }[x.tipo]);
         lista.append(el('div', { class: 'painel', style: 'text-align:center' },
-          el('div', { style: 'font-size:40px;font-family:system-ui' }, '💊'),
-          el('p', { style: 'font-size:9px' }, 'CÁPSULA DA FLECHA'),
+          el('div', { style: 'font-size:40px;font-family:system-ui' }, EV.capsulaIcone),
+          el('p', { style: 'font-size:9px' }, EV.capsulaNome),
           el('div', { class: 'linha', style: 'justify-content:center' },
-            UI.btn('Abrir 1 • ' + C.preco + ' ' + EV.icone, () => T.abrirCapsulas(1), E.flechas >= C.preco ? 'prim' : ''),
-            UI.btn('Abrir 10 • ' + C.preco10 + ' ' + EV.icone, () => T.abrirCapsulas(10), E.flechas >= C.preco10 ? 'prim' : '')),
+            UI.btn('Abrir 1 • ' + C.preco + ' ' + EV.icone, () => T.abrirCapsulas(1, EV), moeda >= C.preco ? 'prim' : ''),
+            UI.btn('Abrir 10 • ' + C.preco10 + ' ' + EV.icone, () => T.abrirCapsulas(10, EV), moeda >= C.preco10 ? 'prim' : '')),
           el('p', { class: 'fraco', style: 'font-size:7px;margin-top:6px' }, 'Abertas: ' + E.capsulas)));
         for (const x of EV.premios) lista.append(el('div', { class: 'item' }, el('div', { class: 'info' }, nomeP(x)), el('span', { class: 'fraco' }, (Math.round(x.peso / total * 1000) / 10).toString().replace('.', ',') + '%')));
+      } else if (aba === 'torre') {
+        const TT = EV.torre;
+        lista.append(el('div', { class: 'painel', style: 'text-align:center;line-height:2;font-size:8px' },
+          el('div', { style: 'font-size:40px;font-family:system-ui' }, '🗼'),
+          el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, 'TORRE CELESTIAL'),
+          el('p', null, 'Waves SEM FIM: cada wave é um andar, os inimigos ficam mais fortes a cada andar, chefe a cada ' + TT.chefeCada + ' andares. A subida acaba quando a base cai.'),
+          el('p', null, 'Cada andar vale ', fl(TT.porAndar), ' (+10 a cada 10 andares) • o ouro que cair é todo seu.'),
+          el('p', { class: 'ouro-t' }, 'Seu recorde: andar ' + (E.recorde || 0) + ' • subidas: ' + (E.subidas || 0)),
+          UI.btn('▶ SUBIR A TORRE', () => T.jogarTorre(), 'prim')));
+        for (const m of TT.marcos) {
+          const ok = E.marcos[m.andar];
+          lista.append(el('div', { class: 'item', style: ok ? 'opacity:0.55' : '' }, el('span', { style: 'font-size:20px;font-family:system-ui' }, ok ? '✅' : '🏁'),
+            el('div', { class: 'info' }, 'Chegue ao andar ' + m.andar, el('small', null, [m.gemas ? m.gemas + ' gemas' : '', m.tokens ? m.tokens + ' trait tokens' : '', m.skin ? 'SKIN: ' + AWL.personagens.porId(AWL.SKINS[m.skin].base).nome + ' — ' + AWL.SKINS[m.skin].nome : ''].filter(Boolean).join(' + ')))));
+        }
       } else if (aba === 'missoes') {
         for (const x of EV.missoes) {
           const p = E.prog[x.id] || 0, ok = p >= x.alvo, pega = E.resgatadas[x.id];
-          const b = pega ? el('span', { class: 'verde-t' }, '✔') : UI.btn('Pegar', () => { if (P.resgatarEvento(x)) { AWL.som('moeda'); UI.aviso('+' + x.flechas + ' ' + EV.moeda + '!', EV.cor); T.evento('missoes'); } }, ok ? 'peq prim' : 'peq');
+          const b = pega ? el('span', { class: 'verde-t' }, '✔') : UI.btn('Pegar', () => { if (P.resgatarEvento(x, EV)) { AWL.som('moeda'); UI.aviso('+' + x.flechas + ' ' + EV.moeda + '!', EV.cor); ir('missoes'); } }, ok ? 'peq prim' : 'peq');
           if (!ok && !pega) b.disabled = true;
           lista.append(el('div', { class: 'item', style: pega ? 'opacity:0.5' : '' },
             el('div', { class: 'info' }, x.nome, el('div', { class: 'barra', style: 'margin-top:6px' }, el('i', { style: 'width:' + Math.round(p / x.alvo * 100) + '%' })), el('small', null, U.fmt(p) + ' / ' + U.fmt(x.alvo))),
             fl(x.flechas), b));
         }
       } else {
-        for (const k in AWL.SKINS) {
+        for (const k of P.skinsEvento(EV)) {
           const sk = AWL.SKINS[k], d = AWL.personagens.porId(sk.base), tem = P.temSkin(k);
           lista.append(el('div', { class: 'item', style: tem ? '' : 'opacity:0.55' },
             el('img', { src: AWL.sprites.retratoURL(AWL.personagens.comSkin(d, k), 48), class: 'px', style: 'width:40px;height:40px' }),
-            el('div', { class: 'info' }, d.nome + ' — ' + sk.nome, el('small', null, tem ? 'Sua! Equipe na ficha do personagem (🎨 Skin)' : 'Loja do evento ou cápsulas')),
+            el('div', { class: 'info' }, d.nome + ' — ' + sk.nome, el('small', null, tem ? 'Sua! Equipe na ficha do personagem (🎨 Skin)' : sk.marco ? 'Prêmio da Torre Celestial' : 'Loja do evento ou ' + (EV.id === 'jojo' ? 'cápsulas' : 'sorteios'))),
             tem ? el('span', { class: 'verde-t' }, '✔') : el('span', { class: 'fraco' }, '🔒')));
         }
       }
       c.append(lista);
       UI.mostrar('evento', UI.tela('Evento', () => T.menu(), abas, c), () => T.menu());
     },
-    abrirCapsulas(n) {
-      const EV = AWL.EVENTO, saida = P.abrirCapsulas(n);
+    abrirCapsulas(n, EV = AWL.EVENTO) {
+      const saida = P.abrirCapsulas(n, EV);
       if (!saida) { AWL.som('erro'); UI.aviso(EV.moeda + ' insuficientes', '#ff5252'); return; }
-      const raro = saida.some((x) => x.tipo === 'diavolo' || x.tipo === 'skin');
+      const raro = saida.some((x) => x.tipo === 'secreto' || x.tipo === 'skin');
       AWL.som('revelar', raro ? 5 : 2);
       const box = el('div', { class: 'recompensas' });
       for (const x of saida) {
         let ic, txt;
-        if (x.tipo === 'diavolo') { ic = UI.carta(x.inst); txt = el('span', { class: 't-secreto' }, 'SECRETO: DIAVOLO!'); }
+        if (x.tipo === 'secreto') { ic = UI.carta(x.inst); txt = el('span', { class: 't-secreto' }, 'SECRETO: ' + P.dados(x.inst).nome.toUpperCase() + '!'); }
         else if (x.tipo === 'skin') { const sk = AWL.SKINS[x.skin]; ic = el('img', { src: AWL.sprites.retratoURL(AWL.personagens.comSkin(AWL.personagens.porId(sk.base), x.skin), 48), class: 'px', style: 'width:36px;height:36px' }); txt = el('span', { class: 't-mitico' }, 'SKIN: ' + AWL.personagens.porId(sk.base).nome + ' — ' + sk.nome); }
         else { ic = el('span', { style: 'font-size:20px;font-family:system-ui' }, { gemas: '💎', ouro: '🪙', tokens: '🎟️', comida: '🍖', estrela: '⭐', pocao: '🧪', flechas: EV.icone }[x.tipo]); txt = '+' + (x.tipo === 'ouro' ? U.fmt(x.q) : x.q) + ' ' + { gemas: 'gemas', ouro: 'ouro', tokens: 'trait tokens', comida: (AWL.COMIDAS[x.id] || {}).nome, estrela: 'estrelas ' + x.id + 's', pocao: 'Poção de Sorte', flechas: EV.moeda }[x.tipo]; }
         box.append(el('div', { class: 'item' }, ic, el('div', { class: 'info' }, txt)));
       }
-      const dia = saida.find((x) => x.tipo === 'diavolo');
-      UI.caixa(n > 1 ? n + ' cápsulas abertas' : 'Cápsula aberta', box, [{ txt: 'OK', classe: 'prim', acao: () => (dia ? T.revelarSecreto(dia.inst, () => T.evento('capsulas')) : T.evento('capsulas')) }], false);
+      const sec = saida.find((x) => x.tipo === 'secreto');
+      UI.caixa(n > 1 ? n + ' aberturas' : 'Aberto!', box, [{ txt: 'OK', classe: 'prim', acao: () => (sec ? T.revelarSecreto(sec.inst, () => T.evento('capsulas', EV.id)) : T.evento('capsulas', EV.id)) }], false);
+    },
+    /** TORRE CELESTIAL (evento O Exame Hunter): waves sem fim */
+    jogarTorre() {
+      const fi = AWL.FASES.findIndex((f) => f.id === 'hxh');
+      T.jogar({ torre: true, fi, ai: 4, legend: false });
     },
     escolherSkin(uid, voltar) {
       const inst = P.inst(uid); if (!inst) return voltar();

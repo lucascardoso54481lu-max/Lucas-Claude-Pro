@@ -172,7 +172,7 @@
       if (rec.titulo) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏅'), el('span', { class: 'ouro-t' }, 'TÍTULO: ' + AWL.TITULOS[rec.titulo].nome + '!'));
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
-      if (rec.flechas) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, AWL.EVENTO.icone), el('span', { style: 'color:' + AWL.EVENTO.cor }, '+' + rec.flechas + ' ' + AWL.EVENTO.moeda));
+      for (const x of rec.flechasEv || []) if (x.q) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, x.ev.icone), el('span', { style: 'color:' + x.ev.cor }, '+' + x.q + ' ' + x.ev.moeda));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait token' + (rec.tokens > 1 ? 's' : ''));
       for (const k in rec.comidas || {}) it(UI.iconeItem('comida', k), rec.comidas[k] + 'x ' + AWL.COMIDAS[k].nome);
       const voltar = () => { document.querySelectorAll('#ui .fundo-modal').forEach((x) => x.remove()); if (R.sala) T.sala('partida'); else T.menu(); };
