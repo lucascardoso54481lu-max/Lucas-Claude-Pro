@@ -21,4 +21,4 @@ def build():
     px(t,[(37,21),(38,22),(39,22)],'r')
     return t
 PAL={'K':'#2a1016','R':'#f6b0b8','r':'#d47c8a','L':'#ffd8dc','N':'#f8c2c8','n':'#d98896','H':'#a0566a','h':'#6a2e3c','W':'#ffffff','B':'#ff7a8e'}
-salvar('hawk',build(),PAL,'#ff9db0')
+salvar('hawk',build(),PAL,'#ff9db0',ret=[22,0,24])

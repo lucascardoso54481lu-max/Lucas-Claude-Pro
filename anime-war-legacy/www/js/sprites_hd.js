@@ -603,6 +603,49 @@
     for (let i = 0; i < 4; i++) P.p(16 + ((i * 13 + on * 3) % 34), 30 - ((i * 7 + on * 4) % 20), olho, 1); // partículas
   }
 
+  /* ESTILO 16/32-BIT (h2): cada desenho tem a tela do tamanho da própria anatomia (o dragão é bem maior que um humano).
+   * Animação igual à do px: respira, avança no golpe, salta no especial, pernas alternam ao andar. Âncora = pés no meio. */
+  const ESC_H2 = 0.35; // 1 pixel do desenho novo na tela (relativo ao quadro antigo de 64 desenhado pela metade)
+  function quadroH2(m, q, paleta, contorno) {
+    const g = m.g, w = g[0].length, H = g.length, M = 3;
+    const W = w + M * 2 + 4, HH = H + M * 2 + 4, bx = M + 2, by = M + 2;
+    const dx0 = (q.atk === 2 ? 2 : q.atk === 1 ? -1 : 0), dy0 = q.bob - (q.esp ? 2 : 0);
+    const px = new Array(W * HH).fill(null);
+    const vazio = (x, y) => y < 0 || y >= H || x < 0 || x >= w || g[y][x] === ' ';
+    const anda = q.anim === 'andar', pernaY = anda ? H - Math.max(2, Math.ceil(H * 0.22)) : H, fw = q.f % 4;
+    const passoL = [1, 0, -1, 0][fw], liftL = fw === 2 ? 1 : 0, liftR = fw === 0 ? 1 : 0;
+    const cor = (c) => (paleta ? paleta(m.p[c]) : m.p[c]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+      const c = g[y][x];
+      if (c === ' ') continue;
+      if (c === 'K' && (vazio(x - 1, y) || vazio(x + 1, y) || vazio(x, y - 1) || vazio(x, y + 1))) continue;
+      let ox = dx0, oy = dy0;
+      if (anda) {
+        if (y >= pernaY) { const esq = x < w / 2; ox = (esq ? passoL : -passoL); oy = -(esq ? liftL : liftR); }
+        else { oy = -q.bob; if (y < pernaY * 0.5) ox += 1; }
+      }
+      const X = bx + x + ox, Y = by + y + oy;
+      if (X >= 0 && Y >= 0 && X < W && Y < HH) px[Y * W + X] = cor(c);
+    }
+    const out = px.slice();
+    for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) {
+      if (px[y * W + x]) continue;
+      const v = (a, b) => a >= 0 && b >= 0 && a < W && b < HH && px[b * W + a];
+      if (v(x - 1, y) || v(x + 1, y) || v(x, y - 1) || v(x, y + 1)) out[y * W + x] = contorno;
+    }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = HH;
+    const c = cv.getContext('2d'), img = c.createImageData(W, HH);
+    for (let i = 0; i < W * HH; i++) { if (!out[i]) continue; const [r, gg, b] = rgb(out[i]); img.data.set([r, gg, b, 255], i * 4); }
+    c.putImageData(img, 0, 0);
+    if (q.esp) { const P = { p: (x, y, k) => { c.fillStyle = k; c.fillRect(Math.round(x), Math.round(y), 1, 1); } }; faiscaSimples(c, bx + w / 2, by + 4, m.efeito || '#ffe14a', q); }
+    cv._ax = bx + w / 2; cv._ay = by + H; cv._h2 = true;
+    return cv;
+  }
+  function faiscaSimples(c, x, y, cor, q) {
+    c.fillStyle = cor;
+    for (let i = 0; i < 10; i++) { const a = i * 0.63 + (q.esp || 0), r = 4 + ((i * 7) % 9); c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.7), 1, 1); }
+  }
+
   /* ---------------- registro: id do personagem → desenho + variante ---------------- */
   const DESENHOS = { sung, igris, beru, tank, tusk, kaguya, kaido, yamamoto, thomas_andre, sombra, px };
   function qual(d) {
@@ -610,13 +653,13 @@
     const id = d.id, PX = AWL.SPRITES_PX || {};
     if (d.skinId && AWL.SKINS && AWL.SKINS[d.skin]) { // skin: o mesmo mapa com a paleta trocada
       const base = PX[d.id] || PX[d.id.replace(/_evo$/, '')];
-      if (base && !PX[d.skinId]) PX[d.skinId] = { g: base.g, p: Object.assign({}, base.p, AWL.SKINS[d.skin].p) };
-      if (PX[d.skinId]) return { f: 'px', v: { chave: d.skinId, evo: /_evo/.test(d.id) } };
+      if (base && !PX[d.skinId]) PX[d.skinId] = { g: base.g, p: Object.assign({}, base.p, AWL.SKINS[d.skin].p), h2: base.h2, ret: base.ret, efeito: base.efeito };
+      if (PX[d.skinId]) return { f: PX[d.skinId].h2 ? 'h2' : 'px', v: { chave: d.skinId, evo: /_evo/.test(d.id) } };
     }
     // pixel art feita à mão tem prioridade (sombra_<id> = invocação do Sung com a paleta escura)
-    if (PX[id]) return { f: 'px', v: { chave: id, evo: /_evo$/.test(id) } }; // (sombra_igris etc. podem ter desenho próprio)
-    const sbp = /^sombra_(.+)$/.exec(id); if (sbp && PX[sbp[1]]) return { f: 'px', v: { chave: sbp[1], sombra: true } };
-    const evp = /^(.+)_evo$/.exec(id); if (evp && PX[evp[1]]) return { f: 'px', v: { chave: evp[1], evo: true } };
+    if (PX[id]) return { f: PX[id].h2 ? 'h2' : 'px', v: { chave: id, evo: /_evo$/.test(id) } }; // (sombra_igris etc. podem ter desenho próprio)
+    const sbp = /^sombra_(.+)$/.exec(id); if (sbp && PX[sbp[1]]) return { f: PX[sbp[1]].h2 ? 'h2' : 'px', v: { chave: sbp[1], sombra: true } };
+    const evp = /^(.+)_evo$/.exec(id); if (evp && PX[evp[1]]) return { f: PX[evp[1]].h2 ? 'h2' : 'px', v: { chave: evp[1], evo: true } };
     if (id === 'sung_jinwoo') return { f: 'sung', v: {} };
     if (id === 'sung_jinwoo_warlord') return { f: 'sung', v: { warlord: true } };
     const sb = /^sombra_(igris|tank|beru|tusk)$/.exec(id); if (sb) return { f: sb[1], v: { sombra: true } };
@@ -637,7 +680,7 @@
     /** tamanho na tela: o estilo novo (pixel grosso, z=2) enche o quadro todo, então sai um pouco menor pra ficar do tamanho do resto */
     fator(d) {
       const k = (d.skinId || d.id) + '|fator';
-      if (!cache.has(k)) { const w = qual(d), m = w && w.f === 'px' && AWL.SPRITES_PX[w.v.chave]; cache.set(k, m && m.z ? 0.72 : 0.9); }
+      if (!cache.has(k)) { const w = qual(d), m = w && w.f === 'px' && AWL.SPRITES_PX[w.v.chave]; cache.set(k, w && w.f === 'h2' ? 0.9 * ESC_H2 * 2 : m && m.z ? 0.72 : 0.9); }
       return cache.get(k);
     },
     quadro(d, anim, f, branco) {
@@ -645,9 +688,14 @@
       if (cache.has(k)) return cache.get(k);
       let cv;
       if (branco) {
-        cv = document.createElement('canvas'); cv.width = S; cv.height = S;
-        const c = cv.getContext('2d'); c.drawImage(this.quadro(d, anim, f, false), 0, 0);
-        c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, S, S);
+        const o = this.quadro(d, anim, f, false);
+        cv = document.createElement('canvas'); cv.width = o.width; cv.height = o.height;
+        const c = cv.getContext('2d'); c.drawImage(o, 0, 0);
+        c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, o.width, o.height);
+        if (o._h2) { cv._ax = o._ax; cv._ay = o._ay; cv._h2 = true; }
+      } else if (qual(d).f === 'h2') {
+        const w = qual(d);
+        cv = quadroH2(AWL.SPRITES_PX[w.v.chave], pose(anim, f), w.v.sombra ? paletaSombra : null, w.v.sombra ? '#3d2a8c' : '#0d0716');
       } else {
         const w = qual(d), P = Pintor({ paleta: w.v.sombra ? paletaSombra : null });
         DESENHOS[w.f](P, pose(anim, f), w.v);
@@ -662,11 +710,15 @@
       if (cache.has(k)) return cache.get(k);
       const w = qual(d), cv = document.createElement('canvas'); cv.width = 96; cv.height = 96;
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-      const fundo = w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'], px: ['#10101c', '#3a3a5a'] }[w.f];
+      const fundo = w.f === 'h2' && !w.v.sombra ? ['#10101c', '#3a3a5a'] : w.v.sombra ? ['#0b0718', '#24164a'] : w.v.warlord ? ['#0d0622', '#3b1d7a'] : { igris: ['#1a0608', '#4a1018'], tank: ['#06121c', '#1d4a66'], beru: ['#0d0716', '#3b1d5e'], tusk: ['#0e1408', '#3a4a1a'], sung: ['#0a0a14', '#232a4a'], kaguya: ['#140c1e', '#4a3a6a'], kaido: ['#0a0e1c', '#2a3a6a'], yamamoto: ['#1a0600', '#6a2a08'], janemba: ['#1a0408', '#5a1020'], thomas_andre: ['#141008', '#5a4a1a'], sombra: ['#050208', '#2a0d3a'], px: ['#10101c', '#3a3a5a'] }[w.f];
       const g = c.createRadialGradient(48, 40, 6, 48, 48, 70); g.addColorStop(0, fundo[1]); g.addColorStop(1, fundo[0]);
       c.fillStyle = g; c.fillRect(0, 0, 96, 96);
       const pxm = w.f === 'px' && AWL.SPRITES_PX[w.v.chave], rx = pxm && !pxm.z && RETRATO_PX[w.v.chave.split('@')[0]], recorte = rx ? [rx[0], Math.max(0, 62 - pxm.g.length + rx[1]), rx[2]] : pxm ? (pxm.z ? [10, Math.max(0, 62 - pxm.g.length * pxm.z - 2), 44] : [16, Math.max(0, 62 - pxm.g.length - 1), 32]) : { sung: [10, 2], igris: [10, 2], beru: [14, 0], tank: [16, 10], tusk: [10, 2], kaguya: [10, 0], kaido: [10, 0], yamamoto: [10, 4], janemba: [8, 18], thomas_andre: [10, 2], sombra: [10, 2] }[w.f];
-      c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], recorte[2] || 48, recorte[2] || 48, 0, 0, 96, 96);
+      if (w.f === 'h2') {
+        const m = AWL.SPRITES_PX[w.v.chave], q0 = this.quadro(d, 'parado', 0, false), gw = m.g[0].length, gh = m.g.length;
+        const r = m.ret || [Math.round(gw / 2 - gh * 0.21), 0, Math.round(gh * 0.42)], ox = q0._ax - gw / 2, oy = q0._ay - gh;
+        c.drawImage(q0, ox + r[0] - 1, oy + r[1] - 1, r[2] + 2, r[2] + 2, 0, 0, 96, 96);
+      } else c.drawImage(this.quadro(d, 'parado', 0, false), recorte[0], recorte[1], recorte[2] || 48, recorte[2] || 48, 0, 0, 96, 96);
       cache.set(k, cv);
       return cv;
     },

@@ -1,4 +1,10 @@
 [
+  { "versao": "3.5", "nome": "Visual 16/32-bit — Começo", "data": "2026-12-18", "novidades": [
+    "COMEÇOU o redesign dos personagens no estilo pixel art 16/32-bit: mais detalhe em cabelo, rosto, roupa e armas, cada um com o tamanho da própria anatomia",
+    "Primeiros redesenhados: Sung Jin-Woo (pose de combate com as duas adagas em reverse grip), Beru (formiga humanoide com asas e antenas), Hawk (porco de verdade) e Kaido em forma de dragão (bem maior que todo mundo)",
+    "Skin Traje Branco do Sung ajustada para o desenho novo",
+    "Os outros personagens vão sendo refeitos nas próximas versões, com pesquisa de referência de cada um"
+  ]},
   { "versao": "3.4.1", "nome": "Sem Voltar pro Topo", "data": "2026-12-18", "novidades": [
     "Lojas, eventos e menus não voltam mais pro começo da página quando você compra ou clica em algo lá embaixo",
     "Nome corrigido: Julius Euclius",

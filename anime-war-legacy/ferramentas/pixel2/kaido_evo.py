@@ -70,4 +70,4 @@ def build():
     return t
 PAL={'K':'#0b1424','B':'#4f9ee0','b':'#2a64a8','D':'#3d82c6','C':'#9ad2ff','Y':'#f1e2a8','y':'#c9b26a','M':'#e8f4ff','m':'#9ab8d8',
      'G':'#d9aa62','g':'#94642e','O':'#f6d896','R':'#d83a3a','r':'#8a1a1a','W':'#ffffff'}
-salvar('kaido_evo',build(),PAL,'#7fd0ff')
+salvar('kaido_evo',build(),PAL,'#7fd0ff',ret=[97,16,36])
