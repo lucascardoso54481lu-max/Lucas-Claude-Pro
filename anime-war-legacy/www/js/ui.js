@@ -12,9 +12,24 @@
     atual: null,        // { nome, voltar }
     /** troca a tela visível */
     mostrar(nome, elemento, voltar) {
-      const r = raiz(); r.innerHTML = '';
+      const r = raiz();
+      // mesma tela redesenhada (comprar, equipar, abrir...): guarda a rolagem de cada área e devolve depois — não volta pro topo
+      const chave = (x) => x.className + '|' + x.tagName, rol = [];
+      const abaDe = (x) => { const a = x && x.querySelector && x.querySelector('.aba.on'); return a ? a.textContent.replace(/[\d()\s]/g, '') : ''; };
+      const aba = abaDe(elemento);
+      if (UI.atual && UI.atual.nome === nome && UI.atual.aba === aba) {
+        const conta = {};
+        r.querySelectorAll('*').forEach((x) => { const k = chave(x); conta[k] = (conta[k] || 0) + 1; if (x.scrollTop > 0 || x.scrollLeft > 0) rol.push([k, conta[k], x.scrollTop, x.scrollLeft]); });
+      }
+      r.innerHTML = '';
       if (elemento) r.append(elemento);
-      UI.atual = { nome, voltar };
+      UI.atual = { nome, voltar, aba };
+      if (rol.length) {
+        const conta = {}, mapa = {};
+        r.querySelectorAll('*').forEach((x) => { const k = chave(x); conta[k] = (conta[k] || 0) + 1; mapa[k + '#' + conta[k]] = x; });
+        const aplicar = () => rol.forEach(([k, i, t, l]) => { const x = mapa[k + '#' + i]; if (x) { x.scrollTop = t; x.scrollLeft = l; } });
+        aplicar(); requestAnimationFrame(aplicar);
+      }
     },
     sobrepor(elemento) { raiz().append(elemento); return elemento; },
     aviso(txt, cor) {

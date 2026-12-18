@@ -1,4 +1,9 @@
 [
+  { "versao": "3.4.1", "nome": "Sem Voltar pro Topo", "data": "2026-12-18", "novidades": [
+    "Lojas, eventos e menus não voltam mais pro começo da página quando você compra ou clica em algo lá embaixo",
+    "Nome corrigido: Julius Euclius",
+    "Personagens 10% menores dentro da partida"
+  ]},
   { "versao": "3.4", "nome": "Re:Zero — A Seleção Real", "data": "2026-12-18", "novidades": [
     "MUNDO NOVO: Re:Zero — Reino de Lugunica, com 3 mapas (Capital, Mansão Roswaal e Santuário) e chefe final Satella",
     "17 personagens novos: Emilia, Rem, Roswaal (míticos), Subaru, Beatrice, Wilhelm, Julius (lendários), Ram, Garfiel, Felix, Crusch e mais",
