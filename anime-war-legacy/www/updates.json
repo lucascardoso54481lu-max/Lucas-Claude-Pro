@@ -1,4 +1,9 @@
 [
+  { "versao": "3.5.5", "nome": "Solo Leveling no Visual Novo", "data": "2026-12-18", "novidades": [
+    "Redesenhados no estilo 16/32-bit, com pesquisa de referência: Cha Hae-In (cabelo chanel loiro, traje vermelho e espada), Choi Jong-In (óculos, terno vermelho e bola de fogo), Thomas Andre (gigante loiro de óculos escuros, em guarda), Tank (urso de sombra com juba de chamas roxas) e Tusk (xamã orc de capuz, presas, colar de contas e cajado)",
+    "Sung Monarca redesenhado: capa com forro roxo, olhos roxos acesos e a mão chamando as sombras",
+    "As sombras do Sung (Igris, Tank, Beru e Tusk) usam os desenhos novos"
+  ]},
   { "versao": "3.5.4", "nome": "Mapa Clássico de Volta", "data": "2026-12-18", "novidades": [
     "Os mapas voltaram ao tamanho de antes (o mapa todo na tela, sem precisar arrastar)",
     "Personagens do visual novo continuam grandes e detalhados",
