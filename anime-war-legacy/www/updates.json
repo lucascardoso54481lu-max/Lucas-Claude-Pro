@@ -1,4 +1,9 @@
 [
+  { "versao": "3.5.1", "nome": "Detalhes em Alta", "data": "2026-12-18", "novidades": [
+    "Jogo desenhado em resolução 2× maior: os personagens no visual novo mostram cada detalhe (cabelo, rosto, armas) durante a partida",
+    "Personagens do visual novo maiores no mapa",
+    "Igris redesenhado no visual 16/32-bit: armadura negra, elmo com chifres, pluma vermelha e espada longa"
+  ]},
   { "versao": "3.5", "nome": "Visual 16/32-bit — Começo", "data": "2026-12-18", "novidades": [
     "COMEÇOU o redesign dos personagens no estilo pixel art 16/32-bit: mais detalhe em cabelo, rosto, roupa e armas, cada um com o tamanho da própria anatomia",
     "Primeiros redesenhados: Sung Jin-Woo (pose de combate com as duas adagas em reverse grip), Beru (formiga humanoide com asas e antenas), Hawk (porco de verdade) e Kaido em forma de dragão (bem maior que todo mundo)",

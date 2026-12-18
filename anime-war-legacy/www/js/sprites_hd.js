@@ -605,7 +605,7 @@
 
   /* ESTILO 16/32-BIT (h2): cada desenho tem a tela do tamanho da própria anatomia (o dragão é bem maior que um humano).
    * Animação igual à do px: respira, avança no golpe, salta no especial, pernas alternam ao andar. Âncora = pés no meio. */
-  const ESC_H2 = 0.35; // 1 pixel do desenho novo na tela (relativo ao quadro antigo de 64 desenhado pela metade)
+  const ESC_H2 = 0.5; // 1 pixel do desenho novo na tela (relativo ao quadro antigo de 64 desenhado pela metade)
   function quadroH2(m, q, paleta, contorno) {
     const g = m.g, w = g[0].length, H = g.length, M = 3;
     const W = w + M * 2 + 4, HH = H + M * 2 + 4, bx = M + 2, by = M + 2;
@@ -680,7 +680,7 @@
     /** tamanho na tela: o estilo novo (pixel grosso, z=2) enche o quadro todo, então sai um pouco menor pra ficar do tamanho do resto */
     fator(d) {
       const k = (d.skinId || d.id) + '|fator';
-      if (!cache.has(k)) { const w = qual(d), m = w && w.f === 'px' && AWL.SPRITES_PX[w.v.chave]; cache.set(k, w && w.f === 'h2' ? 0.9 * ESC_H2 * 2 : m && m.z ? 0.72 : 0.9); }
+      if (!cache.has(k)) { const w = qual(d), m = w && w.f === 'px' && AWL.SPRITES_PX[w.v.chave]; cache.set(k, w && w.f === 'h2' ? ESC_H2 * 2 : m && m.z ? 0.72 : 0.9); }
       return cache.get(k);
     },
     quadro(d, anim, f, branco) {
