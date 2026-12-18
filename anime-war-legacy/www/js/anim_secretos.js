@@ -187,6 +187,41 @@ window.AWL = window.AWL || {};
       }
     },
     /* genérica (secreto sem cena própria): vórtice roxo */
+    /* PETELGEUSE: mãos invisíveis saem do chão e se fecham em volta, o mundo fica roxo... e ele se dobra pra trás rindo */
+    petelgeuse(c, W, H, t, A) {
+      const x = A.cx, y = A.cy, k = A.ease(A.fx(t, 0, 0.6));
+      A.flash('#0a0412', 0.6 * k);
+      for (let i = 0; i < 8; i++) {
+        const an = i * 0.785 + t * 0.6, r0 = A.R * 0.62, r1 = A.R * (0.62 - 0.46 * k);
+        const x0 = x + Math.cos(an) * r0, y0 = y + Math.sin(an) * r0, x1 = x + Math.cos(an) * r1, y1 = y + Math.sin(an) * r1;
+        c.globalAlpha = 0.85; c.strokeStyle = '#4a148c'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + Math.cos(an + 1.2) * 40, y0 + Math.sin(an + 1.2) * 40, x1, y1); c.stroke();
+        c.strokeStyle = '#ce93d8'; c.lineWidth = 2; c.stroke();
+        for (let d = -1; d <= 1; d++) A.bola(x1 + Math.cos(an + d * 0.5) * 10, y1 + Math.sin(an + d * 0.5) * 10, 4, '#7b1fa2', 0.9);
+      }
+      c.globalAlpha = 1;
+      const e = A.fx(t, 0.62, 0.9);
+      if (e > 0) { A.anel(x, y, A.ease(e) * A.R * 0.7, '#ce93d8', 6, 1 - e); A.brilho(x, y, A.R * 0.3, '#9c27b0', (1 - e) * 0.8); A.texto('PREGUIÇA!', H * 0.86, 22, '#e1bee7', A.fx(t, 0.62, 0.72), '#12001e'); }
+      if (t < 0.7 && Math.random() < 0.7) A.p(x + rnd(-1, 1) * A.R * 0.5, y + A.R * 0.4, rnd(-10, 10), rnd(-120, -60), Math.random() < 0.5 ? '#4a148c' : '#ce93d8', 0.8, 4);
+    },
+    /* REINHARD: a espada do dragão sai da bainha, um corte dourado atravessa a tela e a fênix abre as asas */
+    reinhard(c, W, H, t, A) {
+      const x = A.cx, y = A.cy;
+      A.flash('#100a00', 0.5 * (1 - A.fx(t, 0.55, 0.8)));
+      const k = A.ease(A.fx(t, 0.05, 0.4));
+      c.save(); c.translate(x, y); c.rotate(-0.5);
+      c.fillStyle = '#ffd54f'; c.fillRect(-4, -6, 8, 12); c.fillStyle = '#5d4037'; c.fillRect(-3, 6, 6, 18);
+      c.fillStyle = '#eceff1'; c.fillRect(-3, -6 - A.R * 0.45 * k, 6, A.R * 0.45 * k); c.fillStyle = '#ffffff'; c.fillRect(-1, -6 - A.R * 0.45 * k, 2, A.R * 0.45 * k);
+      c.restore();
+      const s = A.fx(t, 0.4, 0.55);
+      if (s > 0) { c.globalAlpha = 1 - A.fx(t, 0.7, 0.9); c.fillStyle = '#ffca28'; c.fillRect(0, y - 10, W * A.ease(s), 20); c.fillStyle = '#ffffff'; c.fillRect(0, y - 3, W * A.ease(s), 6); c.globalAlpha = 1; }
+      const f = A.fx(t, 0.55, 0.9);
+      if (f > 0) {
+        A.brilho(x, y, A.R * 0.5 * A.ease(f), '#ff8a65', f);
+        for (const l of [-1, 1]) { c.globalAlpha = f; c.fillStyle = '#ffab40'; c.beginPath(); c.moveTo(x, y); for (let i = 0; i <= 5; i++) { const an = -0.2 - i * 0.3, r = A.R * 0.45 * A.ease(f) * (i % 2 ? 0.75 : 1); c.lineTo(x + l * Math.cos(an) * r, y + Math.sin(an) * r); } c.closePath(); c.fill(); }
+        c.globalAlpha = 1; A.texto('O SANTO DA ESPADA', H * 0.86, 18, '#fff3c4', A.fx(t, 0.6, 0.72), '#3a1a00');
+      }
+      if (t > 0.5 && t < 0.85) for (let i = 0; i < 3; i++) A.p(rnd(0, W), y + rnd(-8, 8), rnd(-40, 40), rnd(-60, 20), i % 2 ? '#ffd54f' : '#ffffff', 0.6, 4);
+    },
     _padrao(c, W, H, t, A) {
       for (let i = 0; i < 6; i++) { const an = t * 8 + i * 1.047, r = A.R * 0.35 * (1 - t); A.p(A.cx + Math.cos(an) * r, A.cy + Math.sin(an) * r, 0, 0, i % 2 ? '#c03cff' : '#ffffff', 0.5, 6); }
       A.brilho(A.cx, A.cy, A.R * 0.4 * t, '#c03cff', 0.7);

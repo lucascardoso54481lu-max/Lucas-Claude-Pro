@@ -14,6 +14,7 @@
     zanpakuto: { nome: 'Zanpakuto', fase: 'bleach', desc: 'A espada de um Shinigami', hot: [0, 0], g: ['K', 'KWK', ' KWGK', '  KWGK', '   KWGK', '    KWGK', '     KWGK', '    KKKWGKK', '    KYYKKKYK', '    KYKKNKYK', '     KKKWNKK', '       KNWK', '        KWNK', '         KNWK', '          KK'] },
     flecha: { nome: 'Flecha Estelar', fase: 'jojo', desc: 'Desperta o seu Stand', hot: [0, 0], g: ['KK', 'KYYK', 'KYOYK', ' KYOYK', ' KYYYYK', '  KKYYKK', '     KNK', '      KNK', '       KNK', '        KNK', '         KNK', '          KGK', '           KK'] },
     carta: { seta: true, nome: 'Carta do Hisoka', fase: 'hxh', desc: 'Um truque na manga', hot: [0, 0], g: ['KKKKKKKKK', 'KWWWWWWWK', 'KRWWWWWWK', 'KWWWWWWWK', 'KWRWWWRWK', 'KRRRWRRRK', 'KRRRRRRRK', 'KWRRRRRWK', 'KWWRRRWWK', 'KWWWRWWWK', 'KWWWWWWRK', 'KKKKKKKKK'] },
+    mangual: { seta: true, nome: 'Morningstar', fase: 'rezero', desc: 'O mangual da empregada de cabelo azul', hot: [6, 4], g: ['    K K K', '   KKGKGKK', '  KGGWGGGGK', ' KKGWGGGGGKK', '  KGGGGGGGK', ' KKGGGGGGGKK', '  KGGGGGGGK', '   KKGKGKK', '    K KYK', '       KYK', '        KYK', '         KNK', '          KNK', '           KK'] },
     machado: { nome: 'Rhitta', fase: 'nanatsu', desc: 'O machado divino do Escanor', hot: [1, 1], g: [' KKKK', 'KOOOOK', 'KOYYOOK', 'KOYOOOK', ' KOOOOKK', '  KKKONK', '      KNK', '       KNK', '        KNK', '         KNK', '          KNK', '           KK'] },
   };
   const SETA = ['K', 'KK', 'KWK', 'KWWK', 'KWWWK', 'KWWWWK', 'KWWKKK', 'KKWK', 'K KK'];

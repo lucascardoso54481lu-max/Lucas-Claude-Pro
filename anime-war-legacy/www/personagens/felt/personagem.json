@@ -1,0 +1,68 @@
+{
+  "id": "felt",
+  "nome": "Felt",
+  "anime": "rezero",
+  "raridade": "raro",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#ffd54f",
+    "roupa": "#8d6e63",
+    "calca": "#8d6e63",
+    "faixa": "#8d6e63"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 18,
+    "alcance": 2.8,
+    "recarga": 0.7,
+    "custo": 240
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 80
+  },
+  "evolucoes": [
+    {
+      "custo": 156,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 240,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 360,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 528,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Proteção do Vento",
+    "tipo": "corte",
+    "aoe": "cone",
+    "angulo": 120,
+    "poder": 4,
+    "cor": "#ffd54f",
+    "cor2": "#fffde7",
+    "unico": false,
+    "recarga": 26
+  },
+  "spritesheet": null,
+  "retrato": null
+}

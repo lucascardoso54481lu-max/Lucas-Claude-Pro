@@ -1,0 +1,68 @@
+{
+  "id": "cultista",
+  "nome": "Cultista da Bruxa",
+  "anime": "rezero",
+  "raridade": "comum",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#e0d8c8",
+    "cabelo": "curto",
+    "corCabelo": "#1b1b1b",
+    "roupa": "#212121",
+    "calca": "#212121",
+    "faixa": "#212121"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 10,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Adaga Ritual",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 3,
+    "raio": 1.2,
+    "cor": "#7e57c2",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

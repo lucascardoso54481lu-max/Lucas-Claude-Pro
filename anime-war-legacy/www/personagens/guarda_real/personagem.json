@@ -1,0 +1,67 @@
+{
+  "id": "guarda_real",
+  "nome": "Guarda Real",
+  "anime": "rezero",
+  "raridade": "comum",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#5d4037",
+    "roupa": "#90a4ae",
+    "calca": "#90a4ae",
+    "faixa": "#90a4ae"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 12,
+    "alcance": 3.0,
+    "recarga": 1.0,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 70
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Investida da Guarda",
+    "tipo": "corte",
+    "aoe": "cone",
+    "poder": 3,
+    "cor": "#cfd8dc",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 28
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -32,6 +32,7 @@
     jojo:     { nome: "JoJo's Bizarre Adventure", cor: '#d0408a' },
     hxh:      { nome: 'Hunter x Hunter', cor: '#2e9e4a' },
     nanatsu:  { nome: 'Nanatsu no Taizai', cor: '#c62838' },
+    rezero:   { nome: 'Re:Zero', cor: '#7e57c2' },
     tempo:    { nome: 'Linhas do Tempo', cor: '#ff3df0' }, // a Sombra
   };
 
@@ -66,9 +67,10 @@
     portador:    { nome: 'Portador da Flecha',  fase: 'jojo',     desc: '+12% de dano • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, especial: 0.10 } },
     estrela_tripla: { nome: 'Hunter Estrela Tripla', fase: 'hxh', desc: '+10% de dano • +10% de velocidade de ataque • farms +10% de ¥', efeito: { dano: 0.10, vel: 0.10, renda: 0.10 } },
     pecado_capital: { nome: 'Pecado Capital', fase: 'nanatsu', desc: '+12% de dano • +8% de alcance • especiais recarregam 10% mais rápido', efeito: { dano: 0.12, alcance: 0.08, especial: 0.10 } },
+    cavaleiro_real: { nome: 'Cavaleiro da Seleção Real', fase: 'rezero', desc: '+12% de dano • +8% de velocidade de ataque • especiais recarregam 8% mais rápido', efeito: { dano: 0.12, vel: 0.08, especial: 0.08 } },
   };
   // SECRETOS do Legend Stage: cada mapa dropa o seu (não saem no Summon). Atos 1–4: 1% • Ato 5: 3%
-  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira', hxh: 'meruem', nanatsu: 'zeldris' };
+  AWL.SECRETOS_LEGEND = { naruto: 'kaguya', onepiece: 'kaido', bleach: 'yamamoto', dbz: 'janemba', sololeveling: 'thomas_andre', jojo: 'kira', hxh: 'meruem', nanatsu: 'zeldris', rezero: 'petelgeuse' };
   AWL.LEGEND_ATOS = 3;                          // Legend Stage: 3 atos por mapa
   AWL.LEGEND_ONDAS = [15, 20, 25];               // waves de cada ato do Legend
   AWL.CHANCE_SECRETO_LEGEND = [0.01, 0.01, 0.03]; // Atos 1 e 2: 1% • Ato 3 (chefe): 3%
@@ -133,6 +135,10 @@
     zeldris: { cores: ['#1a0a10', '#b71c1c', '#3a0a14'], tipo: 'escura', desde: 2 },
     estarossa:{ cores: ['#2a1a4a', '#d1b3ff', '#120a2a'], tipo: 'escura', desde: 2 },
     gilthunder:{ cores: ['#7c9bff', '#e8eeff', '#3d5afe'], tipo: 'raio', desde: 3 },
+    emilia:  { cores: ['#b3e5fc', '#ffffff', '#4fc3f7'], tipo: 'vapor', desde: 2 },                 // o frio do espírito
+    rem:     { cores: ['#80d8ff', '#ffffff', '#1e88e5'], tipo: 'raio', desde: 0, soEvo: true },     // o chifre de oni
+    reinhard:{ cores: ['#ffd54f', '#ffffff', '#ff8a65'], tipo: 'fogo', desde: 2 },                  // proteção da fênix
+    petelgeuse:{ cores: ['#2a1a3a', '#9c27b0', '#120a1a'], tipo: 'escura', desde: 0 },
   };
 
   /* ---------------- estrelas (moeda de evolução) + Máquina de Craft ----------------
@@ -258,12 +264,18 @@
     killua:       { item: 'ioio_killua',     nome: 'Ioiô de Aço',                  icone: '🪀', dano: 1.42, custo: { amarela: 32, azul: 10, rosa: 6 },        aparencia: { roupa: '#3a3a5a' }, especial: { nome: 'Godspeed: Whirlwind', alvos: 14, poder: 6.5, duracao: 1.2, salto: 2.8 } },
     hisoka:       { item: 'carta_coringa',   nome: 'Carta Coringa',                icone: '🃏', dano: 1.42, custo: { amarela: 32, rosa: 10, vermelha: 6 },    aparencia: { roupa: '#e8e0f0' }, especial: { nome: 'Bungee Gum + Texture Surprise', raio: 3.4, poder: 10, duracao: 4 } },
     meruem:       { item: 'rosa_miniatura',  nome: 'Tabuleiro de Gungi',           icone: '♟', dano: 1.30, custo: { amarela: 40, vermelha: 12, azul: 8, rosa: 8 },  aparencia: { roupa: '#2a6a4a' }, especial: { nome: 'O Rei: Aura Envenenada', veneno: true, poder: 10, forca: 14 } },
-    netero:       { item: 'conta_rosario',   nome: 'Rosário do Presidente',        icone: '📿', dano: 1.30, custo: { amarela: 45, vermelha: 12, rosa: 12, azul: 8 }, aparencia: { roupa: '#e8e8e8' }, especial: { nome: 'Zero Hand + Miniature Rose', tipo: 'rosa', golpes: 12, poder: 11, recarga: 60 } },
+    netero:       { item: 'conta_rosario',   nome: 'Rosário do Presidente',        icone: '📿', dano: 1.36, custo: { amarela: 45, vermelha: 12, rosa: 12, azul: 8 }, aparencia: { roupa: '#e8e8e8' }, especial: { nome: 'Zero Hand + Miniature Rose', tipo: 'rosa', golpes: 12, poder: 11, recarga: 60 } },
     meliodas:     { item: 'espada_lostvayne', nome: 'Lostvayne',                  icone: '🗡', dano: 1.36, custo: { amarela: 34, azul: 10, vermelha: 8 },  aparencia: { roupa: '#1a1a1a' }, especial: { nome: 'Full Counter: Modo Assalto', tipo: 'assalto', poder: 9, pct: 0.08, recarga: 48 } },
     escanor:      { item: 'rhitta',          nome: 'Machado Divino Rhitta',        icone: '🪓', dano: 1.34, custo: { amarela: 34, vermelha: 12, rosa: 6 },  aparencia: { roupa: '#e8e8f0' }, especial: { nome: 'The One: Ultimate', tipo: 'the_one', poder: 10, meioDia: 10, duracao: 6, recarga: 58 } },
     merlin:       { item: 'aldan',           nome: 'Aldan (orbe de Merlin)',       icone: '🔮', dano: 1.40, custo: { amarela: 34, azul: 12, rosa: 6 },      aparencia: { roupa: '#3a2a6a' }, especial: { nome: 'Infinity: Cubo Perfeito', alvos: 4, duracao: 6, carga: 10, poder: 9, recarga: 48 } },
     zeldris:      { item: 'graca_ira',       nome: 'Graça do Rei Demônio',         icone: '😈', dano: 1.30, custo: { amarela: 45, vermelha: 14, rosa: 10, azul: 8 }, aparencia: { roupa: '#1a1a1a' }, especial: { nome: 'Ira do Rei Demônio', trevas: true, duracao: 3.6, poder: 10, recarga: 55 } },
     estarossa:    { item: 'ark_mael',        nome: 'Graça Sunshine',               icone: '☀', dano: 1.30, custo: { amarela: 45, azul: 14, rosa: 10, vermelha: 8 }, aparencia: { roupa: '#f0f0f8' }, especial: { nome: 'Mael: Sunshine', tipo: 'mael', golpes: 14, poder: 10, vulneravel: 0.4, recarga: 55 } },
+    // RE:ZERO: Míticos (Emilia, Rem, Roswaal) e Secretos (Petelgeuse no Legend, Reinhard no evento)
+    emilia:       { item: 'cristal_puck',    nome: 'Cristal do Puck',              icone: '❄', dano: 1.38, custo: { amarela: 34, azul: 12, rosa: 6 },      aparencia: { roupa: '#e1f5fe' }, especial: { nome: 'Puck: Besta do Fim', tipo: 'puck', duracao: 3, poder: 9, recarga: 55 } },
+    rem:          { item: 'chifre_oni',      nome: 'Chifre de Oni',                icone: '🦄', dano: 1.34, custo: { amarela: 34, azul: 10, vermelha: 8 },  aparencia: { roupa: '#1a237e' }, especial: { nome: 'Oni: Fúria da Morningstar', tipo: 'oni', poder: 11, duracao: 8, recarga: 46 } },
+    roswaal:      { item: 'evangelho',       nome: 'Evangelho da Bruxa',           icone: '📕', dano: 1.40, custo: { amarela: 34, vermelha: 12, rosa: 6 },  aparencia: { roupa: '#311b92' }, especial: { nome: 'Al Goa: Os Quatro Elementos', alvos: 8, poder: 10, recarga: 50 } },
+    petelgeuse:   { item: 'evangelho_preguica', nome: 'Evangelho da Preguiça',     icone: '📗', dano: 1.30, custo: { amarela: 45, rosa: 14, vermelha: 10, azul: 8 }, aparencia: { roupa: '#1b1b1b' }, especial: { nome: 'Autoridade da Preguiça', alvos: 10, duracao: 4, poder: 11, recarga: 52 } },
+    reinhard:     { item: 'espada_reid',     nome: 'Espada do Dragão Reid',        icone: '🗡', dano: 1.30, custo: { amarela: 45, vermelha: 14, azul: 10, rosa: 8 }, aparencia: { roupa: '#fafafa' }, especial: { nome: 'Reid: Proteção da Fênix', tipo: 'reid', cura: 30, poder: 13, recarga: 58 } },
     broly:        { item: 'colar_broly',     nome: 'Colar do Saiyajin Lendário',   icone: '📿', dano: 1.30, custo: { amarela: 40, azul: 10, vermelha: 10, rosa: 10 }, aparencia: { corCabelo: '#a6ff00', escala: 1.25, olhos: '#ffffff' } },
   };
 
@@ -290,6 +302,10 @@
     graca: 'cura a base e dá +dano a TODAS as unidades', full_counter: 'devolve um golpe que tira % da VIDA MÁXIMA', assalto: 'Full Counter em todos do alcance + atordoa',
     sol_cruel: 'sol que QUEIMA a área (mais forte ao meio-dia)', the_one: 'É SEMPRE MEIO-DIA: o sol queima o mapa todo', cubo: 'PRENDE os mais fortes e recarrega os especiais aliados',
     piedade: 'o mapa todo ATORDOADO e cortado', misericordia: 'cortes que deixam VULNERÁVEL', mael: 'lanças de luz no mapa todo: VULNERÁVEL',
+    shamak: 'nuvem de trevas: a área fica ATORDOADA e cega', icicle: 'estacas de gelo: dano e CONGELA a área', puck: 'o mapa todo CONGELA e leva dano',
+    morningstar: 'a bola de ferro gira: dano em volta e ATORDOA', oni: 'Morningstar + FÚRIA: muito mais rápida por alguns segundos',
+    al_goa: 'meteoros de fogo, gelo, vento e terra em vários inimigos', preguica: 'MÃOS INVISÍVEIS agarram e esmagam os mais fortes',
+    minya: 'cristais que atravessam e CRISTALIZAM (atordoam)', reid: 'um corte que atravessa o MAPA TODO',
   };
   /** texto curto do especial: nome — o que faz (+ números que mudam) */
   AWL.textoEspecial = (esp) => {
@@ -382,6 +398,9 @@
     // 3 mapas: Reino de Liones (atos 1-2), Floresta do Rei Fada (atos 3-4) e o Reino dos Demônios (ato 5)
     { id: 'nanatsu', nome: 'Reino de Britannia', anime: 'nanatsu', mapas: ['liones_a', 'fada_b', 'demonio_c'],
       inimigos: { normal: ['demonio_vermelho'], rapido: ['cavaleiro_sagrado', 'gilthunder'], tanque: ['demonio_cinza', 'diane'], voador: ['demonio_alado'], chefe: ['galand', 'ban', 'fraudrin', 'derieri'], final: 'rei_demonio' } },
+    // 3 mapas: Capital Real (atos 1-2), Mansão Roswaal (atos 3-4) e o Santuário (ato 5)
+    { id: 'rezero', nome: 'Reino de Lugunica', anime: 'rezero', mapas: ['capital_a', 'mansao_b', 'santuario_c'],
+      inimigos: { normal: ['cultista'], rapido: ['urugarum', 'felt'], tanque: ['rom', 'garfiel'], voador: ['baleia_branca'], chefe: ['elsa', 'wilhelm', 'regulus', 'julius'], final: 'satella' } },
   ];
   // recompensas de um ato vencido
   /* NÍVEL DO JOGADOR: toda partida dá XP de jogador e XP para os personagens do time (vitória vale tudo, derrota 30%) */
@@ -440,6 +459,7 @@
       { id: 'c_jojo', nome: 'Conclua Morioh & Cairo', evento: 'fase_jojo', alvo: 1, gemas: 1500 },
       { id: 'c_hxh', nome: 'Conclua a Terra dos Caçadores', evento: 'fase_hxh', alvo: 1, gemas: 2000 },
       { id: 'c_nanatsu', nome: 'Conclua o Reino de Britannia', evento: 'fase_nanatsu', alvo: 1, gemas: 2000 },
+      { id: 'c_rezero', nome: 'Conclua o Reino de Lugunica', evento: 'fase_rezero', alvo: 1, gemas: 2500 },
       { id: 'c_portal', nome: 'Vença 10 portais', evento: 'portal', alvo: 10, gemas: 1500 },
       { id: 'c_legend', nome: 'Vença um ato do Legend Stage', evento: 'legend', alvo: 1, gemas: 1000 },
       { id: 'c_mitico', nome: 'Consiga um personagem Mítico', evento: 'mitico', alvo: 1, gemas: 500 },
@@ -467,6 +487,10 @@
     fullcounter:   { nome: 'FULLCOUNTER', esmeraldas: 100 },
     setepecados:   { nome: 'SETEPECADOS', esmeraldas: 150 },
     theone:        { nome: 'THEONE', esmeraldas: 300 },
+    // update 3.4 (só esmeraldas)
+    retorno:       { nome: 'RETORNO', esmeraldas: 100 },
+    emiliatan:     { nome: 'EMILIATAN', esmeraldas: 150 },
+    estoupreguica: { nome: 'ESTOUPREGUICA', esmeraldas: 300 },
   };
 
   /* ---------------- esmeraldas, gamepasses e battle pass ----------------
@@ -604,10 +628,67 @@
     torre: { mapa: 'torre_a', porAndar: 3, chefeCada: 5, finalCada: 25,
       marcos: [{ andar: 10, gemas: 300 }, { andar: 20, gemas: 600 }, { andar: 30, gemas: 1000, tokens: 30 }, { andar: 40, gemas: 1500 }, { andar: 50, gemas: 3000, skin: 'netero_jovem' }] },
   };
-  /* EVENTOS ATIVOS. Um Mundo Bizarro (AWL.EVENTO) acabou na 3.0: os dados continuam no save,
-   * as Flechas que sobraram viram gemas (1:1) e o Diavolo ficou mais forte de presente. */
-  AWL.EVENTOS = [AWL.EVENTO_HXH];
-  AWL.EVENTOS_ENCERRADOS = [AWL.EVENTO];
+  /* EVENTO A SELEÇÃO REAL (update 3.4): Insígnias em toda vitória (o Reino de Lugunica dá muito mais), loja, Sorteio da Seleção,
+   * missões, skins, o Reinhard (Secreto exclusivo) e o CICLO DO RETORNO: waves sem fim como a Torre, mas quando a base cai
+   * você VOLTA PELA MORTE ao último marco de 5 waves (2 vezes por tentativa). */
+  AWL.EVENTO_RZ = {
+    id: 'rz', nome: 'A Seleção Real', moeda: 'Insígnias', icone: '🔷', cor: '#7e57c2', fase: 'rezero',
+    chave: 'evento_rz', campo: 'insignias', campoPity: 'pity', secreto: 'reinhard', capsulaNome: 'SORTEIO DA SELEÇÃO', capsulaIcone: '👑', mapaNome: 'o Reino de Lugunica',
+    ganho: { vitoria: 20, faseEvento: 55, legend: 2.5, ato: 3 },
+    capsula: { preco: 60, preco10: 540 },
+    premios: [
+      { tipo: 'gemas', q: 60, peso: 30 },
+      { tipo: 'ouro', q: 4500, peso: 22 },
+      { tipo: 'tokens', q: 4, peso: 14 },
+      { tipo: 'comida', id: 'carne', q: 2, peso: 9 },
+      { tipo: 'estrela', id: 'amarela', q: 3, peso: 8 },
+      { tipo: 'flechas', q: 45, peso: 8 },
+      { tipo: 'pocao', id: 'sorte', q: 1, peso: 4 },
+      { tipo: 'skin', peso: 3.5 },
+      { tipo: 'secreto', peso: 0.5 },
+    ],
+    pityDiavolo: 150, // o Reinhard é garantido no 150º sorteio sem ele
+    loja: [
+      { id: 'reinhard', tipo: 'personagem', pers: 'reinhard', preco: 2800, limite: 1, desc: 'Secreto exclusivo do evento' },
+      { id: 'sk_emilia', tipo: 'skin', skin: 'emilia_branca', preco: 450, limite: 1 },
+      { id: 'sk_rem', tipo: 'skin', skin: 'rem_gala', preco: 450, limite: 1 },
+      { id: 'sk_ram', tipo: 'skin', skin: 'ram_gala', preco: 300, limite: 1 },
+      { id: 'sk_beatrice', tipo: 'skin', skin: 'beatrice_rosa', preco: 300, limite: 1 },
+      { id: 'sk_roswaal', tipo: 'skin', skin: 'roswaal_palhaco', preco: 450, limite: 1 },
+      { id: 'gemas', tipo: 'gemas', q: 150, preco: 90, limite: 20, desc: '150 gemas' },
+      { id: 'tokens', tipo: 'tokens', q: 6, preco: 50, limite: 30, desc: '6 trait tokens' },
+      { id: 'estrelas', tipo: 'estrelas', q: { amarela: 4, azul: 1, vermelha: 1, rosa: 1 }, preco: 140, limite: 15, desc: '4 amarelas + 1 de cada cor' },
+      { id: 'sorte', tipo: 'pocao', pocao: 'sorte', preco: 160, limite: 5, desc: 'Poção de Sorte' },
+      { id: 'senzu', tipo: 'comida', comida: 'senzu', preco: 70, limite: 20, desc: 'Feijão Mágico (XP)' },
+    ],
+    missoes: [
+      { id: 'rz_ondas', nome: 'Complete 150 waves', evento: 'onda', alvo: 150, flechas: 80 },
+      { id: 'rz_especial', nome: 'Use o especial 40 vezes', evento: 'especial', alvo: 40, flechas: 60 },
+      { id: 'rz_atos', nome: 'Vença 15 atos', evento: 'ato', alvo: 15, flechas: 120 },
+      { id: 'rz_fase', nome: 'Conclua o Reino de Lugunica', evento: 'fase_rezero', alvo: 1, flechas: 250 },
+      { id: 'rz_legend', nome: 'Vença 5 atos do Legend Stage', evento: 'legend', alvo: 5, flechas: 200 },
+      { id: 'rz_ciclo', nome: 'Sobreviva a 60 waves no Ciclo do Retorno', evento: 'andar', alvo: 60, flechas: 150 },
+      { id: 'rz_ciclo30', nome: 'Chegue à wave 30 do Ciclo numa tentativa só', evento: 'andar30', alvo: 1, flechas: 300 },
+      { id: 'rz_retorno', nome: 'Volte pela Morte 10 vezes', evento: 'retorno', alvo: 10, flechas: 120 },
+      { id: 'rz_capsula', nome: 'Faça 20 sorteios', evento: 'capsula_rz', alvo: 20, flechas: 150 },
+    ],
+    /* CICLO DO RETORNO: waves sem fim na Mansão; ao cair a base, volta ao último marco de 5 waves com a base cheia (retornos por tentativa) */
+    torre: { nome: 'Ciclo do Retorno', icone: '🔁', unidade: 'wave', mapa: 'mansao_b', fase: 'rezero', porAndar: 3, chefeCada: 5, finalCada: 25, retornos: 2,
+      aviso: 'CICLO DO RETORNO — VOCÊ VAI VOLTAR QUANTAS VEZES?',
+      marcos: [{ andar: 10, gemas: 300 }, { andar: 20, gemas: 600 }, { andar: 30, gemas: 1000, tokens: 30 }, { andar: 40, gemas: 1500 }, { andar: 50, gemas: 3000, skin: 'subaru_mordomo' }] },
+  };
+  /* A Torre Celestial ganha nome/ícone para o modo infinito genérico */
+  Object.assign(AWL.EVENTO_HXH.torre, { nome: 'Torre Celestial', icone: '🗼', unidade: 'andar', fase: 'hxh', aviso: 'TORRE CELESTIAL — ATÉ ONDE VOCÊ SOBE?' });
+  /* EVENTOS ATIVOS. Os que acabaram continuam no save: a moeda que sobrou vira gemas (1:1) e o secreto do evento fica mais forte de presente.
+   * Um Mundo Bizarro (AWL.EVENTO) acabou na 3.0 • O Exame Hunter (AWL.EVENTO_HXH) acabou na 3.4. */
+  AWL.EVENTO.presente = 'o DIAVOLO ficou mais forte (dano, alcance, velocidade e o Epitáfio dura mais e deixa os inimigos mais vulneráveis).';
+  AWL.EVENTO_HXH.presente = 'o NETERO ficou mais forte (mais dano e alcance, e a Bodhisattva de Mil Mãos dá mais golpes).';
+  AWL.EVENTOS = [AWL.EVENTO_RZ];
+  AWL.EVENTOS_ENCERRADOS = [AWL.EVENTO, AWL.EVENTO_HXH];
+  /** evento pelo id (ativo ou encerrado) */
+  AWL.evPorId = (id) => AWL.EVENTOS.concat(AWL.EVENTOS_ENCERRADOS).find((x) => x.id === id) || null;
+  /** evento do modo infinito (modo.torre guarda o id; macros antigas guardam true → o evento ativo que tem modo infinito) */
+  AWL.evTorre = (t) => (typeof t === 'string' && AWL.evPorId(t)) || AWL.EVENTOS.find((x) => x.torre) || AWL.EVENTO_HXH;
   /* SKINS: troca de cores do desenho (mesmo pixel art, paleta nova). Equipa no personagem (vale na forma ascendida também). */
   AWL.SKINS = {
     jotaro_branco:  { base: 'jotaro',    nome: 'Casaco Branco',      p: { C: '#e8e8f2', c: '#a4a4ba', D: '#ffffff', N: '#3a8a6a', n: '#1e5a42', H: '#e8e8f2', h: '#a4a4ba', I: '#ffffff' } },
@@ -616,11 +697,17 @@
     kira_kosaku:    { base: 'kira',      nome: 'Rosto Novo',         p: { V: '#4a6ab0', v: '#2a3a70', U: '#7a9ad8', G: '#e0e0e8', g: '#9a9aa8' } },
     josuke_branco:  { base: 'josuke',    nome: 'Marinheiro Branco',  p: { C: '#eef2f8', c: '#aab4c8', D: '#ffffff', N: '#2a4a8a', n: '#14284a' } },
     polnareff_rosa: { base: 'polnareff', nome: 'Cavaleiro de Prata', p: { B: '#8a2a5a', b: '#4a1030', Z: '#b04a80', C: '#dde4f2', c: '#9aa2bc', D: '#ffffff' } },
-    gon_ilha:         { base: 'gon',      nome: 'Pescador da Ilha',   p: { G: '#2a64b0', g: '#163c74', V: '#5a94e0', O: '#e8e0c8', o: '#a89c80' } },
-    killua_assassino: { base: 'killua',   nome: 'Herdeiro Zoldyck',   p: { W: '#3a2a4a', w: '#1e1428', L: '#5a4a6a', N: '#d8d8e0', n: '#9a9aa8', P: '#1e1a22', p: '#0c0a10', R: '#3a3442' } },
-    hisoka_coringa:   { base: 'hisoka',   nome: 'Coringa Mágico',     p: { G: '#7a2aa8', g: '#4a1470', V: '#b870e8', B: '#2a2430', b: '#141018', J: '#4a4258' } },
-    kurapika_terno:   { base: 'kurapika', nome: 'Guarda-costas',      p: { W: '#22222c', w: '#101016', L: '#3e3e4c', A: '#eeeef2', a: '#a8a8b4', Z: '#ffffff', Y: '#2a2a34', y: '#141418' } },
-    leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio',      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
+    gon_ilha:         { base: 'gon',      nome: 'Pescador da Ilha', loja: 700,   p: { G: '#2a64b0', g: '#163c74', V: '#5a94e0', O: '#e8e0c8', o: '#a89c80' } },
+    killua_assassino: { base: 'killua',   nome: 'Herdeiro Zoldyck', loja: 700,   p: { W: '#3a2a4a', w: '#1e1428', L: '#5a4a6a', N: '#d8d8e0', n: '#9a9aa8', P: '#1e1a22', p: '#0c0a10', R: '#3a3442' } },
+    hisoka_coringa:   { base: 'hisoka',   nome: 'Coringa Mágico', loja: 700,     p: { G: '#7a2aa8', g: '#4a1470', V: '#b870e8', B: '#2a2430', b: '#141018', J: '#4a4258' } },
+    kurapika_terno:   { base: 'kurapika', nome: 'Guarda-costas', loja: 500,      p: { W: '#22222c', w: '#101016', L: '#3e3e4c', A: '#eeeef2', a: '#a8a8b4', Z: '#ffffff', Y: '#2a2a34', y: '#141418' } },
+    leorio_medico:    { base: 'leorio',   nome: 'Doutor Leorio', loja: 400,      p: { C: '#eef0f4', c: '#a8aebc', D: '#ffffff', R: '#2a8a4a', r: '#145a2a' } },
+    emilia_branca:    { base: 'emilia',   nome: 'Vestido da Neve',    p: { P: '#e8eef8', p: '#a8b4cc', Q: '#ffffff', Y: '#b3e5fc', y: '#4fc3f7' } },
+    rem_gala:         { base: 'rem',      nome: 'Gala Azul',          p: { B: '#2a4aa8', b: '#16286a', Q: '#4a6ad8', W: '#e8eef8', w: '#9aa8c8' } },
+    ram_gala:         { base: 'ram',      nome: 'Gala Rosa',          p: { B: '#a83a6a', b: '#6a1a3a', Q: '#d86a9a', W: '#fbe8f0', w: '#c8a0b4' } },
+    beatrice_rosa:    { base: 'beatrice', nome: 'Biblioteca Proibida', p: { P: '#b89af0', p: '#7a5ab0', Q: '#e0d0ff' } },
+    roswaal_palhaco:  { base: 'roswaal',  nome: 'Palhaço da Corte',   p: { R: '#c8302a', r: '#7a1410', Q: '#f06a4a', Y: '#3a9a4a', y: '#1e5a28' } },
+    subaru_mordomo:   { base: 'subaru',   nome: 'Mordomo da Mansão', marco: true, p: { J: '#1a1a22', j: '#0a0a10', Q: '#f0f0f4', G: '#f0f0f4', g: '#a0a0ac', O: '#2a2a34', o: '#141418' } },
     netero_jovem:     { base: 'netero',   nome: 'Netero Jovem',       marco: true, p: { M: '#3a2a20', m: '#1e140e', W: '#2a2a3a', w: '#14141e', A: '#c03030', a: '#801818' } },
     /* SKINS DA LOJA (gemas) — para personagens de updates antigas */
     sung_branco:      { base: 'sung_jinwoo', nome: 'Traje Branco',     loja: 900,  p: { C: '#e6e9f2', c: '#a6abbd', P: '#d6dae6', p: '#9a9fb2', O: '#c8ccd8', o: '#8a8fa2', T: '#b8bccb', L: '#ffffff' } },

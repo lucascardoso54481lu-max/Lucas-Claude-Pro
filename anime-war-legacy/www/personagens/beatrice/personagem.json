@@ -1,0 +1,69 @@
+{
+  "id": "beatrice",
+  "nome": "Beatrice",
+  "anime": "rezero",
+  "raridade": "lendario",
+  "estilo": "ki",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "longo",
+    "corCabelo": "#fff176",
+    "roupa": "#f3e5f5",
+    "calca": "#f3e5f5",
+    "faixa": "#f3e5f5"
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 58,
+    "alcance": 4.0,
+    "recarga": 1.0,
+    "custo": 590
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 384,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 590,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 885,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1298,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "El Minya",
+    "tipo": "minya",
+    "aoe": "circulo",
+    "alvos": 6,
+    "poder": 5,
+    "duracao": 1.2,
+    "cor": "#ce93d8",
+    "cor2": "#f3e5f5",
+    "unico": true,
+    "recarga": 36
+  },
+  "spritesheet": null,
+  "retrato": null
+}

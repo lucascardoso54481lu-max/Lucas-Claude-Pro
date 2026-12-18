@@ -41,7 +41,7 @@
       this.yens = this.equipes.map(() => AWL.PARTIDA.yenInicial);
       this.semente = (co ? co.semente : Math.floor(Math.random() * 4294967296)) >>> 0; this.nUid = 0;
       this.vidaMax = AWL.PARTIDA.vidaBase; this.vida = this.vidaMax;
-      this.onda = 0; this.ondas = op.infinito ? 9999 : AWL.ondasDe(op.legend, op.ai, !!op.fase); // TORRE CELESTIAL: sem fim
+      this.retornos = 0; this.subaruUsou = false; this.onda = 0; this.ondas = op.infinito ? 9999 : AWL.ondasDe(op.legend, op.ai, !!op.fase); // TORRE CELESTIAL: sem fim
       this.estado = 'espera';     // espera → onda → intervalo → ... → fim
       this.timer = 0;
       this.fila = [];
@@ -144,7 +144,7 @@
       // chefes
       const chefes = [];
       if (this.op.infinito) { // TORRE: chefe a cada 5 andares, chefe final a cada 25
-        const TT = AWL.EVENTO_HXH.torre;
+        const TT = this.op.torre || AWL.EVENTO_HXH.torre;
         if (n % TT.chefeCada === 0) chefes.push(n % TT.finalCada === 0 ? 'final' : 'chefe');
         if (n >= 30 && n % TT.chefeCada === 0) chefes.push('chefe');
         chefes.forEach((tipo, k) => fila.push({ t: t + 1.5 + k * 2.5, tipo, id: tipo === 'final' ? ini.final : ini.chefe[(Math.floor(n / TT.chefeCada) + k) % ini.chefe.length], cam: k % ncam }));
@@ -764,6 +764,7 @@
         if (u.surgir > 0) { u.surgir -= dt; if (u.surgir <= 0) this.buffsSujos = true; continue; } // ainda saindo do chão
         if (u.a.farm) continue;
         let vr = 1; if (u.rouboT > 0) { u.rouboT -= dt; vr = 1 + (u.roubo || 0) * 0.02; if (u.rouboT <= 0) u.roubo = 0; } // SNATCH (Ban)
+        if (u.oniT > 0) { u.oniT -= dt; vr *= 1.6; } // ONI (Rem ★): fúria
         u.cd -= dt * vr;
         if (u.cd <= 0) {
           const alvo = this.escolherAlvo(u, this.noAlcance(u));
@@ -823,7 +824,27 @@
       this.flash = { cor: '#ff1744', a: 0.35 };
       this.numero(this.M.base.x, this.M.base.y - 26, '-' + dano, '#ff5252', true);
       AWL.som('defesa'); AWL.vibrar(60);
-      if (this.vida <= 0) this.terminar(false);
+      if (this.vida <= 0) { if (!this.retornarPelaMorte()) this.terminar(false); }
+    },
+    /** RETORNO PELA MORTE: no Ciclo do Retorno (volta ao último marco de 5 waves) ou com o Subaru em campo (1x: a wave recomeça).
+     * As unidades e o ¥ ficam; os inimigos somem e a base volta cheia. Devolve true se voltou. */
+    retornarPelaMorte() {
+      if (this.estado === 'fim') return false;
+      const TT = this.op.torre, ciclo = !!(TT && TT.retornos && this.retornos < TT.retornos);
+      const subaru = !ciclo && !this.subaruUsou && this.unidades.some((u) => u.d.retorno && !u.sombra);
+      if (!ciclo && !subaru) return false;
+      if (ciclo) this.retornos++; else this.subaruUsou = true;
+      const volta = ciclo ? Math.floor((this.onda - 1) / 5) * 5 : this.onda - 1;
+      for (const e of this.inimigos) e.morto = true;
+      this.inimigos = []; this.fila = [];
+      this.onda = Math.max(0, volta); this.stats.ondas = Math.min(this.stats.ondas, this.onda);
+      this.vida = this.vidaMax; this.estado = 'intervalo'; this.timer = 3;
+      this.flash = { cor: '#4a148c', a: 0.8 }; this.tremor = 10; this.escuro = 0.6;
+      this.efeitos.push({ tipo: 'retorno', t: 0, dur: 2.2, x: 240, y: 136 });
+      this.aviso = { txt: 'RETORNO PELA MORTE — VOLTOU À WAVE ' + (this.onda + 1), t: 0, cor: '#b39ddb' };
+      AWL.som('suspense'); AWL.vibrar(300);
+      if (ciclo) AWL.prog.evento('retorno');
+      return true;
     },
     pagarFarms() {
       for (const u of this.unidades) if (u.a.farm) {
@@ -862,7 +883,7 @@
       const r = {
         venceu, ondas: this.stats.ondas, especiais: this.stats.especiais, mortos: this.stats.mortos,
         ouro: venceu ? this.stats.ouro : Math.floor(this.stats.ouro / 2), perfeito: venceu && !this.stats.perdeuVida,
-        vida: this.vida, legend: this.legend, tempo: this.tempo, tokens: this.stats.tokens || 0,
+        vida: this.vida, legend: this.legend, tempo: this.tempo, tokens: this.stats.tokens || 0, retornos: this.retornos || 0,
       };
       AWL.som(venceu ? 'vitoria' : 'derrota');
       setTimeout(() => { this.ativa = false; if (this.op.aoTerminar) this.op.aoTerminar(r); }, 1300);

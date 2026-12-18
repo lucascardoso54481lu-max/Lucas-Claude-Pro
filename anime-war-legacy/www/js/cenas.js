@@ -76,7 +76,7 @@
     ['Quatro linhas do tempo restauradas.', 'Mas ainda resta um mundo... bizarro até para mim.'],
     ['Cinco linhas do tempo restauradas.', 'Mas uma nova apareceu... um mundo onde os fortes caçam os fortes.'],
     ['Seis linhas do tempo restauradas.', 'Os caçadores do próximo mundo já sentiram o seu cheiro.'],
-    ['Sete.', 'Resta um reino onde pecadores lutam contra um rei feito de trevas...', 'Interessante. Até eu tenho medo daquele lugar.'],
+    ['Sete.', 'Restam dois reinos: um onde pecadores lutam contra um rei feito de trevas...', '...e outro onde a morte é só um recomeço. Interessante. Até eu tenho medo daquele lugar.'],
     ['Só falta uma.', 'Quando você terminar... nós finalmente vamos conversar de verdade.', 'Não me decepcione.'],
   ];
   const FALAS_REVELACAO = [

@@ -1,0 +1,70 @@
+{
+  "id": "petelgeuse",
+  "nome": "Petelgeuse Romanée-Conti",
+  "anime": "rezero",
+  "raridade": "secreto",
+  "exclusivo": "legend",
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#e0d8c8",
+    "cabelo": "curto",
+    "corCabelo": "#2e7d32",
+    "roupa": "#1b1b1b",
+    "calca": "#1b1b1b",
+    "faixa": "#1b1b1b"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 126,
+    "alcance": 3.8,
+    "recarga": 1.0,
+    "custo": 1000
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.5
+  },
+  "evolucoes": [
+    {
+      "custo": 650,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1000,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1500,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2200,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Mãos Invisíveis",
+    "tipo": "preguica",
+    "aoe": "circulo",
+    "alvos": 6,
+    "poder": 10,
+    "duracao": 3,
+    "cor": "#4a148c",
+    "cor2": "#ce93d8",
+    "unico": true,
+    "recarga": 48
+  },
+  "spritesheet": null,
+  "retrato": null
+}

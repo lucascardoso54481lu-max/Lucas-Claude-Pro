@@ -1,0 +1,68 @@
+{
+  "id": "satella",
+  "nome": "Bruxa da Inveja",
+  "anime": "rezero",
+  "raridade": "mitico",
+  "inimigo": true,
+  "estilo": "ki",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f5f5f5",
+    "cabelo": "longo",
+    "corCabelo": "#eceff1",
+    "roupa": "#121212",
+    "calca": "#121212",
+    "faixa": "#121212"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 80,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Sombra da Inveja",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 6,
+    "raio": 2,
+    "cor": "#1a1a1a",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

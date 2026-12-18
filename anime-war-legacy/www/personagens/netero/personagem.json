@@ -18,8 +18,8 @@
   "farm": false,
   "tipo": "hibrido",
   "atributos": {
-    "dano": 124,
-    "alcance": 4.0,
+    "dano": 140,
+    "alcance": 4.3,
     "recarga": 1.05,
     "custo": 1000
   },
@@ -57,8 +57,8 @@
     "nome": "Bodhisattva de Mil Mãos",
     "tipo": "guanyin",
     "aoe": "circulo",
-    "golpes": 10,
-    "poder": 10,
+    "golpes": 14,
+    "poder": 11,
     "cor": "#ffc830",
     "cor2": "#fff3b0",
     "unico": true,

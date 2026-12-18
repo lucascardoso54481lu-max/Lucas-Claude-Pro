@@ -1,0 +1,68 @@
+{
+  "id": "reinhard",
+  "nome": "Reinhard van Astrea",
+  "anime": "rezero",
+  "raridade": "secreto",
+  "exclusivo": "evento",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#e53935",
+    "roupa": "#eceff1",
+    "calca": "#eceff1",
+    "faixa": "#eceff1"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 160,
+    "alcance": 4.4,
+    "recarga": 0.95,
+    "custo": 1050
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 12
+  },
+  "evolucoes": [
+    {
+      "custo": 682,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1050,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1575,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 2310,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Espada do Santo",
+    "tipo": "reid",
+    "aoe": "full",
+    "poder": 12,
+    "cor": "#ffca28",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 55
+  },
+  "spritesheet": null,
+  "retrato": null
+}

@@ -1,0 +1,67 @@
+{
+  "id": "crusch",
+  "nome": "Crusch Karsten",
+  "anime": "rezero",
+  "raridade": "epico",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "longo",
+    "corCabelo": "#2e7d32",
+    "roupa": "#1a237e",
+    "calca": "#1a237e",
+    "faixa": "#1a237e"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 36,
+    "alcance": 3.2,
+    "recarga": 1.0,
+    "custo": 380
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 247,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 380,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 570,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 836,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Hyakunin Ittachi",
+    "tipo": "rajada",
+    "aoe": "reta",
+    "poder": 6,
+    "cor": "#a5d6a7",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 34
+  },
+  "spritesheet": null,
+  "retrato": null
+}

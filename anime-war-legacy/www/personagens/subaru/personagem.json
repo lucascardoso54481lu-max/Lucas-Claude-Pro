@@ -1,0 +1,70 @@
+{
+  "id": "subaru",
+  "nome": "Subaru Natsuki",
+  "anime": "rezero",
+  "raridade": "lendario",
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#212121",
+    "roupa": "#424242",
+    "calca": "#212121",
+    "faixa": "#ff6f00"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 40,
+    "alcance": 3.4,
+    "recarga": 1.0,
+    "custo": 560
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.0
+  },
+  "evolucoes": [
+    {
+      "custo": 364,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 560,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 840,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1232,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Shamak",
+    "tipo": "shamak",
+    "aoe": "circulo",
+    "raio": 2.4,
+    "poder": 4,
+    "duracao": 2.4,
+    "cor": "#311b4a",
+    "cor2": "#b39ddb",
+    "unico": true,
+    "recarga": 40
+  },
+  "spritesheet": null,
+  "retrato": null,
+  "retorno": true
+}

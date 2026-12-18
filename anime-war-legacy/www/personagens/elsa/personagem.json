@@ -1,0 +1,67 @@
+{
+  "id": "elsa",
+  "nome": "Elsa Granhiert",
+  "anime": "rezero",
+  "raridade": "lendario",
+  "inimigo": true,
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "longo",
+    "corCabelo": "#212121",
+    "roupa": "#1b1b1b",
+    "calca": "#1b1b1b",
+    "faixa": "#1b1b1b"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 60,
+    "alcance": 3,
+    "recarga": 1.0,
+    "custo": 600
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 80
+  },
+  "evolucoes": [
+    {
+      "custo": 390,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 600,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1320,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Kukri",
+    "tipo": "corte",
+    "aoe": "cone",
+    "poder": 5,
+    "cor": "#b71c1c",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

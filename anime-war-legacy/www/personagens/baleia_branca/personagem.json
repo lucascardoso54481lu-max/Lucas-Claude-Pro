@@ -1,0 +1,68 @@
+{
+  "id": "baleia_branca",
+  "nome": "Baleia Branca",
+  "anime": "rezero",
+  "raridade": "epico",
+  "inimigo": true,
+  "estilo": "ki",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#eceff1",
+    "cabelo": "curto",
+    "corCabelo": "#eceff1",
+    "roupa": "#eceff1",
+    "calca": "#eceff1",
+    "faixa": "#eceff1"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 30,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 350
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 228,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 350,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 525,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 770,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Névoa",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 4,
+    "raio": 1.5,
+    "cor": "#eceff1",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

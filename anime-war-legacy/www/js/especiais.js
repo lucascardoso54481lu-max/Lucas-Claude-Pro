@@ -62,6 +62,8 @@
   function elemento(u) {
     const esp = u.d.especial, n = (esp.nome || '').toLowerCase();
     if (esp.tipo === 'godspeed') return 'raio';
+    if (['shamak', 'preguica'].includes(esp.tipo)) return 'sombra';
+    if (['icicle', 'puck', 'minya'].includes(esp.tipo)) return 'gelo';
     if (['sol_cruel', 'the_one'].includes(esp.tipo)) return 'fogo';
     if (['piedade', 'misericordia', 'assalto'].includes(esp.tipo)) return 'sombra';
     if (['hiken', 'bolo_breath', 'zanka', 'sol_nascente'].includes(esp.tipo) || /fogo|chama|jambe|meteoros|ardente/.test(n)) return 'fogo';
@@ -817,6 +819,111 @@
           });
           break;
         }
+        /* ---------- SELEÇÃO REAL: mecânicas novas (Shamak que cega, gelo que congela, Puck no mapa todo, Morningstar que gira,
+         *            fúria de Oni, Al Goa dos 4 elementos, Mãos Invisíveis, cristais de El Minya, o corte do Reid) ---------- */
+        case 'shamak': { // Subaru: SHAMAK — nuvem de trevas: quem está dentro fica atordoado e cego
+          const r = (esp.raio || 2.4) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 2.4;
+          push({ tipo: 'nevoa', x: ax, y: ay, r, cor, cor2, dur: seg + 0.4, bolas: Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7, d: (i % 3 + 1) / 3.4 })) });
+          td.numero(ax, ay - 30, 'SHAMAK!', cor2, true); AWL.som('suspense');
+          td.agendar(0.2, () => danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor2, (e) => { if (!e.morto) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.3 : seg); }));
+          break;
+        }
+        case 'icicle': { // Emilia: ICICLE LINE — estacas de gelo caem na área: dano e CONGELA
+          const r = (esp.raio || 2.6) * T, ax = alvo.x, ay = alvo.y - 4, seg = esp.duracao || 2.2;
+          const pts = Array.from({ length: 8 }, () => ({ x: ax + td.ra(-r * 0.75, r * 0.75), y: ay + td.ra(-r * 0.45, r * 0.45) }));
+          td.numero(ax, ay - 32, 'ICICLE LINE!', cor, true); AWL.som('vento');
+          pts.forEach((p, i) => td.agendar(i * 0.04, () => push({ tipo: 'projetil', x: p.x + 18, y: p.y - 90, ax: p.x, ay: p.y, cor, cor2, dur: 0.22, tam: 3, rastro: true })));
+          td.agendar(0.4, () => {
+            push({ tipo: 'gelo', x: ax, y: ay, pts, cor, cor2, dur: seg + 0.4 });
+            danoForma(td, u, { tipo: 'circulo', x: ax, y: ay, r }, dano, cor, (e) => { if (!e.morto) { e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.35 : seg); e.lento = Math.max(e.lento || 0, seg + 2); } });
+            impacto(td, ax, ay, r * 0.6, cor, cor2, 2, 'gelo'); td.tremor = Math.max(td.tremor, 6); AWL.som('ko');
+          });
+          break;
+        }
+        case 'puck': { // Emilia ★: PUCK, A BESTA DO FIM — o mapa todo congela
+          const seg = esp.duracao || 3;
+          td.numero(240, 64, 'PUCK: BESTA DO FIM', cor2, true); td.escuro = 0.45; td.flash = { cor: '#e1f5fe', a: 0.6 }; AWL.som('suspense'); AWL.vibrar(220);
+          push({ tipo: 'nevasca', x: ox, y: oy, cor, cor2, dur: seg + 1, escurece: true, flocos: Array.from({ length: 60 }, () => ({ x: U.alea(0, 480), y: U.alea(0, 272), v: U.alea(20, 50) })) });
+          td.agendar(0.6, () => {
+            for (const e of td.inimigos) if (!e.morto) { td.acertar(e, dano * 0.8, cor, true); if (!e.morto) { e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.4 : seg); e.lento = Math.max(e.lento || 0, seg + 3); } }
+            td.tremor = 12; AWL.som('ko');
+          });
+          break;
+        }
+        case 'morningstar': case 'oni': { // Rem: MORNINGSTAR — a bola de ferro gira em volta; ★ ONI: maior e ela entra em FÚRIA (mais rápida)
+          const oni = esp.tipo === 'oni', r = (esp.raio || 2.4) * T * (oni ? 1.25 : 1), seg = esp.duracao || 1;
+          push({ tipo: 'mangual', x: ox, y: oy + 6, r, cor, cor2, dur: 0.95, oni });
+          td.numero(ox, oy - 30, oni ? 'ONI!' : 'MORNINGSTAR!', oni ? '#80d8ff' : cor2, true); AWL.som('vento');
+          for (let i = 0; i < 2; i++) td.agendar(0.2 + i * 0.35, () => {
+            danoForma(td, u, { tipo: 'circulo', x: ox, y: oy + 6, r }, dano * 0.6, cor, (e) => { if (!e.morto && !oni) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.3 : seg); });
+            td.tremor = Math.max(td.tremor, oni ? 9 : 6); AWL.som('soco3');
+          });
+          if (oni) { u.oniT = esp.duracao || 8; td.buffsSujos = true; for (let k = 0; k < 16; k++) td.particula(u.x + U.alea(-6, 6), u.y, U.alea(-20, 20), U.alea(-80, -40), k % 2 ? '#80d8ff' : '#ffffff', 0.8, 2, -20); }
+          break;
+        }
+        case 'al_goa': { // Roswaal: AL GOA — meteoros dos 4 elementos caem em vários inimigos
+          const vivos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa) && Math.hypot(e.x - ox, e.y - oy) < alc * 1.8);
+          const n = esp.alvos || 4, els = [['#ff5722', '#ffccbc'], ['#4fc3f7', '#e1f5fe'], ['#aed581', '#f1f8e9'], ['#a1887f', '#efebe9']];
+          td.numero(ox, oy - 30, n > 4 ? 'OS QUATRO ELEMENTOS!' : 'AL GOA!', cor, true); AWL.som('carga');
+          for (let i = 0; i < n && vivos.length; i++) {
+            const e = vivos[Math.floor(td.rnd() * vivos.length)], q = i % 4, [c1, c2] = els[q];
+            td.agendar(i * 0.12, () => {
+              push({ tipo: 'projetil', x: e.x + 30, y: e.y - 100, ax: e.x, ay: e.y - 6, cor: c1, cor2: c2, dur: 0.25, tam: 5, rastro: true });
+              td.agendar(0.25, () => {
+                impacto(td, e.x, e.y - 6, 14, c1, c2, 2, q === 0 ? 'fogo' : q === 1 ? 'gelo' : null);
+                danoForma(td, u, { tipo: 'circulo', x: e.x, y: e.y - 4, r: (esp.raio || 1.8) * T * 0.7 }, dano * 0.55, c1, (x) => {
+                  if (x.morto) return;
+                  if (q === 0) x.queima = { t: 4, dps: u.a.dano * 0.6, acc: 0, fonte: u, espalha: 1 };
+                  else if (q === 1) x.atordoado = Math.max(x.atordoado || 0, x.chefe ? 0.4 : 1.4);
+                  else if (q === 2) { x.dist = Math.max(0, x.dist - (x.chefe ? 0.4 : 1.3) * T); td.posicionar(x); }
+                  else td.acertar(x, dano * 0.25, c1, true);
+                });
+                td.tremor = Math.max(td.tremor, 5); AWL.som('soco3');
+              });
+            });
+          }
+          break;
+        }
+        case 'preguica': { // Petelgeuse: MÃOS INVISÍVEIS — agarram os inimigos mais fortes, seguram e esmagam
+          const n = esp.alvos || 6, seg = esp.duracao || 3;
+          const vivos = td.inimigos.filter((e) => !e.morto && Math.hypot(e.x - ox, e.y - oy) < alc * 2).sort((a, b) => b.vida - a.vida).slice(0, n);
+          td.numero(ox, oy - 32, n > 6 ? 'AUTORIDADE DA PREGUIÇA!' : 'MÃOS INVISÍVEIS!', cor2, true); td.escuro = Math.max(td.escuro, 0.35); AWL.som('suspense'); AWL.vibrar(150);
+          push({ tipo: 'maos_inv', x: ox, y: oy, alvos: vivos, cor, cor2, dur: seg + 0.2 });
+          for (const e of vivos) e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.4 : seg);
+          for (let i = 0; i < 3; i++) td.agendar(0.4 + i * (seg / 3), () => {
+            for (const e of vivos) if (!e.morto) { td.acertar(e, dano * (i === 2 ? 0.6 : 0.3), cor2, true); for (let q = 0; q < 3; q++) td.particula(e.x, e.y - 8, U.alea(-30, 30), U.alea(-40, 0), cor2, 0.4, 2); }
+            td.tremor = Math.max(td.tremor, i === 2 ? 10 : 4); AWL.som(i === 2 ? 'ko' : 'soco3');
+          });
+          break;
+        }
+        case 'minya': { // Beatrice: EL MINYA — cristais roxos atravessam os inimigos e CRISTALIZAM (atordoam)
+          const vivos = td.inimigos.filter((e) => !e.morto && (ar || !e.voa) && Math.hypot(e.x - ox, e.y - oy) < alc * 1.7);
+          const n = esp.alvos || 6, seg = esp.duracao || 1.2;
+          td.numero(ox, oy - 30, 'EL MINYA!', cor, true); AWL.som('vento');
+          for (let i = 0; i < n && vivos.length; i++) {
+            const e = vivos[i % vivos.length];
+            td.agendar(i * 0.06, () => {
+              const a = Math.atan2(e.y - 6 - oy, e.x - ox);
+              push({ tipo: 'projetil', x: ox, y: oy - 6, ax: e.x, ay: e.y - 6, cor, cor2, dur: 0.14, tam: 3, rastro: true });
+              td.agendar(0.14, () => {
+                danoForma(td, u, { tipo: 'reta', x: e.x - Math.cos(a) * 8, y: e.y - 6 - Math.sin(a) * 8, ang: a, len: 2.2 * T, larg: 8 }, dano * (i < vivos.length ? 0.7 : 0.4), cor, (x) => { if (!x.morto) x.atordoado = Math.max(x.atordoado || 0, x.chefe ? seg * 0.3 : seg); });
+                impacto(td, e.x, e.y - 6, 9, cor, cor2, 1, 'gelo');
+              });
+            });
+          }
+          break;
+        }
+        case 'reid': { // Reinhard: ESPADA DO SANTO — um corte que atravessa o mapa todo; ★ Reid: ainda cura a base (Proteção da Fênix)
+          const y0 = alvo && !alvo.morto ? alvo.y - 6 : oy;
+          td.numero(240, 60, esp.cura ? 'REID: PROTEÇÃO DA FÊNIX' : 'ESPADA DO DRAGÃO REID!', cor, true); td.escuro = 0.6; AWL.som('carga'); AWL.vibrar(250);
+          push({ tipo: 'reid', x: ox, y: y0, cor, cor2, dur: 1.4, escurece: true });
+          td.agendar(0.55, () => {
+            for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano * (Math.abs(e.y - 6 - y0) < 26 ? 1.3 : 0.8), cor, true);
+            td.flash = { cor: '#fff8e1', a: 0.7 }; td.tremor = 18; AWL.som('ko');
+            if (esp.cura) { const cura = Math.min(td.vidaMax - td.vida, esp.cura); if (cura > 0) { td.vida += cura; td.numero(td.M.base.x, td.M.base.y - 26, '+' + cura + ' ♥', '#ffab91', true); } }
+          });
+          break;
+        }
         /* ---------- farm ---------- */
         case 'bonus': {
           const v = Math.round(esp.poder * (1 + u.evo * 0.25) * (1 + (AWL.personagens.efeitoTrait(u.inst.trait).renda || 0)));
@@ -1099,6 +1206,77 @@
           const al = 1 - k, puxa = Math.min(1, e.t / 0.35); c.lineWidth = 2; c.globalAlpha = al;
           for (const p of e.pts) { c.strokeStyle = e.cor; c.beginPath(); c.moveTo(e.x, e.y); c.quadraticCurveTo((e.x + p.x) / 2, (e.y + p.y) / 2 + 8, e.x + (p.x - e.x) * (1 - puxa * 0.85), e.y + (p.y - e.y) * (1 - puxa * 0.85)); c.stroke(); }
           circ(c, e.x, e.y, 5, e.cor2, al); c.lineWidth = 1; c.globalAlpha = 1; return;
+        }
+        case 'nevoa': { // Shamak: nuvem de trevas
+          const al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : Math.min(1, e.t / 0.2);
+          for (const b of e.bolas) { const x = e.x + Math.cos(b.a + e.t * 0.6) * e.r * b.d, y = e.y + Math.sin(b.a + e.t * 0.6) * e.r * b.d * 0.55; circ(c, x, y, e.r * 0.42, '#0c0614', 0.55 * al); circ(c, x, y - 2, e.r * 0.26, e.cor, 0.5 * al); }
+          for (let i = 0; i < 6; i++) { c.globalAlpha = al; c.fillStyle = e.cor2; c.fillRect(e.x + Math.cos(i + e.t * 3) * e.r * 0.6 | 0, e.y + Math.sin(i * 2 + e.t * 2) * e.r * 0.3 | 0, 1, 1); }
+          c.globalAlpha = 1; return;
+        }
+        case 'gelo': { // Icicle: estacas de gelo cravadas no chão
+          const al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : 1, kk = Math.min(1, e.t / 0.12);
+          for (const p of e.pts) {
+            const h = 12 * kk; c.globalAlpha = 0.9 * al;
+            c.fillStyle = e.cor; c.beginPath(); c.moveTo(p.x - 4, p.y + 3); c.lineTo(p.x, p.y - h); c.lineTo(p.x + 4, p.y + 3); c.closePath(); c.fill();
+            c.fillStyle = e.cor2; c.beginPath(); c.moveTo(p.x - 1, p.y + 2); c.lineTo(p.x, p.y - h + 2); c.lineTo(p.x + 1, p.y + 2); c.closePath(); c.fill();
+          }
+          c.globalAlpha = 0.18 * al; c.fillStyle = e.cor2; c.beginPath(); c.ellipse(e.x, e.y + 2, 30, 12, 0, 0, 7); c.fill(); c.globalAlpha = 1; return;
+        }
+        case 'nevasca': { // Puck: o mapa todo congela
+          const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.4);
+          c.globalAlpha = 0.22 * al; c.fillStyle = '#b3e5fc'; c.fillRect(0, 0, 480, 272);
+          for (const f of e.flocos) { const y = (f.y + e.t * f.v) % 272, x = f.x + Math.sin(e.t * 2 + f.y) * 6; c.globalAlpha = 0.9 * al; c.fillStyle = '#ffffff'; c.fillRect(x | 0, y | 0, 2, 2); }
+          if (e.t < 1.6) { // o gato gigante
+            const k2 = Math.min(1, e.t / 0.5), x = 240, y = 120;
+            c.globalAlpha = 0.75 * al * k2; c.fillStyle = '#cfd8dc'; c.beginPath(); c.ellipse(x, y, 40 * k2, 30 * k2, 0, 0, 7); c.fill();
+            c.beginPath(); c.moveTo(x - 34 * k2, y - 14 * k2); c.lineTo(x - 26 * k2, y - 44 * k2); c.lineTo(x - 12 * k2, y - 24 * k2); c.fill();
+            c.beginPath(); c.moveTo(x + 34 * k2, y - 14 * k2); c.lineTo(x + 26 * k2, y - 44 * k2); c.lineTo(x + 12 * k2, y - 24 * k2); c.fill();
+            c.fillStyle = '#ffd54f'; c.fillRect(x - 16 * k2, y - 6 * k2, 7 * k2, 6 * k2); c.fillRect(x + 9 * k2, y - 6 * k2, 7 * k2, 6 * k2);
+            c.fillStyle = '#000'; c.fillRect(x - 13 * k2, y - 6 * k2, 2 * k2, 6 * k2); c.fillRect(x + 12 * k2, y - 6 * k2, 2 * k2, 6 * k2);
+          }
+          c.globalAlpha = 1; return;
+        }
+        case 'mangual': { // Morningstar: bola de ferro com espinhos girando presa na corrente
+          const a = e.t * 13, x = e.x + Math.cos(a) * e.r, y = e.y + Math.sin(a) * e.r * 0.5, al = 1 - Math.max(0, (e.t - e.dur + 0.2) / 0.2);
+          c.globalAlpha = 0.25 * al; c.strokeStyle = e.oni ? '#80d8ff' : e.cor2; c.lineWidth = 3; c.beginPath(); c.ellipse(e.x, e.y, e.r, e.r * 0.5, 0, a - 1.2, a); c.stroke();
+          c.globalAlpha = al; c.strokeStyle = '#78909c'; c.lineWidth = 1; c.setLineDash([2, 1]); c.beginPath(); c.moveTo(e.x, e.y - 8); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
+          circ(c, x, y, 5, '#263238', al); circ(c, x, y, 4, e.cor, al); circ(c, x - 1, y - 1, 1.5, '#ffffff', al);
+          c.fillStyle = '#263238'; for (let i = 0; i < 6; i++) { const b = i * 1.047 + e.t * 4; c.fillRect(x + Math.cos(b) * 6 - 1 | 0, y + Math.sin(b) * 6 - 1 | 0, 2, 2); }
+          c.globalAlpha = 1; c.lineWidth = 1; return;
+        }
+        case 'maos_inv': { // Mãos Invisíveis: mãos de sombra saem do chão e apertam
+          const al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : Math.min(1, e.t / 0.2);
+          for (const a of e.alvos) {
+            if (a.morto) continue;
+            for (let i = 0; i < 2; i++) {
+              const s = i ? 1 : -1, x0 = a.x + s * 10, y0 = a.y + 6, aperta = Math.sin(e.t * 9) * 1.5;
+              c.globalAlpha = 0.75 * al; c.strokeStyle = e.cor; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + s * 4, a.y - 6, a.x + s * (5 - aperta), a.y - 10); c.stroke();
+              c.strokeStyle = e.cor2; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + s * 4, a.y - 6, a.x + s * (5 - aperta), a.y - 10); c.stroke();
+              c.fillStyle = e.cor; for (let d = 0; d < 3; d++) c.fillRect(a.x + s * (4 - aperta) - 1, a.y - 13 + d * 2, 2, 1);
+            }
+          }
+          c.globalAlpha = 1; c.lineWidth = 1; return;
+        }
+        case 'reid': { // Reinhard: um corte dourado atravessa o mapa
+          const k2 = U.lim((e.t - 0.35) / 0.25, 0, 1), al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : 1, y = e.y;
+          if (e.t < 0.45) { anel(c, e.x, e.y - 4, 6 + e.t * 30, e.cor, 2, 0.8); circ(c, e.x, e.y - 4, 4, e.cor2, 0.9); }
+          if (k2 > 0) {
+            const w = 480 * k2;
+            c.globalAlpha = 0.35 * al; c.fillStyle = e.cor; c.fillRect(0, y - 14, w, 28);
+            c.globalAlpha = 0.9 * al; c.fillStyle = e.cor; c.fillRect(0, y - 5, w, 10); c.fillStyle = e.cor2; c.fillRect(0, y - 2, w, 4);
+            for (let i = 0; i < 14; i++) { c.fillStyle = '#ffffff'; c.fillRect((i * 37 + e.t * 400) % w | 0, y - 10 + (i * 7) % 20, 6, 1); }
+          }
+          c.globalAlpha = 1; return;
+        }
+        case 'retorno': { // RETORNO PELA MORTE: o relógio gira pra trás
+          const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.2), x = e.x, y = e.y;
+          c.globalAlpha = 0.45 * al; c.fillStyle = '#12002a'; c.fillRect(0, 0, 480, 272);
+          anel(c, x, y, 40, '#b39ddb', 3, al); anel(c, x, y, 34, '#4a148c', 1, al);
+          for (let i = 0; i < 12; i++) { const a = i * 0.5236; c.globalAlpha = al; c.fillStyle = '#e1bee7'; c.fillRect(x + Math.cos(a) * 36 - 1 | 0, y + Math.sin(a) * 36 - 1 | 0, 2, 2); }
+          const h = -e.t * 9, m = -e.t * 2.5;
+          c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(h) * 28, y + Math.sin(h) * 28); c.stroke();
+          c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(m) * 18, y + Math.sin(m) * 18); c.stroke();
+          c.globalAlpha = 1; c.lineWidth = 1; return;
         }
         case 'cupula': { // Barreira do Griamore: cúpula translúcida
           const al = e.t > e.dur - 0.3 ? (e.dur - e.t) / 0.3 : Math.min(1, e.t / 0.15);

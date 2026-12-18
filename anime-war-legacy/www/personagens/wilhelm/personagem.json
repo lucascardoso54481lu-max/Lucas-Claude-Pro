@@ -1,0 +1,68 @@
+{
+  "id": "wilhelm",
+  "nome": "Wilhelm van Astrea",
+  "anime": "rezero",
+  "raridade": "lendario",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#eeeeee",
+    "roupa": "#212121",
+    "calca": "#212121",
+    "faixa": "#212121"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 66,
+    "alcance": 3.0,
+    "recarga": 0.8,
+    "custo": 600
+  },
+  "aoe": {
+    "tipo": "cone",
+    "angulo": 90
+  },
+  "evolucoes": [
+    {
+      "custo": 390,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 600,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1320,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Demônio da Espada",
+    "tipo": "corte",
+    "aoe": "cone",
+    "angulo": 140,
+    "poder": 6,
+    "cor": "#e0e0e0",
+    "cor2": "#ffffff",
+    "unico": true,
+    "recarga": 34
+  },
+  "spritesheet": null,
+  "retrato": null
+}

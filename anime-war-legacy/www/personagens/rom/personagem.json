@@ -1,0 +1,70 @@
+{
+  "id": "rom",
+  "nome": "Velho Rom",
+  "anime": "rezero",
+  "raridade": "comum",
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#c8a888",
+    "cabelo": "careca",
+    "corCabelo": "#c8a888",
+    "roupa": "#6d4c41",
+    "calca": "#6d4c41",
+    "faixa": "#6d4c41"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 13,
+    "alcance": 2.6,
+    "recarga": 1.15,
+    "custo": 160
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 0.9
+  },
+  "evolucoes": [
+    {
+      "custo": 104,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 160,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 240,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 352,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Porrete do Gigante",
+    "tipo": "terra",
+    "aoe": "circulo",
+    "raio": 1.8,
+    "poder": 3,
+    "duracao": 1.2,
+    "grito": "PORRETADA!",
+    "cor": "#a1887f",
+    "cor2": "#efebe9",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

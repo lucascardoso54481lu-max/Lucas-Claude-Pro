@@ -20,15 +20,15 @@
       return s.macros;
     },
     /* ---------------- modo / mapa ---------------- */
-    modoNome(modo) { return modo.torre ? 'Torre Celestial' : modo.raid != null ? 'Raid' : modo.desafio ? 'Challenge' : modo.legend ? 'Legend Stage' : modo.hard ? 'História Hard' : 'História'; },
+    modoNome(modo) { return modo.torre ? AWL.evTorre(modo.torre).torre.nome : modo.raid != null ? 'Raid' : modo.desafio ? 'Challenge' : modo.legend ? 'Legend Stage' : modo.hard ? 'História Hard' : 'História'; },
     chave(modo) {
       if (modo.raid != null) return 'raid:' + modo.raid;
       if (modo.portal) return 'portal:' + modo.mapaP;
-      if (modo.torre) return 'torre';
+      if (modo.torre) return 'torre:' + AWL.evTorre(modo.torre).id;
       return (modo.desafio ? 'des' : modo.legend ? 'leg' : modo.hard ? 'hard' : 'his') + ':' + modo.fi + ':' + modo.ai;
     },
     nomeMapa(modo) {
-      if (modo.torre) return 'Torre Celestial';
+      if (modo.torre) return AWL.evTorre(modo.torre).torre.nome;
       if (modo.portal) { const d = AWL.mapas.def ? AWL.mapas.def(modo.mapaP) : null; return 'Portal — ' + (d ? d.nome : modo.mapaP); }
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; return 'Raid Ato ' + (modo.raid + 1) + (A ? ' — ' + A.nome : ''); }
       const f = AWL.FASES[modo.fi];
@@ -37,7 +37,7 @@
     /** guarda só o que identifica o mapa (sem mods/listas do Challenge) */
     modoSalvo(modo) {
       if (modo.raid != null) return { raid: modo.raid };
-      if (modo.torre) return { torre: true, fi: modo.fi, ai: 4 };
+      if (modo.torre) return { torre: AWL.evTorre(modo.torre).id, fi: modo.fi, ai: 4 };
       const m = { fi: modo.fi, ai: modo.ai };
       if (modo.legend) m.legend = true;
       if (modo.hard) { m.hard = true; m.mods = AWL.HARD.mods; }

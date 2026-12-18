@@ -1,0 +1,68 @@
+{
+  "id": "urugarum",
+  "nome": "Urugarum",
+  "anime": "rezero",
+  "raridade": "comum",
+  "inimigo": true,
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#424242",
+    "cabelo": "curto",
+    "corCabelo": "#424242",
+    "roupa": "#424242",
+    "calca": "#424242",
+    "faixa": "#424242"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 10,
+    "alcance": 3,
+    "recarga": 1.2,
+    "custo": 150
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1
+  },
+  "evolucoes": [
+    {
+      "custo": 98,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 150,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 225,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 330,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Mordida Maldita",
+    "tipo": "explosao",
+    "aoe": "circulo",
+    "poder": 3,
+    "raio": 1.2,
+    "cor": "#424242",
+    "unico": false,
+    "recarga": 30
+  },
+  "spritesheet": null,
+  "retrato": null
+}

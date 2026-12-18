@@ -1,0 +1,67 @@
+{
+  "id": "julius",
+  "nome": "Julius Juukulius",
+  "anime": "rezero",
+  "raridade": "lendario",
+  "estilo": "espada",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#7e57c2",
+    "roupa": "#eceff1",
+    "calca": "#eceff1",
+    "faixa": "#eceff1"
+  },
+  "farm": false,
+  "tipo": "hibrido",
+  "atributos": {
+    "dano": 60,
+    "alcance": 3.6,
+    "recarga": 0.95,
+    "custo": 590
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 384,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 590,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 885,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1298,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Al Clauzeria",
+    "tipo": "rajada",
+    "aoe": "reta",
+    "poder": 6,
+    "cor": "#b388ff",
+    "cor2": "#fff59d",
+    "unico": true,
+    "recarga": 36
+  },
+  "spritesheet": null,
+  "retrato": null
+}

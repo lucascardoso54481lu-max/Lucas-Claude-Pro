@@ -1,0 +1,70 @@
+{
+  "id": "ram",
+  "nome": "Ram",
+  "anime": "rezero",
+  "raridade": "epico",
+  "estilo": "ki",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#f48fb1",
+    "roupa": "#263238",
+    "calca": "#263238",
+    "faixa": "#263238"
+  },
+  "farm": false,
+  "tipo": "aereo",
+  "atributos": {
+    "dano": 32,
+    "alcance": 4.0,
+    "recarga": 1.0,
+    "custo": 370
+  },
+  "aoe": {
+    "tipo": "reta",
+    "largura": 10
+  },
+  "evolucoes": [
+    {
+      "custo": 240,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 370,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 555,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 814,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "El Fura",
+    "tipo": "tornado",
+    "aoe": "cone",
+    "poder": 5,
+    "empurra": 1.8,
+    "duracao": 2.2,
+    "grito": "EL FURA!",
+    "cor": "#f8bbd0",
+    "cor2": "#ffffff",
+    "unico": false,
+    "recarga": 36
+  },
+  "spritesheet": null,
+  "retrato": null
+}

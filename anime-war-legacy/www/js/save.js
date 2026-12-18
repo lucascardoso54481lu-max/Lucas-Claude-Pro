@@ -51,6 +51,7 @@
       banner: { gastas: 0 }, // gemas no banner do secreto           // códigos já usados → quando
       evento: { flechas: 0, ganhas: 0, compras: {}, capsulas: 0, pityDiavolo: 0, prog: {}, resgatadas: {} }, // EVENTO: A Flecha Estelar
       evento_hxh: { placas: 0, ganhas: 0, compras: {}, capsulas: 0, pity: 0, prog: {}, resgatadas: {}, recorde: 0, marcos: {}, subidas: 0 }, // EVENTO: O Exame Hunter
+      evento_rz: { insignias: 0, ganhas: 0, compras: {}, capsulas: 0, pity: 0, prog: {}, resgatadas: {}, recorde: 0, marcos: {}, subidas: 0, retornos: 0 }, // EVENTO: A Seleção Real
       jogador: { nivel: 1, xp: 0, pegos: [] }, // NÍVEL DO JOGADOR
       indicePremios: [],     // recompensas do índice já pegas (n)
       cursores: [],          // cursores do mouse comprados (AWL.cursor)
@@ -100,7 +101,7 @@
       if (!E || E.encerrado) continue;
       const q = Math.max(0, Math.floor(E[ev.campo] || 0));
       d.gemas = (d.gemas || 0) + q; E[ev.campo] = 0; E.encerrado = true;
-      if (E.ganhas > 0) d.avisoFimEvento = { nome: ev.nome, moeda: ev.moeda, q };
+      if (E.ganhas > 0) d.avisoFimEvento = { nome: ev.nome, moeda: ev.moeda, q, presente: ev.presente || '' };
     }
     return d;
   }

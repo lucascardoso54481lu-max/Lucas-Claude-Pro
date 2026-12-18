@@ -68,7 +68,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         UI.caixa('Evento encerrado: ' + a.nome, el('div', { class: 'col', style: 'font-size:8px;line-height:1.9' },
           el('p', null, 'Obrigado por jogar o evento!'),
           a.q ? el('p', { class: 'gema-t' }, 'Suas ' + U.fmt(a.q) + ' ' + a.moeda + ' viraram ' + U.fmt(a.q) + ' gemas.') : null,
-          el('p', { class: 't-secreto' }, 'Presente: o DIAVOLO ficou mais forte (dano, alcance, velocidade e o Epitáfio dura mais e deixa os inimigos mais vulneráveis).')),
+          (a.presente ? el('p', { class: 't-secreto' }, 'Presente: ' + a.presente) : null)),
           [{ txt: 'Valeu!', classe: 'prim' }]);
       }
       // avisos que aparecem uma vez
@@ -456,8 +456,8 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.PORTAIS.fase), ai: T0.ai, legend: T0.legend, mods: P.modsPortal(p), mapaRaid: p.mapa, tier: p.tier, mapaP: p.mapa });
       }
       if (modo.raid != null) { const A = AWL.RAID.atos[modo.raid]; Object.assign(modo, { fi: AWL.FASES.findIndex((x) => x.id === AWL.RAID.fase), ai: 4, legend: A.legend, mods: A.mods, mapaRaid: A.mapa }); }
-      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : modo.portal ? P.fasePortal() : null, mapa: modo.torre ? AWL.EVENTO_HXH.torre.mapa : modo.mapaRaid || null, infinito: !!modo.torre, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
-      if (modo.torre) td.aviso = { txt: 'TORRE CELESTIAL — ATÉ ONDE VOCÊ SOBE?', t: 0, cor: '#2e9e4a' };
+      td.iniciar({ fi: modo.fi, ai: modo.ai, legend: modo.legend, mods: modo.mods, fase: modo.raid != null ? P.faseRaid() : modo.portal ? P.fasePortal() : null, mapa: modo.torre ? AWL.evTorre(modo.torre).torre.mapa : modo.mapaRaid || null, infinito: !!modo.torre, torre: modo.torre ? AWL.evTorre(modo.torre).torre : null, equipe: eq, aoTerminar: (r) => T.fimPartida(modo, r) });
+      if (modo.torre) { const EVt = AWL.evTorre(modo.torre); td.aviso = { txt: EVt.torre.aviso, t: 0, cor: EVt.cor }; }
       if (modo.portal) td.aviso = { txt: AWL.PORTAIS.tiers[modo.tier].nome.toUpperCase() + ': ' + P.portal(modo.portal).maldicoes.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.PORTAIS.tiers[modo.tier].cor };
       if (modo.raid != null) td.aviso = { txt: 'RAID — ' + AWL.RAID.atos[modo.raid].nome.toUpperCase(), t: 0, cor: '#b45cff' };
       if (modo.desafio) td.aviso = { txt: AWL.DESAFIOS[modo.desafio].nome.toUpperCase() + ': ' + modo.lista.map((k) => AWL.MODIFICADORES[k].nome).join(' + '), t: 0, cor: AWL.DESAFIOS[modo.desafio].cor };
@@ -899,21 +899,22 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     fimTorre(modo, r) {
       const grav = TD().gravacao; TD().gravacao = null;
       if (grav && grav.passos.length) setTimeout(() => T.salvarGravacao(grav), 350);
-      const rec = P.fimTorre(r), EV = AWL.EVENTO_HXH;
+      const EV = AWL.evTorre(modo.torre), TT = EV.torre, rec = P.fimTorre(r, EV);
       const lista = el('div', { class: 'recompensas' });
       const it = (ico, txt) => lista.append(el('div', { class: 'item' }, ico, el('div', { class: 'info' }, txt)));
-      for (const m of rec.marcos) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏁'), el('span', { class: 'ouro-t' }, 'MARCO: andar ' + m.andar + '!' + (m.skin ? ' SKIN: ' + AWL.SKINS[m.skin].nome + '!' : '')));
+      for (const m of rec.marcos) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, '🏁'), el('span', { class: 'ouro-t' }, 'MARCO: ' + TT.unidade + ' ' + m.andar + '!' + (m.skin ? ' SKIN: ' + AWL.SKINS[m.skin].nome + '!' : '')));
       for (const x of rec.flechasEv) it(el('span', { style: 'font-size:22px;font-family:system-ui' }, EV.icone), el('span', { style: 'color:' + EV.cor }, '+' + x.q + ' ' + EV.moeda));
       T.linhasXP(rec, it);
       if (rec.gemas) it(el('i', { class: 'ico-gema' }), el('span', { class: 'gema-t' }, '+' + rec.gemas + ' gemas'));
       if (rec.ouro) it(el('i', { class: 'ico-ouro' }), el('span', { class: 'ouro-t' }, '+' + U.fmt(rec.ouro) + ' ouro'));
       if (rec.tokens) it(UI.iconeItem('token'), '+' + rec.tokens + ' trait tokens');
       const box = el('div', { class: 'fundo-modal' }, el('div', { class: 'modal' },
-        el('h3', { style: 'font-size:18px;color:' + EV.cor }, '🗼 ANDAR ' + rec.andar),
-        el('p', { class: rec.recorde ? 'verde-t' : 'fraco' }, rec.recorde ? 'NOVO RECORDE!' : 'Recorde: andar ' + P.dadosEv(EV).recorde),
+        el('h3', { style: 'font-size:18px;color:' + EV.cor }, TT.icone + ' ' + TT.unidade.toUpperCase() + ' ' + rec.andar),
+        rec.retornos ? el('p', { style: 'color:' + EV.cor }, 'Voltou pela Morte ' + rec.retornos + 'x') : null,
+        el('p', { class: rec.recorde ? 'verde-t' : 'fraco' }, rec.recorde ? 'NOVO RECORDE!' : 'Recorde: ' + TT.unidade + ' ' + P.dadosEv(EV).recorde),
         el('p', { class: 'fraco' }, 'Inimigos ' + r.mortos + ' • Especiais ' + r.especiais),
-        lista, el('div', { class: 'botoes' }, UI.btn('🗼 Torre', () => T.evento('torre', 'hxh')), UI.btn('Subir de novo', () => T.jogar(modo), 'prim'), UI.btn('Equipe', () => T.equipe())), T.blocoAuto(modo, r, {})));
-      UI.mostrar('resultado', box, () => T.evento('torre', 'hxh'));
+        lista, el('div', { class: 'botoes' }, UI.btn(TT.icone + ' ' + TT.nome, () => T.evento('torre', EV.id)), UI.btn('Subir de novo', () => T.jogar(modo), 'prim'), UI.btn('Equipe', () => T.equipe())), T.blocoAuto(modo, r, {})));
+      UI.mostrar('resultado', box, () => T.evento('torre', EV.id));
     },
 
     /* =================== AUTO RETRY / AUTO NEXT =================== */
@@ -1726,12 +1727,12 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       AWL.cena = cenaFundo();
       const EV = (AWL.EVENTOS || []).find((x) => x.id === evId) || AWL.EVENTO, E = P.dadosEv(EV), moeda = P.moedaEv(EV), fl = (v) => el('b', { style: 'color:' + EV.cor }, U.fmt(v) + ' ' + EV.icone);
       const ir = (k) => T.evento(k, EV.id);
-      const nomes = Object.assign({ loja: '🛒 Loja', capsulas: EV.capsulaIcone + ' ' + (EV.id === 'jojo' ? 'Cápsulas' : 'Sorteio') }, EV.torre ? { torre: '🗼 Torre' } : {}, { missoes: '📜 Missões', skins: '🎨 Skins' });
+      const nomes = Object.assign({ loja: '🛒 Loja', capsulas: EV.capsulaIcone + ' ' + (EV.id === 'jojo' ? 'Cápsulas' : 'Sorteio') }, EV.torre ? { torre: EV.torre.icone + ' ' + EV.torre.nome.split(' ')[0] } : {}, { missoes: '📜 Missões', skins: '🎨 Skins' });
       const abas = el('div', { class: 'abas' }, Object.keys(nomes).map((k) => el('div', { class: 'aba' + (aba === k ? ' on' : ''), onclick: () => ir(k) }, nomes[k] + (k === 'missoes' && P.eventoProntas(EV) ? ' (' + P.eventoProntas(EV) + ')' : ''))));
       const c = el('div', { class: 'conteudo' });
       c.append(el('div', { class: 'painel evento-topo', style: 'border-color:' + EV.cor + ';box-shadow:0 0 10px ' + EV.cor + '55' },
         el('div', { class: 'linha', style: 'justify-content:space-between' }, el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, EV.icone + ' ' + EV.nome.toUpperCase()), el('span', null, 'Você tem ', fl(moeda))),
-        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (' + EV.mapaNome + ' dá muito mais, e o Legend dá mais ainda). Troque na loja, abra ' + (EV.id === 'jojo' ? 'cápsulas' : 'sorteios') + ' e complete as missões do evento.' + (EV.torre ? ' Suba a TORRE CELESTIAL: cada andar vale ' + EV.moeda + '.' : ''))));
+        el('div', { class: 'fraco', style: 'font-size:7px;line-height:1.8;margin-top:4px' }, 'Ganhe ' + EV.moeda + ' em TODA vitória (' + EV.mapaNome + ' dá muito mais, e o Legend dá mais ainda). Troque na loja, abra ' + (EV.id === 'jojo' ? 'cápsulas' : 'sorteios') + ' e complete as missões do evento.' + (EV.torre ? ' Jogue o ' + EV.torre.nome.toUpperCase() + ': cada ' + EV.torre.unidade + ' vale ' + EV.moeda + '.' : ''))));
       const lista = el('div', { class: 'col' });
       if (aba === 'loja') {
         for (const x of EV.loja) {
@@ -1761,18 +1762,20 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
           el('p', { class: 'fraco', style: 'font-size:7px;margin-top:6px' }, 'Abertas: ' + E.capsulas)));
         for (const x of EV.premios) lista.append(el('div', { class: 'item' }, el('div', { class: 'info' }, nomeP(x)), el('span', { class: 'fraco' }, (Math.round(x.peso / total * 1000) / 10).toString().replace('.', ',') + '%')));
       } else if (aba === 'torre') {
-        const TT = EV.torre;
+        const TT = EV.torre, un = TT.unidade, rz = !!TT.retornos;
         lista.append(el('div', { class: 'painel', style: 'text-align:center;line-height:2;font-size:8px' },
-          el('div', { style: 'font-size:40px;font-family:system-ui' }, '🗼'),
-          el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, 'TORRE CELESTIAL'),
-          el('p', null, 'Waves SEM FIM: cada wave é um andar, os inimigos ficam mais fortes a cada andar, chefe a cada ' + TT.chefeCada + ' andares. A subida acaba quando a base cai.'),
-          el('p', null, 'Cada andar vale ', fl(TT.porAndar), ' (+10 a cada 10 andares) • o ouro que cair é todo seu.'),
-          el('p', { class: 'ouro-t' }, 'Seu recorde: andar ' + (E.recorde || 0) + ' • subidas: ' + (E.subidas || 0)),
-          UI.btn('▶ SUBIR A TORRE', () => T.jogarTorre(), 'prim')));
+          el('div', { style: 'font-size:40px;font-family:system-ui' }, TT.icone),
+          el('b', { style: 'color:' + EV.cor + ';font-size:11px' }, TT.nome.toUpperCase()),
+          rz ? el('p', null, 'Waves SEM FIM na Mansão: os inimigos ficam mais fortes a cada wave, chefe a cada ' + TT.chefeCada + ' waves.')
+            : el('p', null, 'Waves SEM FIM: cada wave é um andar, os inimigos ficam mais fortes a cada andar, chefe a cada ' + TT.chefeCada + ' andares. A subida acaba quando a base cai.'),
+          rz ? el('p', { style: 'color:' + EV.cor }, 'RETORNO PELA MORTE: quando a base cai, você VOLTA para o último marco de 5 waves com a base cheia e as unidades no lugar (' + TT.retornos + 'x por tentativa). Na ' + (TT.retornos + 1) + 'ª queda, acabou.') : null,
+          el('p', null, 'Cada ' + un + ' vale ', fl(TT.porAndar), ' (+10 a cada 10) • o ouro que cair é todo seu.'),
+          el('p', { class: 'ouro-t' }, 'Seu recorde: ' + un + ' ' + (E.recorde || 0) + ' • tentativas: ' + (E.subidas || 0)),
+          UI.btn('▶ ' + (rz ? 'COMEÇAR O CICLO' : 'SUBIR A TORRE'), () => T.jogarTorre(EV), 'prim')));
         for (const m of TT.marcos) {
           const ok = E.marcos[m.andar];
           lista.append(el('div', { class: 'item', style: ok ? 'opacity:0.55' : '' }, el('span', { style: 'font-size:20px;font-family:system-ui' }, ok ? '✅' : '🏁'),
-            el('div', { class: 'info' }, 'Chegue ao andar ' + m.andar, el('small', null, [m.gemas ? m.gemas + ' gemas' : '', m.tokens ? m.tokens + ' trait tokens' : '', m.skin ? 'SKIN: ' + AWL.personagens.porId(AWL.SKINS[m.skin].base).nome + ' — ' + AWL.SKINS[m.skin].nome : ''].filter(Boolean).join(' + ')))));
+            el('div', { class: 'info' }, 'Chegue ' + (TT.unidade === 'andar' ? 'ao andar ' : 'à wave ') + m.andar, el('small', null, [m.gemas ? m.gemas + ' gemas' : '', m.tokens ? m.tokens + ' trait tokens' : '', m.skin ? 'SKIN: ' + AWL.personagens.porId(AWL.SKINS[m.skin].base).nome + ' — ' + AWL.SKINS[m.skin].nome : ''].filter(Boolean).join(' + ')))));
         }
       } else if (aba === 'missoes') {
         for (const x of EV.missoes) {
@@ -1812,9 +1815,9 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       UI.caixa(n > 1 ? n + ' aberturas' : 'Aberto!', box, [{ txt: 'OK', classe: 'prim', acao: () => (sec ? T.revelarSecreto(sec.inst, () => T.evento('capsulas', EV.id)) : T.evento('capsulas', EV.id)) }], false);
     },
     /** TORRE CELESTIAL (evento O Exame Hunter): waves sem fim */
-    jogarTorre() {
-      const fi = AWL.FASES.findIndex((f) => f.id === 'hxh');
-      T.jogar({ torre: true, fi, ai: 4, legend: false });
+    jogarTorre(EV) {
+      EV = EV || AWL.evTorre(); const fi = AWL.FASES.findIndex((f) => f.id === EV.torre.fase);
+      T.jogar({ torre: EV.id, fi, ai: 4, legend: false });
     },
     escolherSkin(uid, voltar) {
       const inst = P.inst(uid); if (!inst) return voltar();

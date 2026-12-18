@@ -1,0 +1,69 @@
+{
+  "id": "rem",
+  "nome": "Rem",
+  "anime": "rezero",
+  "raridade": "mitico",
+  "estilo": "briga",
+  "aparencia": {
+    "sapato": "#222",
+    "escala": 1,
+    "pele": "#f6d2b6",
+    "cabelo": "curto",
+    "corCabelo": "#64b5f6",
+    "roupa": "#263238",
+    "calca": "#263238",
+    "faixa": "#263238"
+  },
+  "farm": false,
+  "tipo": "terrestre",
+  "atributos": {
+    "dano": 128,
+    "alcance": 3.0,
+    "recarga": 1.1,
+    "custo": 900
+  },
+  "aoe": {
+    "tipo": "circulo",
+    "raio": 1.5
+  },
+  "evolucoes": [
+    {
+      "custo": 585,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 900,
+      "dano": 1.35,
+      "alcance": 1.06,
+      "vel": 1.05
+    },
+    {
+      "custo": 1350,
+      "dano": 1.4,
+      "alcance": 1.08,
+      "vel": 1.08
+    },
+    {
+      "custo": 1980,
+      "dano": 1.5,
+      "alcance": 1.1,
+      "vel": 1.1
+    }
+  ],
+  "especial": {
+    "nome": "Morningstar",
+    "tipo": "morningstar",
+    "aoe": "circulo",
+    "raio": 2.4,
+    "poder": 11,
+    "duracao": 1,
+    "cor": "#90a4ae",
+    "cor2": "#e3f2fd",
+    "unico": true,
+    "recarga": 42
+  },
+  "spritesheet": null,
+  "retrato": null
+}

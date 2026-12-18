@@ -752,9 +752,9 @@
       return saida;
     },
     /** fim de uma subida na TORRE CELESTIAL (evento O Exame Hunter): sempre termina quando a base cai */
-    fimTorre(r) {
-      const ev = AWL.EVENTO_HXH, E = P.dadosEv(ev), TT = ev.torre, s = S();
-      const andar = r.ondas || 0, rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, andar, recorde: false, marcos: [] };
+    fimTorre(r, ev) {
+      ev = ev || AWL.evTorre(); const E = P.dadosEv(ev), TT = ev.torre, s = S();
+      const andar = r.ondas || 0, rec = { gemas: 0, ouro: r.ouro || 0, comidas: {}, tokens: r.tokens || 0, andar, recorde: false, marcos: [], retornos: r.retornos || 0 };
       if (r.especiais) P.evento('especial', r.especiais);
       rec.flechasEv = [{ ev, q: andar * TT.porAndar + (andar >= 10 ? Math.floor(andar / 10) * 10 : 0) }];
       P.darMoeda(ev, rec.flechasEv[0].q);
@@ -766,7 +766,7 @@
       }
       P.evento('andar', andar); if (andar >= 30) P.evento('andar30');
       s.gemas += rec.gemas; s.ouro += rec.ouro; s.itens.tokens += rec.tokens;
-      P.xpDaPartida(rec, AWL.FASES.findIndex((f) => f.id === 'hxh'), 4, { venceu: andar >= 5 });
+      P.xpDaPartida(rec, AWL.FASES.findIndex((f) => f.id === TT.fase), 4, { venceu: andar >= 5 });
       salvar();
       return rec;
     },
