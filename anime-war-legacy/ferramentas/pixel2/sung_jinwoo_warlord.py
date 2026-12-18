@@ -1,51 +1,70 @@
 from lib2 import *
-# SUNG JIN-WOO, MONARCA DAS SOMBRAS (ref.: wiki/anime — mesmo cabelo preto liso com franja, OLHOS ROXOS acesos, armadura/casaco
-# negro com ombreiras recortadas, CAPA longa rasgada com forro roxo, névoa roxa; adagas Kamish). Pose de comando: ereto e
-# imponente, capa aberta atrás, braço da frente estendido para o lado com a palma aberta chamando as sombras (fumaça roxa),
-# braço de trás baixo segurando uma adaga em reverse grip. Mais alto que o Sung normal, silhueta em triângulo pela capa.
+# SUNG JIN-WOO, MONARCA DAS SOMBRAS — MESMA pose de combate do Sung (pedido do usuário): base larga, tronco inclinado, as duas
+# adagas em reverse grip com as lâminas para fora. O que muda é o visual do Monarca (ref.: wiki/anime): OLHOS ROXOS acesos,
+# capa longa rasgada com forro roxo, ombreiras recortadas, armadura/casaco negro com veio roxo.
 def build():
-    t=Tela(76,76,ox=4,oy=2)
-    # capa longa atrás: forro roxo + borda negra rasgada
-    t.parte(poly([(16,22),(40,22),(52,66),(46,62),(42,69),(36,63),(30,70),(24,63),(18,69),(13,62),(6,66)],'V','v','X'))
-    t.parte(poly([(16,22),(40,22),(48,58),(28,62),(8,58)],'v','v'))
-    # pernas firmes, base média
-    t.parte(linha([(23,44),(20,54),(18,62)],[6,5],'P','p','Q'))
-    t.parte(linha([(31,44),(34,54),(36,62)],[6,5],'P','p','Q'))
-    t.parte(poly([(12,61),(21,61),(22,66),(11,66)],'B','b','V')); t.parte(poly([(32,61),(41,61),(43,66),(32,66)],'B','b','V'))
-    # tronco: armadura negra com placas e veio roxo
-    t.parte(poly([(19,22),(36,22),(35,46),(20,46)],'C','c','D'))
-    t.parte(poly([(21,30),(34,30),(32,38),(23,38)],'C','c','D'))
-    px(t,[(27,24),(27,26),(27,28),(27,32),(27,34),(27,36),(24,42),(30,42)],'V')
-    t.parte(ret(20,40,35,41,'c'))
-    # ombreiras recortadas em ponta
-    t.parte(poly([(12,24),(16,17),(23,19),(22,26),(15,28)],'C','c','D')); px(t,[(11,22),(13,18)],'D')
-    t.parte(poly([(43,24),(39,17),(32,19),(33,26),(40,28)],'C','c','D'))
-    # braço de trás baixo + adaga em reverse grip apontando pra trás/baixo
-    t.parte(linha([(16,26),(15,36),(17,42)],5,'C','c','D'))
-    t.parte(el(17.5,43.5,2.3,2.1,'S','s','T'))
-    t.parte(ret(17,40,18,41,'N','n')); t.parte(poly([(16,45),(18,45),(17,47)],'G','g'))
-    t.parte(poly([(15,47),(18,47),(13,58),(11,59)],'L','l','W'))
-    # braço da frente estendido para o lado, palma aberta, névoa roxa saindo da mão
-    t.parte(linha([(40,26),(48,28),(55,26)],5,'C','c','D'))
-    t.parte(el(57.5,25.5,2.4,2.2,'S','s','T')); px(t,[(59,24),(60,24),(59,26)],'S')
-    t.parte(linha([(60,25),(64,22),(66,17),(64,12),(67,7),(71,4)],[5,4.4,3.6,3,2,1.2],'F','f','O'))
-    t.parte(linha([(61,27),(66,28),(70,25),(72,21)],[3.6,3,2,1.2],'F','f','O'))
-    t.parte(linha([(62,24),(65,19),(64,14)],1,'O'),contorno=False)
-    # cabeça
-    t.parte(ret(25,18,29,22,'S','s'))
-    t.parte(el(27,12,6.4,7.4,'S','s','T'))
-    px(t,[(22,12),(23,12),(24,12),(29,12),(30,12),(31,12)],'K')
-    px(t,[(22,13),(23,13),(24,13),(29,13),(30,13),(31,13)],'E'); px(t,[(23,13),(30,13)],'O')
-    
-    px(t,[(27,15)],'s'); px(t,[(26,17),(27,17)],'m')
-    hair=[(18,17),(17,10),(18,6),(21,3),(25,1),(30,1),(34,3),(37,6),(38,10),(37,17),(35,16),(34,10),(32,11),(31,8),(29,11),(27,8),(25,11),(23,8),(21,10),(20,16)]
+    # COMBAT IDLE: tronco inclinado pra frente (ombros 2px à frente do quadril), base larga (perna de trás estendida, da frente
+    # flexionada), adaga na mão da frente à altura da cintura apontando em diagonal para cima/frente, braço livre erguido em
+    # guarda diante do peito, cabeça 1px à frente e 1px abaixada (queixo baixo, olhar por baixo da franja).
+    t=Tela(74,72,ox=5,oy=2)
+    # MONARCA: capa longa atrás, forro roxo e barra rasgada (desenhada antes de tudo)
+    t.parte(poly([(14,20),(38,20),(48,60),(42,57),(38,64),(32,58),(26,65),(20,58),(14,64),(9,57),(2,61)],'X','x','Z'))
+    t.parte(poly([(15,21),(37,21),(44,54),(26,57),(6,54)],'x','x'))
+    # abas do casaco atrás, abertas acompanhando a base larga
+    t.parte(poly([(16,24),(35,24),(42,52),(34,49),(26,54),(18,49),(8,53)],'c','c'))
+    # perna de trás estendida em diagonal + bota
+    t.parte(linha([(21,41),(16,50),(12,57)],[6,5],'P','p','Q'))
+    t.parte(poly([(6,56),(15,56),(16,61),(5,61)],'B','b','V'))
+    # perna da frente flexionada + bota
+    t.parte(linha([(28,41),(33,49),(33,57)],[6,5],'P','p','Q'))
+    t.parte(poly([(30,56),(38,56),(41,61),(30,61)],'B','b','V'))
+    # tronco inclinado: camisa + casaco aberto
+    t.parte(poly([(20,22),(32,22),(30,42),(18,42)],'R','r','U'))
+    px(t,[(26,24),(26,26),(25,28),(25,30),(25,32),(24,34),(24,36)],'r')
+    t.parte(poly([(15,23),(23,22),(22,40),(17,47),(10,46)],'C','c','D'))
+    t.parte(poly([(29,22),(37,24),(41,46),(34,47),(29,40)],'C','c','D'))
+    t.parte(poly([(20,18),(23,21),(21,27),(17,23)],'C','c','D')); t.parte(poly([(32,18),(29,21),(31,27),(35,23)],'C','c','D'))
+    # ombreiras recortadas da armadura do Monarca
+    t.parte(poly([(10,24),(14,17),(21,19),(20,26),(13,28)],'C','c','D')); px(t,[(10,21),(12,18)],'D')
+    t.parte(poly([(41,24),(37,17),(30,19),(31,26),(38,28)],'C','c','D'))
+    px(t,[(26,25),(25,29),(25,33)],'X')
+    # DUAS ADAGAS EM REVERSE GRIP (cabo na mão, lâmina saindo pelo lado do mindinho), lâminas apontando para FORA, uma para cada lado.
+    # braço de trás: cotovelo junto ao corpo, mão diante da barriga; a lâmina sai para a ESQUERDA, quase horizontal, levemente curva
+    t.parte(linha([(16,25),(12,32),(19,35)],5,'C','c','D'))
+    px(t,[(22,32)],'G'); t.parte(ret(20,33,22,34,'N','n'))                       # pomo + ponta do cabo acima da mão
+    t.parte(el(20,35.5,2.3,2.1,'S','s','T')); px(t,[(20,35),(21,36)],'s')
+    t.parte(poly([(16,35),(17,38),(16,39),(15,36)],'G','g'))                     # guarda
+    t.parte(poly([(15,36),(15,39),(9,40),(3,39),(1,37),(8,37)],'L','l','W')); px(t,[(12,38),(9,38),(6,38)],'l')
+    # braço da frente: estendido para o lado na altura do peito; a lâmina sai para a DIREITA e um pouco para cima, levemente curva
+    t.parte(linha([(36,25),(41,29),(46,30)],5,'C','c','D'))
+    t.parte(ret(46,33,47,34,'N','n')); px(t,[(46,35)],'G')                       # cabo saindo por baixo da mão + pomo
+    t.parte(el(47.5,30.5,2.3,2.2,'S','s','T')); px(t,[(47,30),(48,31)],'s')
+    t.parte(poly([(49,27),(51,28),(50,31),(48,30)],'G','g')); px(t,[(50,29)],'J')
+    t.parte(poly([(51,28),(57,24),(63,19),(65,19),(62,24),(52,31)],'L','l','W')); px(t,[(54,28),(57,26),(60,23)],'l')
+    # cabeça 1px à frente e 1px abaixada
+    t.ox+=2; t.oy+=1
+    # pescoço + cabeça
+    t.parte(ret(22,18,26,22,'S','s'))
+    cab=el(24,12,6.6,7.6,'S','s','T')
+    t.parte(cab)
+    # rosto (à mão): olhos de lado a lado, sobrancelhas retas, nariz e boca discretos
+    px(t,[(19,12),(20,12),(21,12),(26,12),(27,12),(28,12)],'K')        # pálpebra/cílio
+    px(t,[(20,13),(21,13),(27,13),(28,13)],'E'); px(t,[(19,13),(26,13)],'Y')
+    px(t,[(21,13),(27,13)],'e')
+    px(t,[(19,10),(20,10),(21,10),(22,11),(26,11),(27,10),(28,10),(29,10)],'h')  # sobrancelhas
+    px(t,[(24,15),(24,14)],'s'); px(t,[(23,17),(24,17)],'m')
+    # cabelo liso com volume: UMA massa, topo largo e baixo (não redondo), franja em mechas pontudas até as sobrancelhas,
+    # laterais caindo até a bochecha; as mechas são linhas contínuas de sombra (não pontos) + faixa de brilho
+    hair=[(15,17),(14,10),(15,6),(18,3),(22,1),(27,1),(31,3),(34,6),(35,10),(34,17),(32,16),(31,11),(29,13),(28,9),(26,13),(24,9),(22,13),(20,9),(18,12),(17,16)]
     t.parte(poly(hair,'H'))
-    for pts in [[(21,5),(20,9),(19,14)],[(24,4),(23,8),(23,11)],[(28,3),(27,7),(27,10)],[(31,4),(31,8),(32,11)],[(34,5),(35,9),(36,14)]]:
+    for pts in [[(18,5),(17,9),(16,14)],[(21,4),(20,8),(19,11)],[(25,3),(24,7),(24,9)],[(28,4),(28,8),(29,11)],[(31,5),(32,9),(33,14)]]:
         t.parte(linha(pts,1,'h'),contorno=False)
-    px(t,[(23,2),(24,2),(25,2),(26,2),(27,2),(22,3),(29,2),(30,2),(32,3),(33,3),(20,5),(35,6)],'M')
+    px(t,[(20,2),(21,2),(22,2),(23,2),(24,2),(19,3),(26,2),(27,2),(29,3),(30,3),(17,5),(32,6)],'M')
+    px(t,[(21,3),(22,3),(28,3)],'M')
+    t.ox-=2; t.oy-=1
     return t
-PAL={'K':'#0a0814','S':'#ecc6ac','s':'#c08e76','T':'#ffe2cc','E':'#a65cff','O':'#f0d8ff','m':'#8c5458',
-     'H':'#22233a','h':'#0f0f1e','M':'#55598a','C':'#1c1a2a','c':'#0c0b14','D':'#3a3654','V':'#7a3ae0','v':'#2e1460','X':'#b080ff',
-     'P':'#24222f','p':'#121018','Q':'#3e3a52','B':'#22202a','b':'#0f0e14','N':'#2a1c3a','n':'#160e20','G':'#8a6ae0','g':'#4e3a98',
-     'L':'#dfe3ec','l':'#8c93a6','W':'#ffffff','F':'#9a4dff','f':'#4e1aa8','O':'#e8d0ff'}
+PAL={'K':'#0a0814','S':'#ecc6ac','s':'#c08e76','T':'#ffe2cc','E':'#a65cff','e':'#e8d0ff','Y':'#f4e4ff','m':'#8c5458',
+     'H':'#22233a','h':'#0f0f1e','M':'#55598a','C':'#1c1a2a','c':'#0c0b14','D':'#3a3654','R':'#2a2638','r':'#16141f','U':'#44405a',
+     'P':'#24222f','p':'#121018','Q':'#3e3a52','B':'#22202a','b':'#0f0e14','V':'#3c3848','N':'#2a1c3a','n':'#160e20','G':'#8a6ae0','g':'#4e3a98',
+     'J':'#e8d4ff','L':'#dfe3ec','l':'#8c93a6','W':'#ffffff','X':'#7a3ae0','x':'#2e1460','Z':'#b080ff'}
 salvar('sung_jinwoo_warlord',build(),PAL,'#9a4dff')
