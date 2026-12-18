@@ -1,4 +1,10 @@
 [
+  { "versao": "3.5.9", "nome": "One Piece no visual novo", "data": "2026-12-18", "novidades": [
+    "Todo o elenco de One Piece redesenhado no estilo 16/32-bit: Luffy, Zoro, Sanji, Usopp, Nami, Chopper, Ace, Franky, Law, Marinheiro, Barba Branca e Kaido",
+    "Cada um com pose própria: Luffy esticando o braço, Zoro com três espadas, Sanji no chute em chamas, Ace com o Punho de Fogo, Franky no SUPER, Law com a Kikoku e o ROOM",
+    "Barba Branca racha o ar com o tremor; na forma ascendida, os dois punhos quebram o espaço",
+    "Kaido humano com chifres, cabelo longo e o kanabō no ombro"
+  ]},
   { "versao": "3.5.8", "nome": "Unidades lutando de verdade + Unit Manager novo", "data": "2026-12-18", "novidades": [
     "Ataques com ciclo completo: preparação, investida, impacto, combo e volta para a posição (o dano cai exatamente no golpe)",
     "Cada personagem tem um estilo de luta com várias variações: Sung avança e corta em X com as adagas e volta com mortal, Igris dá cortes de cavaleiro, Beru salta e rasga com as garras, Tank pula e esmaga o chão, Luffy estica o braço e faz Gatling, stands do JoJo socam em rajada, Goku solta ki, Emilia invoca gelo com círculo mágico, arqueiros, atiradores, ninjas, Sanji e muitos outros",
