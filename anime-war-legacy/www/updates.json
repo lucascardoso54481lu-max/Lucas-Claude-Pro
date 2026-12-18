@@ -1,4 +1,14 @@
 [
+  { "versao": "3.5.8", "nome": "Unidades lutando de verdade + Unit Manager novo", "data": "2026-12-18", "novidades": [
+    "Ataques com ciclo completo: preparação, investida, impacto, combo e volta para a posição (o dano cai exatamente no golpe)",
+    "Cada personagem tem um estilo de luta com várias variações: Sung avança e corta em X com as adagas e volta com mortal, Igris dá cortes de cavaleiro, Beru salta e rasga com as garras, Tank pula e esmaga o chão, Luffy estica o braço e faz Gatling, stands do JoJo socam em rajada, Goku solta ki, Emilia invoca gelo com círculo mágico, arqueiros, atiradores, ninjas, Sanji e muitos outros",
+    "Efeitos sincronizados: arcos de corte, estrelas de impacto, ondas de choque, rachaduras, projéteis que chegam junto do dano e rastro nas investidas",
+    "Especiais com preparação, salto, explosão de poder e pilar de luz",
+    "Repouso animado (respiração, guarda de luta com inimigos perto, quem voa flutua)",
+    "Inimigos com passada, recuo proporcional ao golpe, brilho ao serem atingidos e animação de derrota",
+    "Unit Manager novo: lista ou grade, botão grande de upgrade com custo, barrinhas de progresso, auto upgrade, VFX por unidade, alvo, vender, dica com Dano/Alcance/SPA/abates, Alvo de todas e Vender todas",
+    "A posição, o alcance e a lógica das unidades não mudam: o movimento é só visual (co-op continua sincronizado)"
+  ]},
   { "versao": "3.5.7", "nome": "Portais e Naruto no visual novo", "data": "2026-12-18", "novidades": [
     "Inimigos dos portais redesenhados no estilo 16/32-bit: goblin, formiga soldado, formiga alada, alto orc, cavaleiro e Baran",
     "Naruto inteiro no visual novo, cada um com pose própria: Naruto (Rasengan), Sasuke (Chidori), Kakashi, Sakura, Gaara (areia), Rock Lee, Neji, Shikamaru, Madara (gunbai), Kaguya e ninjas",

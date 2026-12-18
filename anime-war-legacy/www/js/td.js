@@ -541,11 +541,14 @@
       dano = Math.max(1, Math.round(dano * this.ra(0.92, 1.08)));
       if (this.fonte) this.fonte.danoTot = (this.fonte.danoTot || 0) + Math.min(dano, Math.max(0, e.vida)); // Unit Manager: dano por unidade
       e.vida -= dano; e.piscar = 0.08;
+      e.kbT = this.t; e.kbD = fr && fr.x != null ? (e.x >= fr.x ? 1 : -1) : 0; e.kbF = Math.min(1.6, 0.45 + dano / Math.max(1, e.vidaMax) * 3); // recuo visual proporcional ao golpe
       this.numero(e.x + U.alea(-4, 4), e.y - 16 - (e.chefe ? 10 : 0), U.fmt(dano), grande ? '#ffeb3b' : cor, grande);
       if (e.vida <= 0) this.matar(e);
     },
     matar(e) {
       e.morto = true;
+      if (AWL.combateAnim) AWL.combateAnim.morte(this, e); // animação de derrota
+      if (this.fonte) this.fonte.abates = (this.fonte.abates || 0) + 1; // Unit Manager: abates por unidade
       const f = this.fonte; // EXÉRCITO DAS SOMBRAS: golpe final do Sung (as 4 sombras e os soldados não contam)
       if (f && !f.sombra && AWL.SUNGS.includes(f.d.id) && !e.chefe && this.unidades.includes(f)) this.levantar(e, f);
       if (f && f.d && f.d.rei && this.unidades.includes(f)) f.rei = Math.min(AWL.REI.max, (f.rei || 0) + (e.chefe ? 10 : 1)); // FORÇA DO REI: cada abate
@@ -606,6 +609,7 @@
       if (!alvos.includes(alvo)) alvos.push(alvo);
       u.lado = alvo.x >= u.x ? 1 : -1;
       u.anim = 'ataque'; u.animT = 0.28;
+      u.atkT = this.t; u.alvoX = alvo.x; u.alvoY = alvo.y; // animação de combate (só visual): o impacto cai neste tick
       const cor = (u.d.especial && u.d.especial.cor) || '#fff';
       const f0 = this.fonte; this.fonte = u;
       for (const e of alvos) {
@@ -616,7 +620,7 @@
       }
       this.fonte = f0;
       const full = forma.tipo === 'full';
-      this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, dur: full ? 0.5 : 0.22, alvos: full ? alvos.map((e) => ({ x: e.x, y: e.y })) : null });
+      this.efeitos.push({ tipo: 'golpe', estilo: u.d.estilo, forma, x: u.x, y: u.y - 8, ax: alvo.x, ay: alvo.y - 6, cor, t: 0, vis: AWL.combateAnim ? 'proprio' : '', dur: full ? 0.5 : 0.22, alvos: full ? alvos.map((e) => ({ x: e.x, y: e.y })) : null });
       if (full) this.tremor = Math.max(this.tremor, 2);
       const som = { ki: 'raio', tiro: 'chute', espada: 'vento', ninja: 'vento' }[u.d.estilo] || 'soco';
       if (Math.random() < 0.5) AWL.som(som);
@@ -639,7 +643,7 @@
       this.registrar('especial', u);
       u.espCd = u.a.espRecarga;
       this.stats.especiais++;
-      u.anim = 'especial'; u.animT = 1.0;
+      u.anim = 'especial'; u.animT = 1.0; u.espT0 = this.t;
       if (alvo) u.lado = alvo.x >= u.x ? 1 : -1;
       const fazer = () => { const f0 = this.fonte; this.fonte = u; AWL.especiais.executar(this, u, alvo); this.fonte = f0; };
       if (esp.unico && AWL.RARIDADES[u.d.raridade].ordem >= 3) {
@@ -981,13 +985,14 @@
       // base: barra de vida
       // personagens ordenados por profundidade
       const lista = [];
-      for (const u of this.unidades) lista.push({ y: u.y, u });
+      for (const u of this.unidades) lista.push({ y: u.y + (u._vy || 0), u });
       for (const e of this.inimigos) lista.push({ y: e.y + (e.voa ? 20 : 0), e });
       for (const a of this.aliados) lista.push({ y: a.y + (a.voa ? 20 : 0), a });
       lista.sort((a, b) => a.y - b.y);
       for (const o of lista) o.u ? this.desenharUnidade(c, o.u) : o.a ? this.desenharAliado(c, o.a) : this.desenharInimigo(c, o.e);
       // efeitos
       for (const e of this.efeitos) AWL.especiais.desenhar(c, e, this);
+      if (AWL.combateAnim) AWL.combateAnim.desenharFx(c, this);
       { // partículas agrupadas por cor e transparência: poucas trocas de estado (bem mais leve no celular)
         const g = new Map();
         for (const p of this.parts) {
@@ -1133,14 +1138,14 @@
           if (this.t % 2 === 0) this.particula(u.x + U.alea(-8, 8), u.y + 6, U.alea(-10, 10), U.alea(-40, -15), U.escolher(['#05000a', '#120a24', '#2a1a55']), 0.9, 3, -20);
           return;
         }
-        AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado);
+        if (AWL.combateAnim) AWL.combateAnim.desenharUnidade(this, c, u, {}); else AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado);
         if (u.destaque > 0 && Math.floor(u.destaque * 8) % 2 === 0) { c.strokeStyle = '#ffeb3b'; c.lineWidth = 2; c.beginPath(); c.ellipse(u.x, u.y + 7, 13, 5, 0, 0, 7); c.stroke(); }
         if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 7, 10, 4, 0, 0, 7); c.stroke(); }
         if (u.extraS && u.extraS.alcance > 1) { const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5; c.fillStyle = '#4dd0ff'; c.fillRect(u.x - 9, yy, 3, 1); c.fillRect(u.x - 8, yy - 1, 1, 3); }
         return;
       }
       const escala = 1 + (u.d.evolucoes ? u.d.evolucoes.length : 0) * 0.04; // tamanho fixo (o final) a partida toda
-      AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
+      if (AWL.combateAnim) AWL.combateAnim.desenharUnidade(this, c, u, { escala }); else AWL.sprites.desenhar(c, u.d, u.anim, u.f, u.x, u.y + 6, u.lado, { escala });
       if (u === this.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.ellipse(u.x, u.y + 7, 10, 4, 0, 0, 7); c.stroke(); }
       if (u.buffB && u.buffB.dano > 0) { // setinha verde: está recebendo buff
         const yy = u.y - 2 + Math.sin(this.t / 12) * 1.5;
@@ -1183,7 +1188,10 @@
       if (e.voa) { c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(e.x, e.y + 6, 5, 2, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
       // passada pela distância andada: rápidos trocam o passo mais rápido e correm inclinados; parado = sem passo
       const corre = e.vel > 34, fp = Math.floor(e.dist / (corre ? 4 : 5));
-      AWL.sprites.desenhar(c, e.d, 'andar', e.voa ? e.f : fp, e.x, yy, e.lado, { escala: s, branco: e.piscar > 0, inclina: e.voa ? 0 : corre ? 0.18 : 0.06 });
+      const an = AWL.combateAnim ? AWL.combateAnim.inimigo(this, e) : { dx: 0, dy: 0, sx: 1, sy: 1 }; // passada, recuo ao levar golpe
+      const opI = { escala: s, inclina: e.voa ? 0 : corre ? 0.18 : 0.06, sx: an.sx, sy: an.sy };
+      AWL.sprites.desenhar(c, e.d, 'andar', e.voa ? e.f : fp, e.x + an.dx, yy + an.dy, e.lado, opI);
+      if (e.piscar > 0) AWL.sprites.desenhar(c, e.d, 'andar', e.voa ? e.f : fp, e.x + an.dx, yy + an.dy, e.lado, Object.assign(opI, { branco: true, alfa: 0.55 })); // golpe: brilho branco por cima
       if (e.voa) { // asinhas de energia
         c.fillStyle = 'rgba(179,136,255,0.8)'; const ab = Math.sin(this.t / 3) * 2;
         c.fillRect(e.x - 10, yy - 18 + ab, 5, 2); c.fillRect(e.x + 5, yy - 18 + ab, 5, 2);

@@ -281,6 +281,8 @@
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
       if (op.escala && op.escala !== 1) ctx.scale(op.escala, op.escala);
+      if (op.rot) { const ry = (op.rotY || 12) / (op.escala || 1); ctx.translate(0, -ry); ctx.rotate(op.rot); ctx.translate(0, ry); } // giro em torno do meio do corpo (animação de combate)
+      if ((op.sx && op.sx !== 1) || (op.sy && op.sy !== 1)) ctx.scale(op.sx || 1, op.sy || 1); // squash & stretch com os pés no chão
       if (lado < 0) ctx.scale(-1, 1);
       if (op.inclina) ctx.transform(1, 0, -op.inclina, 1, 0, 0); // corrida: o corpo inclina pra frente (os pés ficam no lugar)
       if (op.alfa != null) ctx.globalAlpha = op.alfa;

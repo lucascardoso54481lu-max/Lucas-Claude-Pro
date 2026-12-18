@@ -1379,8 +1379,9 @@
 
     /** visual dos ataques normais (rápidos) */
     golpe(c, e, k) {
-      E.golpeBase(c, e, k);
       const f = e.forma;
+      if (e.vis === 'proprio' && f.tipo !== 'full' && f.tipo !== 'reta') return; // a animação de combate (combate_anim.js) desenha este golpe
+      E.golpeBase(c, e, k);
       if (f.tipo === 'reta' || f.tipo === 'cone') { // impacto pequeno no alvo
         if (k < 0.3) return;
         const ki = (k - 0.3) / 0.7, s = 5 * (1 - ki) + 1;
