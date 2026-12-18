@@ -21,7 +21,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
     let t = 0;
     return {
       passo() { t++; },
-      desenhar(c) { AWL.mapas.desenhar(c, fundoMenu, t); c.fillStyle = 'rgba(13,8,24,0.55)'; c.fillRect(0, 0, 480, 272); },
+      desenhar(c) { c.save(); c.scale(480 / fundoMenu.W, 272 / fundoMenu.H); AWL.mapas.desenhar(c, fundoMenu, t); c.restore(); c.fillStyle = 'rgba(13,8,24,0.55)'; c.fillRect(0, 0, 480, 272); },
     };
   }
 
@@ -505,7 +505,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         }
         if (e.pointerType === 'mouse') {
           if (e.button === 0) tocar(mundo(e), true);
-          else if (td.cam.z > 1) { gesto = { tipo: 'mouse-arrasto', ult: pos(e) }; try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } } // botão direito/meio arrasta o mapa
+          else { gesto = { tipo: 'mouse-arrasto', ult: pos(e) }; try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } } // botão direito/meio arrasta o mapa
           return;
         }
         try { raiz.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
@@ -535,7 +535,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
         if (gesto.tipo === 'toque' && Math.hypot(p.x - gesto.ini.x, p.y - gesto.ini.y) > 6) gesto.tipo = 'arrasto';
         if (gesto.tipo === 'arrasto') {
           if (td.colocando != null) { const w = td.paraMundo(p.x, p.y); td.mover(w.x, w.y); barra(); } // prévia segue o dedo
-          else if (td.cam.z > 1) td.arrastarCam(p.x - gesto.ult.x, p.y - gesto.ult.y);
+          else td.arrastarCam(p.x - gesto.ult.x, p.y - gesto.ult.y);
         }
         gesto.ult = p;
       });

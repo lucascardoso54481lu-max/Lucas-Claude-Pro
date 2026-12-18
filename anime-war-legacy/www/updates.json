@@ -1,4 +1,12 @@
 [
+  { "versao": "3.5.3", "nome": "Mapas Maiores de Verdade", "data": "2026-12-18", "novidades": [
+    "Todos os mapas cresceram: agora têm 40×23 tiles (antes 30×17), com caminhos mais longos e muito mais espaço pra colocar unidades",
+    "Personagens do visual novo na proporção certa pro mapa: dá pra ver bem quem é quem durante a fase",
+    "A câmera mostra boa parte do mapa — arraste pra ver o resto, ou afaste o zoom pra ver o mapa inteiro de uma vez",
+    "Inimigos um pouco mais rápidos pra compensar o caminho mais longo",
+    "Macros antigas continuam funcionando: as posições se ajustam sozinhas ao mapa novo",
+    "Avisos grandes (wave completa, especiais) sempre no meio da tela"
+  ]},
   { "versao": "3.5.2", "nome": "Mapa Maior", "data": "2026-12-18", "novidades": [
     "Os mapas ficaram maiores que a tela: os personagens continuam grandes e detalhados, mas sobra muito mais espaço no mapa",
     "A partida começa com zoom no centro do mapa — arraste pra ver o resto, ou afaste (pinça / roda do mouse) pra ver o mapa todo",

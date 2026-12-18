@@ -605,7 +605,7 @@
 
   /* ESTILO 16/32-BIT (h2): cada desenho tem a tela do tamanho da própria anatomia (o dragão é bem maior que um humano).
    * Animação igual à do px: respira, avança no golpe, salta no especial, pernas alternam ao andar. Âncora = pés no meio. */
-  const ESC_H2 = 1 / 3; // com o zoom padrão 1.5 da partida: 1 pixel do desenho = 2 pixels da tela
+  const ESC_H2 = 0.2; // 1 pixel do desenho = 0.4 px do mundo; com o zoom padrão 1.25 da partida = 2 pixels da tela
   function quadroH2(m, q, paleta, contorno) {
     const g = m.g, w = g[0].length, H = g.length, M = 3;
     const W = w + M * 2 + 4, HH = H + M * 2 + 4, bx = M + 2, by = M + 2;

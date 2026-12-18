@@ -54,7 +54,7 @@
       this.fantasma = null;       // { c, l } prévia antes de confirmar
       this.mouse = null;
       this.cam = { z: 1, x: 0, y: 0 }; // zoom/arrasto do mapa (pinça no celular)
-      { const z0 = AWL.zoomInicial(); this.cam.z = z0; this.cam.x = (480 - 480 / z0) / 2; this.cam.y = (272 - 272 / z0) / 2; } // mapa maior que a tela: começa no centro
+      { const z0 = AWL.zoomInicial(); this.cam.z = z0; this.cam.x = (this.M.W - 480 / z0) / 2; this.cam.y = (this.M.H - 272 / z0) / 2; this.limitarCam(); } // mapa maior que a tela: começa no centro
       this.stats = { especiais: 0, mortos: 0, ouro: 0, ondas: 0, perdeuVida: false, chefes: 0 };
       this.ativa = true; this.pausado = false; this.vel = 1;
       this.aviso = null;
@@ -74,13 +74,17 @@
     /** muda o zoom mantendo o ponto (sx, sy) da tela parado */
     zoom(z, sx, sy) {
       const k = this.cam, w = this.paraMundo(sx, sy);
-      k.z = U.lim(z, 1, 2.5);
+      k.z = U.lim(z, AWL.ZOOM_MIN, 2.5);
       k.x = w.x - sx / k.z; k.y = w.y - sy / k.z;
       this.limitarCam();
-      try { localStorage.setItem('anime-war-legacy:zoom', String(Math.round(k.z * 100) / 100)); } catch (x) { /* ok */ }
+      try { localStorage.setItem('anime-war-legacy:zoom2', String(Math.round(k.z * 100) / 100)); } catch (x) { /* ok */ }
     },
     arrastarCam(dx, dy) { const k = this.cam; k.x -= dx / k.z; k.y -= dy / k.z; this.limitarCam(); },
-    limitarCam() { const k = this.cam; k.x = U.lim(k.x, 0, 480 - 480 / k.z); k.y = U.lim(k.y, 0, 272 - 272 / k.z); },
+    limitarCam() { // o mapa pode passar um pouco das barras de cima/baixo da partida (pra ver as bordas); menor que a tela: fica no meio
+      const k = this.cam, W = this.M ? this.M.W : 480, H = this.M ? this.M.H : 272, vw = 480 / k.z, vh = 272 / k.z, cima = 20 / k.z, baixo = 52 / k.z;
+      k.x = vw >= W ? (W - vw) / 2 : U.lim(k.x, 0, W - vw);
+      k.y = vh + cima + baixo >= H ? (H - vh) / 2 + (baixo - cima) / 2 : U.lim(k.y, -cima, H - vh + baixo);
+    },
     encerrar() { this.ativa = false; this.estado = 'fim'; },
 
     /* ---------------- consultas ---------------- */
@@ -179,7 +183,7 @@
       const cam = this.M.caminhos[x.cam % this.M.caminhos.length];
       const e = {
         d, tipo: x.tipo, tp, vida, vidaMax: vida, dist: 0, cam,
-        vel: tp.vel * (this.legend ? 1.22 : 1) * this.mods.vel * this.ra(0.95, 1.05),
+        vel: tp.vel * 1.15 * (this.legend ? 1.22 : 1) * this.mods.vel * this.ra(0.95, 1.05), // 1.15: caminho 33% mais longo no mapa maior
         voa: !!tp.voa, chefe: !!tp.chefe, x: 0, y: 0, faixa: tp.chefe ? 0 : this.ra(-6, 6), // desvio para os lados dentro do caminho largo
         lado: 1, f: U.aleaInt(0, 3), lento: 0, piscar: 0, morto: false,
       };
@@ -655,7 +659,10 @@
     particula(x, y, vx, vy, cor, vida = 0.5, tam = 2, grav = 120) { if (this.parts.length < 400) this.parts.push({ x, y, vx, vy, cor, vida, max: vida, tam, grav }); },
     numero(x, y, txt, cor = '#fff', grande = false) {
       if (this.numeros.length > 60) this.numeros.shift();
-      this.numeros.push({ x, y, txt: String(txt), cor, t: 0, grande });
+      this.numeros.push({ x, y, txt: String(txt), cor, t: 0, grande, tela: x === 240 }); // x 240 = avisos no meio da TELA (não do mapa)
+    },
+    /** ponto do mundo que está no meio da tela agora (só para efeitos visuais) */
+    centroVista() { const k = this.cam; return { x: k.x + 240 / k.z, y: k.y + 136 / k.z };
     },
     agendar(seg, fn) { this.agendados.push({ t: seg, fn, fonte: this.fonte }); },
 
@@ -842,7 +849,7 @@
       this.onda = Math.max(0, volta); this.stats.ondas = Math.min(this.stats.ondas, this.onda);
       this.vida = this.vidaMax; this.estado = 'intervalo'; this.timer = 3;
       this.flash = { cor: '#4a148c', a: 0.8 }; this.tremor = 10; this.escuro = 0.6;
-      this.efeitos.push({ tipo: 'retorno', t: 0, dur: 2.2, x: 240, y: 136 });
+      { const cv = this.centroVista(); this.efeitos.push({ tipo: 'retorno', t: 0, dur: 2.2, x: cv.x, y: cv.y }); }
       this.aviso = { txt: 'RETORNO PELA MORTE — VOLTOU À WAVE ' + (this.onda + 1), t: 0, cor: '#b39ddb' };
       AWL.som('suspense'); AWL.vibrar(300);
       if (ciclo) AWL.prog.evento('retorno');
@@ -952,7 +959,7 @@
       c.save();
       if (tr > 0.3) c.translate(Math.round(U.alea(-tr, tr)), Math.round(U.alea(-tr, tr)));
       const cam = this.cam;
-      if (cam.z !== 1) { c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); }
+      c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
       AWL.mapas.desenhar(c, this.M, this.t);
       // colocando: escurece de leve onde NÃO dá (caminho, obstáculos, base) e marca o espaço das unidades
       if (this.colocando != null) {
@@ -963,7 +970,7 @@
         for (const [a, b] of M._proib.cam) c.rect(a * T, b * T, T, T);
         c.fill();
         if (!voa) { c.fillStyle = 'rgba(255,40,40,0.22)'; c.beginPath(); for (const [a, b] of M._proib.bloq) c.rect(a * T + 1, b * T + 1, T - 2, T - 2); c.fill(); }
-        c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0, 480, L.y0 - 4); c.fillRect(0, L.y1 + 8, 480, 272 - L.y1 - 8);
+        c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0, M.W, L.y0 - 4); c.fillRect(0, L.y1 + 8, M.W, M.H - L.y1 - 8);
         c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1;
         for (const u of this.unidades) { c.beginPath(); c.arc(u.x, u.y + 2, this.ESPACO / 2 + 1, 0, 7); c.stroke(); }
       }
@@ -1004,19 +1011,23 @@
       if (this.arrasto) this.desenharArrasto(c);
       // números de dano
       c.textAlign = 'center';
-      for (const grande of [false, true]) { // troca a fonte só 2 vezes por quadro
-        c.font = (grande ? 8 : 6) + 'px "Press Start 2P", monospace';
-        for (const nn of this.numeros) {
-          if (!!nn.grande !== grande) continue;
-          const k = nn.t / 0.8, yy = nn.y - k * 14;
-          c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-          c.fillStyle = '#000'; c.fillText(nn.txt, nn.x + 1, yy + 1); c.fillStyle = nn.cor; c.fillText(nn.txt, nn.x, yy);
+      const numeros = (tela) => {
+        for (const grande of [false, true]) { // troca a fonte só 2 vezes por quadro
+          c.font = (grande ? 8 : 6) + 'px "Press Start 2P", monospace';
+          for (const nn of this.numeros) {
+            if (!!nn.grande !== grande || !!nn.tela !== tela) continue;
+            const k = nn.t / 0.8, yy = nn.y - k * 14;
+            c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+            c.fillStyle = '#000'; c.fillText(nn.txt, nn.x + 1, yy + 1); c.fillStyle = nn.cor; c.fillText(nn.txt, nn.x, yy);
+          }
         }
-      }
-      c.globalAlpha = 1;
+        c.globalAlpha = 1;
+      };
+      numeros(false);
       c.restore();
+      c.textAlign = 'center'; numeros(true); // avisos grandes: no meio da tela
       if (this.tempoParado > 0) this.desenharTempoParado(c);
-      if (this.escuro > 0) { c.fillStyle = 'rgba(8,0,18,' + Math.min(0.75, this.escuro) + ')'; c.fillRect(0, 0, 480, 272); c.save(); if (cam.z !== 1) { c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); } for (const e of this.efeitos) if (e.escurece) AWL.especiais.desenhar(c, e, this, true); c.restore(); }
+      if (this.escuro > 0) { c.fillStyle = 'rgba(8,0,18,' + Math.min(0.75, this.escuro) + ')'; c.fillRect(0, 0, 480, 272); c.save(); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); for (const e of this.efeitos) if (e.escurece) AWL.especiais.desenhar(c, e, this, true); c.restore(); }
       if (this.flash) { c.globalAlpha = Math.max(0, this.flash.a); c.fillStyle = this.flash.cor; c.fillRect(0, 0, 480, 272); c.globalAlpha = 1; }
       this.desenharChefe(c);
       if (this.aviso) this.desenharAviso(c);

@@ -81,7 +81,7 @@
     /** cria a macro salva a partir de uma gravação */
     salvar(g, nome) {
       const D = M.dados(), chave = M.chave(g.modo);
-      const m = { id: U.uid(), nome: (nome || '').trim().slice(0, 40) || 'Macro', chave, modo: g.modo, criado: Date.now(), passos: g.passos };
+      const m = { id: U.uid(), nome: (nome || '').trim().slice(0, 40) || 'Macro', chave, modo: g.modo, criado: Date.now(), passos: g.passos, mapa: 2 };
       D.lista.push(m);
       if (!D.padrao[chave]) D.padrao[chave] = m.id; // a 1ª macro do mapa vira a padrão
       AWL.save.salvar();
@@ -128,7 +128,8 @@
             if (st === 'yen') { R.falta = td.custo(td.equipe[i]) - td.yen; return 'esperar'; }
             if (st !== 'ok') return 'pulou'; // limite de cópias
             const tipo = AWL.personagens.tipo(td.equipe[i].d);
-            const pt = td.pontoLivre(p.x, p.y, tipo) ? { x: p.x, y: p.y } : M.pontoMaisPerto(td, p.x, p.y, tipo);
+            const em = R.m.mapa === 2 ? 1 : AWL.mapas.ESC_MAPA, px = p.x * em, py = p.y * em; // macro gravada antes do mapa maior: posição esticada junto com o mapa
+            const pt = td.pontoLivre(px, py, tipo) ? { x: px, y: py } : M.pontoMaisPerto(td, px, py, tipo);
             if (!pt) return 'pulou';
             const nu = td.colocar(i, pt.x, pt.y);
             if (!nu) return 'pulou';
@@ -192,7 +193,7 @@
 
     /* ---------------- exportar / importar ---------------- */
     exportar(m) {
-      const o = { v: M.VERSAO, nome: m.nome, modo: m.modo, passos: m.passos };
+      const o = { v: M.VERSAO, nome: m.nome, modo: m.modo, passos: m.passos, mapa: m.mapa };
       return 'AWLM1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
     },
     /** { ok: true, macro } ou { ok: false, erro } */
@@ -219,7 +220,7 @@
       }
       if (!passos.length) return erro('Essa macro não tem nenhum passo.');
       const modo = M.modoSalvo(md);
-      const m = { id: U.uid(), nome: String(o.nome || 'Macro importada').slice(0, 40), chave: M.chave(modo), modo, criado: Date.now(), passos };
+      const m = { id: U.uid(), nome: String(o.nome || 'Macro importada').slice(0, 40), chave: M.chave(modo), modo, criado: Date.now(), passos, mapa: o.mapa === 2 ? 2 : undefined };
       return { ok: true, macro: m };
     },
     adicionar(m) { const D = M.dados(); D.lista.push(m); if (!D.padrao[m.chave]) D.padrao[m.chave] = m.id; AWL.save.salvar(); return m; },
