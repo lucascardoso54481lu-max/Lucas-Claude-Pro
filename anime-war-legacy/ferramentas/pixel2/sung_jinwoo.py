@@ -7,7 +7,7 @@ def build():
     # COMBAT IDLE: tronco inclinado pra frente (ombros 2px à frente do quadril), base larga (perna de trás estendida, da frente
     # flexionada), adaga na mão da frente à altura da cintura apontando em diagonal para cima/frente, braço livre erguido em
     # guarda diante do peito, cabeça 1px à frente e 1px abaixada (queixo baixo, olhar por baixo da franja).
-    t=Tela(58,68,ox=3,oy=2)
+    t=Tela(70,68,ox=3,oy=2)
     # abas do casaco atrás, abertas acompanhando a base larga
     t.parte(poly([(16,24),(35,24),(42,52),(34,49),(26,54),(18,49),(8,53)],'c','c'))
     # perna de trás estendida em diagonal + bota
@@ -22,16 +22,19 @@ def build():
     t.parte(poly([(15,23),(23,22),(22,40),(17,47),(10,46)],'C','c','D'))
     t.parte(poly([(29,22),(37,24),(41,46),(34,47),(29,40)],'C','c','D'))
     t.parte(poly([(20,18),(23,21),(21,27),(17,23)],'C','c','D')); t.parte(poly([(32,18),(29,21),(31,27),(35,23)],'C','c','D'))
-    # braço livre: ombro -> cotovelo baixo junto ao corpo -> antebraço cruzando à frente do peito, punho fechado (guarda)
-    t.parte(linha([(16,25),(13,33),(21,31)],5,'C','c','D'))
-    t.parte(el(22.5,30.5,2.2,2.1,'S','s','T')); px(t,[(22,30),(23,31)],'s')
-    # braço da frente: ombro -> cotovelo baixo -> mão à frente na altura da cintura
-    t.parte(linha([(36,25),(39,32),(44,35)],5,'C','c','D'))
-    t.parte(el(45.5,35,2.3,2.2,'S','s','T'))
-    # adaga em diagonal (pegada normal): pomo e cabo saindo por baixo da mão, guarda com gema, lâmina longa com sulco
-    t.parte(linha([(45,37),(43,40)],2,'N','n')); px(t,[(44,38)],'n'); px(t,[(42,41)],'G')
-    t.parte(poly([(43,31),(49,34),(48,35),(42,32)],'G','g')); px(t,[(46,33)],'J')
-    t.parte(poly([(46,31),(54,19),(56,19),(56,21),(49,33)],'L','l','W')); px(t,[(49,28),(51,25),(53,22)],'l')
+    # DUAS ADAGAS EM REVERSE GRIP (cabo na mão, lâmina saindo pelo lado do mindinho), lâminas apontando para FORA, uma para cada lado.
+    # braço de trás: cotovelo junto ao corpo, mão diante da barriga; a lâmina sai para a ESQUERDA, quase horizontal, levemente curva
+    t.parte(linha([(16,25),(12,32),(19,35)],5,'C','c','D'))
+    px(t,[(22,32)],'G'); t.parte(ret(20,33,22,34,'N','n'))                       # pomo + ponta do cabo acima da mão
+    t.parte(el(20,35.5,2.3,2.1,'S','s','T')); px(t,[(20,35),(21,36)],'s')
+    t.parte(poly([(16,35),(17,38),(16,39),(15,36)],'G','g'))                     # guarda
+    t.parte(poly([(15,36),(15,39),(9,40),(3,39),(1,37),(8,37)],'L','l','W')); px(t,[(12,38),(9,38),(6,38)],'l')
+    # braço da frente: estendido para o lado na altura do peito; a lâmina sai para a DIREITA e um pouco para cima, levemente curva
+    t.parte(linha([(36,25),(41,29),(46,30)],5,'C','c','D'))
+    t.parte(ret(46,33,47,34,'N','n')); px(t,[(46,35)],'G')                       # cabo saindo por baixo da mão + pomo
+    t.parte(el(47.5,30.5,2.3,2.2,'S','s','T')); px(t,[(47,30),(48,31)],'s')
+    t.parte(poly([(49,27),(51,28),(50,31),(48,30)],'G','g')); px(t,[(50,29)],'J')
+    t.parte(poly([(51,28),(57,24),(63,19),(65,19),(62,24),(52,31)],'L','l','W')); px(t,[(54,28),(57,26),(60,23)],'l')
     # cabeça 1px à frente e 1px abaixada
     t.ox+=2; t.oy+=1
     # pescoço + cabeça
