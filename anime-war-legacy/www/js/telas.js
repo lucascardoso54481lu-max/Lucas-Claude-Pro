@@ -827,7 +827,7 @@ const TXT_EXERCITO = 'Exército das Sombras: todo inimigo que o Sung derrotar (g
       const o = S().opcoes;
       const bSom = UI.btn('Som: ' + (o.som ? 'SIM' : 'NÃO'), () => { o.som = !o.som; AWL.save.salvar(); bSom.textContent = 'Som: ' + (o.som ? 'SIM' : 'NÃO'); }, 'peq');
       UI.caixa('PAUSA', el('div', { class: 'col' },
-        el('p', { class: 'fraco' }, AWL.modoUI === 'pc' ? 'Teclas: 1-6 escolhem a unidade • clique no mapa para colocar • Q evolui • E especial • X vende • F/Tab Unit Manager • V velocidade • Esc cancela/pausa.' : 'Toque num personagem da barra e depois no mapa (fora do caminho) para ver a prévia; toque nela de novo para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. Pinça dá zoom, arrastar move o mapa.'),
+        el('p', { class: 'fraco' }, AWL.modoUI === 'pc' ? 'Teclas: 1-6 escolhem a unidade • clique no mapa para colocar • Q evolui • E especial • X vende • F/Tab Unit Manager • V velocidade • Esc cancela/pausa • setas/WASD ou botão direito movem o mapa • roda do mouse, + e - dão zoom.' : 'Toque num personagem da barra e depois no mapa (fora do caminho) para ver a prévia; toque nela de novo para colocar. Toque numa unidade para evoluir, vender ou trocar o alvo. Pinça dá zoom (afaste pra ver o mapa todo), arrastar move o mapa.'),
         el('div', { class: 'linha', style: 'justify-content:center' }, bSom),
         T.botoesModo(() => { document.querySelector('#ui .fundo-modal') && document.querySelector('#ui .fundo-modal').remove(); td.pausado = false; T.pausar(); })),
       [{ txt: 'Desistir', classe: 'perigo', acao: () => UI.confirmar('Desistir?', 'Você recebe só metade do ouro que caiu dos inimigos.', () => { td.pausado = false; td.terminar(false); }, 'Desistir', 'perigo') },

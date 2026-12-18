@@ -54,6 +54,7 @@
       this.fantasma = null;       // { c, l } prévia antes de confirmar
       this.mouse = null;
       this.cam = { z: 1, x: 0, y: 0 }; // zoom/arrasto do mapa (pinça no celular)
+      { const z0 = AWL.zoomInicial(); this.cam.z = z0; this.cam.x = (480 - 480 / z0) / 2; this.cam.y = (272 - 272 / z0) / 2; } // mapa maior que a tela: começa no centro
       this.stats = { especiais: 0, mortos: 0, ouro: 0, ondas: 0, perdeuVida: false, chefes: 0 };
       this.ativa = true; this.pausado = false; this.vel = 1;
       this.aviso = null;
@@ -76,6 +77,7 @@
       k.z = U.lim(z, 1, 2.5);
       k.x = w.x - sx / k.z; k.y = w.y - sy / k.z;
       this.limitarCam();
+      try { localStorage.setItem('anime-war-legacy:zoom', String(Math.round(k.z * 100) / 100)); } catch (x) { /* ok */ }
     },
     arrastarCam(dx, dy) { const k = this.cam; k.x -= dx / k.z; k.y -= dy / k.z; this.limitarCam(); },
     limitarCam() { const k = this.cam; k.x = U.lim(k.x, 0, 480 - 480 / k.z); k.y = U.lim(k.y, 0, 272 - 272 / k.z); },

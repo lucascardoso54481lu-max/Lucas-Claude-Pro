@@ -1,4 +1,10 @@
 [
+  { "versao": "3.5.2", "nome": "Mapa Maior", "data": "2026-12-18", "novidades": [
+    "Os mapas ficaram maiores que a tela: os personagens continuam grandes e detalhados, mas sobra muito mais espaço no mapa",
+    "A partida começa com zoom no centro do mapa — arraste pra ver o resto, ou afaste (pinça / roda do mouse) pra ver o mapa todo",
+    "O jogo lembra o zoom que você deixou",
+    "PC: setas ou WASD movem a câmera, + e - dão zoom, botão direito arrasta o mapa"
+  ]},
   { "versao": "3.5.1", "nome": "Detalhes em Alta", "data": "2026-12-18", "novidades": [
     "Jogo desenhado em resolução 2× maior: os personagens no visual novo mostram cada detalhe (cabelo, rosto, armas) durante a partida",
     "Personagens do visual novo maiores no mapa",

@@ -8,6 +8,9 @@ window.AWL = window.AWL || {};
   // Resolução interna (pixel art): 30 x 17 tiles de 16 px; o canvas é ampliado sem suavizar.
   AWL.LARG = 480;
   AWL.ALT = 272;
+  /** zoom com que a partida começa: o mapa fica maior que a tela (arrasta pra ver o resto); lembra o último zoom do jogador */
+  AWL.ZOOM_PADRAO = 1.5;
+  AWL.zoomInicial = () => { try { const z = parseFloat(localStorage.getItem('anime-war-legacy:zoom')); if (z >= 1 && z <= 2.5) return z; } catch (x) { /* ok */ } return AWL.ZOOM_PADRAO; };
   AWL.RES = 4; // pixels internos do canvas por pixel lógico (sprites 16/32-bit: 1 pixel do desenho = 2 pixels internos)
   AWL.VERSAO = '0.0';
 

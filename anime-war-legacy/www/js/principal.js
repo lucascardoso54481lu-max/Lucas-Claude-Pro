@@ -97,6 +97,15 @@
     else if (e.code === 'Tab') { e.preventDefault(); if (h.um) h.um(); }
     else if (e.code === 'Escape') { e.stopImmediatePropagation(); if (!h.cancelar()) AWL.telas.pausar(); }
   });
+  // PC: setas/WASD movem a câmera; + e - dão zoom (o mapa é maior que a tela)
+  addEventListener('keydown', (e) => {
+    const a = AWL.ui.atual, td = AWL.td;
+    if (!a || a.nome !== 'partida' || !td.ativa || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+    const P = 24 * td.cam.z, d = { ArrowLeft: [P, 0], KeyA: [P, 0], ArrowRight: [-P, 0], KeyD: [-P, 0], ArrowUp: [0, P], KeyW: [0, P], ArrowDown: [0, -P], KeyS: [0, -P] }[e.code];
+    if (d) { e.preventDefault(); td.arrastarCam(d[0], d[1]); return; }
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') td.zoom(td.cam.z * 1.15, 240, 136);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') td.zoom(td.cam.z / 1.15, 240, 136);
+  });
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !(AWL.ui.atual && AWL.ui.atual.nome === 'partida' && AWL.td.ativa && !AWL.td.pausado)) AWL.voltar();
   });
