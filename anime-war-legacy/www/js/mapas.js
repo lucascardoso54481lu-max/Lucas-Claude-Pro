@@ -17,9 +17,7 @@
  * ===================================================================== */
 (function (AWL) {
   const U = AWL.util;
-  const T = 16, COLS = 40, LINS = 23, LIN_MIN = 2, LIN_MAX = 20; // mapa maior que a tela (a câmera anda); vagas entre LIN_MIN e LIN_MAX
-  const ESC_MAPA = 4 / 3; // os traçados abaixo foram feitos na grade antiga de 30x17: viram 40x23 (caminhos mais longos e mais espaço)
-  const escalar = (pts) => pts.map(([c, l]) => [c < 0 ? c : Math.round(c * ESC_MAPA), l < 0 ? l : Math.round(l * ESC_MAPA) + 2]); // +2 linhas: centraliza na altura nova (quem entra por cima continua na linha -1)
+  const T = 16, COLS = 30, LINS = 17, LIN_MIN = 3, LIN_MAX = 13; // vagas só entre LIN_MIN e LIN_MAX (fora das barras)
 
   // pontos nas LINHAS da grade (cantos dos tiles): o caminho tem 2 tiles de largura
   // (32 px), mais largo que qualquer inimigo, e eles andam pelo meio dele.
@@ -117,8 +115,7 @@
     const tem = TEMAS[def.tema];
     const r = rng(def.seed);
     const noCaminho = new Set();
-    const defCam = def.caminhos.map(escalar);
-    const caminhos = defCam.map((pts) => {
+    const caminhos = def.caminhos.map((pts) => {
       const px = pts.map(([c, l]) => ({ x: c * T, y: l * T }));
       const segs = []; let total = 0;
       for (let i = 0; i < px.length - 1; i++) {
@@ -137,7 +134,7 @@
       }
       return { px, segs, total };
     });
-    const fim = defCam[0][defCam[0].length - 1];
+    const fim = def.caminhos[0][def.caminhos[0].length - 1];
     const base = { c: fim[0], l: fim[1], x: fim[0] * T, y: fim[1] * T };
     // distância de cada tile ao caminho (Chebyshev)
     const dist = (c, l) => {
@@ -171,7 +168,7 @@
       if (BLOQUEIA.has(tipo)) bloqueio.add(k);
     }
     const vagas = new Set(), colinas = new Set(), tileBloco = new Map(); // mantidos vazios (compatibilidade)
-    return { id, def, tem, caminhos, noCaminho, vagas, colinas, tileBloco, bloqueio, proibido, deco, agua, base, fundo: null, t: 0, W: COLS * T, H: LINS * T };
+    return { id, def, tem, caminhos, noCaminho, vagas, colinas, tileBloco, bloqueio, proibido, deco, agua, base, fundo: null, t: 0 };
   }
   function decoTema(tema, x) {
     const L = {
@@ -519,7 +516,7 @@
 
   /* ---------------- API ---------------- */
   AWL.mapas = {
-    T, COLS, LINS, LIN_MAX, W: COLS * T, H: LINS * T, ESC_MAPA,
+    T, COLS, LINS, LIN_MAX,
     montar(id) { const M = montar(id); M.fundo = desenharFundo(M); return M; },
     def: (id) => AWL.MAPAS[id] || null,
     /** posição a uma distância do início do caminho */
@@ -572,7 +569,7 @@
       const M = montar(id); const f = desenharFundo(M);
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-      c.drawImage(f, 0, 0, COLS * T, LINS * T, 0, 0, w, h);
+      c.drawImage(f, 0, 0, COLS * T, 15 * T, 0, 0, w, h);
       return cv;
     },
   };

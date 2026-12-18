@@ -81,7 +81,7 @@
     /** cria a macro salva a partir de uma gravação */
     salvar(g, nome) {
       const D = M.dados(), chave = M.chave(g.modo);
-      const m = { id: U.uid(), nome: (nome || '').trim().slice(0, 40) || 'Macro', chave, modo: g.modo, criado: Date.now(), passos: g.passos, mapa: 2 };
+      const m = { id: U.uid(), nome: (nome || '').trim().slice(0, 40) || 'Macro', chave, modo: g.modo, criado: Date.now(), passos: g.passos };
       D.lista.push(m);
       if (!D.padrao[chave]) D.padrao[chave] = m.id; // a 1ª macro do mapa vira a padrão
       AWL.save.salvar();
@@ -128,7 +128,7 @@
             if (st === 'yen') { R.falta = td.custo(td.equipe[i]) - td.yen; return 'esperar'; }
             if (st !== 'ok') return 'pulou'; // limite de cópias
             const tipo = AWL.personagens.tipo(td.equipe[i].d);
-            const em = R.m.mapa === 2 ? 1 : AWL.mapas.ESC_MAPA, px = p.x * em, py = p.y * em; // macro gravada antes do mapa maior: posição esticada junto com o mapa
+            const em = R.m.mapa === 2 ? 0.75 : 1, px = p.x * em, py = p.y * em; // macro gravada na 3.5.3 (mapa 40x23): volta pro mapa normal
             const pt = td.pontoLivre(px, py, tipo) ? { x: px, y: py } : M.pontoMaisPerto(td, px, py, tipo);
             if (!pt) return 'pulou';
             const nu = td.colocar(i, pt.x, pt.y);

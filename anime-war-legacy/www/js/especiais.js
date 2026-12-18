@@ -106,8 +106,8 @@
     let fundo = 0;
     for (const e of td.inimigos) { if (e.morto) continue; const dx = e.x - mx, dy = e.y - 6 - my, p = dx * cx + dy * cy; if (p > 0 && p < 560 && Math.abs(dx * cy - dy * cx) <= larg / 2 + 6) fundo = Math.max(fundo, p); }
     let len = Math.max(u.a.alcance * T * 3, fundo + 16);
-    if (cx > 0.01) len = Math.min(len, (td.M.W - mx) / cx); else if (cx < -0.01) len = Math.min(len, -mx / cx);
-    if (cy > 0.01) len = Math.min(len, (td.M.H - my) / cy); else if (cy < -0.01) len = Math.min(len, -my / cy);
+    if (cx > 0.01) len = Math.min(len, (480 - mx) / cx); else if (cx < -0.01) len = Math.min(len, -mx / cx);
+    if (cy > 0.01) len = Math.min(len, (272 - my) / cy); else if (cy < -0.01) len = Math.min(len, -my / cy);
     len = Math.max(40, len - 4);
     const ex = mx + cx * len, ey = my + cy * len;
     u.anim = 'especial'; u.animT = FIM + 0.1;
@@ -322,7 +322,7 @@
           break;
         }
         case 'monarca': { // Sung Jin-Woo WARLORD: o exército de sombras ataca o mapa inteiro
-          push({ tipo: 'monarca', x: ox, y: oy, cor, cor2, dur: 2.8, escurece: true, soldados: Array.from({ length: 28 }, () => ({ x: U.alea(10, td.M.W - 10), y: U.alea(40, td.M.H - 40), d: U.alea(0, 0.7) })) });
+          push({ tipo: 'monarca', x: ox, y: oy, cor, cor2, dur: 2.8, escurece: true, soldados: Array.from({ length: 28 }, () => ({ x: U.alea(10, 470), y: U.alea(56, 226), d: U.alea(0, 0.7) })) });
           td.escuro = 0.78; AWL.som('suspense'); AWL.vibrar(200);
           td.numero(240, 64, 'DOMÍNIO DO MONARCA', cor2, true);
           for (let i = 0; i < 3; i++) td.agendar(1.0 + i * 0.45, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 3, cor2, true); td.tremor = 12; td.flash = { cor: '#3d1a78', a: 0.4 }; AWL.som('ko'); });
@@ -362,7 +362,7 @@
           break;
         }
         case 'zanka': { // Yamamoto: Bankai que queima o mapa inteiro
-          push({ tipo: 'zanka', x: ox, y: oy, cor, cor2, dur: 2.6, escurece: true, chamas: Array.from({ length: 70 }, () => ({ x: U.alea(0, td.M.W), y: U.alea(20, td.M.H), d: U.alea(0, 0.8), h: U.alea(6, 16) })) });
+          push({ tipo: 'zanka', x: ox, y: oy, cor, cor2, dur: 2.6, escurece: true, chamas: Array.from({ length: 70 }, () => ({ x: U.alea(0, 480), y: U.alea(40, 272), d: U.alea(0, 0.8), h: U.alea(6, 16) })) });
           td.escuro = 0.6; AWL.som('suspense');
           td.numero(240, 64, 'ZANKA NO TACHI', cor2, true);
           for (let i = 0; i < 4; i++) td.agendar(0.8 + i * 0.4, () => { for (const e of td.inimigos) if (!e.morto) td.acertar(e, dano / 4, cor, true); td.tremor = 9; td.flash = { cor: '#ff3d00', a: 0.35 }; AWL.som('soco3'); });
@@ -397,7 +397,7 @@
           break;
         }
         case 'corrupcao': { // A Sombra: o mapa escurece, todos levam dano e passam a levar MAIS dano por alguns segundos
-          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: esp.duracao || 7, rachas: Array.from({ length: 18 }, () => ({ x: U.alea(0, td.M.W), y: U.alea(20, td.M.H - 12), a: U.alea(0, 6.28), l: U.alea(10, 34) })) });
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: esp.duracao || 7, rachas: Array.from({ length: 18 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 34) })) });
           td.escuro = 0.7; AWL.som('suspense'); AWL.vibrar(250);
           td.numero(240, 64, 'CORRUPÇÃO TEMPORAL', cor2, true);
           td.agendar(0.9, () => {
@@ -557,7 +557,7 @@
         case 'epitafio': { // Diavolo: APAGA O TEMPO — o mapa todo fica ATORDOADO e leva MAIS dano; o que vem é cortado
           const seg = esp.duracao || 4;
           td.numero(240, 70, 'KING CRIMSON!', cor, true); td.escuro = 0.55; AWL.som('suspense'); AWL.vibrar(250);
-          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 22 }, () => ({ x: U.alea(0, td.M.W), y: U.alea(20, td.M.H - 12), a: U.alea(0, 6.28), l: U.alea(10, 30) })) });
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 22 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 30) })) });
           td.agendar(0.5, () => {
             td.corrupcao = { t: seg, vuln: esp.vulneravel || 0.5 };
             for (const e of td.inimigos) if (!e.morto) { e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.4 : seg); td.acertar(e, dano * 0.5, cor, true); }
@@ -667,7 +667,7 @@
           });
           if (rosa) td.agendar(0.7 + n * 0.12, () => {
             td.flash = { cor: '#ffffff', a: 0.9 }; td.tremor = 22; AWL.som('ko'); AWL.vibrar(500);
-            push({ tipo: 'explosao', x: td.centroVista().x, y: td.centroVista().y, r: 260, cor: cor2, dur: 1.2 });
+            push({ tipo: 'explosao', x: 240, y: 136, r: 260, cor: cor2, dur: 1.2 });
             for (const e of td.inimigos) if (!e.morto) { td.acertar(e, dano * 0.8, cor2, true); if (!e.morto) e.queima = { t: 8, dps: u.a.dano * 1.2, acc: 0, fonte: u, espalha: 0, veneno: true }; }
           });
           break;
@@ -765,7 +765,7 @@
           break;
         }
         case 'sol_cruel': case 'the_one': { // Escanor: CRUEL SUN — um sol que queima a área (mais forte ao meio-dia); ★ THE ONE: é sempre meio-dia por alguns segundos
-          const one = esp.tipo === 'the_one', r = (esp.raio || 2.6) * T, ax = one ? td.M.W / 2 : alvo.x, ay = one ? td.M.H / 2 - 16 : alvo.y - 10, seg = esp.duracao || 5;
+          const one = esp.tipo === 'the_one', r = (esp.raio || 2.6) * T, ax = one ? 240 : alvo.x, ay = one ? 120 : alvo.y - 10, seg = esp.duracao || 5;
           if (one) { td.meioDia = Math.max(td.meioDia || 0, esp.meioDia || 10); td.flash = { cor: '#fff3b0', a: 0.6 }; }
           td.numero(ax, ay - 34, one ? 'THE ONE!' : 'CRUEL SUN!', cor, true); AWL.som('carga'); td.escuro = Math.max(td.escuro, 0.25);
           push({ tipo: 'sol', x: ax, y: ay - 20, r: one ? r * 2.2 : r, cor, cor2, dur: one ? 1.6 : 1.1, escurece: true });
@@ -790,7 +790,7 @@
         case 'piedade': { // Zeldris: PIEDADE — quem der as costas é puxado: o mapa todo ATORDOADO e cortado; ★ ira: deixa as trevas queimando
           const seg = esp.duracao || 3;
           td.numero(240, 64, esp.trevas ? 'IRA DO REI DEMÔNIO' : 'PIEDADE', cor, true); td.escuro = 0.55; AWL.som('suspense'); AWL.vibrar(220);
-          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 16 }, () => ({ x: U.alea(0, td.M.W), y: U.alea(20, td.M.H - 12), a: U.alea(0, 6.28), l: U.alea(10, 26) })) });
+          push({ tipo: 'corrupcao', x: ox, y: oy, cor, cor2, dur: seg, rachas: Array.from({ length: 16 }, () => ({ x: U.alea(0, 480), y: U.alea(30, 260), a: U.alea(0, 6.28), l: U.alea(10, 26) })) });
           td.agendar(0.45, () => {
             for (const e of td.inimigos) if (!e.morto) {
               e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.35 : seg); td.acertar(e, dano * 0.6, cor, true);
@@ -843,7 +843,7 @@
         case 'puck': { // Emilia ★: PUCK, A BESTA DO FIM — o mapa todo congela
           const seg = esp.duracao || 3;
           td.numero(240, 64, 'PUCK: BESTA DO FIM', cor2, true); td.escuro = 0.45; td.flash = { cor: '#e1f5fe', a: 0.6 }; AWL.som('suspense'); AWL.vibrar(220);
-          push({ tipo: 'nevasca', x: ox, y: oy, cor, cor2, dur: seg + 1, escurece: true, flocos: Array.from({ length: 60 }, () => ({ x: U.alea(0, td.M.W), y: U.alea(0, td.M.H), v: U.alea(20, 50) })) });
+          push({ tipo: 'nevasca', x: ox, y: oy, cor, cor2, dur: seg + 1, escurece: true, flocos: Array.from({ length: 60 }, () => ({ x: U.alea(0, 480), y: U.alea(0, 272), v: U.alea(20, 50) })) });
           td.agendar(0.6, () => {
             for (const e of td.inimigos) if (!e.morto) { td.acertar(e, dano * 0.8, cor, true); if (!e.morto) { e.atordoado = Math.max(e.atordoado || 0, e.chefe ? seg * 0.4 : seg); e.lento = Math.max(e.lento || 0, seg + 3); } }
             td.tremor = 12; AWL.som('ko');
@@ -1184,7 +1184,7 @@
         }
         case 'zanka': {
           const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.3);
-          c.globalAlpha = 0.28 * al; c.fillStyle = '#ff3d00'; c.fillRect(-80, -80, td.M.W + 160, td.M.H + 160);
+          c.globalAlpha = 0.28 * al; c.fillStyle = '#ff3d00'; c.fillRect(0, 0, 480, 272);
           c.globalAlpha = 0.9 * al;
           for (const [cor, dx, lw, fh] of [['#ff3d00', -2, 5, 1], ['#ffab00', -1, 3, 0.7], ['#fff59d', 0, 1, 0.35]]) { // uma pintura por cor
             c.fillStyle = cor; c.beginPath();
@@ -1224,10 +1224,10 @@
         }
         case 'nevasca': { // Puck: o mapa todo congela
           const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.4);
-          c.globalAlpha = 0.22 * al; c.fillStyle = '#b3e5fc'; c.fillRect(-80, -80, td.M.W + 160, td.M.H + 160);
-          for (const f of e.flocos) { const y = (f.y + e.t * f.v) % td.M.H, x = f.x + Math.sin(e.t * 2 + f.y) * 6; c.globalAlpha = 0.9 * al; c.fillStyle = '#ffffff'; c.fillRect(x | 0, y | 0, 2, 2); }
+          c.globalAlpha = 0.22 * al; c.fillStyle = '#b3e5fc'; c.fillRect(0, 0, 480, 272);
+          for (const f of e.flocos) { const y = (f.y + e.t * f.v) % 272, x = f.x + Math.sin(e.t * 2 + f.y) * 6; c.globalAlpha = 0.9 * al; c.fillStyle = '#ffffff'; c.fillRect(x | 0, y | 0, 2, 2); }
           if (e.t < 1.6) { // o gato gigante
-            const k2 = Math.min(1, e.t / 0.5), x = td.centroVista().x, y = td.centroVista().y - 16;
+            const k2 = Math.min(1, e.t / 0.5), x = 240, y = 120;
             c.globalAlpha = 0.75 * al * k2; c.fillStyle = '#cfd8dc'; c.beginPath(); c.ellipse(x, y, 40 * k2, 30 * k2, 0, 0, 7); c.fill();
             c.beginPath(); c.moveTo(x - 34 * k2, y - 14 * k2); c.lineTo(x - 26 * k2, y - 44 * k2); c.lineTo(x - 12 * k2, y - 24 * k2); c.fill();
             c.beginPath(); c.moveTo(x + 34 * k2, y - 14 * k2); c.lineTo(x + 26 * k2, y - 44 * k2); c.lineTo(x + 12 * k2, y - 24 * k2); c.fill();
@@ -1261,7 +1261,7 @@
           const k2 = U.lim((e.t - 0.35) / 0.25, 0, 1), al = e.t > e.dur - 0.4 ? (e.dur - e.t) / 0.4 : 1, y = e.y;
           if (e.t < 0.45) { anel(c, e.x, e.y - 4, 6 + e.t * 30, e.cor, 2, 0.8); circ(c, e.x, e.y - 4, 4, e.cor2, 0.9); }
           if (k2 > 0) {
-            const w = td.M.W * k2;
+            const w = 480 * k2;
             c.globalAlpha = 0.35 * al; c.fillStyle = e.cor; c.fillRect(0, y - 14, w, 28);
             c.globalAlpha = 0.9 * al; c.fillStyle = e.cor; c.fillRect(0, y - 5, w, 10); c.fillStyle = e.cor2; c.fillRect(0, y - 2, w, 4);
             for (let i = 0; i < 14; i++) { c.fillStyle = '#ffffff'; c.fillRect((i * 37 + e.t * 400) % w | 0, y - 10 + (i * 7) % 20, 6, 1); }
@@ -1270,7 +1270,7 @@
         }
         case 'retorno': { // RETORNO PELA MORTE: o relógio gira pra trás
           const al = e.t > e.dur - 0.5 ? (e.dur - e.t) / 0.5 : Math.min(1, e.t / 0.2), x = e.x, y = e.y;
-          c.globalAlpha = 0.45 * al; c.fillStyle = '#12002a'; c.fillRect(-80, -80, td.M.W + 160, td.M.H + 160);
+          c.globalAlpha = 0.45 * al; c.fillStyle = '#12002a'; c.fillRect(0, 0, 480, 272);
           anel(c, x, y, 40, '#b39ddb', 3, al); anel(c, x, y, 34, '#4a148c', 1, al);
           for (let i = 0; i < 12; i++) { const a = i * 0.5236; c.globalAlpha = al; c.fillStyle = '#e1bee7'; c.fillRect(x + Math.cos(a) * 36 - 1 | 0, y + Math.sin(a) * 36 - 1 | 0, 2, 2); }
           const h = -e.t * 9, m = -e.t * 2.5;
@@ -1324,7 +1324,7 @@
         }
         case 'corrupcao': { // rachaduras roxas no tempo enquanto dura
           const al = e.t > e.dur - 0.6 ? (e.dur - e.t) / 0.6 : Math.min(1, e.t / 0.4);
-          c.globalAlpha = 0.22 * al; c.fillStyle = '#12001f'; c.fillRect(-80, -80, td.M.W + 160, td.M.H + 160);
+          c.globalAlpha = 0.22 * al; c.fillStyle = '#12001f'; c.fillRect(0, 0, 480, 272);
           c.lineWidth = 1;
           for (const r of e.rachas) { c.globalAlpha = al * (0.5 + 0.5 * Math.sin(e.t * 6 + r.x)); raio(c, r.x, r.y, r.x + Math.cos(r.a) * r.l, r.y + Math.sin(r.a) * r.l, Math.floor(r.x) % 2 ? e.cor2 : e.cor, 4, 3); }
           c.globalAlpha = 1; return;
@@ -1351,9 +1351,9 @@
             c.fillStyle = e.cor2; c.fillRect(s.x, y0 + 1, 2, 1);
             if (e.t > 1.0 && Math.floor(e.t * 8 + s.x) % 3 === 0) { c.fillStyle = e.cor; c.fillRect(s.x + 3, y0 + 5, 6, 1); }
           }
-          c.globalAlpha = 0.25 * al; c.fillStyle = e.cor; c.fillRect(0, td.M.H - 72, td.M.W, 72);
+          c.globalAlpha = 0.25 * al; c.fillStyle = e.cor; c.fillRect(0, 200, 480, 72);
           c.globalAlpha = al; c.font = '10px "Press Start 2P", monospace'; c.textAlign = 'center';
-          if (e.t < 1.2) { c.fillStyle = '#000'; const cv = td.centroVista(); c.fillText('ARISE', cv.x + 1, cv.y + 5); c.fillStyle = e.cor2; c.fillText('ARISE', cv.x, cv.y + 4); }
+          if (e.t < 1.2) { c.fillStyle = '#000'; c.fillText('ARISE', 241, 141); c.fillStyle = e.cor2; c.fillText('ARISE', 240, 140); }
           c.globalAlpha = 1; return;
         }
         case 'susanoo': { // o guerreiro de chakra roxo aparece atrás e atira flechas em todos
