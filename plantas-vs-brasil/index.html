@@ -17727,29 +17727,30 @@
     for (var i = 0; i < e.esteira.itens.length; i++) if (e.esteira.itens[i].id === id) return e.esteira.itens[i];
     return null;
   }
-  // abóbora de boliche (normal, bomba vermelha ou o abobrão gigante), centrada na origem
+  // abóbora de boliche: a própria Abóbora do jogo, rolando (a bomba é ela avermelhada, com pavio;
+  // o abobrão é ela gigante). A pose fica guardada numa telinha e só gira na hora de desenhar.
+  var telasBola = {};
+  function telaBola(tipo) {
+    var k = escalaReal() * 2, chave = tipo + '|' + k;
+    if (telasBola[chave]) return telasBola[chave];
+    return (telasBola[chave] = telaFora(130, 90, k, function () {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, 130, 83); ctx.clip(); // sem a sombra do chão (a bola tem a dela)
+      ctx.translate(65, 82);
+      if (tipo === 'aboboraBomba') { try { ctx.filter = 'hue-rotate(-28deg) saturate(1.9) brightness(0.92)'; } catch (x) { /* sem filtro */ } }
+      desenharPlantaIcone('abobora', 0, { estagio: 0 });
+      ctx.restore();
+    }));
+  }
   function desenharBolaAbobora(tipo, giro, t) {
-    var bomba = tipo === 'aboboraBomba', g = tipo === 'abobrao' ? 1.5 : 1;
-    ctx.save(); ctx.scale(g, g);
-    ctx.save(); ctx.rotate(giro);
-    var cores = bomba ? ['#ff8a6a', '#e0301c', '#8a1208'] : tipo === 'abobrao' ? ['#ffd27a', '#e88a1a', '#9a4a08'] : ['#ffc46a', '#f08a1c', '#a8520c'];
-    elip(0, 0, 30, 27, 0, gradR(-9, -9, 3, 32, cores), CONT, 3);
-    ctx.strokeStyle = 'rgba(90,30,0,0.45)'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.ellipse(0, 0, 11, 26, 0, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, 22, 27, 0, -1.2, 1.2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, 0, 22, 27, 0, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke();
-    caixa(-4, -33, 8, 10, 3, '#5d8519', CONT, 2);
-    ctx.restore();
-    // carinha sempre de pé (brava quando rola)
-    circ(-9, -3, 5, '#fff', CONT, 1.8); circ(9, -3, 5, '#fff', CONT, 1.8);
-    circ(-8, -2, 2.4, '#1a0e05'); circ(10, -2, 2.4, '#1a0e05');
-    linha(-15, -11, -4, -8, CONT, 2.6); linha(15, -11, 4, -8, CONT, 2.6);
-    ctx.beginPath(); ctx.moveTo(-7, 10); ctx.quadraticCurveTo(0, 6, 7, 10); ctx.strokeStyle = CONT; ctx.lineWidth = 2.4; ctx.stroke();
-    if (bomba) {
-      // pavio aceso
-      ctx.beginPath(); ctx.moveTo(6, -24); ctx.quadraticCurveTo(14, -34, 20, -32); ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 3; ctx.stroke();
+    var g = tipo === 'abobrao' ? 1.5 : 1, s = 0.7;
+    ctx.save(); ctx.scale(g, g); ctx.rotate(giro);
+    ctx.drawImage(telaBola(tipo), -65 * s, -42 * s, 130 * s, 90 * s);
+    if (tipo === 'aboboraBomba') {
+      // pavio aceso saindo do cabinho
+      ctx.beginPath(); ctx.moveTo(4, -27); ctx.quadraticCurveTo(12, -40, 21, -38); ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 3; ctx.stroke();
       var fa = RM ? 1 : 0.7 + Math.sin(t * 30) * 0.3;
-      circ(21, -33, 5 * fa, '#ffd23f'); circ(21, -33, 2.5 * fa, '#fff');
+      circ(22, -39, 5 * fa, '#ffd23f'); circ(22, -39, 2.5 * fa, '#fff');
     }
     ctx.restore();
   }
