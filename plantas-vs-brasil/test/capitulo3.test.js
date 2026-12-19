@@ -351,7 +351,7 @@ test('17. o Capítulo 3 só abre depois de vencer a fase 10 do Capítulo 2', () 
   for (let f = 1; f <= 10; f++) {
     const fase = L.faseDe(f, 3);
     assert.equal(fase.premio, premios[f - 1]);
-    assert.equal(L.totalInimigos(fase), qtd[f - 1], 'fase ' + f);
+    assert.equal(L.totalInimigos(fase), L.faseDificil(f, 3) ? Math.round(qtd[f - 1] * 1.2) : qtd[f - 1], 'fase ' + f); // 3.9: fases difíceis têm mais lendas
     assert.equal(fase.ondas.filter((o) => o.grande).length, f >= 8 ? 2 : 1, 'ondas grandes na fase ' + f);
   }
   assert.equal(L.limiteSementes(p, 'fase', 3), 8);
@@ -361,7 +361,7 @@ test('17. o Capítulo 3 só abre depois de vencer a fase 10 do Capítulo 2', () 
 
 test('18. as falas antigas do SamuLouco continuam idênticas', () => {
   const antigas = Object.assign({}, FALAS);
-  for (const k of ['noite', 'pitacos', 'noite22', 'rio', 'floresta', 'loja']) delete antigas[k];
+  for (const k of ['noite', 'pitacos', 'noite22', 'rio', 'floresta', 'loja', 'minigames']) delete antigas[k];
   const hash = crypto.createHash('sha256').update(JSON.stringify(antigas)).digest('hex');
   assert.equal(hash, 'a49fc00ac300254a33d54c7ac1a608e7c7fd821b19a7c150daa2694062b75ea2');
   const r = FALAS.rio;

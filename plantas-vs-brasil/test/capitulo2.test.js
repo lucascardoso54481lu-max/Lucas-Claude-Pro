@@ -274,6 +274,7 @@ test('15. as lendas da rua na abertura são os tipos da fase (no máximo 8) e n�
 test('16. as falas antigas do SamuLouco continuam idênticas', () => {
   const antigas = Object.assign({}, FALAS);
   delete antigas.noite;
+  delete antigas.minigames; // 3.9 (só acrescentadas)
   delete antigas.pitacos; // falas novas da 2.2 (só acrescentadas)
   delete antigas.noite22;
   delete antigas.rio; // falas novas do Capítulo 3 (só acrescentadas)

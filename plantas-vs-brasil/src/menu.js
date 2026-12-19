@@ -434,7 +434,7 @@
     });
   }
   function lousaMinigames(livre) {
-    return telaMenu('lousa' + (livre ? 1 : 0) + '|' + (ui.progresso.recordeArraial || 0), 190, 150, function () {
+    return telaMenu('lousa' + (livre ? 1 : 0) + '|' + (ui.progresso.completo ? 1 : 0), 190, 150, function () {
       ctx.translate(95, 142); ctx.rotate(-0.06); ctx.translate(-85, -132);
       // cavalete
       pint([30, 132, 40, 40, 48, 40, 40, 132], '#8d5f35', '#5f3c1d', null, 340, 2);
@@ -444,8 +444,8 @@
       ctx.globalAlpha = 0.18; for (var m = 0; m < 5; m++) ARTE.risco(ctx, [24 + m * 25, 30, 40 + m * 25, 90], 6, '#ffffff', 1, 344 + m); ctx.globalAlpha = 1;
       ARTE.letreiro(ctx, 'MINIGAMES', 85, 42, 26, '#fffbe8', { s: 3, linha: 0, sombra: false, torto: 0.08 });
       if (livre) {
-        texto('Modo Arraial', 85, 68, 15, '#ffe58a', { fonte: FONTE, peso: '900' });
-        texto(ui.progresso.recordeArraial > 0 ? 'recorde: onda ' + ui.progresso.recordeArraial : 'anarriê!', 85, 86, 13, '#d8f0dc', { fonte: FONTE, peso: '800' });
+        texto(ui.progresso.completo ? 'Arraial · Boliche' : 'Boliche de Abóbora', 85, 68, 14, '#ffe58a', { fonte: FONTE, peso: '900' });
+        texto(ui.progresso.completo ? '· Esteira ·' : 'anarriê!', 85, 86, 13, '#d8f0dc', { fonte: FONTE, peso: '800' });
       } else {
         texto('fechado', 98, 76, 16, '#ffbcb0', { fonte: FONTE, peso: '900' });
         ctx.save(); ctx.translate(52, 78); ctx.scale(0.5, 0.5); cadeado(0, 0, 1); ctx.restore();
@@ -453,16 +453,73 @@
     });
   }
   var falaVendedor = null; // balão do Seu Zé (quando o Arraial ainda está fechado)
+  var painelMini = null;
+  var CARTAS_MINI = [
+    { id: 'arraial', nome: 'Modo Arraial', desc: 'Ondas sem fim de lendas. Até onde você aguenta?', trava: 'Vença o Capítulo 1', cor: '#c2185b', escura: '#7b0f3a' },
+    { id: 'boliche', nome: 'Boliche de Abóbora', desc: 'Sem solzinho: role abóboras pela grama e derrube as lendas!', trava: 'Vença a fase 6 do Capítulo 1', cor: '#e07a1f', escura: '#94500f' },
+    { id: 'esteira', nome: 'Esteira da Feira', desc: 'As plantas chegam sozinhas pela esteira. Se vira com elas!', trava: 'Vença o Capítulo 1', cor: '#2d7dd2', escura: '#1a4f8a' }
+  ];
+  function desenharPainelMinigames(t) {
+    if (!painelMini) return;
+    var k = RM ? 1 : Math.min(1, (ui.tempo - painelMini.t0) * 4);
+    ctx.fillStyle = 'rgba(20,30,12,' + (0.55 * k).toFixed(3) + ')'; ctx.fillRect(VX0, 0, VW, H);
+    registrar(VX0, 0, VW, H, function () { painelMini = null; Som.tocar('cartaVolta'); }, { semSom: true });
+    ctx.save(); ctx.translate(W / 2, H / 2); var e0 = 0.85 + 0.15 * k; ctx.scale(e0, e0); ctx.translate(-W / 2, -H / 2);
+    tabua(W / 2 - 470, 90, 940, 560);
+    caixa(W / 2 - 450, 110, 900, 520, 20, '#2f4a3a', '#23382b', 4);
+    texto('MINIGAMES', W / 2, 162, 50, '#fffbe8', { contorno: '#23382b', lw: 8 });
+    var rec = ui.progresso.minigames || {};
+    for (var i = 0; i < CARTAS_MINI.length; i++) {
+      var c = CARTAS_MINI[i], x = W / 2 - 420 + i * 290, y = 200, w = 260, h = 400;
+      var livre = L.minigameLiberado(ui.progresso, c.id);
+      caixa(x, y + 5, w, h, 18, 'rgba(0,0,0,0.3)');
+      caixa(x, y, w, h, 18, livre ? '#f6e7c1' : '#bdb3a0', CONT, 4);
+      caixa(x + 16, y + 16, w - 32, 170, 14, livre ? '#a8d8ff' : '#8f9aa3', CONT, 2.5);
+      ctx.save(); ctx.beginPath(); rret(x + 16, y + 16, w - 32, 170, 14); ctx.clip();
+      ctx.translate(x + w / 2, y + 112);
+      if (!livre) ctx.globalAlpha = 0.45;
+      if (c.id === 'boliche') { ctx.translate(-40, 0); desenharBolaAbobora('abobora', RM ? 0 : t * 1.5, t); ctx.translate(76, 12); ctx.scale(0.8, 0.8); desenharBolaAbobora('aboboraBomba', 0, t); }
+      else if (c.id === 'esteira') {
+        caixa(-104, 34, 208, 26, 8, '#3a3632', CONT, 2.5);
+        ctx.save(); ctx.translate(-50, 30); ctx.scale(0.7, 0.7); desenharPlantaIcone('acai', t); ctx.restore();
+        ctx.save(); ctx.translate(40, 30); ctx.scale(0.7, 0.7); desenharPlantaIcone('pimenta', t); ctx.restore();
+      } else {
+        for (var b = 0; b < 7; b++) { var bx = -110 + b * 36; ctx.beginPath(); ctx.moveTo(bx, -70); ctx.lineTo(bx + 32, -70); ctx.lineTo(bx + 16, -48); ctx.closePath(); ctx.fillStyle = ['#e63946', '#ffd23f', '#2fa84f', '#2d7dd2'][b % 4]; ctx.fill(); }
+        fogueira(0, 52, 0.55, t);
+      }
+      ctx.restore();
+      texto(c.nome, x + w / 2, y + 220, c.nome.length > 16 ? 24 : 28, livre ? '#3b2416' : '#5a5048', { fonte: FONTE, peso: '900' });
+      var linhas = quebrarTexto(livre ? c.desc : c.trava + ' para liberar.', w - 36, '800 17px ' + FONTE);
+      for (var l = 0; l < linhas.length; l++) texto(linhas[l], x + w / 2, y + 252 + l * 22, 17, livre ? '#5a3a22' : '#5a5048', { fonte: FONTE, peso: '800' });
+      var placar = c.id === 'arraial' ? (ui.progresso.recordeArraial ? 'Recorde: onda ' + ui.progresso.recordeArraial : '') : (rec[c.id] ? 'Vitórias: ' + rec[c.id] : '');
+      if (livre && placar) texto(placar, x + w / 2, y + 322, 16, '#1e9b4b', { fonte: FONTE, peso: '900' });
+      if (livre) {
+        (function (c, x, y) {
+          botao(x + 30, y + 336, w - 60, 52, 'Jogar', function () {
+            painelMini = null;
+            transicao(x + w / 2, y + 200, function () { ui.cap = 1; abrirEscolha(c.id); }, { espera: 0.6, zoom: 1.3 });
+          }, { cor: c.cor, escura: c.escura, tam: 26 });
+        })(c, x, y);
+      } else {
+        ctx.save(); ctx.translate(x + w / 2, y + 362); ctx.scale(0.7, 0.7); cadeado(0, 0, 1); ctx.restore();
+        registrar(x, y, w, h, function () { Som.tocar('erro'); }, { semSom: true });
+      }
+    }
+    ctx.restore();
+    botaoRedondo(W / 2 + 448, 112, 28, function () { texto('✕', 0, 2, 30, '#fff', { fonte: FONTE, peso: '900' }); }, function () { painelMini = null; });
+  }
   function desenharCarrinhoMenu(t, dtm) {
-    var livre = !!ui.progresso.completo, cr = POS.carrinho, ve = POS.vendedor;
+    // 3.9: o carrinho abre o painel de minigames (Arraial, Boliche de Abóbora e Esteira da Feira)
+    var livre = L.minigameLiberado(ui.progresso, 'boliche') || !!ui.progresso.completo, cr = POS.carrinho, ve = POS.vendedor;
     var hov = alvoMenu('carrinho', 30, 330, 360, 300, function () {
+      if (painelMini) return;
       if (!livre) {
         Som.tocar('erro'); tocou('carrinhoNao');
-        falaVendedor = { t0: ui.tempo, texto: 'Ainda tô fazendo a massa! Vença a fase 10 do Capítulo 1 para liberar o Modo Arraial.' };
+        falaVendedor = { t0: ui.tempo, texto: 'Ainda tô fazendo a massa! Vença a fase 6 do Capítulo 1 para liberar os minigames.' };
         return;
       }
       Som.tocar('pamonha'); tocou('carrinho');
-      transicao(cr.x + 20, cr.y - 120, function () { ui.cap = 1; abrirEscolha('arraial'); }, { espera: 0.95, zoom: 1.5 });
+      painelMini = { t0: ui.tempo };
     }, dtm);
     var ativo = desdeToque('carrinho') >= 0 || hov > 0.05 || desdeToque('carrinhoNao') >= 0, fps = ativo ? 12 : 8;
     var tq = RM ? t : Math.floor(t * fps) / fps, ajuste = t - tq;
@@ -742,6 +799,7 @@
     desenharCarrinhoMenu(t, dtm);
     desenharLivro(t, dtm);
     gramaDaFrente(t);
+    desenharPainelMinigames(t);
     texto('versão __VERSAO__', VX0 + 14, H - 14, 14, 'rgba(255,255,255,0.9)', { fonte: FONTE, peso: '900', alinhar: 'left', contorno: 'rgba(0,0,0,0.45)', lw: 3 });
     registrar(VX0, H - 40, 130, 40, tocarVersao, { semSom: true });
     desenharTecladoAdm();

@@ -3812,7 +3812,7 @@
   function limparEfeitos() {
     ui.particulas = []; ui.baloes = []; ui.pegadas = []; ui.aneis = []; ui.voos = [];
     ui.fantasmas = []; ui.fogos = []; ui.fx = []; ui.textos = []; ui.itens = [];
-    ui.pacote = null; ui.premio = null; ui.derrota = 0; ui.aviso = 0; ui.tremor = 0; ui.textoInicio = 0;
+    ui.pacote = null; ui.premio = null; ui.derrota = 0; ui.vitoriaMini = 0; ui.aviso = 0; ui.tremor = 0; ui.textoInicio = 0;
     ui.avisoOnda = null; ui.musicaT = 0; ui.chefeFalou = false; ui.vento = 0;
     ui.pitaco = null; ui.pitacoVistos = {}; ui.pitacoT = 35 + Math.random() * 20;
   }
@@ -3894,7 +3894,11 @@
     ctx.restore();
   }
 
+  // 3.9: minigames de esteira (do carrinho do quintal)
+  var MINIGAMES = { boliche: 'Boliche de Abóbora', esteira: 'Esteira da Feira' };
+  function ehMinigame(n) { return n === 'boliche' || n === 'esteira'; }
   function iniciarFase(n, sementes) {
+    if (ehMinigame(n)) return iniciarMinigame(n);
     irPara('jogo');
     var opcoes = { semente: (Date.now() & 0x7fffffff) || 1 };
     if (sementes && sementes.length) opcoes.sementes = sementes.slice();
@@ -3909,6 +3913,22 @@
     prepararPoses(ui.estado, n);
     prepararPlantas(ui.estado);
     abrirDialogo(falasComLoja(n, opcoes.capitulo), function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
+  }
+
+  function iniciarMinigame(tipo) {
+    irPara('jogo');
+    ui.cap = 1;
+    var semente = (Date.now() & 0x7fffffff) || 1;
+    // Esteira da Feira: uma fase sorteada do Capítulo 1 (as plantas da esteira são as daquela fase)
+    var fase = tipo === 'boliche' ? 6 : [5, 7, 8, 9, 10][semente % 5];
+    var opcoes = { semente: semente, progresso: ui.progresso, capitulo: 1, minigame: tipo, esteira: tipo === 'boliche' ? 'boliche' : 'plantas' };
+    ui.estado = L.criarEstado(fase, opcoes);
+    ui.fundo = montarFundo(ui.estado);
+    ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
+    limparEfeitos();
+    prepararPoses(ui.estado, fase);
+    prepararPlantas(ui.estado);
+    abrirDialogo(FALAS.minigames[tipo], function () { ui.prepara = RM ? 0.9 : 1.5; Som.tocar('preparaPlanta'); });
   }
 
   /* ---- capítulo atual ---- */
@@ -3942,6 +3962,7 @@
   // falas da Loja: o presente de 1000 moedinhas no Rio 1 (uma vez só) e os avisos de item novo
   function falasComLoja(n, cap) {
     var lista = (falasDaFase(n, cap) || []).slice(), FLj = FALAS.loja, p = ui.progresso, mudou = false;
+    if (n !== 'arraial' && faseInfo(n, cap).esteira === 'boliche') lista = lista.concat(FALAS.minigames.boliche);
     if (cap === 3 && n === 1 && !p.presenteRio) {
       lista = lista.concat(FLj.rio1);
       p = L.ganharMoedinhas(p, L.MOEDAS_PRESENTE_RIO); p.presenteRio = true; mudou = true;
@@ -4019,6 +4040,9 @@
     return r;
   }
   function abrirEscolha(n) {
+    if (ehMinigame(n)) { iniciarMinigame(n); return; }
+    // fase de esteira (Capítulo 1, fase 6: Boliche de Abóbora): não tem escolha de sementes
+    if (n !== 'arraial' && faseInfo(n, capAtual()).esteira) { iniciarFase(n, []); return; }
     var cap = n === 'arraial' ? 1 : capAtual();
     var comMenu = n === 'arraial' || L.temEscolha(n, ui.progresso, cap);
     var sug = comMenu ? sementesPadrao(n, cap) : L.timeAutomatico(n, ui.progresso, cap);
@@ -4245,6 +4269,14 @@
           explosaoDeParticulas(px(ev.planta.col + 0.5), pyPe(ev.planta.linha), 8, ['#7a4b22', '#5a3415', '#9c6a3a'], 160, 4);
           break;
         case 'removeu': Som.tocar('pa'); break;
+        case 'bolaRolou': Som.tocar('rolou'); break;
+        case 'bolaQuicou':
+          Som.tocar('quicou');
+          cc = centroCasa(ev.linha, Math.max(0, Math.min(L.COLUNAS - 1, Math.floor(ev.x))));
+          explosaoDeParticulas(cc.x, cc.y - 10, FX_LEVE ? 4 : 8, ['#f08a1c', '#ffcf6a', '#fff3b0'], 260, 4);
+          if (ev.acertos >= 2) textoVoando(cc.x, cc.y - 70, ev.acertos >= 4 ? 'STRIKE DE ABÓBORA!' : ev.acertos + 'x!', '#ffcf33', ev.acertos >= 4 ? 34 : 38);
+          break;
+        case 'esteira': break;
         case 'explosao':
           Som.tocar('explosao');
           ui.tremor = RM ? 0 : 0.45;
@@ -4265,8 +4297,9 @@
             break;
           }
           ui.fx.push({ tipo: 'jaca', x: cc.x, y: cc.y, t: 0, dur: 0.95, s: Math.random() * 50 });
-          explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 8 : 16, ['#ffe066', '#ffd23f', '#8fb431', '#fff3b0', '#5d8519'], 480, 7);
+          explosaoDeParticulas(cc.x, cc.y, FX_LEVE ? 8 : 16, ev.bola ? ['#ff6a3d', '#ffd23f', '#f08a1c', '#fff3b0', '#c41d12'] : ['#ffe066', '#ffd23f', '#8fb431', '#fff3b0', '#5d8519'], 480, 7);
           marcarLendas('explosao', ev.linha - 1, ev.linha + 1, ev.col - 1.2, ev.col + 2.4);
+          if (ev.bola) textoVoando(cc.x, cc.y - 50, 'CABRUM!', '#ff6a3d', 44);
           break;
         case 'inhame':
           Som.tocar('inhame');
@@ -4579,6 +4612,13 @@
           salvar();
           break;
         case 'vitoria': {
+          if (e.modo === 'minigame') {
+            Som.tocar('vitoria'); Musica.calar();
+            ui.progresso = L.registrarMinigame(ui.progresso, e.minigame);
+            salvar();
+            ui.vitoriaMini = 0.001; ui.selecao = null; ui.aviso = 0;
+            break;
+          }
           Som.tocar('vitoria'); Musica.calar();
           ui.progresso = L.registrarVitoria(ui.progresso, e.fase, e.capitulo);
           // moedinhas: cada carrinho/canoa que sobrou vale 100 (as que caíram das lendas já foram guardadas)
@@ -4641,6 +4681,7 @@
     if (ui.tela === 'jogo') atualizarPitaco(dt, ui.estado);
     if (ui.textoInicio > 0) ui.textoInicio = Math.max(0, ui.textoInicio - dt);
     if (ui.derrota > 0) ui.derrota += dt;
+    if (ui.vitoriaMini > 0) ui.vitoriaMini += dt;
     if (ui.pacote) {
       var pk = ui.pacote;
       pk.t += dt;
@@ -4836,6 +4877,22 @@
       circ(-R + 6, -R + 8, 17, liberada ? '#1e9b4b' : '#555', liberada ? '#0f5a2a' : '#333', 3);
       texto(String(n), -R + 6, -R + 9, 20, '#fff');
       if (vencida) for (var q = 0; q < 3; q++) estrela(-22 + q * 22, -R - 6 - (q === 1 ? 6 : 0), 11);
+      if (f.esteira === 'boliche') {
+        // 3.9: fase do Boliche de Abóbora
+        caixa(R - 44, -R + 26, 58, 16, 5, '#e07a1f', '#7a3a08', 2);
+        texto('BOLICHE', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
+      }
+      if (f.dificil) {
+        // 3.9: fase difícil: pimentinha com a fitinha vermelha
+        ctx.save(); ctx.translate(R - 4, -R + 10); ctx.rotate(0.35);
+        ctx.beginPath(); ctx.moveTo(-6, -10); ctx.quadraticCurveTo(10, -8, 6, 14); ctx.quadraticCurveTo(-2, 4, -6, -10); ctx.closePath();
+        ctx.fillStyle = '#e02a1a'; ctx.fill(); ctx.strokeStyle = '#7a0e06'; ctx.lineWidth = 2.5; ctx.stroke();
+        linha(-5, -10, -9, -17, '#2f8a2a', 3.5);
+        elip(-1, -5, 2, 4, 0.4, 'rgba(255,255,255,0.6)');
+        ctx.restore();
+        caixa(R - 40, -R + 26, 50, 16, 5, '#c41d12', '#6a0a04', 2);
+        texto('DIFÍCIL', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
+      }
       ctx.font = '900 14px ' + FONTE;
       var pw = Math.max(90, ctx.measureText(f.nome).width + 22);
       linha(0, R + 2, 0, R + 12, '#7a4b22', 5);
@@ -5526,7 +5583,79 @@
     c.chave = e.sementes.join(',') + '|' + k;
     return c;
   }
+  /* ---------- 3.9: esteira ---------- */
+  function itemDaEsteira(e) {
+    if (!e || !e.esteira || typeof ui.selecao !== 'string' || ui.selecao.indexOf('esteira:') !== 0) return null;
+    var id = +ui.selecao.slice(8);
+    for (var i = 0; i < e.esteira.itens.length; i++) if (e.esteira.itens[i].id === id) return e.esteira.itens[i];
+    return null;
+  }
+  // abóbora de boliche (normal, bomba vermelha ou o abobrão gigante), centrada na origem
+  function desenharBolaAbobora(tipo, giro, t) {
+    var bomba = tipo === 'aboboraBomba', g = tipo === 'abobrao' ? 1.5 : 1;
+    ctx.save(); ctx.scale(g, g);
+    ctx.save(); ctx.rotate(giro);
+    var cores = bomba ? ['#ff8a6a', '#e0301c', '#8a1208'] : tipo === 'abobrao' ? ['#ffd27a', '#e88a1a', '#9a4a08'] : ['#ffc46a', '#f08a1c', '#a8520c'];
+    elip(0, 0, 30, 27, 0, gradR(-9, -9, 3, 32, cores), CONT, 3);
+    ctx.strokeStyle = 'rgba(90,30,0,0.45)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 11, 26, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 27, 0, -1.2, 1.2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 27, 0, Math.PI - 1.2, Math.PI + 1.2); ctx.stroke();
+    caixa(-4, -33, 8, 10, 3, '#5d8519', CONT, 2);
+    ctx.restore();
+    // carinha sempre de pé (brava quando rola)
+    circ(-9, -3, 5, '#fff', CONT, 1.8); circ(9, -3, 5, '#fff', CONT, 1.8);
+    circ(-8, -2, 2.4, '#1a0e05'); circ(10, -2, 2.4, '#1a0e05');
+    linha(-15, -11, -4, -8, CONT, 2.6); linha(15, -11, 4, -8, CONT, 2.6);
+    ctx.beginPath(); ctx.moveTo(-7, 10); ctx.quadraticCurveTo(0, 6, 7, 10); ctx.strokeStyle = CONT; ctx.lineWidth = 2.4; ctx.stroke();
+    if (bomba) {
+      // pavio aceso
+      ctx.beginPath(); ctx.moveTo(6, -24); ctx.quadraticCurveTo(14, -34, 20, -32); ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 3; ctx.stroke();
+      var fa = RM ? 1 : 0.7 + Math.sin(t * 30) * 0.3;
+      circ(21, -33, 5 * fa, '#ffd23f'); circ(21, -33, 2.5 * fa, '#fff');
+    }
+    ctx.restore();
+  }
+  function desenharEsteira(e, t) {
+    var es = e.esteira, x0 = 8, y0 = 4, larg = 790, alt = 88, passo = 88;
+    tabua(4, 2, larg + 10, 90);
+    caixa(x0 + 6, y0 + 8, larg - 8, alt - 14, 12, '#3a3632', CONT, 3);
+    // listras da esteira andando para a esquerda
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + 8, y0 + 10, larg - 12, alt - 18); ctx.clip();
+    var off = RM ? 0 : (t * 26) % 28;
+    for (var k = -1; k < 32; k++) { var sx = x0 + 8 + k * 28 - off; linha(sx, y0 + 12, sx + 10, y0 + alt - 10, 'rgba(255,255,255,0.07)', 6); }
+    ctx.restore();
+    circ(x0 + 12, y0 + alt / 2 + 4, 9, '#777', CONT, 2); circ(x0 + larg - 4, y0 + alt / 2 + 4, 9, '#777', CONT, 2);
+    if (!ui.esteiraX) ui.esteiraX = {};
+    var vistos = {};
+    for (var i = 0; i < es.itens.length; i++) {
+      var it = es.itens[i], alvo = x0 + 22 + i * passo;
+      var atual = ui.esteiraX[it.id];
+      if (atual == null) atual = x0 + larg;
+      atual = Math.max(alvo, atual - (RM ? 9999 : 260 * (ui.dtQuadro || 0.016)));
+      ui.esteiraX[it.id] = atual; vistos[it.id] = true;
+      var sel = ui.selecao === 'esteira:' + it.id, ix = atual, iy = y0 + 8 - (sel ? 4 : 0);
+      if (es.tipo === 'boliche') {
+        caixa(ix, iy, 76, 76, 10, sel ? '#fff7cf' : 'rgba(255,240,210,0.15)', sel ? '#e67e22' : null, 4);
+        ctx.save(); ctx.translate(ix + 38, iy + 42); ctx.scale(it.tipo === 'abobrao' ? 0.82 : 0.95, it.tipo === 'abobrao' ? 0.82 : 0.95); desenharBolaAbobora(it.tipo, 0, t); ctx.restore();
+      } else {
+        var r = retratoCarta(it.tipo, 72, 78, false);
+        ctx.drawImage(r, ix - 4, iy - 2, r.kw, r.kh);
+        if (sel) caixa(ix, iy, 72, 78, 10, null, '#e67e22', 4);
+      }
+      (function (id, xx) {
+        registrar(xx, y0 + 4, 78, 82, function () {
+          if (e.status !== 'jogando') return;
+          ui.selecao = ui.selecao === 'esteira:' + id ? null : 'esteira:' + id;
+          Som.tocar(ui.selecao ? 'carta' : 'clique');
+        }, { semSom: true });
+      })(it.id, ix);
+    }
+    for (var idv in ui.esteiraX) if (!vistos[idv]) delete ui.esteiraX[idv];
+    if (!es.itens.length) texto(es.tipo === 'boliche' ? 'Lá vem abóbora...' : 'Lá vem planta...', x0 + larg / 2, y0 + alt / 2 + 6, 20, 'rgba(255,255,255,0.45)', { fonte: FONTE, peso: '900' });
+  }
   function desenharBarra(e, t) {
+    if (e.esteira) { desenharEsteira(e, t); desenharPainelBarra(e, t); return; }
     var sementes = e.sementes, g = geometriaBarra(sementes.length);
     if (!ui.baseBarra || ui.baseBarra.chave !== sementes.join(',') + '|' + escalaReal()) ui.baseBarra = montarBaseBarra(e);
     ctx.drawImage(ui.baseBarra, 0, 0, ui.baseBarra.larguraMundo, 100);
@@ -5568,16 +5697,18 @@
     ctx.save(); ctx.translate(xp + 37, 42); ctx.rotate(-0.6); ctx.scale(0.9, 0.9); desenharPa(); ctx.restore();
     texto('Pá', xp + 37, 77, 16, '#4a2f22', { fonte: FONTE, peso: '900' });
     registrar(xp, 6, 74, 82, function () { selecionar('pa'); }, { semSom: true });
-
+    desenharPainelBarra(e, t);
+  }
+  function desenharPainelBarra(e, t) {
     // barra de ondas
     var bx = 826, by = 50, bw = 190, bh = 22;
     var arraial = e.modo === 'arraial';
-    var rotulo = arraial ? 'Arraial · Onda ' + e.arraial.onda + ' · Recorde ' + ui.progresso.recordeArraial : 'Fase ' + e.fase + ' · ' + faseInfo(e.fase, e.capitulo).nome;
+    var rotulo = arraial ? 'Arraial · Onda ' + e.arraial.onda + ' · Recorde ' + ui.progresso.recordeArraial : e.minigame ? (e.minigame === 'boliche' ? 'Boliche de Abóbora' : 'Esteira da Feira') : 'Fase ' + e.fase + ' · ' + faseInfo(e.fase, e.capitulo).nome;
     caixa(bx - 16, 4, bw + 32, 84, 14, 'rgba(59,36,22,0.72)', 'rgba(255,255,255,0.25)', 2);
     // com uma planta selecionada, a dica aparece aqui em cima (nada por cima do gramado)
     var selecionando = ui.selecao && e.status === 'jogando' && !ui.pausado && !ui.dialogo;
     if (selecionando) {
-      rotulo = ui.selecao === 'pa' ? 'Toque numa planta para arrancar' : 'Toque na grama para plantar';
+      rotulo = ui.selecao === 'pa' ? 'Toque numa planta para arrancar' : itemDaEsteira(e) && e.esteira.tipo === 'boliche' ? 'Solte antes da linha vermelha' : 'Toque na grama para plantar';
       texto(rotulo, bx + bw / 2, 24, 14, '#ffe14d', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
     } else texto(rotulo, bx + bw / 2, 24, rotulo.length > 26 ? 15 : 17, '#fff', { fonte: FONTE, peso: '900', contorno: CONT, lw: 5 });
     var chefe = e.chefe && e.chefe.vida > 0 && e.chefe.estado !== 'morrendo' ? e.chefe : null;
@@ -5698,6 +5829,13 @@
     if (cen === 'rio') { desenharAguaRio(e, t); desenharCheia(e); }
     if (cen === 'floresta') desenharChaoFloresta(e, t);
     desenharTocos(e, t);
+    if (e.esteira && e.esteira.tipo === 'boliche') {
+      // 3.9: linha vermelha do boliche (só se joga antes dela)
+      var lx = px(L.BOLICHE.colMax + 1);
+      ctx.fillStyle = 'rgba(255,60,40,0.12)'; ctx.fillRect(GX, GY, lx - GX, CH * NLIN);
+      linha(lx, GY - 4, lx, GY + CH * NLIN + 4, 'rgba(120,0,0,0.5)', 9);
+      linha(lx, GY - 4, lx, GY + CH * NLIN + 4, '#e8261a', 5);
+    }
     // aviso do Bicho-Papão: 3 s antes de sair, o caminho pisca e a sombra cresce debaixo da cama
     for (i = 0; i < e.inimigos.length; i++) {
       var sp = e.inimigos[i];
@@ -5718,7 +5856,18 @@
     }
 
     var casa = ui.mouse.dentro ? casaDoPonto(ui.mouse.x, ui.mouse.y) : null;
-    if (casa && ui.selecao && e.status === 'jogando' && !ui.pausado && !ui.dialogo) {
+    var itemSel = itemDaEsteira(e);
+    if (casa && itemSel && e.status === 'jogando' && !ui.pausado && !ui.dialogo) {
+      var okE = e.esteira.tipo === 'boliche' ? casa.col <= L.BOLICHE.colMax && !!e.linhas[casa.linha] : L.podePlantar(e, itemSel.tipo, casa.linha, casa.col).ok;
+      ctx.fillStyle = okE ? 'rgba(255,255,255,0.22)' : 'rgba(200,0,0,0.18)';
+      ctx.fillRect(GX, GY + casa.linha * CH, CW * 9, CH);
+      if (okE) {
+        ctx.save(); ctx.globalAlpha = 0.55; ctx.translate(px(casa.col + 0.5), pyPe(casa.linha));
+        if (e.esteira.tipo === 'boliche') { ctx.translate(0, -34 * ESC_G); ctx.scale(ESC_G, ESC_G); desenharBolaAbobora(itemSel.tipo, 0, t); }
+        else desenharPlantaIcone(itemSel.tipo, t);
+        ctx.restore();
+      }
+    } else if (casa && ui.selecao && !itemSel && e.status === 'jogando' && !ui.pausado && !ui.dialogo) {
       var ok = ui.selecao === 'pa' ? !!L.plantaEm(e, casa.linha, casa.col) : L.podePlantar(e, ui.selecao, casa.linha, casa.col).ok;
       if (ui.selecao !== 'pa') {
         ctx.fillStyle = ok ? 'rgba(255,255,255,0.22)' : 'rgba(200,0,0,0.18)';
@@ -5772,6 +5921,16 @@
       var x0 = px(cd.de.x) - 30, y0 = pyPe(cd.de.linha) - 150;
       var x1 = px(cd.alvo.col + 0.5), y1 = pyPe(cd.alvo.linha) - 50;
       desenharCaldeirao(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 140, 1, t);
+    }
+
+    // 3.9: abóboras de boliche rolando
+    if (e.bolas) for (i = 0; i < e.bolas.length; i++) {
+      var bo = e.bolas[i], bxx = px(bo.x), byy = pyPe(bo.ly);
+      var gg = bo.tipo === 'abobrao' ? 1.5 : 1;
+      elip(bxx, byy - 4, 30 * gg * ESC_G, 8 * ESC_G, 0, 'rgba(0,0,0,0.25)');
+      ctx.save(); ctx.translate(bxx, byy - 32 * gg * ESC_G); ctx.scale(ESC_G, ESC_G);
+      desenharBolaAbobora(bo.tipo, RM ? 0 : bo.giro * 2.6, t);
+      ctx.restore();
     }
 
     // projéteis
@@ -6361,7 +6520,7 @@
     texto('Pausado', W / 2, 168, 56, '#1e9b4b', { contorno: CONT, lw: 6 });
     texto('Velocidade: ' + (ui.progresso.velocidade === 5 ? '5x' : (ui.progresso.velocidade === 1.5 ? '1.5x' : '1x')), W / 2, 214, 20, '#7a4b22', { fonte: FONTE, peso: '900' });
     botao(W / 2 - 160, 234, 320, 62, 'Continuar', function () { ui.pausado = false; });
-    botao(W / 2 - 160, 306, 320, 62, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
+    botao(W / 2 - 160, 306, 320, 62, ui.estado.modo === 'arraial' ? 'Recomeçar Arraial' : 'Recomeçar fase', function () { iniciarFase(ui.estado.modo === 'arraial' ? 'arraial' : ui.estado.modo === 'minigame' ? ui.estado.minigame : ui.estado.fase, ui.estado.sementes); }, { cor: '#f2a007', escura: '#a36c00', tam: 26 });
     botao(W / 2 - 160, 378, 320, 62, ui.progresso.mudo ? 'Ligar som' : 'Desligar som', alternarMudo, { cor: '#2d7dd2', escura: '#1a4f8a', tam: 26 });
     // música e efeitos separados (só valem com o som ligado)
     var apagado = ui.progresso.mudo;
@@ -6370,6 +6529,23 @@
     botao(W / 2 - 160, 520, 320, 62, emArraial() ? 'Menu principal' : 'Mapa de fases', function () { sairDaPartida(W / 2, 551); }, { cor: '#e07a1f', escura: '#94500f', tam: 26 });
   }
 
+  function desenharVitoriaMini(t) {
+    var e = ui.estado, k = Math.min(1, ui.vitoriaMini * 1.5);
+    ctx.fillStyle = 'rgba(10,60,25,' + (0.6 * k) + ')'; ctx.fillRect(VX0, 0, VW, H);
+    if (ui.vitoriaMini < 0.4) return;
+    ctx.save(); ctx.translate(W / 2, 200);
+    var s = RM ? 1 : 1 + Math.sin(t * 5) * 0.03; ctx.scale(s, s);
+    texto('Você venceu', 0, -40, 70, '#ffe14d', { contorno: '#072d14', lw: 12 });
+    texto(MINIGAMES[e.minigame] + '!', 0, 40, 60, '#ffe14d', { contorno: '#072d14', lw: 12 });
+    ctx.restore();
+    var v = (ui.progresso.minigames || {})[e.minigame] || 0;
+    texto(v === 1 ? 'Primeira vitória!' : 'Vitórias: ' + v, W / 2, 310, 28, '#fff', { fonte: FONTE, peso: '900', contorno: '#072d14', lw: 6 });
+    ctx.save(); ctx.translate(W / 2, 430); ctx.scale(1.6, 1.6);
+    if (e.minigame === 'boliche') desenharBolaAbobora('abobora', RM ? 0 : Math.sin(t * 3) * 0.3, t); else desenharPlantaIcone('acai', t);
+    ctx.restore();
+    botao(W / 2 - 300, 540, 280, 72, 'Jogar de novo', function () { iniciarMinigame(e.minigame); }, { tam: 30 });
+    botao(W / 2 + 20, 540, 280, 72, 'Menu principal', function () { sairDaPartida(W / 2 + 160, 576); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
+  }
   function desenharDerrota(t) {
     var e = ui.estado;
     var k = Math.min(1, ui.derrota * 1.5);
@@ -6388,7 +6564,7 @@
     desenharLendaIcone('curupira', t * 2, { estado: RM ? 'parado' : 'andando' }); ctx.restore();
     ctx.save(); ctx.translate(W / 2 + 120, 480); ctx.scale(1.4, 1.4);
     desenharLendaIcone('saci', t * 1.5, { estado: RM ? 'parado' : 'andando' }); ctx.restore();
-    var de = e.modo === 'arraial' ? 'arraial' : e.fase;
+    var de = e.modo === 'arraial' ? 'arraial' : e.modo === 'minigame' ? e.minigame : e.fase;
     botao(W / 2 - 300, 520, 280, 72, 'Tentar de novo', function () { ui.ultimaEscolha = e.sementes.slice(); abrirEscolha(de); }, { tam: 30 });
     botao(W / 2 + 20, 520, 280, 72, emArraial() ? 'Menu principal' : 'Mapa de fases', function () { sairDaPartida(W / 2 + 160, 556); }, { cor: '#e07a1f', escura: '#94500f', tam: 30 });
   }
@@ -6512,6 +6688,18 @@
     if (casa && !ui.selecao) {
       var pc = L.plantaEm(e, casa.linha, casa.col);
       if (pc && L.canhaoPronto(pc)) { ui.mirandoCanhao = pc.id; Som.tocar('apontaPlanta'); return; }
+    }
+    var itemC = itemDaEsteira(e);
+    if (casa && itemC) {
+      var re = L.usarEsteira(e, itemC.id, casa.linha, casa.col);
+      if (re.ok) ui.selecao = null;
+      else {
+        Som.tocar('erro');
+        var msgE = { 'passou da linha vermelha': 'Só antes da linha vermelha!', 'fora do gramado': 'Aí é só terra!', 'caminho sem grama': 'Aí é só terra!', 'casa ocupada': 'Já tem planta aí!',
+          'precisa de duas casas livres': 'Precisa de duas casas livres!' }[re.motivo] || 'Não dá!';
+        ui.baloes.push({ x: x, y: y - 40, texto: msgE, t: 1.1, fixo: true });
+      }
+      return;
     }
     if (casa && ui.selecao) {
       if (ui.selecao === 'pa') {
@@ -6646,6 +6834,7 @@
     // as falas do SamuLouco seguem no ritmo normal
     var vel = ui.progresso.velocidade, fator = emJogo && !ui.pausado ? (vel === 1.5 ? 1.5 : (vel === 5 ? 5 : 1)) : 1;
     var dtJogo = dt * fator;
+    ui.dtQuadro = dt;
     ui.tempo += dtJogo;
     if (ui.avisoCadeado) ui.avisoCadeado.t -= dt;
 
@@ -6703,6 +6892,7 @@
       if (ui.dialogo) { botoes = []; desenharDialogo(t); }
       else if (ui.pausado) { botoes = []; desenharPausa(); }
       else if (e.status === 'derrota') { botoes = []; desenharDerrota(t); }
+      else if (e.status === 'vitoria' && e.modo === 'minigame') { botoes = []; desenharVitoriaMini(t); }
     } else if (ui.tela === 'premio' && ui.premio) desenharPremio(t);
     else if (ui.tela === 'final') desenharFinal(t);
     if (ui.dialogo && ui.tela !== 'jogo') { botoes = []; desenharDialogo(t); }
@@ -6740,7 +6930,7 @@
   // Modo Arraial é minigame do quintal: quem sai dele volta para o menu principal
   function emArraial() {
     if (ui.tela === 'escolha') return !!(ui.escolha && ui.escolha.fase === 'arraial');
-    return !!(ui.estado && ui.estado.modo === 'arraial');
+    return !!(ui.estado && (ui.estado.modo === 'arraial' || ui.estado.modo === 'minigame'));
   }
   function sairDaPartida(x, y) {
     if (emArraial()) { ui.pausado = false; voltarAoQuintal(x, y); }
@@ -6748,6 +6938,7 @@
   }
   function voltar() {
     if (ui.fumaca) return 'ok';
+    if (ui.tela === 'titulo' && painelMini) { painelMini = null; return 'ok'; }
     if (ui.tela === 'titulo') return 'sair';
     if (ui.tela === 'creditos') { voltarAoQuintal(W / 2, H / 2); return 'ok'; }
     if (ui.dialogo && ui.tela !== 'jogo') { ui.dialogo = null; return 'ok'; }

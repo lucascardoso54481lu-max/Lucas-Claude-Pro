@@ -522,7 +522,7 @@
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu'], grandes: [7], onda1: 4, porta: 1, limites: { papangu: 5 } },
     { numero: 5, nome: 'A Telha Quebrada', caminhos: 5, novas: ['romaozinho'], entregues: [], premio: 'mandacaru',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho'], grandes: [7], onda1: 4, porta: 1, limites: { romaozinho: 5 } },
-    { numero: 6, nome: 'Contato Imediato', caminhos: 5, novas: ['homemDoSaco', 'et'], entregues: [], premio: 'pimenta',
+    { numero: 6, nome: 'Contato Imediato', caminhos: 5, novas: ['homemDoSaco', 'et'], entregues: [], premio: 'pimenta', esteira: 'boliche',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et'], grandes: [8], onda1: 4, porta: 1 },
     { numero: 7, nome: 'Festa do Boi', caminhos: 5, novas: ['boiBumba'], entregues: [], premio: 'espaco',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et', 'boiBumba'], grandes: [8], onda1: 4, porta: 1, limites: { boiBumba: 4 } },
@@ -648,9 +648,19 @@
       pool: POOL_CAP4, grandes: [6, 8], onda1: 3, todas: true, limites: { matinta: 3, anhanga: 3, curupiraAnciao: 2 } }
   ];
 
+  // 3.9: três fases sorteadas em cada capítulo ficaram difíceis (mais lendas, chegando mais rápido e mais fortes)
+  var FASES_DIFICEIS = { 1: [8, 9, 10], 2: [3, 5, 6], 3: [2, 5, 7], 4: [3, 4, 6] };
+  var DIFICIL = { total: 1.35, gap: 0.8, vida: 1.25 };
+  function faseDificil(numero, cap) { return (FASES_DIFICEIS[cap || 1] || []).indexOf(numero) >= 0; }
   function montarFase(d) {
     var cap = d.cap || 1;
     var aj = (cap === 4 ? AJUSTE4 : cap === 3 ? AJUSTE3 : cap === 2 ? AJUSTE2 : AJUSTE)[d.numero];
+    var dificil = faseDificil(d.numero, cap);
+    if (dificil) {
+      // na Beira do Rio as lendas já são fortes: lá a vida não aumenta e o ritmo aperta menos
+      var dd = cap === 3 ? { total: 1.2, gap: 1, vida: 1 } : DIFICIL;
+      aj = { total: Math.round(aj.total * dd.total), gap: [aj.gap[0] * dd.gap, aj.gap[1] * dd.gap], vida: aj.vida * dd.vida, grandes: aj.grandes };
+    }
     // aj.grandes aumenta as ondas grandes sem tirar lendas dos grupos normais
     var grandes = d.grandes.map(function (g) { return Math.round(g * (aj.grandes || 1)); });
     var extra = 0;
@@ -662,7 +672,7 @@
     });
     if (d.papao) ajustarPapoes(o, d.papao[1]);
     return {
-      capitulo: cap, numero: d.numero, nome: d.nome,
+      capitulo: cap, numero: d.numero, nome: d.nome, dificil: dificil,
       linhas: cap === 3 ? [true, true, true, true, true, true] : (cap === 2 || cap === 4) ? CAMINHOS[5].slice() : CAMINHOS[d.caminhos].slice(),
       agua: cap === 3 ? AGUA_RIO.slice() : null, capim: !!d.capim, cheia: d.cheia || null,
       solInicial: cap >= 2 ? SOL_INICIAL_NOITE : (d.numero === 1 ? 150 : 50),
@@ -670,10 +680,10 @@
       papaoVivos: d.papao ? d.papao[0] : 0, papaoTotal: d.papao ? d.papao[1] : 0,
       entregues: d.entregues, premio: d.premio, novas: d.novas,
       chefe: d.chefe || d.chefeInicio || null, chefeInicio: d.chefeInicio || null,
-      intervaloSol: d.intervaloSol || (cap === 4 ? INTERVALO_SOL_CEU / COPA : INTERVALO_SOL_CEU), vidaMult: aj.vida,
+      intervaloSol: d.intervaloSol || (cap === 4 ? INTERVALO_SOL_CEU / COPA : INTERVALO_SOL_CEU), vidaMult: d.esteira === 'boliche' ? 1 : aj.vida,
       asfalto: d.asfalto || null, chuva: d.chuva || null, rolo: d.rolo || 0,
       semSolDoCeu: cap === 2, tocos: d.tocos || null, noite: cap === 2,
-      onda1: o.onda1, ondas: o.ondas
+      esteira: d.esteira || null, onda1: o.onda1, ondas: o.ondas
     };
   }
   // deixa exatamente `alvo` Bichos-Papões na fase, espalhados pelas ondas depois da onda 1
@@ -1089,7 +1099,144 @@
       // a canoa de pamonha só existe depois de comprada na Loja
       if (linhas[l] && (!rio || opcoes.canoa)) estado.carrinhos.push({ linha: l, x: X_CARRINHO, estado: 'pronto', tipo: rio ? 'canoa' : 'pamonha' });
     }
+    // 3.9: fases e minigames de esteira (Boliche de Abóbora ou plantas da fase vindo pela esteira)
+    var tipoEsteira = opcoes.esteira !== undefined ? opcoes.esteira : (fase && fase.esteira) || null;
+    if (tipoEsteira) iniciarEsteira(estado, tipoEsteira, fase);
+    if (opcoes.minigame) { estado.modo = 'minigame'; estado.minigame = opcoes.minigame; }
     return estado;
+  }
+
+  /* ---------- 3.9: esteira ---------- */
+  var ESTEIRA = { intervalo: 3.4, max: 8, primeiro: 1.2 };
+  // Boliche de Abóbora: só se joga da linha vermelha para trás (colunas 0, 1 e 2)
+  var BOLICHE = { vel: 2.5, dano: 250, danoGigante: 900, danoBomba: 1800, colMax: 2, moedasMax: 8,
+    pesos: [['abobora', 0.72], ['aboboraBomba', 0.16], ['abobrao', 0.12]] };
+  var BOLAS = {
+    abobora: { nome: 'Abóbora de Boliche', descricao: 'Rola pelo caminho, derruba a primeira lenda e quica para o caminho do lado. Cada lenda a mais na mesma rolada solta uma moedinha.' },
+    aboboraBomba: { nome: 'Abóbora-Bomba', descricao: 'Vermelha e de pavio curto: rola até a primeira lenda e explode numa área 3×3.' },
+    abobrao: { nome: 'Abobrão', descricao: 'Uma abóbora gigante que não quica: passa por cima de todas as lendas do caminho.' }
+  };
+  function plantasDaEsteira(estado, fase) {
+    var cap = estado.capitulo, n = fase ? fase.numero : 10;
+    return plantasNaFase(n, cap).filter(function (tp) {
+      var d = PLANTAS[tp];
+      // sem as que fazem solzinho (não tem sol na esteira) e sem as que dependem de outra planta
+      if (!d || d.sobre || d.acorda || d.valor || d.solCada || tp === 'ipe' || tp === 'damaDaNoite' || tp === 'ipeSiames') return false;
+      if (d.soNoToco && !(fase && fase.tocos)) return false;
+      if (d.soNoAsfalto && !(fase && fase.asfalto)) return false;
+      if (plantaDorme(estado, tp)) return false;
+      return true;
+    });
+  }
+  function iniciarEsteira(estado, tipo, fase) {
+    estado.esteira = { tipo: tipo, itens: [], prox: ESTEIRA.primeiro, dadas: 0, pool: tipo === 'boliche' ? null : plantasDaEsteira(estado, fase) };
+    estado.bolas = [];
+    estado.moedasBoliche = 0;
+    estado.semSolDoCeu = true; estado.proximoSolCeu = Infinity; estado.sol = 0;
+    if (tipo === 'boliche') estado.sementes = [];
+    else { estado.sementes = estado.esteira.pool.slice(); estado.gratis = true; }
+    for (var s = 0; s < estado.sementes.length; s++) estado.recargas[estado.sementes[s]] = 0;
+  }
+  function sortearDaEsteira(estado) {
+    var es = estado.esteira;
+    if (es.tipo === 'boliche') {
+      if (es.dadas < 2) return 'abobora'; // começa sempre com duas abóboras normais
+      var r = aleatorio(estado), acc = 0;
+      for (var i = 0; i < BOLICHE.pesos.length; i++) { acc += BOLICHE.pesos[i][1]; if (r < acc) return BOLICHE.pesos[i][0]; }
+      return 'abobora';
+    }
+    return es.pool.length ? es.pool[Math.floor(aleatorio(estado) * es.pool.length) % es.pool.length] : null;
+  }
+  function atualizarEsteira(estado, dt) {
+    var es = estado.esteira;
+    if (!es) return;
+    es.prox -= dt;
+    if (es.prox <= 0) {
+      es.prox += ESTEIRA.intervalo;
+      if (es.itens.length < ESTEIRA.max) {
+        var tp = sortearDaEsteira(estado);
+        if (tp) { es.itens.push({ id: estado.proximoId++, tipo: tp }); es.dadas++; evento(estado, 'esteira', { tipo: tp }); }
+      }
+    }
+    if (estado.bolas.length) moverBolas(estado, dt);
+  }
+  function faixaDeLinhas(estado) {
+    var min = -1, max = -1;
+    for (var l = 0; l < estado.linhas.length; l++) if (estado.linhas[l]) { if (min < 0) min = l; max = l; }
+    return [min, max];
+  }
+  function usarEsteira(estado, id, linha, col) {
+    var es = estado.esteira;
+    if (!es || estado.status !== 'jogando') return { ok: false, motivo: 'fora de jogo' };
+    var idx = -1;
+    for (var i = 0; i < es.itens.length; i++) if (es.itens[i].id === id) idx = i;
+    if (idx < 0) return { ok: false, motivo: 'sem item' };
+    var item = es.itens[idx];
+    if (!(linha >= 0 && linha < estado.linhas.length && col >= 0 && col < COLUNAS) || !estado.linhas[linha]) return { ok: false, motivo: 'fora do gramado' };
+    if (es.tipo === 'boliche') {
+      if (col > BOLICHE.colMax) return { ok: false, motivo: 'passou da linha vermelha' };
+      var b = { id: estado.proximoId++, tipo: item.tipo, x: col + 0.5, ly: linha, dy: 0, ja: {}, acertos: 0, giro: 0 };
+      estado.bolas.push(b);
+      es.itens.splice(idx, 1);
+      evento(estado, 'bolaRolou', { bola: b });
+      return { ok: true, motivo: '', bola: b };
+    }
+    var teste = podePlantar(estado, item.tipo, linha, col);
+    if (!teste.ok) return teste;
+    var pl = plantar(estado, item.tipo, linha, col);
+    if (!pl) return { ok: false, motivo: 'não dá' };
+    es.itens.splice(idx, 1);
+    return { ok: true, motivo: '', planta: pl };
+  }
+  function moverBolas(estado, dt) {
+    var fx = faixaDeLinhas(estado);
+    for (var j = estado.bolas.length - 1; j >= 0; j--) {
+      var b = estado.bolas[j];
+      var passo = BOLICHE.vel * dt;
+      b.x += passo; b.giro += passo;
+      if (b.dy) {
+        b.ly += b.dy * passo;
+        if (b.ly <= fx[0]) { b.ly = fx[0]; b.dy = 1; }
+        else if (b.ly >= fx[1]) { b.ly = fx[1]; b.dy = -1; }
+      }
+      if (b.x > COLUNAS + 0.8) { estado.bolas.splice(j, 1); continue; }
+      var gigante = b.tipo === 'abobrao';
+      var alvo = null;
+      for (var k = 0; k < estado.inimigos.length; k++) {
+        var e = estado.inimigos[k];
+        if (!atingivel(e) || e.voando || e.cavando || b.ja[e.id] || e.x > COLUNAS + 0.1) continue;
+        if (Math.abs(e.linha - b.ly) < (gigante ? 0.45 : 0.32) && Math.abs(e.x - b.x) < (gigante ? 0.55 : 0.42)) { alvo = e; break; }
+      }
+      if (!alvo) continue;
+      if (b.tipo === 'aboboraBomba') {
+        var lc = Math.round(b.ly), cc = Math.max(0, Math.min(COLUNAS - 1, Math.floor(b.x)));
+        for (var q = 0; q < estado.inimigos.length; q++) {
+          var o = estado.inimigos[q];
+          if (atingivel(o) && dentroDaArea(lc, cc, o.linha, o.x)) ferir(estado, o, BOLICHE.danoBomba, false, true);
+        }
+        evento(estado, 'explosao', { linha: lc, col: cc, area: area3x3(lc, cc, estado.linhas.length), bola: true });
+        estado.bolas.splice(j, 1);
+        continue;
+      }
+      b.ja[alvo.id] = true;
+      b.acertos++;
+      ferir(estado, alvo, gigante ? BOLICHE.danoGigante : BOLICHE.dano, false, true);
+      evento(estado, 'bolaQuicou', { bola: b, inimigo: alvo, linha: alvo.linha, x: b.x, acertos: b.acertos });
+      // a partir da 2ª lenda na mesma rolada, cai uma moedinha
+      if (b.acertos >= 2 && estado.moedasBoliche < BOLICHE.moedasMax && estado.modo !== 'minigame') {
+        estado.moedasBoliche++;
+        var sm = criarSol(estado, Math.min(COLUNAS - 0.3, b.x), Math.round(b.ly) + 0.2, Math.round(b.ly) + 0.6, 'moeda', MOEDA_VALOR);
+        sm.moeda = true;
+      }
+      if (!gigante) {
+        // quica para o caminho do lado (na beirada, volta para dentro)
+        var li = Math.round(b.ly);
+        if (!b.dy) b.dy = li <= fx[0] ? 1 : li >= fx[1] ? -1 : (aleatorio(estado) < 0.5 ? -1 : 1);
+        else b.dy = -b.dy;
+        if (fx[0] === fx[1]) b.dy = 0;
+        b.ly = li;
+      }
+    }
   }
 
   // tocos secos: de min a max, nas colunas 4–8, sem repetir casa
@@ -3314,6 +3461,7 @@
     atualizarCaldeiroes(estado, dt);
     atualizarPedras(estado, dt);
     atualizarLoja(estado, dt);
+    atualizarEsteira(estado, dt);
 
     for (var j = estado.projeteis.length - 1; j >= 0; j--) {
       var pr = estado.projeteis[j];
@@ -3384,7 +3532,7 @@
     return {
       v: VERSAO_PROGRESSO, capitulos: { 1: { liberadas: 1, completo: false } },
       liberadas: 1, completo: false, mudo: false, semMusica: false, semEfeitos: false, velocidade: 1, recordeArraial: 0, vistos: [],
-      moedinhas: 0, compras: [], lojaAvisada: false, presenteRio: false, avisosLoja: []
+      moedinhas: 0, compras: [], lojaAvisada: false, presenteRio: false, avisosLoja: [], minigames: {}
     };
   }
 
@@ -3426,6 +3574,7 @@
         p.admin = d.admin === true;
         p.gratis = p.admin && d.gratis === true;
         if (Array.isArray(d.avisosLoja)) p.avisosLoja = d.avisosLoja.filter(function (x, i, arr) { return typeof x === 'string' && arr.indexOf(x) === i; }).slice(0, 20);
+        p.minigames = limparMinigames(d.minigames); // 3.9
         var c2 = d.v === VERSAO_PROGRESSO && d.capitulos && d.capitulos[2];
         if (c2 && p.completo) {
           var n2 = Math.floor(Number(c2.liberadas));
@@ -3467,8 +3616,14 @@
       liberadas: p.liberadas, completo: !!p.completo, mudo: !!p.mudo, semMusica: !!p.semMusica, semEfeitos: !!p.semEfeitos,
       velocidade: p.velocidade || 1, recordeArraial: p.recordeArraial || 0, vistos: (p.vistos || []).slice(),
       moedinhas: Math.max(0, Math.min(MOEDINHAS_MAX, Math.floor(p.moedinhas || 0))), compras: (p.compras || []).slice(),
-      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice(), admin: !!p.admin, gratis: !!(p.admin && p.gratis)
+      lojaAvisada: !!p.lojaAvisada, presenteRio: !!p.presenteRio, avisosLoja: (p.avisosLoja || []).slice(), admin: !!p.admin, gratis: !!(p.admin && p.gratis),
+      minigames: limparMinigames(p.minigames)
     };
+  }
+  function limparMinigames(m) {
+    var r = {};
+    if (m && typeof m === 'object') ['boliche', 'esteira'].forEach(function (k) { var v = Math.floor(+m[k] || 0); if (v > 0) r[k] = Math.min(v, 999999); });
+    return r;
   }
 
   /* ---------- Loja e moedinhas ---------- */
@@ -3528,6 +3683,19 @@
     return true;
   }
 
+  // 3.9: vitórias nos minigames de esteira (só contam, não mexem na história)
+  function registrarMinigame(progresso, tipo) {
+    var p = copiarProgresso(progresso);
+    var m = limparMinigames(progresso && progresso.minigames);
+    m[tipo] = (m[tipo] || 0) + 1;
+    p.minigames = m;
+    return p;
+  }
+  function minigameLiberado(progresso, tipo) {
+    if (!progresso) return false;
+    if (tipo === 'boliche') return !!progresso.completo || (progresso.liberadas || 1) > 6;
+    return !!progresso.completo; // Arraial e Esteira da Feira: depois de vencer o Capítulo 1
+  }
   function registrarVitoria(progresso, numeroFase, cap) {
     var r = copiarProgresso(progresso);
     if (cap >= 2) {
@@ -3565,7 +3733,7 @@
     PLANTS: PLANTAS, LEGENDS: INIMIGOS, CHAPTERS: CAPITULOS, AJUSTE: AJUSTE, recalcularFases: recalcularFases,
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
     VIDA_SOL: VIDA_SOL, ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
-    faseDe: faseDe, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
+    faseDe: faseDe, faseDificil: faseDificil, registrarMinigame: registrarMinigame, minigameLiberado: minigameLiberado, usarEsteira: usarEsteira, BOLICHE: BOLICHE, BOLAS: BOLAS, ESTEIRA: ESTEIRA, plantasDaEsteira: plantasDaEsteira, FASES_DIFICEIS: FASES_DIFICEIS, DIFICIL: DIFICIL, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
     baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, surgir: surgir, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,

@@ -337,8 +337,10 @@
         case 'acertoPauBrasil': s.ruido(0.06, 0.14, 1600 * v, 0, 'bandpass'); s.tom(180 * v, 0.07, 'square', 0.04, 90); break;
         case 'acertoArruda': s.ruido(0.08, 0.07, 3000 * v, 0, 'bandpass', 1200); break;
         case 'plantar': s.ruido(0.1, 0.22, 650, 0, 'lowpass'); s.tom(280, 0.09, 'sine', 0.14, 460, 0.02); s.nota('marimba', 784, s.ac.currentTime + 0.07, 0.3, 0.06, s.efeitos); break;
+        case 'rolou': s.ruido(0.35, 0.12, 500, 0, 'lowpass', 250); s.tom(150, 0.3, 'sine', 0.08, 110); break; // abóbora começando a rolar
+        case 'quicou': s.tom(170 * v, 0.12, 'sine', 0.2, 90); s.ruido(0.07, 0.14, 900, 0, 'lowpass'); s.tom(520 * v, 0.06, 'triangle', 0.04, 760, 0.04); break; // "TOC" oco de abóbora
         case 'pa': s.ruido(0.16, 0.22, 1700, 0, 'bandpass', 700); s.tom(210, 0.1, 'triangle', 0.09, 120); break;
-        case 'sol': s.nota('celesta', 1319 * v, s.ac.currentTime, 0.5, 0.11, s.efeitos); s.nota('celesta', 1976 * v, s.ac.currentTime + 0.06, 0.5, 0.08, s.efeitos); break;
+        case 'sol': s.nota('celesta', 1047 * v, s.ac.currentTime, 0.4, 0.045, s.efeitos); s.nota('celesta', 1568 * v, s.ac.currentTime + 0.06, 0.4, 0.03, s.efeitos); break; // 3.9: mais baixo e menos agudo
         case 'solNasceu': s.tom(1568, 0.25, 'sine', 0.03, 2093); break;
         case 'semSol': s.tom(220, 0.08, 'square', 0.05, 200); s.tom(220, 0.08, 'square', 0.05, 200, 0.11); break;
         case 'plantaMorreu': s.tom(330, 0.22, 'triangle', 0.1, 110); s.ruido(0.15, 0.12, 900, 0.05, 'lowpass'); break;

@@ -82,6 +82,17 @@
       { texto: 'Escolhe sete sementes, cata muito solzinho e vê até que onda você aguenta!' }
     ]
   };
+  // 3.9: esteira (Boliche de Abóbora e Esteira da Feira)
+  FALAS.minigames = {};
+  FALAS.minigames.boliche = [
+    { texto: 'Vizinho, hoje não tem solzinho não! Eu montei uma esteira e vou te mandando abóbora de boliche!' },
+    { texto: 'Toca na abóbora e solta ela antes da linha vermelha. Ela sai rolando, derruba a lenda e quica pro caminho do lado!' },
+    { texto: 'A vermelha tem pavio: explode tudo em volta! E o Abobrão é tão grande que passa por cima de todo mundo. Strike!' }
+  ];
+  FALAS.minigames.esteira = [
+    { texto: 'Bem-vindo à Esteira da Feira! Não tem solzinho e não tem escolha: as plantas vêm sozinhas pela esteira.' },
+    { texto: 'Planta o que chegar, onde der, e se vira com o que tiver! É de graça, mas não dá pra escolher!' }
+  ];
   // Capítulo 2: Jardim de Noite (falas novas; as de cima não mudam)
   FALAS.noite = {
     inicio: [
