@@ -1048,10 +1048,10 @@
       sol: opcoes.sol != null ? opcoes.sol : (arraial ? 150 : fase.solInicial),
       sementes: sementes.slice(),
       onda1: { lista: (opcoes.onda1 || (arraial ? ['curupira', 'curupira', 'saci', 'bebado'] : fase.onda1)).slice(), idx: 0, atual: null, proxima: (fase && fase.primeiraLenda) || PRIMEIRA_LENDA, fim: false },
-      ondas: opcoes.ondas || (arraial ? [] : fase.ondas),
+      ondas: opcoes.ondas || (arraial ? [] : opcoes.minigame && opcoes.nivel > 0 ? ondasDoNivel(fase.ondas, opcoes.nivel) : fase.ondas),
       base: null, // momento em que a onda 1 terminou
       intervaloSol: opcoes.intervaloSol || (fase && fase.intervaloSol) || INTERVALO_SOL_CEU,
-      vidaMult: opcoes.vidaMult || (fase && fase.vidaMult) || 1,
+      vidaMult: (opcoes.vidaMult || (fase && fase.vidaMult) || 1) * (opcoes.minigame ? nivelMinigame(opcoes.nivel).vida : 1),
       recargas: {},
       plantas: [],
       inimigos: [],
@@ -1107,7 +1107,7 @@
   }
 
   /* ---------- 3.9: esteira ---------- */
-  var ESTEIRA = { intervalo: 3.4, max: 8, primeiro: 1.2 };
+  var ESTEIRA = { intervalo: 4.4, max: 8, primeiro: 1.5 }; // 3.9.2: um pouco mais demorada
   // Boliche de Abóbora: só se joga da linha vermelha para trás (colunas 0, 1 e 2)
   var BOLICHE = { vel: 2.5, dano: 250, danoGigante: 900, danoBomba: 1800, colMax: 2, moedasMax: 8,
     pesos: [['abobora', 0.72], ['aboboraBomba', 0.16], ['abobrao', 0.12]] };
@@ -3683,6 +3683,27 @@
     return true;
   }
 
+  // 3.9.2: minigames ficam exponencialmente mais difíceis a cada vitória (nivel = vitórias já feitas)
+  function nivelMinigame(n) {
+    n = Math.max(0, Math.floor(n || 0));
+    return { vida: Math.pow(1.15, n), ritmo: Math.max(0.35, Math.pow(0.92, n)), mais: Math.min(5, Math.pow(1.12, n)) };
+  }
+  function ondasDoNivel(ondas, n) {
+    var nv = nivelMinigame(n), r = [];
+    for (var i = 0; i < ondas.length; i++) {
+      var o = ondas[i], m = o.inimigos.slice();
+      if (!o.chefe) {
+        var extra = Math.round(o.inimigos.length * (nv.mais - 1));
+        for (var k = 0; k < extra; k++) m.push(o.inimigos[k % o.inimigos.length]);
+      }
+      var c = {}; for (var key in o) c[key] = o[key];
+      c.t = Math.round(o.t * nv.ritmo * 10) / 10; c.inimigos = m;
+      r.push(c);
+    }
+    return r;
+  }
+  // moedinhas por vitória nos minigames: 100 na primeira e +50 a cada vitória seguinte
+  function moedasMinigame(vitoria) { return 100 + 50 * Math.max(0, (vitoria || 1) - 1); }
   // 3.9: vitórias nos minigames de esteira (só contam, não mexem na história)
   function registrarMinigame(progresso, tipo) {
     var p = copiarProgresso(progresso);
@@ -3733,7 +3754,7 @@
     PLANTS: PLANTAS, LEGENDS: INIMIGOS, CHAPTERS: CAPITULOS, AJUSTE: AJUSTE, recalcularFases: recalcularFases,
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
     VIDA_SOL: VIDA_SOL, ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
-    faseDe: faseDe, faseDificil: faseDificil, registrarMinigame: registrarMinigame, minigameLiberado: minigameLiberado, usarEsteira: usarEsteira, BOLICHE: BOLICHE, BOLAS: BOLAS, ESTEIRA: ESTEIRA, plantasDaEsteira: plantasDaEsteira, FASES_DIFICEIS: FASES_DIFICEIS, DIFICIL: DIFICIL, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
+    faseDe: faseDe, faseDificil: faseDificil, nivelMinigame: nivelMinigame, moedasMinigame: moedasMinigame, registrarMinigame: registrarMinigame, minigameLiberado: minigameLiberado, usarEsteira: usarEsteira, BOLICHE: BOLICHE, BOLAS: BOLAS, ESTEIRA: ESTEIRA, plantasDaEsteira: plantasDaEsteira, FASES_DIFICEIS: FASES_DIFICEIS, DIFICIL: DIFICIL, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
     baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, surgir: surgir, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,

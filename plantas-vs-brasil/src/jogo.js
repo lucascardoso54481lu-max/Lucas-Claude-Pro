@@ -3921,7 +3921,7 @@
     var semente = (Date.now() & 0x7fffffff) || 1;
     // Esteira da Feira: uma fase sorteada do Capítulo 1 (as plantas da esteira são as daquela fase)
     var fase = tipo === 'boliche' ? 6 : [5, 7, 8, 9, 10][semente % 5];
-    var opcoes = { semente: semente, progresso: ui.progresso, capitulo: 1, minigame: tipo, esteira: tipo === 'boliche' ? 'boliche' : 'plantas' };
+    var opcoes = { semente: semente, progresso: ui.progresso, capitulo: 1, minigame: tipo, esteira: tipo === 'boliche' ? 'boliche' : 'plantas', nivel: (ui.progresso.minigames || {})[tipo] || 0 };
     ui.estado = L.criarEstado(fase, opcoes);
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
@@ -4616,6 +4616,8 @@
           if (e.modo === 'minigame') {
             Som.tocar('vitoria'); Musica.calar();
             ui.progresso = L.registrarMinigame(ui.progresso, e.minigame);
+            ui.ganhoMini = L.moedasMinigame(ui.progresso.minigames[e.minigame]);
+            ui.progresso = L.ganharMoedinhas(ui.progresso, ui.ganhoMini);
             salvar();
             ui.vitoriaMini = 0.001; ui.selecao = null; ui.aviso = 0;
             break;
@@ -4878,26 +4880,6 @@
       circ(-R + 6, -R + 8, 17, liberada ? '#1e9b4b' : '#555', liberada ? '#0f5a2a' : '#333', 3);
       texto(String(n), -R + 6, -R + 9, 20, '#fff');
       if (vencida) for (var q = 0; q < 3; q++) estrela(-22 + q * 22, -R - 6 - (q === 1 ? 6 : 0), 11);
-      if (f.esteira === 'boliche') {
-        // 3.9: fase do Boliche de Abóbora
-        caixa(R - 44, -R + 26, 58, 16, 5, '#e07a1f', '#7a3a08', 2);
-        texto('BOLICHE', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
-      else if (f.esteira === 'plantas') {
-        caixa(R - 44, -R + 26, 58, 16, 5, '#2d7dd2', '#123a6a', 2);
-        texto('ESTEIRA', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
-      if (f.dificil) {
-        // 3.9: fase difícil: pimentinha com a fitinha vermelha
-        ctx.save(); ctx.translate(R - 4, -R + 10); ctx.rotate(0.35);
-        ctx.beginPath(); ctx.moveTo(-6, -10); ctx.quadraticCurveTo(10, -8, 6, 14); ctx.quadraticCurveTo(-2, 4, -6, -10); ctx.closePath();
-        ctx.fillStyle = '#e02a1a'; ctx.fill(); ctx.strokeStyle = '#7a0e06'; ctx.lineWidth = 2.5; ctx.stroke();
-        linha(-5, -10, -9, -17, '#2f8a2a', 3.5);
-        elip(-1, -5, 2, 4, 0.4, 'rgba(255,255,255,0.6)');
-        ctx.restore();
-        caixa(R - 40, -R + 26, 50, 16, 5, '#c41d12', '#6a0a04', 2);
-        texto('DIFÍCIL', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
       ctx.font = '900 14px ' + FONTE;
       var pw = Math.max(90, ctx.measureText(f.nome).width + 22);
       linha(0, R + 2, 0, R + 12, '#7a4b22', 5);
@@ -6544,7 +6526,7 @@
     texto(MINIGAMES[e.minigame] + '!', 0, 40, 60, '#ffe14d', { contorno: '#072d14', lw: 12 });
     ctx.restore();
     var v = (ui.progresso.minigames || {})[e.minigame] || 0;
-    texto(v === 1 ? 'Primeira vitória!' : 'Vitórias: ' + v, W / 2, 310, 28, '#fff', { fonte: FONTE, peso: '900', contorno: '#072d14', lw: 6 });
+    texto((v === 1 ? 'Primeira vitória!' : 'Vitórias: ' + v) + '   +' + (ui.ganhoMini || 0) + ' moedinhas', W / 2, 310, 28, '#fff', { fonte: FONTE, peso: '900', contorno: '#072d14', lw: 6 });
     ctx.save(); ctx.translate(W / 2, 430); ctx.scale(1.6, 1.6);
     if (e.minigame === 'boliche') desenharBolaAbobora('abobora', RM ? 0 : Math.sin(t * 3) * 0.3, t); else desenharPlantaIcone('acai', t);
     ctx.restore();

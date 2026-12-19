@@ -491,7 +491,7 @@
       texto(c.nome, x + w / 2, y + 220, c.nome.length > 16 ? 24 : 28, livre ? '#3b2416' : '#5a5048', { fonte: FONTE, peso: '900' });
       var linhas = quebrarTexto(livre ? c.desc : c.trava + ' para liberar.', w - 36, '800 17px ' + FONTE);
       for (var l = 0; l < linhas.length; l++) texto(linhas[l], x + w / 2, y + 252 + l * 22, 17, livre ? '#5a3a22' : '#5a5048', { fonte: FONTE, peso: '800' });
-      var placar = c.id === 'arraial' ? (ui.progresso.recordeArraial ? 'Recorde: onda ' + ui.progresso.recordeArraial : '') : (rec[c.id] ? 'Vitórias: ' + rec[c.id] : '');
+      var placar = c.id === 'arraial' ? (ui.progresso.recordeArraial ? 'Recorde: onda ' + ui.progresso.recordeArraial : '') : ('Vitórias: ' + (rec[c.id] || 0) + ' · prêmio: ' + L.moedasMinigame((rec[c.id] || 0) + 1));
       if (livre && placar) texto(placar, x + w / 2, y + 322, 16, '#1e9b4b', { fonte: FONTE, peso: '900' });
       if (livre) {
         (function (c, x, y) {

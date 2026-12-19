@@ -1103,10 +1103,10 @@
       sol: opcoes.sol != null ? opcoes.sol : (arraial ? 150 : fase.solInicial),
       sementes: sementes.slice(),
       onda1: { lista: (opcoes.onda1 || (arraial ? ['curupira', 'curupira', 'saci', 'bebado'] : fase.onda1)).slice(), idx: 0, atual: null, proxima: (fase && fase.primeiraLenda) || PRIMEIRA_LENDA, fim: false },
-      ondas: opcoes.ondas || (arraial ? [] : fase.ondas),
+      ondas: opcoes.ondas || (arraial ? [] : opcoes.minigame && opcoes.nivel > 0 ? ondasDoNivel(fase.ondas, opcoes.nivel) : fase.ondas),
       base: null, // momento em que a onda 1 terminou
       intervaloSol: opcoes.intervaloSol || (fase && fase.intervaloSol) || INTERVALO_SOL_CEU,
-      vidaMult: opcoes.vidaMult || (fase && fase.vidaMult) || 1,
+      vidaMult: (opcoes.vidaMult || (fase && fase.vidaMult) || 1) * (opcoes.minigame ? nivelMinigame(opcoes.nivel).vida : 1),
       recargas: {},
       plantas: [],
       inimigos: [],
@@ -1162,7 +1162,7 @@
   }
 
   /* ---------- 3.9: esteira ---------- */
-  var ESTEIRA = { intervalo: 3.4, max: 8, primeiro: 1.2 };
+  var ESTEIRA = { intervalo: 4.4, max: 8, primeiro: 1.5 }; // 3.9.2: um pouco mais demorada
   // Boliche de Abóbora: só se joga da linha vermelha para trás (colunas 0, 1 e 2)
   var BOLICHE = { vel: 2.5, dano: 250, danoGigante: 900, danoBomba: 1800, colMax: 2, moedasMax: 8,
     pesos: [['abobora', 0.72], ['aboboraBomba', 0.16], ['abobrao', 0.12]] };
@@ -3738,6 +3738,27 @@
     return true;
   }
 
+  // 3.9.2: minigames ficam exponencialmente mais difíceis a cada vitória (nivel = vitórias já feitas)
+  function nivelMinigame(n) {
+    n = Math.max(0, Math.floor(n || 0));
+    return { vida: Math.pow(1.15, n), ritmo: Math.max(0.35, Math.pow(0.92, n)), mais: Math.min(5, Math.pow(1.12, n)) };
+  }
+  function ondasDoNivel(ondas, n) {
+    var nv = nivelMinigame(n), r = [];
+    for (var i = 0; i < ondas.length; i++) {
+      var o = ondas[i], m = o.inimigos.slice();
+      if (!o.chefe) {
+        var extra = Math.round(o.inimigos.length * (nv.mais - 1));
+        for (var k = 0; k < extra; k++) m.push(o.inimigos[k % o.inimigos.length]);
+      }
+      var c = {}; for (var key in o) c[key] = o[key];
+      c.t = Math.round(o.t * nv.ritmo * 10) / 10; c.inimigos = m;
+      r.push(c);
+    }
+    return r;
+  }
+  // moedinhas por vitória nos minigames: 100 na primeira e +50 a cada vitória seguinte
+  function moedasMinigame(vitoria) { return 100 + 50 * Math.max(0, (vitoria || 1) - 1); }
   // 3.9: vitórias nos minigames de esteira (só contam, não mexem na história)
   function registrarMinigame(progresso, tipo) {
     var p = copiarProgresso(progresso);
@@ -3788,7 +3809,7 @@
     PLANTS: PLANTAS, LEGENDS: INIMIGOS, CHAPTERS: CAPITULOS, AJUSTE: AJUSTE, recalcularFases: recalcularFases,
     ORDEM_PLANTAS: ORDEM_PLANTAS, ORDEM_LENDAS: ORDEM_LENDAS, LENDAS_FUTURAS: LENDAS_FUTURAS, EXPLOSIVAS: EXPLOSIVAS,
     VIDA_SOL: VIDA_SOL, ORDEM_NOITE: ORDEM_NOITE, TODAS_PLANTAS: TODAS_PLANTAS, ORDEM_LENDAS2: ORDEM_LENDAS2, FASES2: FASES2, AJUSTE2: AJUSTE2,
-    faseDe: faseDe, faseDificil: faseDificil, registrarMinigame: registrarMinigame, minigameLiberado: minigameLiberado, usarEsteira: usarEsteira, BOLICHE: BOLICHE, BOLAS: BOLAS, ESTEIRA: ESTEIRA, plantasDaEsteira: plantasDaEsteira, FASES_DIFICEIS: FASES_DIFICEIS, DIFICIL: DIFICIL, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
+    faseDe: faseDe, faseDificil: faseDificil, nivelMinigame: nivelMinigame, moedasMinigame: moedasMinigame, registrarMinigame: registrarMinigame, minigameLiberado: minigameLiberado, usarEsteira: usarEsteira, BOLICHE: BOLICHE, BOLAS: BOLAS, ESTEIRA: ESTEIRA, plantasDaEsteira: plantasDaEsteira, FASES_DIFICEIS: FASES_DIFICEIS, DIFICIL: DIFICIL, listaFases: listaFases, lendasDaRua: lendasDaRua, tocoEm: tocoEm, progCap: progCap,
     baforada: baforada, plantaDorme: plantaDorme, PAPAO_INTERVALO: PAPAO_INTERVALO, PAPAO_SOMBRA: PAPAO_SOMBRA, surgir: surgir, tremorDeJambu: tremorDeJambu, hipnotizar: hipnotizar, MAX_SEMENTES_NOITE: MAX_SEMENTES_NOITE,
     criarEstado: criarEstado, podePlantar: podePlantar, plantar: plantar, remover: remover,
     plantaEm: plantaEm, area3x3: area3x3, explodirJaca: explodirJaca, curarBoldo: curarBoldo,
@@ -12792,7 +12813,7 @@
       texto(c.nome, x + w / 2, y + 220, c.nome.length > 16 ? 24 : 28, livre ? '#3b2416' : '#5a5048', { fonte: FONTE, peso: '900' });
       var linhas = quebrarTexto(livre ? c.desc : c.trava + ' para liberar.', w - 36, '800 17px ' + FONTE);
       for (var l = 0; l < linhas.length; l++) texto(linhas[l], x + w / 2, y + 252 + l * 22, 17, livre ? '#5a3a22' : '#5a5048', { fonte: FONTE, peso: '800' });
-      var placar = c.id === 'arraial' ? (ui.progresso.recordeArraial ? 'Recorde: onda ' + ui.progresso.recordeArraial : '') : (rec[c.id] ? 'Vitórias: ' + rec[c.id] : '');
+      var placar = c.id === 'arraial' ? (ui.progresso.recordeArraial ? 'Recorde: onda ' + ui.progresso.recordeArraial : '') : ('Vitórias: ' + (rec[c.id] || 0) + ' · prêmio: ' + L.moedasMinigame((rec[c.id] || 0) + 1));
       if (livre && placar) texto(placar, x + w / 2, y + 322, 16, '#1e9b4b', { fonte: FONTE, peso: '900' });
       if (livre) {
         (function (c, x, y) {
@@ -16050,7 +16071,7 @@
     var semente = (Date.now() & 0x7fffffff) || 1;
     // Esteira da Feira: uma fase sorteada do Capítulo 1 (as plantas da esteira são as daquela fase)
     var fase = tipo === 'boliche' ? 6 : [5, 7, 8, 9, 10][semente % 5];
-    var opcoes = { semente: semente, progresso: ui.progresso, capitulo: 1, minigame: tipo, esteira: tipo === 'boliche' ? 'boliche' : 'plantas' };
+    var opcoes = { semente: semente, progresso: ui.progresso, capitulo: 1, minigame: tipo, esteira: tipo === 'boliche' ? 'boliche' : 'plantas', nivel: (ui.progresso.minigames || {})[tipo] || 0 };
     ui.estado = L.criarEstado(fase, opcoes);
     ui.fundo = montarFundo(ui.estado);
     ui.rua = montarRua(tipoCenario(ui.estado)); ui.cam = 0;
@@ -16745,6 +16766,8 @@
           if (e.modo === 'minigame') {
             Som.tocar('vitoria'); Musica.calar();
             ui.progresso = L.registrarMinigame(ui.progresso, e.minigame);
+            ui.ganhoMini = L.moedasMinigame(ui.progresso.minigames[e.minigame]);
+            ui.progresso = L.ganharMoedinhas(ui.progresso, ui.ganhoMini);
             salvar();
             ui.vitoriaMini = 0.001; ui.selecao = null; ui.aviso = 0;
             break;
@@ -17007,26 +17030,6 @@
       circ(-R + 6, -R + 8, 17, liberada ? '#1e9b4b' : '#555', liberada ? '#0f5a2a' : '#333', 3);
       texto(String(n), -R + 6, -R + 9, 20, '#fff');
       if (vencida) for (var q = 0; q < 3; q++) estrela(-22 + q * 22, -R - 6 - (q === 1 ? 6 : 0), 11);
-      if (f.esteira === 'boliche') {
-        // 3.9: fase do Boliche de Abóbora
-        caixa(R - 44, -R + 26, 58, 16, 5, '#e07a1f', '#7a3a08', 2);
-        texto('BOLICHE', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
-      else if (f.esteira === 'plantas') {
-        caixa(R - 44, -R + 26, 58, 16, 5, '#2d7dd2', '#123a6a', 2);
-        texto('ESTEIRA', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
-      if (f.dificil) {
-        // 3.9: fase difícil: pimentinha com a fitinha vermelha
-        ctx.save(); ctx.translate(R - 4, -R + 10); ctx.rotate(0.35);
-        ctx.beginPath(); ctx.moveTo(-6, -10); ctx.quadraticCurveTo(10, -8, 6, 14); ctx.quadraticCurveTo(-2, 4, -6, -10); ctx.closePath();
-        ctx.fillStyle = '#e02a1a'; ctx.fill(); ctx.strokeStyle = '#7a0e06'; ctx.lineWidth = 2.5; ctx.stroke();
-        linha(-5, -10, -9, -17, '#2f8a2a', 3.5);
-        elip(-1, -5, 2, 4, 0.4, 'rgba(255,255,255,0.6)');
-        ctx.restore();
-        caixa(R - 40, -R + 26, 50, 16, 5, '#c41d12', '#6a0a04', 2);
-        texto('DIFÍCIL', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
-      }
       ctx.font = '900 14px ' + FONTE;
       var pw = Math.max(90, ctx.measureText(f.nome).width + 22);
       linha(0, R + 2, 0, R + 12, '#7a4b22', 5);
@@ -18673,7 +18676,7 @@
     texto(MINIGAMES[e.minigame] + '!', 0, 40, 60, '#ffe14d', { contorno: '#072d14', lw: 12 });
     ctx.restore();
     var v = (ui.progresso.minigames || {})[e.minigame] || 0;
-    texto(v === 1 ? 'Primeira vitória!' : 'Vitórias: ' + v, W / 2, 310, 28, '#fff', { fonte: FONTE, peso: '900', contorno: '#072d14', lw: 6 });
+    texto((v === 1 ? 'Primeira vitória!' : 'Vitórias: ' + v) + '   +' + (ui.ganhoMini || 0) + ' moedinhas', W / 2, 310, 28, '#fff', { fonte: FONTE, peso: '900', contorno: '#072d14', lw: 6 });
     ctx.save(); ctx.translate(W / 2, 430); ctx.scale(1.6, 1.6);
     if (e.minigame === 'boliche') desenharBolaAbobora('abobora', RM ? 0 : Math.sin(t * 3) * 0.3, t); else desenharPlantaIcone('acai', t);
     ctx.restore();

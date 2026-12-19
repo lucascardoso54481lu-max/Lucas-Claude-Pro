@@ -171,3 +171,19 @@ test('8. três fases difíceis em cada capítulo (sem mexer na fase 1 nem no bol
   }
   assert.ok(L.FASES_DIFICEIS[1].indexOf(6) < 0);
 });
+
+test('9. 3.9.2: minigames ficam exponencialmente mais difíceis e pagam cada vez mais moedinhas', () => {
+  const a = L.nivelMinigame(0), b = L.nivelMinigame(4), c = L.nivelMinigame(8);
+  assert.equal(a.vida, 1);
+  assert.ok(c.vida / b.vida > b.vida / a.vida - 1e-9, 'cresce em proporção (exponencial)');
+  assert.ok(b.ritmo < a.ritmo && c.mais > b.mais);
+  const e0 = L.criarEstado(6, { capitulo: 1, semente: 1, minigame: 'boliche', esteira: 'boliche' });
+  const e5 = L.criarEstado(6, { capitulo: 1, semente: 1, minigame: 'boliche', esteira: 'boliche', nivel: 5 });
+  assert.ok(e5.vidaMult > e0.vidaMult && e5.total > e0.total);
+  assert.ok(e5.ondas[e5.ondas.length - 1].t < e0.ondas[e0.ondas.length - 1].t, 'as lendas chegam mais cedo');
+  // a fase 6 da história não muda
+  assert.equal(L.criarEstado(6, { capitulo: 1, semente: 1, nivel: 5 }).total, L.criarEstado(6, { capitulo: 1, semente: 1 }).total);
+  const m = [1, 2, 3, 10].map(L.moedasMinigame);
+  assert.deepEqual(m, [100, 150, 200, 550]);
+  assert.ok(L.ESTEIRA.intervalo >= 4, 'esteira mais demorada');
+});
