@@ -579,7 +579,7 @@
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho'], grandes: [7], onda1: 4, porta: 1, limites: { romaozinho: 5 } },
     { numero: 6, nome: 'Contato Imediato', caminhos: 5, novas: ['homemDoSaco', 'et'], entregues: [], premio: 'pimenta', esteira: 'boliche',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et'], grandes: [8], onda1: 4, porta: 1 },
-    { numero: 7, nome: 'Festa do Boi', caminhos: 5, novas: ['boiBumba'], entregues: [], premio: 'espaco',
+    { numero: 7, nome: 'Festa do Boi', caminhos: 5, novas: ['boiBumba'], entregues: [], premio: 'espaco', esteira: 'plantas',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et', 'boiBumba'], grandes: [8], onda1: 4, porta: 1, limites: { boiBumba: 4 } },
     { numero: 8, nome: 'A Boca nas Costas', caminhos: 5, novas: ['quibungo'], entregues: [], premio: 'prata',
       pool: POOL_CAP1, grandes: [6, 8], onda1: 4, porta: 1, limites: { quibungo: 3, boiBumba: 3 } },
@@ -3920,6 +3920,9 @@
     { texto: 'Vizinho, hoje não tem solzinho não! Eu montei uma esteira e vou te mandando abóbora de boliche!' },
     { texto: 'Toca na abóbora e solta ela antes da linha vermelha. Ela sai rolando, derruba a lenda e quica pro caminho do lado!' },
     { texto: 'A vermelha tem pavio: explode tudo em volta! E o Abobrão é tão grande que passa por cima de todo mundo. Strike!' }
+  ];
+  FALAS.minigames.esteiraFase = [
+    { texto: 'Hoje a festa é na esteira, vizinho! Não tem solzinho: as plantas vêm sozinhas e de graça. Planta o que chegar e se vira!' }
   ];
   FALAS.minigames.esteira = [
     { texto: 'Bem-vindo à Esteira da Feira! Não tem solzinho e não tem escolha: as plantas vêm sozinhas pela esteira.' },
@@ -16089,6 +16092,7 @@
   function falasComLoja(n, cap) {
     var lista = (falasDaFase(n, cap) || []).slice(), FLj = FALAS.loja, p = ui.progresso, mudou = false;
     if (n !== 'arraial' && faseInfo(n, cap).esteira === 'boliche') lista = lista.concat(FALAS.minigames.boliche);
+    else if (n !== 'arraial' && faseInfo(n, cap).esteira === 'plantas') lista = lista.concat(FALAS.minigames.esteiraFase);
     if (cap === 3 && n === 1 && !p.presenteRio) {
       lista = lista.concat(FLj.rio1);
       p = L.ganharMoedinhas(p, L.MOEDAS_PRESENTE_RIO); p.presenteRio = true; mudou = true;
@@ -17007,6 +17011,10 @@
         // 3.9: fase do Boliche de Abóbora
         caixa(R - 44, -R + 26, 58, 16, 5, '#e07a1f', '#7a3a08', 2);
         texto('BOLICHE', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
+      }
+      else if (f.esteira === 'plantas') {
+        caixa(R - 44, -R + 26, 58, 16, 5, '#2d7dd2', '#123a6a', 2);
+        texto('ESTEIRA', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
       }
       if (f.dificil) {
         // 3.9: fase difícil: pimentinha com a fitinha vermelha

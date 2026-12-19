@@ -43,7 +43,13 @@ test('1. fase 6 do Capítulo 1 é o Boliche de Abóbora: sem sol, sem sementes, 
   assert.ok(e.esteira.itens.length >= 2);
   assert.equal(e.esteira.itens[0].tipo, 'abobora');
   // as outras fases continuam iguais
-  for (let n = 1; n <= 10; n++) if (n !== 6) assert.ok(!L.faseDe(n, 1).esteira);
+  for (let n = 1; n <= 10; n++) if (n !== 6 && n !== 7) assert.ok(!L.faseDe(n, 1).esteira);
+  // 3.9.1: a fase 7 (Festa do Boi) é de esteira com as plantas da fase
+  assert.equal(L.faseDe(7, 1).esteira, 'plantas');
+  const e7 = L.criarEstado(7, { capitulo: 1, semente: 2 });
+  assert.equal(e7.modo, 'fase');
+  assert.ok(e7.gratis && e7.sol === 0 && e7.esteira.pool.length >= 4);
+  assert.ok(e7.esteira.pool.indexOf('ipe') < 0);
 });
 
 test('2. só se solta abóbora antes da linha vermelha, num caminho de grama', () => {

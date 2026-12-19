@@ -3963,6 +3963,7 @@
   function falasComLoja(n, cap) {
     var lista = (falasDaFase(n, cap) || []).slice(), FLj = FALAS.loja, p = ui.progresso, mudou = false;
     if (n !== 'arraial' && faseInfo(n, cap).esteira === 'boliche') lista = lista.concat(FALAS.minigames.boliche);
+    else if (n !== 'arraial' && faseInfo(n, cap).esteira === 'plantas') lista = lista.concat(FALAS.minigames.esteiraFase);
     if (cap === 3 && n === 1 && !p.presenteRio) {
       lista = lista.concat(FLj.rio1);
       p = L.ganharMoedinhas(p, L.MOEDAS_PRESENTE_RIO); p.presenteRio = true; mudou = true;
@@ -4881,6 +4882,10 @@
         // 3.9: fase do Boliche de Abóbora
         caixa(R - 44, -R + 26, 58, 16, 5, '#e07a1f', '#7a3a08', 2);
         texto('BOLICHE', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
+      }
+      else if (f.esteira === 'plantas') {
+        caixa(R - 44, -R + 26, 58, 16, 5, '#2d7dd2', '#123a6a', 2);
+        texto('ESTEIRA', R - 15, -R + 34.5, 10.5, '#fff', { fonte: FONTE, peso: '900' });
       }
       if (f.dificil) {
         // 3.9: fase difícil: pimentinha com a fitinha vermelha

@@ -89,6 +89,9 @@
     { texto: 'Toca na abóbora e solta ela antes da linha vermelha. Ela sai rolando, derruba a lenda e quica pro caminho do lado!' },
     { texto: 'A vermelha tem pavio: explode tudo em volta! E o Abobrão é tão grande que passa por cima de todo mundo. Strike!' }
   ];
+  FALAS.minigames.esteiraFase = [
+    { texto: 'Hoje a festa é na esteira, vizinho! Não tem solzinho: as plantas vêm sozinhas e de graça. Planta o que chegar e se vira!' }
+  ];
   FALAS.minigames.esteira = [
     { texto: 'Bem-vindo à Esteira da Feira! Não tem solzinho e não tem escolha: as plantas vêm sozinhas pela esteira.' },
     { texto: 'Planta o que chegar, onde der, e se vira com o que tiver! É de graça, mas não dá pra escolher!' }

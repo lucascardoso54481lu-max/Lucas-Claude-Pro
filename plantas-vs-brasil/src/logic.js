@@ -524,7 +524,7 @@
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho'], grandes: [7], onda1: 4, porta: 1, limites: { romaozinho: 5 } },
     { numero: 6, nome: 'Contato Imediato', caminhos: 5, novas: ['homemDoSaco', 'et'], entregues: [], premio: 'pimenta', esteira: 'boliche',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et'], grandes: [8], onda1: 4, porta: 1 },
-    { numero: 7, nome: 'Festa do Boi', caminhos: 5, novas: ['boiBumba'], entregues: [], premio: 'espaco',
+    { numero: 7, nome: 'Festa do Boi', caminhos: 5, novas: ['boiBumba'], entregues: [], premio: 'espaco', esteira: 'plantas',
       pool: ['curupira', 'saci', 'bebado', 'chibamba', 'papangu', 'romaozinho', 'homemDoSaco', 'et', 'boiBumba'], grandes: [8], onda1: 4, porta: 1, limites: { boiBumba: 4 } },
     { numero: 8, nome: 'A Boca nas Costas', caminhos: 5, novas: ['quibungo'], entregues: [], premio: 'prata',
       pool: POOL_CAP1, grandes: [6, 8], onda1: 4, porta: 1, limites: { quibungo: 3, boiBumba: 3 } },
